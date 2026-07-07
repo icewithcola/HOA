@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HOA</string>
+    <string name="devtest_label">HOA 开发测试</string>
+
+    <!-- MainActivity -->
+    <string name="hint_no_haps">尚未安装 HAP。\n点击下方按钮安装一个。</string>
+    <string name="btn_install_hap">安装 HAP</string>
+    <string name="btn_installing">安装中…</string>
+    <string name="toast_installed_fmt">已安装: %1$s</string>
+    <string name="toast_install_failed_fmt">安装失败: %1$s</string>
+    <string name="toast_uninstalled_fmt">已卸载: %1$s</string>
+    <string name="dialog_no_slots_title">无可用槽位</string>
+    <string name="dialog_no_slots_msg">全部 %1$d 个进程槽位已被占用。请关闭一个正在运行的 HAP 后再启动新的。</string>
+    <string name="dialog_uninstall_title">卸载 HAP</string>
+    <string name="dialog_uninstall_msg">确认移除 %1$s/%2$s？</string>
+    <string name="btn_uninstall">卸载</string>
+    <string name="label_no_ability">无 ability</string>
+    <string name="label_ability_fmt">Ability: %1$s</string>
+
+    <!-- DevTestActivity -->
+    <string name="btn_auto_mode">自动模式</string>
+    <string name="btn_extracting">解压中…</string>
+    <string name="btn_extract_hap">从 Assets 解压测试 HAP</string>
+    <string name="btn_re_extract">重新解压测试 HAP</string>
+    <string name="btn_launch_test_hap">启动 HAP</string>
+    <string name="label_checking">检查中…</string>
+    <string name="toast_extracted">测试 HAP 已解压</string>
+    <string name="toast_extract_failed">解压失败</string>
+    <string name="toast_error_fmt">错误: %1$s</string>
+    <string name="toast_auto_launching">自动: 启动中…</string>
+    <string name="toast_auto_extract_failed">自动: 解压失败</string>
+    <string name="toast_auto_error_fmt">自动: 错误 — %1$s</string>
+    <string name="toast_slots_full_fmt">全部 %1$d 个进程槽位已被占用</string>
+    <string name="devtest_status_ready_fmt">测试 HAP: 就绪\nmodules.abc: %1$d 字节</string>
+    <string name="devtest_status_not_extracted">测试 HAP: 未解压</string>
+
+    <!-- HoaAbilityActivity -->
+    <string name="toast_module_not_found">未找到模块: %1$s/%2$s</string>
+
+    <!-- Install preview dialog -->
+    <string name="dialog_install_preview_title">安装 HAP</string>
+    <string name="label_bundle_name">应用</string>
+    <string name="label_module">模块</string>
+    <string name="label_version">版本</string>
+    <string name="label_sdk">SDK</string>
+    <string name="label_permissions">权限</string>
+    <string name="label_abilities">Ability</string>
+    <string name="btn_install">安装</string>
+
+    <!-- App info dialog -->
+    <string name="dialog_app_info_title">应用信息</string>
+    <string name="btn_app_info">应用信息</string>
+    <string name="label_vendor">开发者</string>
+    <string name="label_size">大小</string>
+    <string name="label_pages">页面</string>
+
+    <!-- Long-press menu -->
+    <string name="btn_add_to_home">添加到桌面</string>
+    <string name="toast_shortcut_pinned_fmt">已创建快捷方式: %1$s</string>
+    <string name="toast_shortcut_pin_failed">创建快捷方式失败</string>
+
+    <!-- item_hap -->
+    <string name="desc_hap_icon">HAP 图标</string>
+
+    <!-- Search & sort -->
+    <string name="hint_search_haps">搜索 HAP…</string>
+    <string name="hint_no_search_results">没有匹配的 HAP。</string>
+    <string name="menu_sort">排序</string>
+    <string name="btn_sort_name">名称</string>
+    <string name="btn_sort_time_desc">最近</string>
+    <string name="btn_sort_time_asc">最早</string>
+
+    <!-- Menu -->
+    <string name="menu_permissions">权限</string>
+    <string name="dialog_permissions_title">权限管理</string>
+    <string name="dialog_permissions_msg">即将跳转到系统应用设置，请在页面中找到「权限管理」选项，根据需要勾选允许相关权限。</string>
+    <string name="dialog_permissions_go">前往设置</string>
+    <string name="menu_feedback">反馈</string>
+    <string name="menu_check_update">检查更新</string>
+    <string name="menu_hdc_start">启动 HDC 调试</string>
+    <string name="menu_hdc_stop">停止 HDC 调试</string>
+    <string name="dialog_feedback_title">反馈</string>
+    <string name="dialog_feedback_export_logs">导出日志</string>
+    <string name="dialog_feedback_gitcode">Gitcode Issues</string>
+    <string name="dialog_feedback_github">GitHub Issues</string>
+
+    <!-- First launch -->
+    <string name="first_launch_title">早期版本提示</string>
+    <string name="first_launch_msg">HOA 目前处于早期开发阶段，仅能较完善地支持部分 HAP，多数功能仍不完善。\n\n如遇到运行问题，可通过菜单导出日志并反馈给开发者。</string>
+    <string name="first_launch_btn">我知道了</string>
+
+    <!-- Update check -->
+    <string name="update_dialog_title">发现新版本</string>
+    <string name="update_dialog_msg">检测到新版本（发布于 %1$s）。\n\n请前往下载页面获取最新 APK。</string>
+    <string name="update_dialog_go">前往下载</string>
+    <string name="update_dialog_uptodate">当前已是最新版本。</string>
+    <string name="update_check_failed">检查失败: %1$s</string>
+
+    <!-- Log export -->
+    <string name="toast_logs_exporting">正在准备日志文件…</string>
+    <string name="toast_logs_exported">日志已导出</string>
+    <string name="dialog_share">分享</string>
+    <string name="toast_logs_export_failed">日志导出失败: %1$s</string>
+
+    <!-- HDC debug -->
+    <string name="toast_hdc_started">HDC 守护进程已启动，端口 %1$d</string>
+    <string name="toast_hdc_stopped">HDC 守护进程已停止</string>
+    <string name="toast_hdc_already_running">HDC 守护进程已在运行</string>
+    <string name="toast_hdc_install_success">已安装 %1$s</string>
+    <string name="dialog_hdc_port_title">HDC 端口</string>
+    <string name="dialog_hdc_port_msg">输入 HDC 守护进程的 TCP 端口 (1024–65535)</string>
+    <string name="toast_hdc_invalid_port">无效的端口号 (1024–65535)</string>
+    <string name="err_not_hap_file">请选择 .hap 或 .app 文件</string>
+</resources>
