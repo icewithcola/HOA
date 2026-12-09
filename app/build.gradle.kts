@@ -38,13 +38,26 @@ android {
         }
     }
 
+    signingConfigs {
+        create("shared") {
+            storeFile = file("hoa.jks")
+            storePassword = "hoa123456"
+            keyAlias = "hoa"
+            keyPassword = "hoa123456"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("shared")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("shared")
         }
     }
 

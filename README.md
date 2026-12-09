@@ -85,6 +85,10 @@ export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 
 首次全量构建耗时数小时不等，视机器性能和网络状况而定。磁盘需求约 30–50GB（源码 + 预编译工具链 + 产物）。
 
+### 签名说明
+
+项目使用仓库内置的固定共享签名证书（[`app/hoa.jks`](app/hoa.jks)），`debug` 与 `release` 构建类型共用同一套 `signingConfig`（alias：`hoa`，store/key password：`hoa123456`），以确保不同构建环境及 Debug/Release 安装包之间可直接覆盖安装、保持签名一致。由于本项目完全开源，证书及配置直接随仓库提供，无需额外配置本地密钥。
+
 ## 运行
 
 - **生产模式**：MainActivity → Install HAP（选择文件）→ 点击启动
