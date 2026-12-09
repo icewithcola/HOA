@@ -1,0 +1,121 @@
+---
+name: hoa-sensor-control
+description: >-
+  Controls, injects, simulates, and reads OpenHarmony virtual/hardware sensors
+  (Accelerometer and Gyroscope) in HOA over TCP/HTTP (default port 8711).
+  Use this skill whenever an AI agent needs to feed synthetic accelerometer or
+  gyroscope data into a running HarmonyOS HAP on HOA, test sensor-driven apps,
+  switch between mock and hardware sensor modes, or reset sensor overrides.
+---
+
+# HOA Sensor Control
+
+HOA exposes a dual-protocol TCP/HTTP server (`SensorControlService`, default port `8711`) that writes sensor overrides into a lock-free shared-memory file (`filesDir/hoa_sensor_state.shm`). Running HAP worker processes (`:hap0`–`:hap9`) read these overrides immediately in both the C NDK layer (`libohsensor.so` / `OH_Sensor_*`) and the ArkTS NAPI layer (`libsensor_napi.so` / `@ohos.sensor` / `@kit.SensorServiceKit`).
+
+## 1. Prerequisites & Startup
+
+Start the foreground sensor control service on the Android device (or via HOA's toolbar menu **Start Sensor Control** / **启动传感器控制**), forward the port over ADB, and verify connectivity:
+
+```bash
+# Start SensorControlService on port 8711 (optional --ei port <1024..65535>)
+adb shell am start-foreground-service \
+  -n app.hackeris.hoa/.sensor.SensorControlService \
+  --ei port 8711
+
+# Forward device port to host
+adb forward tcp:8711 tcp:8711
+
+# Verify connectivity
+python3 scripts/sensor_ctl.py ping
+```
+
+> **Note**: If the device and host are on the same network, you can target the device IP directly with `--host <device-ip>` instead of `adb forward`.
+
+## 2. Supported Sensors & Coordinate Conventions
+
+| Sensor | OHOS `SensorId` | Aliases | Unit | Hardware Fallback Default |
+| :--- | :--- | :--- | :--- | :--- |
+| Accelerometer | `1` | `accel`, `acc`, `accelerometer`, `accelerator`, `1` | `m/s^2` | `(0.0, 0.0, 9.80665)` |
+| Gyroscope | `2` | `gyro`, `gyr`, `gyroscope`, `2` | `rad/s` | `(0.0, 0.0, 0.0)` |
+
+Standard mobile right-handed screen coordinates (portrait default):
+- **+X**: right edge of screen; **-X**: left edge
+- **+Y**: top edge of screen; **-Y**: bottom edge
+- **+Z**: pointing out of the screen toward the user; **-Z**: behind the screen
+
+### Common Physical Presets
+
+| Scenario | Command |
+| :--- | :--- |
+| Flat on table, screen **up** | `python3 scripts/sensor_ctl.py set accel 0 0 9.81` |
+| Flat on table, screen **down** | `python3 scripts/sensor_ctl.py set accel 0 0 -9.81` |
+| **Portrait upright** (bottom down) | `python3 scripts/sensor_ctl.py set accel 0 9.81 0` |
+| **Landscape left** (left edge down) | `python3 scripts/sensor_ctl.py set accel 9.81 0 0` |
+| **Landscape right** (right edge down) | `python3 scripts/sensor_ctl.py set accel -9.81 0 0` |
+| **Free fall** | `python3 scripts/sensor_ctl.py set accel 0 0 0` |
+| **Yaw** (spin counter-clockwise flat) | `python3 scripts/sensor_ctl.py set gyro 0 0 1.5` |
+| **Pitch** (tilt top toward user) | `python3 scripts/sensor_ctl.py set gyro 1.5 0 0` |
+| **Roll** (tilt left edge down) | `python3 scripts/sensor_ctl.py set gyro 0 1.5 0` |
+| **Stationary gyro** | `python3 scripts/sensor_ctl.py set gyro 0 0 0` |
+
+## 3. Controlling Sensors
+
+### Option A: Python CLI (`scripts/sensor_ctl.py`)
+
+```bash
+# Inject values (automatically switches that sensor to "mock" mode)
+python3 scripts/sensor_ctl.py set accel 1.5 -2.5 9.8 --accuracy 3
+python3 scripts/sensor_ctl.py set gyro 0.25 -0.5 0.75
+
+# Read current sensor state
+python3 scripts/sensor_ctl.py list
+python3 scripts/sensor_ctl.py get accel
+
+# Stream continuous synthetic sine/cosine motion for testing
+python3 scripts/sensor_ctl.py demo --hz 20 --duration 5
+
+# Switch mode without overwriting stored values, or reset back to hardware
+python3 scripts/sensor_ctl.py mode accel hardware
+python3 scripts/sensor_ctl.py reset all
+```
+
+### Option B: HTTP REST (`curl`)
+
+```bash
+# Set a single sensor
+curl -s -X POST http://127.0.0.1:8711/sensor/accel \
+  -H 'Content-Type: application/json' \
+  -d '{"x": 0.0, "y": 9.81, "z": 0.0, "accuracy": 3}'
+
+# Batch update multiple sensors atomically per slot
+curl -s -X POST http://127.0.0.1:8711/sensors \
+  -H 'Content-Type: application/json' \
+  -d '{"accel": [0.0, 0.0, 9.81], "gyro": [0.1, -0.2, 0.0]}'
+
+# Read all sensors / reset all sensors
+curl -s http://127.0.0.1:8711/sensors
+curl -s -X POST http://127.0.0.1:8711/reset
+```
+
+### Option C: Persistent TCP Line / JSON Stream
+
+For high-frequency injection without per-request HTTP overhead, open one TCP socket to port `8711` and send newline-delimited commands (plain text or JSON); see [protocol.md](./references/protocol.md) for the full wire specification.
+
+## 4. Verification & Cleanup
+
+1. **Verify injection**: Every `set` or `batch` response returns JSON with `"ok": true`. Confirm `"mode": "mock"`, expected `"values"` (`[x, y, z]`), and an incremented `"updateCount"`.
+2. **Verify HAP delivery**: Check logcat if debugging HAP callbacks:
+   ```bash
+   adb logcat -d | grep -iE "HOA\.Sensor|SensorControl"
+   ```
+3. **Cleanup after testing**: Reset sensors to hardware mode (or stop `SensorControlService`) when finished so physical Android `SensorManager` events resume:
+   ```bash
+   python3 scripts/sensor_ctl.py reset all
+   # Optional: stop the control service
+   adb shell am stopservice -n app.hackeris.hoa/.sensor.SensorControlService
+   ```
+
+## Further Reference
+
+- Full wire protocol (plain text TCP, JSON-lines, HTTP endpoints, error schema, SHM architecture): [protocol.md](./references/protocol.md)
+- CLI tool source: [sensor_ctl.py](../../../scripts/sensor_ctl.py)
