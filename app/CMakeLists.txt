@@ -28,17 +28,23 @@ set_target_properties(hilog_ndk_z PROPERTIES
 
 target_link_libraries(hilog_ndk_z PRIVATE log)
 
-# libohaudio.so — OHOS OHAudio stub
-# Provides dummy OH_AudioStreamBuilder_* / OH_AudioRenderer_* symbols.
-# GenerateRenderer returns AUDIOSTREAM_ERROR_SYSTEM so callers can
-# fall back to silent / no-audio mode.
+# libohaudio.so — OHOS OHAudio C NDK bridge backed by miniaudio (AAudio + OpenSL ES)
+# Implements OH_AudioStreamBuilder_* / OH_AudioRenderer_* / OH_AudioCapturer_*
+# and AudioManager/Session/Routing/Stream/Volume/Resource NDK APIs.
 # SONAME must be "libohaudio.so" to match OHOS HAP DT_NEEDED.
-add_library(ohaudio SHARED src/main/cpp/ohaudio_stub.c)
+add_library(ohaudio SHARED src/main/cpp/ohaudio_bridge.c)
 
 set_target_properties(ohaudio PROPERTIES
     OUTPUT_NAME "ohaudio"
-    LINK_FLAGS "-Wl,-soname,libohaudio.so -nostartfiles -nostdlib"
+    LINK_FLAGS "-Wl,-soname,libohaudio.so"
 )
+
+target_include_directories(ohaudio PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+    ${CMAKE_SOURCE_DIR}/src/main/cpp/third_party/miniaudio
+)
+
+target_link_libraries(ohaudio PRIVATE log m dl)
 
 # librawfile.z.so — OHOS RawFile native API bridge
 # Provides OH_ResourceManager_* functions for reading HAP rawfile resources.
