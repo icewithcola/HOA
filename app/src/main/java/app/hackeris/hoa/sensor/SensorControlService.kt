@@ -11,15 +11,22 @@ import android.os.IBinder
 import android.util.Log
 import app.hackeris.hoa.MainActivity
 import app.hackeris.hoa.R
+import app.hackeris.hoa.vibrator.ACTION_VIBRATOR_SETTING_CHANGED
+import app.hackeris.hoa.vibrator.EXTRA_VIBRATOR_PASSTHROUGH_ENABLED
+import app.hackeris.hoa.vibrator.HoaVibratorBridge
+import app.hackeris.hoa.vibrator.PREF_KEY_VIBRATOR_PASSTHROUGH
+import app.hackeris.hoa.vibrator.VIBRATOR_STATE_FILE_NAME
+import app.hackeris.hoa.vibrator.VibratorStateStore
 import java.io.File
 
 /**
  * Android Foreground Service hosting [SensorControlServer] so external tools
- * can read/override HOA sensor values over TCP/HTTP.
+ * can read/override HOA sensor values and control/inspect vibrator state over TCP/HTTP.
  */
 class SensorControlService : Service() {
 
     private var store: SensorStateStore? = null
+    private var vibratorStore: VibratorStateStore? = null
     private var server: SensorControlServer? = null
     private var currentPort: Int = DEFAULT_SENSOR_PORT
 
@@ -50,12 +57,30 @@ class SensorControlService : Service() {
         if (store == null) {
             store = SensorStateStore(File(filesDir, SHM_FILE_NAME))
         }
+        if (vibratorStore == null) {
+            vibratorStore = VibratorStateStore(File(filesDir, VIBRATOR_STATE_FILE_NAME))
+        }
         if (server == null || server?.isRunning() == false) {
             val activeStore = store!!
+            val activeVibratorStore = vibratorStore!!
             server = SensorControlServer(
                 store = activeStore,
                 port = currentPort,
-                logger = { msg -> Log.i(TAG, msg) }
+                logger = { msg -> Log.i(TAG, msg) },
+                vibratorStore = activeVibratorStore,
+                onVibratorSettingChanged = { enabled ->
+                    getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(PREF_KEY_VIBRATOR_PASSTHROUGH, enabled)
+                        .apply()
+                    if (!enabled) {
+                        HoaVibratorBridge.cancelHardwareOnly(applicationContext)
+                    }
+                    val broadcast = Intent(ACTION_VIBRATOR_SETTING_CHANGED)
+                        .setPackage(packageName)
+                        .putExtra(EXTRA_VIBRATOR_PASSTHROUGH_ENABLED, enabled)
+                    sendBroadcast(broadcast)
+                }
             ).also {
                 try {
                     it.start()
@@ -73,6 +98,7 @@ class SensorControlService : Service() {
         server = null
         store?.close()
         store = null
+        vibratorStore = null
         super.onDestroy()
     }
 

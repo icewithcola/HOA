@@ -1,5 +1,6 @@
 package app.hackeris.hoa.sensor
 
+import app.hackeris.hoa.vibrator.VibratorStateStore
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -24,7 +25,9 @@ class SensorControlServer(
     private val store: SensorStateStore,
     val port: Int = DEFAULT_SENSOR_PORT,
     private val bindHost: String = "0.0.0.0",
-    private val logger: (String) -> Unit = {}
+    private val logger: (String) -> Unit = {},
+    private val vibratorStore: VibratorStateStore? = null,
+    private val onVibratorSettingChanged: ((Boolean) -> Unit)? = null
 ) : Runnable {
 
     private val running = AtomicBoolean(false)
@@ -32,7 +35,7 @@ class SensorControlServer(
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
 
-    val handler = SensorCommandHandler(store)
+    val handler = SensorCommandHandler(store, vibratorStore, onVibratorSettingChanged)
 
     @Volatile
     var localPort: Int = -1

@@ -114,3 +114,22 @@ target_include_directories(sensor_napi PRIVATE
 
 target_link_directories(sensor_napi PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
 target_link_libraries(sensor_napi PRIVATE ohsensor arkui_android log)
+
+# libohvibrator.z.so — OHOS Vibrator C NDK + JNI bridge
+# Provides OH_Vibrator_* native APIs routed through HoaVibratorBridge.
+# SONAME must be "libohvibrator.z.so" to match OHOS HAP DT_NEEDED.
+add_library(ohvibrator_z SHARED
+    src/main/cpp/vibrator_bridge.c
+    src/main/cpp/vibrator_jni.c
+)
+
+set_target_properties(ohvibrator_z PROPERTIES
+    OUTPUT_NAME "ohvibrator.z"
+    LINK_FLAGS "-Wl,-soname,libohvibrator.z.so"
+)
+
+target_include_directories(ohvibrator_z PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+
+target_link_libraries(ohvibrator_z PRIVATE log)

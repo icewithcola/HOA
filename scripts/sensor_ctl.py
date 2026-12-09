@@ -15,6 +15,10 @@ Usage examples:
   python3 scripts/sensor_ctl.py mode all hardware
   python3 scripts/sensor_ctl.py reset all
   python3 scripts/sensor_ctl.py demo --hz 20 --duration 5
+  python3 scripts/sensor_ctl.py vibrator status
+  python3 scripts/sensor_ctl.py vibrator events --since-seq 0
+  python3 scripts/sensor_ctl.py vibrator clear
+  python3 scripts/sensor_ctl.py vibrator setting off
 """
 
 import argparse
@@ -77,6 +81,27 @@ def main() -> int:
     p_demo = sub.add_parser("demo", help="Stream synthetic sine/cosine accel & gyro waves")
     p_demo.add_argument("--hz", type=float, default=20.0, help="Update rate in Hz (default: 20)")
     p_demo.add_argument("--duration", type=float, default=5.0, help="Duration in seconds (default: 5)")
+
+    p_vib = sub.add_parser("vibrator", help="Inspect vibrator triggers/events and toggle Settings passthrough")
+    vib_sub = p_vib.add_subparsers(dest="vib_action", required=True)
+
+    p_vib_status = vib_sub.add_parser("status", help="Get vibrator trigger state and recorded events")
+    p_vib_status.add_argument("--since-seq", type=int, default=0, help="Only include events with seq > N")
+    p_vib_status.add_argument("--limit", type=int, default=64, help="Max events to return")
+
+    p_vib_events = vib_sub.add_parser("events", help="List recorded vibrator events")
+    p_vib_events.add_argument("--since-seq", type=int, default=0, help="Only include events with seq > N")
+    p_vib_events.add_argument("--limit", type=int, default=64, help="Max events to return")
+
+    vib_sub.add_parser("clear", help="Clear recorded vibrator events and reset trigger counters")
+
+    p_vib_setting = vib_sub.add_parser("setting", help="Get or set vibrator passthrough switch in Settings")
+    p_vib_setting.add_argument(
+        "state",
+        nargs="?",
+        choices=["on", "off", "true", "false"],
+        help="Optional target state (omit to read current setting)",
+    )
 
     args = parser.parse_args()
 
@@ -143,6 +168,28 @@ def main() -> int:
                         time.sleep(sleep_for)
                 print(json.dumps({"ok": True, "cmd": "demo", "frames": frames}))
                 return 0
+            elif args.command == "vibrator":
+                if args.vib_action == "status":
+                    resp = send_command(
+                        sock,
+                        {"cmd": "vibrator_status", "sinceSeq": args.since_seq, "limit": args.limit},
+                    )
+                    print(json.dumps(resp, indent=2))
+                elif args.vib_action == "events":
+                    resp = send_command(
+                        sock,
+                        {"cmd": "vibrator_events", "sinceSeq": args.since_seq, "limit": args.limit},
+                    )
+                    print(json.dumps(resp, indent=2))
+                elif args.vib_action == "clear":
+                    resp = send_command(sock, {"cmd": "vibrator_clear"})
+                    print(json.dumps(resp, indent=2))
+                elif args.vib_action == "setting":
+                    payload = {"cmd": "vibrator_setting"}
+                    if args.state is not None:
+                        payload["enabled"] = args.state in ("on", "true")
+                    resp = send_command(sock, payload)
+                    print(json.dumps(resp, indent=2))
             return 0 if resp.get("ok") else 1
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
