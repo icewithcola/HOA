@@ -101,7 +101,53 @@ curl -s -X POST http://127.0.0.1:8711/reset
 
 For high-frequency injection without per-request HTTP overhead, open one TCP socket to port `8711` and send newline-delimited commands (plain text or JSON); see [protocol.md](./references/protocol.md) for the full wire specification.
 
-## 4. Verification & Cleanup
+## 4. Vibrator Passthrough Inspection & Settings Toggle
+
+HOA records every HAP vibration (`@ohos.vibrator` / `@kit.SensorServiceKit` / `libohvibrator.z.so`) in a cross-process event store (`filesDir/hoa_vibrator_state.json`) regardless of whether Android hardware vibration passthrough is enabled in Settings.
+
+- **Passthrough ON (default)**: vibration events are recorded AND forwarded to Android's `Vibrator`.
+- **Passthrough OFF**: vibration events are still recorded (`"triggered": true`, `"androidVibrated": false`), while the physical Android phone stays silent.
+
+### Option A: Python CLI (`scripts/sensor_ctl.py`)
+
+```bash
+# Query vibration trigger status and recorded events (optionally filter after a sequence number)
+python3 scripts/sensor_ctl.py vibrator status
+python3 scripts/sensor_ctl.py vibrator events --since-seq 5 --limit 20
+
+# Clear recorded vibration events and reset trigger counters
+python3 scripts/sensor_ctl.py vibrator clear
+
+# Read or change the "Vibrator Passthrough" switch in HOA Settings
+python3 scripts/sensor_ctl.py vibrator setting
+python3 scripts/sensor_ctl.py vibrator setting off
+python3 scripts/sensor_ctl.py vibrator setting on
+```
+
+### Option B: HTTP REST (`curl`)
+
+```bash
+# Check if vibration was triggered (check data.triggered / data.triggeredSinceSeq / data.events)
+curl -s "http://127.0.0.1:8711/vibrator?sinceSeq=0"
+curl -s "http://127.0.0.1:8711/vibrator/events"
+
+# Clear recorded events
+curl -s -X POST http://127.0.0.1:8711/vibrator/clear
+
+# Read or toggle Settings vibrator passthrough switch
+curl -s http://127.0.0.1:8711/vibrator/setting
+curl -s -X POST http://127.0.0.1:8711/vibrator/setting \
+  -H 'Content-Type: application/json' \
+  -d '{"enabled": false}'
+
+# Unified settings endpoint
+curl -s http://127.0.0.1:8711/settings
+curl -s -X POST http://127.0.0.1:8711/settings \
+  -H 'Content-Type: application/json' \
+  -d '{"vibratorPassthrough": true}'
+```
+
+## 5. Verification & Cleanup
 
 1. **Verify injection**: Every `set` or `batch` response returns JSON with `"ok": true`. Confirm `"mode": "mock"`, expected `"values"` (`[x, y, z]`), and an incremented `"updateCount"`.
 2. **Verify HAP delivery**: Check logcat if debugging HAP callbacks:

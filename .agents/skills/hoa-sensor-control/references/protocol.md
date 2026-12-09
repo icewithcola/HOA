@@ -36,6 +36,13 @@ Send one command per line (`\n` or `\r\n`). Every command returns one single-lin
 | `set <sensor> <x> <y> <z> [accuracy]` | Set mock values and enter `mock` mode | `set gyro 0.1 -0.2 0.3 3` |
 | `mode <sensor\|all> <mock\|hardware>` | Switch mode without overwriting values | `mode all hardware` |
 | `reset [sensor\|all]` | Reset values to defaults and switch to `hardware` | `reset accel` |
+| `vibrator status [sinceSeq]` | Get vibrator trigger state & events | `vibrator status 0` |
+| `vibrator events [sinceSeq] [limit]` | List vibrator events | `vibrator events 0 20` |
+| `vibrator clear` | Clear recorded vibrator events | `vibrator clear` |
+| `vibrator setting [on\|off]` | Get or set Settings passthrough switch | `vibrator setting off` |
+| `vibrator on` / `vibrator off` | Turn Settings passthrough on/off | `vibrator off` |
+| `setting get [key]` | Read Settings (`vibrator_passthrough`) | `setting get` |
+| `setting set <key> <on\|off>` | Update Settings (`vibrator_passthrough`) | `setting set vibrator_passthrough off` |
 | `help` | List supported text commands | `help` |
 | `quit` / `exit` | Close persistent TCP connection cleanly | `quit` |
 
@@ -67,6 +74,16 @@ Send one compact JSON object per line (`\n`).
   {"cmd":"reset","sensor":"all"}
   {"cmd":"quit"}
   ```
+- **Vibrator status / events / clear / setting**:
+  ```json
+  {"cmd":"vibrator_status","sinceSeq":0,"limit":64}
+  {"cmd":"vibrator_events","sinceSeq":5,"limit":20}
+  {"cmd":"vibrator_clear"}
+  {"cmd":"vibrator_setting"}
+  {"cmd":"vibrator_setting","enabled":false}
+  {"cmd":"setting_get","key":"vibrator_passthrough"}
+  {"cmd":"setting_set","key":"vibrator_passthrough","value":true}
+  ```
 
 ---
 
@@ -84,6 +101,13 @@ All endpoints return `Content-Type: application/json; charset=utf-8` with `Acces
 | `POST /mode/{idOrName\|all}` | Switch mode | JSON `{"mode":"mock"\|"hardware"}` or query `?mode=...` |
 | `DELETE /sensor/{idOrName}` | Reset one sensor to `hardware` | — |
 | `POST /reset` | Reset one or all sensors | Optional JSON `{"sensor":"accel"\|"all"}` or query `?sensor=...` |
+| `GET /vibrator` | Get vibrator trigger state & events | Optional query `?sinceSeq=0&limit=64` |
+| `GET /vibrator/events` | Get recorded vibrator events | Optional query `?sinceSeq=0&limit=64` |
+| `POST /vibrator/clear` (or `/vibrator/reset`, `DELETE /vibrator/events`) | Clear recorded vibrator events | — |
+| `GET /vibrator/setting` (or `GET /settings/vibrator`) | Get vibrator passthrough switch | — |
+| `POST` or `PUT /vibrator/setting` (or `/settings/vibrator`) | Set vibrator passthrough switch | JSON `{"enabled":true\|false}` or `{"passthroughEnabled":...}` or query `?enabled=...` |
+| `GET /settings` | Get exposed HOA settings (`vibratorPassthrough`) | — |
+| `POST` or `PUT /settings` | Update HOA settings | JSON `{"vibratorPassthrough":true\|false}` (aliases: `vibratorEnabled`, `passthroughEnabled`) |
 
 ---
 

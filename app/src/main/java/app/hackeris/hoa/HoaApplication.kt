@@ -163,6 +163,16 @@ class HoaApplication : StageApplication() {
             LogWriter.e(TAG, "System.loadLibrary(\"sensor_napi\") — FAILED", e)
         }
 
+        // Vibrator C NDK + JNI bridge (libohvibrator.z.so) and unified bridge state init.
+        app.hackeris.hoa.vibrator.HoaVibratorBridge.init(this)
+        try {
+            System.loadLibrary("ohvibrator.z")
+            LogWriter.e(TAG, "System.loadLibrary(\"ohvibrator.z\") — SUCCESS")
+            app.hackeris.hoa.vibrator.HoaVibratorBridge.bindNative()
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "System.loadLibrary(\"ohvibrator.z\") — FAILED", e)
+        }
+
         // ——— HOA: redirect storage (Preferences/RDB/KV Store) to per-HAP dir ———
         // By default ArkUI-X sets filesDir to the app-level path so all HAPs
         // share files/preference/, files/database/, etc.  We override with the
