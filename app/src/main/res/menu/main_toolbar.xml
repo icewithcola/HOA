@@ -54,4 +54,10 @@
         android:icon="@android:drawable/ic_menu_share"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/action_sensor_control"
+        android:title="@string/menu_sensor_control_start"
+        android:icon="@android:drawable/ic_menu_compass"
+        app:showAsAction="never" />
+
 </menu>

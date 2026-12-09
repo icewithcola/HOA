@@ -105,6 +105,15 @@
     <string name="dialog_hdc_port_msg">Enter the TCP port for HDC daemon (1024–65535)</string>
     <string name="toast_hdc_invalid_port">Invalid port (1024–65535)</string>
 
+    <!-- Sensor control -->
+    <string name="menu_sensor_control_start">Start Sensor Control</string>
+    <string name="menu_sensor_control_stop">Stop Sensor Control</string>
+    <string name="toast_sensor_started">Sensor control listening on port %1$d</string>
+    <string name="toast_sensor_stopped">Sensor control stopped</string>
+    <string name="dialog_sensor_port_title">Sensor Control Port</string>
+    <string name="dialog_sensor_port_msg">Enter the TCP/HTTP port for external sensor injection (1024–65535)</string>
+    <string name="toast_sensor_invalid_port">Invalid port (1024–65535)</string>
+
     <!-- Log export -->
     <string name="toast_logs_exporting">Preparing log archive…</string>
     <string name="toast_logs_exported">Logs Exported</string>

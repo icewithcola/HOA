@@ -112,4 +112,13 @@
     <string name="dialog_hdc_port_msg">输入 HDC 守护进程的 TCP 端口 (1024–65535)</string>
     <string name="toast_hdc_invalid_port">无效的端口号 (1024–65535)</string>
     <string name="err_not_hap_file">请选择 .hap 或 .app 文件</string>
+
+    <!-- Sensor control -->
+    <string name="menu_sensor_control_start">启动传感器控制</string>
+    <string name="menu_sensor_control_stop">停止传感器控制</string>
+    <string name="toast_sensor_started">传感器控制服务已启动，端口 %1$d</string>
+    <string name="toast_sensor_stopped">传感器控制服务已停止</string>
+    <string name="dialog_sensor_port_title">传感器控制端口</string>
+    <string name="dialog_sensor_port_msg">输入外部注入传感器数据的 TCP/HTTP 端口 (1024–65535)</string>
+    <string name="toast_sensor_invalid_port">无效的端口号 (1024–65535)</string>
 </resources>

@@ -147,6 +147,22 @@ class HoaApplication : StageApplication() {
             LogWriter.e(TAG, "System.loadLibrary(\"arkui_component\") — FAILED", e)
         }
 
+        // Sensor C NDK + SHM/JNI bridge (libohsensor.so) and @ohos.sensor NAPI module (libsensor_napi.so).
+        try {
+            System.loadLibrary("ohsensor")
+            LogWriter.e(TAG, "System.loadLibrary(\"ohsensor\") — SUCCESS")
+            app.hackeris.hoa.sensor.HoaSensorBridge.init(this)
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "System.loadLibrary(\"ohsensor\") — FAILED", e)
+        }
+
+        try {
+            System.loadLibrary("sensor_napi")
+            LogWriter.e(TAG, "System.loadLibrary(\"sensor_napi\") — SUCCESS")
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "System.loadLibrary(\"sensor_napi\") — FAILED", e)
+        }
+
         // ——— HOA: redirect storage (Preferences/RDB/KV Store) to per-HAP dir ———
         // By default ArkUI-X sets filesDir to the app-level path so all HAPs
         // share files/preference/, files/database/, etc.  We override with the

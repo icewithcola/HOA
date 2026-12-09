@@ -1,0 +1,451 @@
+package app.hackeris.hoa.sensor
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLDecoder
+
+data class CommandResult(
+    val response: String,
+    val closeConnection: Boolean = false
+)
+
+data class HttpResponse(
+    val statusCode: Int,
+    val statusText: String,
+    val jsonBody: String
+)
+
+/**
+ * Parses and executes both persistent TCP line/JSON commands and HTTP REST
+ * requests against [SensorStateStore].
+ */
+class SensorCommandHandler(private val store: SensorStateStore) {
+
+    fun handleLine(rawLine: String): CommandResult {
+        val line = rawLine.trim()
+        if (line.isEmpty()) {
+            return CommandResult(okJson("noop", null).toString())
+        }
+        if (line.startsWith("{")) {
+            return handleJsonLine(line)
+        }
+        return handleTextLine(line)
+    }
+
+    private fun handleJsonLine(line: String): CommandResult {
+        val obj = try {
+            JSONObject(line)
+        } catch (e: Exception) {
+            return CommandResult(errorJson("invalid JSON: ${e.message}").toString())
+        }
+
+        val cmd = obj.optString("cmd", "").trim().lowercase()
+        return when (cmd) {
+            "ping" -> CommandResult(okJson("ping", JSONObject().put("pong", true)).toString())
+            "list" -> CommandResult(okJson("list", snapshotsJson(store.getAllSnapshots())).toString())
+            "get" -> {
+                val target = obj.optString("sensor", "all").trim()
+                if (target.isEmpty() || target.equals("all", ignoreCase = true)) {
+                    CommandResult(okJson("get", snapshotsJson(store.getAllSnapshots())).toString())
+                } else {
+                    val type = HoaSensorType.fromNameOrId(target)
+                        ?: return CommandResult(errorJson("unknown sensor: $target").toString())
+                    CommandResult(okJson("get", snapshotJson(store.getSnapshot(type))).toString())
+                }
+            }
+            "set" -> {
+                val sensorToken = obj.optString("sensor", "").trim()
+                val type = HoaSensorType.fromNameOrId(sensorToken)
+                    ?: return CommandResult(errorJson("unknown sensor: $sensorToken").toString())
+                val values = extractValuesFromJson(obj, type)
+                    ?: return CommandResult(errorJson("missing or invalid x/y/z or values").toString())
+                val acc = obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
+                val ts = obj.optLong("timestamp", 0L)
+                val snap = store.setMockValue(type, values, acc, ts)
+                CommandResult(okJson("set", snapshotJson(snap)).toString())
+            }
+            "batch" -> handleBatchJson(obj)
+            "mode" -> {
+                val target = obj.optString("sensor", "all").trim()
+                val modeStr = obj.optString("mode", "").trim()
+                val mode = SensorMode.fromString(modeStr)
+                    ?: return CommandResult(errorJson("unknown mode: $modeStr").toString())
+                val snaps = if (target.isEmpty() || target.equals("all", ignoreCase = true)) {
+                    HoaSensorType.entries.map { store.setMode(it, mode) }
+                } else {
+                    val type = HoaSensorType.fromNameOrId(target)
+                        ?: return CommandResult(errorJson("unknown sensor: $target").toString())
+                    listOf(store.setMode(type, mode))
+                }
+                CommandResult(okJson("mode", snapshotsJson(snaps)).toString())
+            }
+            "reset" -> {
+                val target = obj.optString("sensor", "all").trim()
+                val snaps = if (target.isEmpty() || target.equals("all", ignoreCase = true)) {
+                    store.reset(null)
+                } else {
+                    val type = HoaSensorType.fromNameOrId(target)
+                        ?: return CommandResult(errorJson("unknown sensor: $target").toString())
+                    store.reset(type)
+                }
+                CommandResult(okJson("reset", snapshotsJson(snaps)).toString())
+            }
+            "quit", "exit" -> CommandResult(okJson("quit", null).toString(), closeConnection = true)
+            else -> CommandResult(errorJson("unknown cmd: $cmd").toString())
+        }
+    }
+
+    private fun handleBatchJson(obj: JSONObject): CommandResult {
+        val acc = obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
+        val ts = obj.optLong("timestamp", 0L)
+        val updated = ArrayList<SensorSnapshot>()
+
+        val sensorsObj = obj.optJSONObject("sensors")
+        if (sensorsObj != null) {
+            val keys = sensorsObj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val type = HoaSensorType.fromNameOrId(k)
+                    ?: return CommandResult(errorJson("unknown sensor in batch: $k").toString())
+                val entry = sensorsObj.opt(k)
+                val vals = extractAnyValues(entry, type)
+                    ?: return CommandResult(errorJson("invalid values for $k").toString())
+                updated.add(store.setMockValue(type, vals, acc, ts))
+            }
+        } else {
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                if (k == "cmd" || k == "accuracy" || k == "timestamp") continue
+                val type = HoaSensorType.fromNameOrId(k)
+                    ?: return CommandResult(errorJson("unknown sensor in batch: $k").toString())
+                val entry = obj.opt(k)
+                val vals = extractAnyValues(entry, type)
+                    ?: return CommandResult(errorJson("invalid values for $k").toString())
+                updated.add(store.setMockValue(type, vals, acc, ts))
+            }
+        }
+
+        if (updated.isEmpty()) {
+            return CommandResult(errorJson("batch requires at least one sensor entry").toString())
+        }
+        return CommandResult(okJson("batch", snapshotsJson(updated)).toString())
+    }
+
+    private fun handleTextLine(line: String): CommandResult {
+        val parts = line.split(Regex("\\s+"))
+        val verb = parts[0].lowercase()
+        return when (verb) {
+            "ping" -> CommandResult(okJson("ping", JSONObject().put("pong", true)).toString())
+            "list" -> CommandResult(okJson("list", snapshotsJson(store.getAllSnapshots())).toString())
+            "help" -> CommandResult(
+                okJson(
+                    "help",
+                    JSONObject().put(
+                        "commands",
+                        JSONArray(
+                            listOf(
+                                "set <accel|gyro> <x> <y> <z> [accuracy]",
+                                "get [sensor|all]",
+                                "mode <sensor|all> <mock|hardware>",
+                                "reset [sensor|all]",
+                                "list",
+                                "ping",
+                                "quit"
+                            )
+                        )
+                    )
+                ).toString()
+            )
+            "get" -> {
+                val target = parts.getOrNull(1) ?: "all"
+                if (target.equals("all", ignoreCase = true)) {
+                    CommandResult(okJson("get", snapshotsJson(store.getAllSnapshots())).toString())
+                } else {
+                    val type = HoaSensorType.fromNameOrId(target)
+                        ?: return CommandResult(errorJson("unknown sensor: $target").toString())
+                    CommandResult(okJson("get", snapshotJson(store.getSnapshot(type))).toString())
+                }
+            }
+            "set" -> {
+                if (parts.size < 5) {
+                    return CommandResult(errorJson("usage: set <sensor> <x> <y> <z> [accuracy]").toString())
+                }
+                val type = HoaSensorType.fromNameOrId(parts[1])
+                    ?: return CommandResult(errorJson("unknown sensor: ${parts[1]}").toString())
+                val x = parseFiniteFloat(parts[2])
+                val y = parseFiniteFloat(parts[3])
+                val z = parseFiniteFloat(parts[4])
+                if (x == null || y == null || z == null) {
+                    return CommandResult(errorJson("invalid float values").toString())
+                }
+                val acc = if (parts.size >= 6) {
+                    parts[5].toIntOrNull()
+                        ?: return CommandResult(errorJson("invalid accuracy: ${parts[5]}").toString())
+                } else {
+                    SensorStateStore.DEFAULT_ACCURACY
+                }
+                val snap = store.setMockValue(type, floatArrayOf(x, y, z), acc)
+                CommandResult(okJson("set", snapshotJson(snap)).toString())
+            }
+            "mode" -> {
+                if (parts.size < 3) {
+                    return CommandResult(errorJson("usage: mode <sensor|all> <mock|hardware>").toString())
+                }
+                val target = parts[1]
+                val mode = SensorMode.fromString(parts[2])
+                    ?: return CommandResult(errorJson("unknown mode: ${parts[2]}").toString())
+                val snaps = if (target.equals("all", ignoreCase = true)) {
+                    HoaSensorType.entries.map { store.setMode(it, mode) }
+                } else {
+                    val type = HoaSensorType.fromNameOrId(target)
+                        ?: return CommandResult(errorJson("unknown sensor: $target").toString())
+                    listOf(store.setMode(type, mode))
+                }
+                CommandResult(okJson("mode", snapshotsJson(snaps)).toString())
+            }
+            "reset" -> {
+                val target = parts.getOrNull(1) ?: "all"
+                val snaps = if (target.equals("all", ignoreCase = true)) {
+                    store.reset(null)
+                } else {
+                    val type = HoaSensorType.fromNameOrId(target)
+                        ?: return CommandResult(errorJson("unknown sensor: $target").toString())
+                    store.reset(type)
+                }
+                CommandResult(okJson("reset", snapshotsJson(snaps)).toString())
+            }
+            "quit", "exit" -> CommandResult(okJson("quit", null).toString(), closeConnection = true)
+            else -> CommandResult(errorJson("unknown command: $verb").toString())
+        }
+    }
+
+    fun handleHttp(method: String, rawTarget: String, body: String): HttpResponse {
+        val m = method.trim().uppercase()
+        val qIdx = rawTarget.indexOf('?')
+        val path = (if (qIdx >= 0) rawTarget.substring(0, qIdx) else rawTarget).trimEnd('/')
+            .ifEmpty { "/" }
+        val query = if (qIdx >= 0) parseQuery(rawTarget.substring(qIdx + 1)) else emptyMap()
+
+        if (m == "OPTIONS") {
+            return HttpResponse(204, "No Content", "")
+        }
+
+        if (m == "GET" && (path == "/" || path == "/sensors")) {
+            return HttpResponse(200, "OK", okJson("sensors", snapshotsJson(store.getAllSnapshots())).toString())
+        }
+
+        if (m == "GET" && path == "/ping") {
+            return HttpResponse(200, "OK", okJson("ping", JSONObject().put("pong", true)).toString())
+        }
+
+        if (m == "GET" && path.startsWith("/sensor/")) {
+            val token = path.removePrefix("/sensor/")
+            val type = HoaSensorType.fromNameOrId(token)
+                ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+            return HttpResponse(200, "OK", okJson("sensor", snapshotJson(store.getSnapshot(type))).toString())
+        }
+
+        if ((m == "POST" || m == "PUT") && path.startsWith("/sensor/")) {
+            val token = path.removePrefix("/sensor/")
+            val type = HoaSensorType.fromNameOrId(token)
+                ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+            val obj = if (body.isNotBlank()) {
+                try {
+                    JSONObject(body)
+                } catch (e: Exception) {
+                    return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                }
+            } else {
+                JSONObject()
+            }
+            val values = extractValuesFromJson(obj, type) ?: extractValuesFromQuery(query)
+                ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid x/y/z or values").toString())
+            val acc = if (obj.has("accuracy")) {
+                obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
+            } else {
+                query["accuracy"]?.toIntOrNull() ?: SensorStateStore.DEFAULT_ACCURACY
+            }
+            val ts = if (obj.has("timestamp")) {
+                obj.optLong("timestamp", 0L)
+            } else {
+                query["timestamp"]?.toLongOrNull() ?: 0L
+            }
+            val snap = store.setMockValue(type, values, acc, ts)
+            return HttpResponse(200, "OK", okJson("set", snapshotJson(snap)).toString())
+        }
+
+        if ((m == "POST" || m == "PUT") && path == "/sensors") {
+            val obj = try {
+                JSONObject(body.ifBlank { "{}" })
+            } catch (e: Exception) {
+                return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+            }
+            val res = handleBatchJson(obj)
+            val parsed = JSONObject(res.response)
+            val status = if (parsed.optBoolean("ok", false)) 200 else 400
+            val text = if (status == 200) "OK" else "Bad Request"
+            return HttpResponse(status, text, res.response)
+        }
+
+        if (m == "POST" && path.startsWith("/mode/")) {
+            val token = path.removePrefix("/mode/")
+            val obj = try {
+                JSONObject(body.ifBlank { "{}" })
+            } catch (e: Exception) {
+                return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+            }
+            val modeStr = obj.optString("mode", query["mode"] ?: "")
+            val mode = SensorMode.fromString(modeStr)
+                ?: return HttpResponse(400, "Bad Request", errorJson("unknown mode: $modeStr").toString())
+            val snaps = if (token.equals("all", ignoreCase = true)) {
+                HoaSensorType.entries.map { store.setMode(it, mode) }
+            } else {
+                val type = HoaSensorType.fromNameOrId(token)
+                    ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+                listOf(store.setMode(type, mode))
+            }
+            return HttpResponse(200, "OK", okJson("mode", snapshotsJson(snaps)).toString())
+        }
+
+        if (m == "DELETE" && path.startsWith("/sensor/")) {
+            val token = path.removePrefix("/sensor/")
+            val type = HoaSensorType.fromNameOrId(token)
+                ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+            val snaps = store.reset(type)
+            return HttpResponse(200, "OK", okJson("reset", snapshotsJson(snaps)).toString())
+        }
+
+        if (m == "POST" && path == "/reset") {
+            val token = if (body.isNotBlank()) {
+                try {
+                    JSONObject(body).optString("sensor", "all")
+                } catch (_: Exception) {
+                    "all"
+                }
+            } else {
+                query["sensor"] ?: "all"
+            }
+            val snaps = if (token.equals("all", ignoreCase = true) || token.isBlank()) {
+                store.reset(null)
+            } else {
+                val type = HoaSensorType.fromNameOrId(token)
+                    ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+                store.reset(type)
+            }
+            return HttpResponse(200, "OK", okJson("reset", snapshotsJson(snaps)).toString())
+        }
+
+        return HttpResponse(404, "Not Found", errorJson("unknown endpoint: $m $path").toString())
+    }
+
+    private fun extractAnyValues(entry: Any?, type: HoaSensorType): FloatArray? = when (entry) {
+        is JSONObject -> extractValuesFromJson(entry, type)
+        is JSONArray -> extractFloatArray(entry, type.dataLen)
+        else -> null
+    }
+
+    private fun extractValuesFromJson(obj: JSONObject, type: HoaSensorType): FloatArray? {
+        val arr = obj.optJSONArray("values")
+        if (arr != null) {
+            return extractFloatArray(arr, type.dataLen)
+        }
+        if (obj.has("x") && obj.has("y") && obj.has("z")) {
+            val x = parseFiniteDouble(obj.opt("x")) ?: return null
+            val y = parseFiniteDouble(obj.opt("y")) ?: return null
+            val z = parseFiniteDouble(obj.opt("z")) ?: return null
+            return floatArrayOf(x.toFloat(), y.toFloat(), z.toFloat())
+        }
+        return null
+    }
+
+    private fun extractValuesFromQuery(query: Map<String, String>): FloatArray? {
+        val sx = query["x"] ?: return null
+        val sy = query["y"] ?: return null
+        val sz = query["z"] ?: return null
+        val x = parseFiniteFloat(sx) ?: return null
+        val y = parseFiniteFloat(sy) ?: return null
+        val z = parseFiniteFloat(sz) ?: return null
+        return floatArrayOf(x, y, z)
+    }
+
+    private fun extractFloatArray(arr: JSONArray, requiredLen: Int): FloatArray? {
+        if (arr.length() < requiredLen) return null
+        val out = FloatArray(requiredLen)
+        for (i in 0 until requiredLen) {
+            val d = parseFiniteDouble(arr.opt(i)) ?: return null
+            out[i] = d.toFloat()
+        }
+        return out
+    }
+
+    private fun parseFiniteDouble(value: Any?): Double? {
+        val d = when (value) {
+            is Number -> value.toDouble()
+            is String -> value.toDoubleOrNull()
+            else -> null
+        } ?: return null
+        return if (d.isFinite()) d else null
+    }
+
+    private fun parseFiniteFloat(token: String): Float? {
+        val f = token.toFloatOrNull() ?: return null
+        return if (f.isFinite()) f else null
+    }
+
+    private fun parseQuery(qs: String): Map<String, String> {
+        if (qs.isEmpty()) return emptyMap()
+        val map = LinkedHashMap<String, String>()
+        for (pair in qs.split('&')) {
+            val eq = pair.indexOf('=')
+            if (eq > 0) {
+                val k = URLDecoder.decode(pair.substring(0, eq), "UTF-8")
+                val v = URLDecoder.decode(pair.substring(eq + 1), "UTF-8")
+                map[k] = v
+            }
+        }
+        return map
+    }
+
+    private fun okJson(cmd: String, data: Any?): JSONObject {
+        val obj = JSONObject()
+        obj.put("ok", true)
+        obj.put("cmd", cmd)
+        if (data != null) {
+            obj.put("data", data)
+        }
+        return obj
+    }
+
+    private fun errorJson(msg: String): JSONObject {
+        return JSONObject()
+            .put("ok", false)
+            .put("error", msg)
+    }
+
+    private fun snapshotJson(s: SensorSnapshot): JSONObject {
+        val vals = JSONArray()
+        for (v in s.values) vals.put(v.toDouble())
+        val obj = JSONObject()
+            .put("sensorId", s.type.id)
+            .put("name", s.type.canonicalName)
+            .put("mode", s.mode.label)
+            .put("unit", s.type.unit)
+            .put("accuracy", s.accuracy)
+            .put("timestampNs", s.timestampNs)
+            .put("updateCount", s.updateCount)
+            .put("values", vals)
+        if (s.values.size >= 3) {
+            obj.put("x", s.values[0].toDouble())
+                .put("y", s.values[1].toDouble())
+                .put("z", s.values[2].toDouble())
+        }
+        return obj
+    }
+
+    private fun snapshotsJson(list: List<SensorSnapshot>): JSONArray {
+        val arr = JSONArray()
+        for (s in list) arr.put(snapshotJson(s))
+        return arr
+    }
+}

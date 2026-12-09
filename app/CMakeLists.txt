@@ -73,3 +73,38 @@ target_include_directories(bundle_ndk_z PRIVATE
 
 # libsettings_napi.z.so — now built by ArkUI-X plugins/settings/build_settings.sh
 # and synced via scripts/sync_arkui_x.sh
+
+# libohsensor.so — OHOS Sensor C NDK + SHM/JNI bridge
+# Provides OH_Sensor_* native APIs and shared-memory mock override support.
+# SONAME must be "libohsensor.so" to match OHOS HAP DT_NEEDED.
+add_library(ohsensor SHARED
+    src/main/cpp/sensor_bridge.c
+    src/main/cpp/sensor_jni.c
+)
+
+set_target_properties(ohsensor PROPERTIES
+    OUTPUT_NAME "ohsensor"
+    LINK_FLAGS "-Wl,-soname,libohsensor.so"
+)
+
+target_include_directories(ohsensor PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+
+target_link_libraries(ohsensor PRIVATE log)
+
+# libsensor_napi.so — @ohos.sensor / @kit.SensorServiceKit NAPI module
+# Registers NAPI module "sensor" backed by libohsensor.so.
+add_library(sensor_napi SHARED src/main/cpp/sensor_napi.c)
+
+set_target_properties(sensor_napi PROPERTIES
+    OUTPUT_NAME "sensor_napi"
+    LINK_FLAGS "-Wl,-soname,libsensor_napi.so"
+)
+
+target_include_directories(sensor_napi PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+
+target_link_directories(sensor_napi PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(sensor_napi PRIVATE ohsensor arkui_android log)

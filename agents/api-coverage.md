@@ -248,7 +248,7 @@
 | `@ohos.bundle.bundleManager` | 包管理 — 查询已安装 HAP 信息。HOA 已有 Java 实现可桥接。 | 中 |
 | `@ohos.settings` | 设置存储 — 系统级 key-value 配置。**已实现** (2026-06-07) — `settings_stub.c` + CMake `libsettings_napi.so`。 | 低 |
 | `@ohos.backgroundTaskManager` | 后台任务管理。 | 中 |
-| `@ohos.sensor` | 传感器 — 加速度、陀螺仪、光线等。 | 中 |
+| `@ohos.sensor` | 传感器 — **已实现 Accelerometer / Gyroscope**（`libohsensor.so` C NDK + `libsensor_napi.so` NAPI + Android `SensorManager` 硬件桥接 + 端口 8711 外部 TCP/HTTP 控制注入）。 | 中 |
 | `@ohos.inputMethod` | 输入法 — 软键盘控制、输入法切换。 | 中 |
 | `@ohos.reminderAgentManager` | 提醒/闹钟代理。 | 中 |
 | `@ohos.multimodalInput.keyEvent` | 按键事件 — keyCode 已有，但 keyEvent 等类型声明缺失。 | 低 |

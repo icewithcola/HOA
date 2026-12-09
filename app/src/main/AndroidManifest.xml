@@ -219,6 +219,11 @@
             android:exported="true"
             android:foregroundServiceType="specialUse" />
 
+        <service
+            android:name=".sensor.SensorControlService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse" />
+
     </application>
 
 </manifest>
