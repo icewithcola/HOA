@@ -114,6 +114,26 @@
     <string name="dialog_sensor_port_msg">Enter the TCP/HTTP port for external sensor injection (1024–65535)</string>
     <string name="toast_sensor_invalid_port">Invalid port (1024–65535)</string>
 
+    <!-- HAP control -->
+    <string name="menu_hap_control_start">Start HAP Control</string>
+    <string name="menu_hap_control_stop">Stop HAP Control</string>
+    <string name="toast_hap_control_started">HAP control listening on port %1$d</string>
+    <string name="toast_hap_control_stopped">HAP control stopped</string>
+    <string name="dialog_hap_control_port_title">HAP Control Port</string>
+    <string name="dialog_hap_control_port_msg">Enter the TCP/HTTP port for external HAP installation and launching (1024–65535)</string>
+    <string name="toast_hap_control_invalid_port">Invalid port (1024–65535)</string>
+
+    <!-- Settings -->
+    <string name="menu_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_vibrator">Vibration</string>
+    <string name="settings_vibrator_passthrough_title">Vibrator Passthrough</string>
+    <string name="settings_vibrator_passthrough_desc">When enabled, HAP vibration calls trigger the Android device vibrator in addition to recording vibration events. When disabled, vibration events are still recorded for agents, but the physical phone will not vibrate.</string>
+    <string name="settings_vibrator_status_on">Status: Passthrough ON (events recorded + physical phone vibrates)</string>
+    <string name="settings_vibrator_status_off">Status: Passthrough OFF (events recorded only, physical phone silent)</string>
+    <string name="settings_vibrator_hw_available">Hardware vibrator: Available</string>
+    <string name="settings_vibrator_hw_unavailable">Hardware vibrator: Not available on this device (events still recorded)</string>
+
     <!-- Log export -->
     <string name="toast_logs_exporting">Preparing log archive…</string>
     <string name="toast_logs_exported">Logs Exported</string>

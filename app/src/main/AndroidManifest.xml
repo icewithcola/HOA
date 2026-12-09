@@ -138,6 +138,12 @@
             android:label="@string/dialog_app_info_title" />
 
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:label="@string/settings_title" />
+
+        <activity
             android:name=".HoaShortcutActivity"
             android:exported="true"
             android:taskAffinity=""
@@ -221,6 +227,11 @@
 
         <service
             android:name=".sensor.SensorControlService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse" />
+
+        <service
+            android:name=".control.HapControlService"
             android:exported="true"
             android:foregroundServiceType="specialUse" />
 

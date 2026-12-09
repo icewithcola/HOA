@@ -23,6 +23,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
+import app.hackeris.hoa.control.DEFAULT_HAP_CONTROL_PORT
+import app.hackeris.hoa.control.HapControlService
 import app.hackeris.hoa.hap.HapBundleLoader
 import app.hackeris.hoa.hap.HapInstaller
 import app.hackeris.hoa.hap.InstalledHap
@@ -189,6 +191,13 @@ class MainActivity : AppCompatActivity() {
             else R.string.menu_sensor_control_start
         )
 
+        // Set initial HAP Control toggle title
+        val hapControlItem = menu.findItem(R.id.action_hap_control)
+        hapControlItem.setTitle(
+            if (isHapControlRunning()) R.string.menu_hap_control_stop
+            else R.string.menu_hap_control_start
+        )
+
         return true
     }
 
@@ -217,6 +226,14 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.action_sensor_control -> {
                 toggleSensorControl(item)
+                return true
+            }
+            R.id.action_settings -> {
+                startActivity(Intent(this, SettingsActivity::class.java))
+                return true
+            }
+            R.id.action_hap_control -> {
+                toggleHapControl(item)
                 return true
             }
             else -> return super.onOptionsItemSelected(item)
@@ -681,6 +698,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun toggleHapControl(item: android.view.MenuItem) {
+        if (isHapControlRunning()) {
+            stopService(Intent(this, HapControlService::class.java))
+            item.setTitle(R.string.menu_hap_control_start)
+            Toast.makeText(this, R.string.toast_hap_control_stopped, Toast.LENGTH_SHORT).show()
+        } else {
+            showPortDialog(
+                prefKey = HapControlService.KEY_PORT,
+                defaultPort = DEFAULT_HAP_CONTROL_PORT,
+                titleRes = R.string.dialog_hap_control_port_title,
+                messageRes = R.string.dialog_hap_control_port_msg,
+                invalidRes = R.string.toast_hap_control_invalid_port
+            ) { port ->
+                val svcIntent = Intent(this, HapControlService::class.java).apply {
+                    putExtra(HapControlService.EXTRA_PORT, port)
+                }
+                startCompatForegroundService(svcIntent)
+                item.setTitle(R.string.menu_hap_control_stop)
+                Toast.makeText(this, getString(R.string.toast_hap_control_started, port), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun startCompatForegroundService(intent: Intent) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             startForegroundService(intent)
@@ -729,6 +769,8 @@ class MainActivity : AppCompatActivity() {
     private fun isHdcRunning(): Boolean = isServiceRunning(HdcService::class.java.name)
 
     private fun isSensorControlRunning(): Boolean = isServiceRunning(SensorControlService::class.java.name)
+
+    private fun isHapControlRunning(): Boolean = isServiceRunning(HapControlService::class.java.name)
 
     private fun isServiceRunning(className: String): Boolean {
         val manager = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
