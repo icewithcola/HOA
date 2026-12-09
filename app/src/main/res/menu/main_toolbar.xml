@@ -60,4 +60,16 @@
         android:icon="@android:drawable/ic_menu_compass"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/action_hap_control"
+        android:title="@string/menu_hap_control_start"
+        android:icon="@android:drawable/ic_menu_upload"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_settings"
+        android:title="@string/menu_settings"
+        android:icon="@android:drawable/ic_menu_preferences"
+        app:showAsAction="never" />
+
 </menu>

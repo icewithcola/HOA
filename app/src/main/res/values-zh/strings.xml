@@ -121,4 +121,24 @@
     <string name="dialog_sensor_port_title">传感器控制端口</string>
     <string name="dialog_sensor_port_msg">输入外部注入传感器数据的 TCP/HTTP 端口 (1024–65535)</string>
     <string name="toast_sensor_invalid_port">无效的端口号 (1024–65535)</string>
+
+    <!-- HAP control -->
+    <string name="menu_hap_control_start">启动 HAP 控制</string>
+    <string name="menu_hap_control_stop">停止 HAP 控制</string>
+    <string name="toast_hap_control_started">HAP 控制服务已启动，端口 %1$d</string>
+    <string name="toast_hap_control_stopped">HAP 控制服务已停止</string>
+    <string name="dialog_hap_control_port_title">HAP 控制端口</string>
+    <string name="dialog_hap_control_port_msg">输入外部安装与启动 HAP 的 TCP/HTTP 端口 (1024–65535)</string>
+    <string name="toast_hap_control_invalid_port">无效的端口号 (1024–65535)</string>
+
+    <!-- Settings -->
+    <string name="menu_settings">设置</string>
+    <string name="settings_title">设置</string>
+    <string name="settings_section_vibrator">振动</string>
+    <string name="settings_vibrator_passthrough_title">透传振动 (Vibrator)</string>
+    <string name="settings_vibrator_passthrough_desc">开启后，HAP 触发振动时会记录振动事件并透传映射到 Android 设备振动；关闭后，仍会完整记录振动事件供 Agent 查询，但真实手机不会震动。</string>
+    <string name="settings_vibrator_status_on">当前状态：已开启透传（记录事件 + 手机真实震动）</string>
+    <string name="settings_vibrator_status_off">当前状态：已关闭透传（仅记录事件，真实手机不震动）</string>
+    <string name="settings_vibrator_hw_available">硬件振动马达：可用</string>
+    <string name="settings_vibrator_hw_unavailable">硬件振动马达：当前设备无马达（仍可记录事件）</string>
 </resources>
