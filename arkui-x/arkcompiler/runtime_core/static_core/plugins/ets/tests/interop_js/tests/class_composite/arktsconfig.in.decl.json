@@ -1,0 +1,15 @@
+{
+	"compilerOptions": {
+		"baseUrl": "${CMAKE_CURRENT_SOURCE_DIR}",
+		"paths": {
+                        "std": ["${PANDA_ROOT}/plugins/ets/stdlib/std"]
+		},
+		"dependencies": {
+			"js": {
+                "language": "js",
+                "path": "${CMAKE_CURRENT_SOURCE_DIR}/js/index.ets",
+                "ohmUrl": "${CMAKE_CURRENT_BINARY_DIR}/js/index"
+            }
+		}
+	}
+}

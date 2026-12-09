@@ -1,0 +1,92 @@
+# Copyright (c) 2022 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+import("//foundation/graphic/graphic_2d/rosen/modules/effect/effect_config.gni")
+
+module_output_path = "graphic_2d/graphic_2d/effect"
+
+ohos_unittest("EffectTest") {
+  module_out_path = module_output_path
+
+  sources = [
+    "color_picker_common_unittest.cpp",
+    "color_picker_unittest.cpp",
+    "test_picture_files.cpp",
+  ]
+
+  if (effect_enable_gpu) {
+    sources += [
+      "effect_filter_unittest.cpp",
+      "egl_manager_test.cpp",
+      "filter_common_unittest.cpp",
+      "effect_image_chain_unittest.cpp",
+      "effect_image_render_unittest.cpp",
+    ]
+  }
+
+  deps = [
+    "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+    "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
+    "$graphic_2d_root/rosen/modules/effect/color_picker:color_picker",
+    "$graphic_2d_root/rosen/modules/effect/effect_common:effect_common",
+    "$graphic_2d_root/rosen/modules/effect/effect_ndk:native_effect_ndk",
+    "$graphic_2d_root/rosen/modules/effect/egl:libegl_effect",
+    "$graphic_2d_root/rosen/modules/effect/skia_effectChain:skeffectchain",
+    "$graphic_2d_root/utils/color_manager:color_manager",
+    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  configs = [
+    ":effect_test_config",
+    "$graphic_2d_root/utils/color_manager:color_manager_public_config",
+  ]
+  external_deps = [
+    "cJSON:cjson",
+    "c_utils:utils",
+    "graphics_effect:graphics_effect_core",
+    "googletest:gtest_main",
+    "googletest:gmock_main",
+    "hilog:libhilog",
+    "image_framework:image",
+    "image_framework:image_native",
+    "image_framework:pixelmap",
+    "napi:ace_napi",
+  ]
+
+  external_deps += [ "skia:skia_canvaskit" ]
+}
+
+config("effect_test_config") {
+  visibility = [ ":*" ]
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/effect/color_picker/include",
+    "$graphic_2d_root/rosen/modules/effect/effect_common/include",
+    "$graphic_2d_root/rosen/modules/effect/effect_ndk/include",
+    "$graphic_2d_root/rosen/modules/effect/egl/include",
+    "$graphic_2d_root/utils/color_manager/export",
+    "$graphic_2d_root/rosen/modules/2d_graphics",
+  ]
+}
+
+group("test") {
+  testonly = true
+  deps = [ ":EffectTest" ]
+}

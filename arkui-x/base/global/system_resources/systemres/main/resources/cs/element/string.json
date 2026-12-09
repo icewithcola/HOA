@@ -1,0 +1,319 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"Zvýšit hlasitost nad bezpečnou úroveň?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"Poslech při vysoké hlasitosti po dlouhou dobu může poškodit váš sluch.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"Obnovit hlasitost",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"Poslech při vysoké hlasitosti po dlouhou dobu může poškodit váš sluch.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"Hlasitost automaticky snížena",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"Zvýšit hlasitost",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"Nahrání bylo úspěšné",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"Nahrání se nezdařilo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"Stahování se nezdařilo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"Stahování bylo úspěšné",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"Uložit obrázek",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"Uložit vše",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"Stáhnout",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"Uložit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"Uložit do Galerie",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"Uložit do Galerie",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"Stáhnout soubor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"Uložit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"Uložit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"Uložit soubor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"Vložit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"Stáhnout a sdílet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"Uložit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"Exportovat",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name": "prev_arrow_accessibility_text",
+            "value": "Předchozí",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "next_arrow_accessibility_text",
+            "value": "Další",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_copy",
+            "value": "Kopírovat",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_start",
+            "value": "Začátek",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_more",
+            "value": "Další",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "navigation_back",
+            "value": "Zpět",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cancel",
+            "value": "Zrušit",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_display_lunar_calendar",
+            "value": "Zobrazit lunární kalendář",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "sheet_close",
+            "value": "Zavřít",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_select_all",
+            "value": "Vybrat vše",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_back",
+            "value": "Zpět",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cut",
+            "value": "Vyjmout",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_confirm",
+            "value": "OK",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_skip",
+            "value": "Přeskočit",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "last_updated_time",
+            "value": "Poslední aktualizace: %s",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_close",
+            "value": "Vypnuto",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_paste",
+            "value": "Vložit",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_open",
+            "value": "Zapnuto",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_next",
+            "value": "Další",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"Úspěšně: %1$d, Neúspěšně: %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"Stahování dokončeno (%s)",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

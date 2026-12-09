@@ -1,0 +1,61 @@
+# Copyright (c) 2024 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+
+module_output_path = "graphic_2d/graphic_2d/rosen/modules/2d_graphics/text"
+
+ohos_unittest("2d_graphics_text_test") {
+  module_out_path = module_output_path
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  sources = [
+    "drawing_fontmgr_test.cpp",
+    "font_feature_query_test.cpp",
+    "font_filetype_test.cpp",
+    "font_harfbuzz_test.cpp",
+    "font_language_query_test.cpp",
+    "font_metadata_test.cpp",
+    "font_test.cpp",
+    "font_unicode_query_test.cpp",
+    "font_variation_info_test.cpp",
+    "skfontmgr_test.cpp",
+    "text_blob_test.cpp",
+    "typeface_test.cpp",
+    "font_properties_query_test.cpp",
+  ]
+
+  deps = [ "$graphic_2d_root/frameworks/text:rosen_text" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "graphic_2d:2d_graphics",
+    "hilog:libhilog",
+    "icu:shared_icuuc",
+    "skia:skia_canvaskit",
+  ]
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+}
+
+group("unittest") {
+  testonly = true
+
+  deps = [ ":2d_graphics_text_test" ]
+}

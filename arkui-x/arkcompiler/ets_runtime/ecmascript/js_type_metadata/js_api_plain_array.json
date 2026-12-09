@@ -1,0 +1,20 @@
+{
+    "name": "JS_API_PLAIN_ARRAY",
+    "node_name": "PlainArray",
+    "offsets": [
+        {
+            "name": "Keys",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "Values",
+            "offset": 8,
+            "size": 8
+        }
+    ],
+    "end_offset": 24,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

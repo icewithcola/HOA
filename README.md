@@ -34,7 +34,7 @@ HOA 仍在早期开发阶段，以下为已知限制：
 
 ## 原理
 
-HOA 基于 ArkUI-X 的 Android 构建体系，通过多个仓库的定向适配使运行时能够加载并执行 OHOS 原生格式的 HAP：
+HOA 基于 ArkUI-X 的 Android 构建体系，将裁剪后的 ArkUI-X 源码直接集成在 `arkui-x/` 目录中（Monorepo，无需 `repo` 工具），通过定向适配使运行时能够加载并执行 OHOS 原生格式的 HAP：
 
 - **ArkTS 渲染**：ETS VM 执行 modules.abc 字节码，ACE 引擎将 UI 树渲染到 Android SurfaceView
 - **原生 .so 支持**：通过 `libb.so`（musl ABI bridge）在 Android bionic 上运行 OHOS 闭源 .so；ELF patch 将 DT_NEEDED `libc.so` 替换为 `libb.so`；`elf_load_with_deps` 对无 RUNPATH 的 .so 做拓扑依赖加载
@@ -56,7 +56,7 @@ HOA 基于 ArkUI-X 的 Android 构建体系，通过多个仓库的定向适配�
 │  ├── StageApplication           │  ← ArkUI-X Android 适配器
 │  ├── libarkui_android.so        │  ← 内嵌 ETS VM + ACE 渲染引擎
 │  ├── libb.so (musl bridge)      │  ← musl ABI 桥接（pthread/stdio/dirent/signal）
-│  └── OHOS HAP Mode Patches      │  ← 7 仓库定向适配
+│  └── OHOS HAP Mode Patches      │  ← 内置 arkui-x/ 定向适配
 └──────────┬──────────────────────┘
            │
            ▼
@@ -70,18 +70,20 @@ HOA 基于 ArkUI-X 的 Android 构建体系，通过多个仓库的定向适配�
 
 ## 构建
 
-> **首次构建前请务必阅读 [`docs/BUILD.md`](docs/BUILD.md)**，其中包含前提条件、工具链安装、源码下载、编译及常见问题的完整说明。
+> **首次构建前请务必阅读 [`docs/BUILD.md`](docs/BUILD.md)**，其中包含前提条件、工具链安装、编译及常见问题的完整说明。
+
+本项目采用 Monorepo 结构，`git clone` 即可一次性获取 Android 宿主（`app/`）与裁剪后的 ArkUI-X 引擎（`arkui-x/`），无需安装 `repo` 工具。
 
 构建概览：
 
+```bash
+git clone <HOA_REPO_URL> && cd HOA
+cd arkui-x && bash build/prebuilts_download.sh --build-arkuix --skip-ssl && cd ..
+export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
+./scripts/build_all.sh
 ```
-build_all.sh (ArkUI-X → libb.so → sync → APK)
 
-或分步：
-repo init (HOA manifest) → prebuilts_download.sh → build.sh → build_musl_bridge.sh → sync_arkui_x.sh → gradlew assembleDebug
-```
-
-构建耗时数小时不等，视机器性能和网络状况而定。磁盘需求约 100GB（源码 + 产物）。
+首次全量构建耗时数小时不等，视机器性能和网络状况而定。磁盘需求约 30–50GB（源码 + 预编译工具链 + 产物）。
 
 ## 运行
 

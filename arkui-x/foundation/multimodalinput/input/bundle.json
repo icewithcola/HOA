@@ -1,0 +1,263 @@
+{
+  "name": "@ohos/input",
+  "description": "Provide input capabilities",
+  "version": "3.1",
+  "license": "Apache License 2.0",
+  "segment": {
+    "destPath": "foundation/multimodalinput/input"
+  },
+  "component": {
+    "name": "input",
+    "subsystem": "multimodalinput",
+    "syscap": [
+      "SystemCapability.MultimodalInput.Input.InfraredEmitter",
+      "SystemCapability.MultimodalInput.Input.Cooperator",
+      "SystemCapability.MultimodalInput.Input.Pointer",
+      "SystemCapability.MultimodalInput.Input.ShortKey",
+      "SystemCapability.MultimodalInput.Input.InputMonitor",
+      "SystemCapability.MultimodalInput.Input.InputSimulator",
+      "SystemCapability.MultimodalInput.Input.Core",
+      "SystemCapability.MultimodalInput.Input.InputDevice",
+      "SystemCapability.MultimodalInput.Input.InputConsumer"
+    ],
+    "features": [
+      "input_feature_product",
+      "input_feature_enable_pgo",
+      "input_feature_pgo_path",
+      "input_feature_combination_key",
+      "input_feature_input_device",
+      "input_feature_interceptor",
+      "input_feature_keyboard",
+      "input_feature_monitor",
+      "input_feature_mouse",
+      "input_feature_pointer_drawing",
+      "input_feature_switch",
+      "input_feature_touchscreen",
+      "input_feature_short_key",
+      "input_feature_fingerprint",
+      "input_feature_crown",
+      "input_feature_joystick",
+      "input_feature_coverage",
+      "input_shortcut_key_manager_enabled",
+      "input_shortcut_key_rules_enabled",
+      "input_feature_virtual_keyboard",
+      "input_feature_dfx_radar_enable",
+      "input_feature_one_hand_mode_enable",
+      "input_feature_touch_drawing",
+      "input_feature_watch_cfg_source",
+      "input_feature_upgrade_skia",
+      "input_feature_mistouch_prevention",
+      "input_feature_key_hook",
+      "input_feature_key_pressed_handler",
+      "input_feature_external_screen",
+      "input_feature_knuckle",
+      "input_feature_touchpad",
+      "input_feature_pen",
+      "input_feature_touch_gesture",
+      "input_feature_universal_drag_enable",
+      "input_feature_triple_finger_snapshot"
+    ],
+    "adapted_system_type": [
+      "standard"
+    ],
+    "rom": "5120KB",
+    "ram": "5120KB",
+    "hisysevent_config":[
+      "//foundation/multimodalinput/input/service/hisysevent.yaml",
+      "//foundation/multimodalinput/input/service/hisysevent_input_ue.yaml"
+    ],
+    "deps": {
+      "components": [
+        "window_manager",
+        "hisysevent",
+        "start",
+        "napi",
+        "c_utils",
+        "ipc",
+        "hitrace",
+        "resource_schedule_service",
+        "eventhandler",
+        "image_framework",
+        "graphic_2d",
+        "graphic_surface",
+        "drivers_interface_input",
+        "drivers_interface_display",
+        "safwk",
+        "ability_runtime",
+        "access_token",
+        "ability_base",
+        "samgr",
+        "config_policy",
+        "hicollie",
+        "init",
+        "preferences",
+        "security_component_manager",
+        "hilog",
+        "common_event_service",
+        "data_share",
+        "relational_store",
+        "faultloggerd",
+        "ffrt",
+        "hdf_core",
+        "bounds_checking_function",
+        "icu",
+        "call_manager",
+        "libinput",
+        "screenlock_mgr",
+        "googletest",
+        "player_framework",
+        "cJSON",
+        "qos_manager",
+        "audio_framework",
+        "graphic_surface",
+        "ipc",
+        "sensor",
+        "idl_tool",
+        "runtime_core",
+        "libinput",
+	      "libuv",
+        "os_account",
+        "openssl"
+      ],
+      "third_party": [
+        "libuv",
+        "libevdev",
+        "mtdev",
+        "rust"
+      ]
+    },
+    "build": {
+      "group_type": {
+        "base_group": [
+          "//foundation/multimodalinput/input:multimodalinput_mmi_base"
+        ],
+        "fwk_group": [
+          "//foundation/multimodalinput/input:multimodalinput_mmi_frameworks",
+          "//foundation/multimodalinput/input:input_jsapi_group",
+          "//foundation/multimodalinput/input:input_ets_group",
+          "//foundation/multimodalinput/input/frameworks/native/input:oh_input_manager"
+        ],
+        "service_group": [
+          "//foundation/multimodalinput/input:multimodalinput_mmi_service",
+          "//foundation/multimodalinput/input/sa_profile:multimodalinput_sa_profile",
+          "//foundation/multimodalinput/input:multimodalinput.rc",
+          "//foundation/multimodalinput/input:uinput_inject",
+          "//foundation/multimodalinput/input:mmi_uinput.rc",
+          "//foundation/multimodalinput/input:input-third-mmi"
+        ]
+      },
+      "inner_kits": [
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/proxy:libmmi-client",
+          "header": {
+            "header_files": [
+              "proxy/include/window_info.h",
+              "proxy/include/input_manager.h",
+              "event/include/key_event.h",
+              "event/include/pointer_event.h",
+              "event/include/input_event.h",
+              "event/include/mmi_event_observer.h",
+              "event/include/pointer_style.h"
+            ],
+            "header_base": "//foundation/multimodalinput/input/interfaces/native/innerkits"
+          },
+          "type": "so"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/util:libmmi-util",
+          "header": {
+            "header_files": [
+              "network/include/net_packet.h",
+              "common/include/input_event_data_transformation.h",
+              "common/include/i_input_device_consumer.h"
+            ],
+            "header_base": "//foundation/multimodalinput/input/util"
+          },
+          "type": "so"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/native/input:oh_input_manager",
+          "header": {
+            "header_files": [
+              "input/oh_input_manager.h",
+              "input/oh_key_code.h"
+            ],
+            "header_base": "//foundation/multimodalinput/input/interfaces/kits/c"
+          },
+          "type": "so"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/util/napi:libmmi-napi",
+          "header": {
+            "header_files": [
+              "key_event_napi.h"
+            ],
+            "header_base": "//foundation/multimodalinput/input/util/napi/include"
+          },
+          "type": "so"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/service:libmmi-server-common",
+          "header": {
+            "header_files": [
+              "include/old_display_info.h",
+              "setting_datashare/include/setting_datashare.h",
+              "setting_datashare/include/setting_observer.h",
+              "timer_manager/include/timer_manager.h"
+            ],
+            "header_base": "//foundation/multimodalinput/input/service/common"
+          },
+          "type": "so"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/libudev:mmi_libudev"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/input_consumer:input_consumer_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/input_event:input_event_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/input_monitor:input_monitor_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/intention_code:intention_code_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/gesture_event:gesture_event_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/mouse_event:mouse_event_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/key_code:key_code_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/key_event:key_event_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/short_key:short_key_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/touch_event:touch_event_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/input_event_client:input_event_client_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/input_device:input_device_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/pointer:pointer_taihe"
+        },
+        {
+          "name": "//foundation/multimodalinput/input/frameworks/ets/infrared_emitter:infrared_emitter_taihe"
+        }
+      ],
+      "test": [
+        "//foundation/multimodalinput/input:mmi_tests"
+      ]
+    }
+  }
+}

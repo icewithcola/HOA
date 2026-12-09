@@ -1,0 +1,235 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"I-save ang larawan",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"I-save lahat",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"I-download",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"I-save",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"I-save sa Gallery",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"I-save sa Gallery",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"I-download ang file",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"I-save",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"I-save",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"I-save ang file",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"I-paste",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"I-download at i-share",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"I-save",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"I-export",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name": "general_copy",
+            "value": "Kopyahin",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_start",
+            "value": "Simulan",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_more",
+            "value": "Higit Pa",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "navigation_back",
+            "value": "Bumalik",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cancel",
+            "value": "Kanselahin",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_display_lunar_calendar",
+            "value": "Ipakita ang lunar calendar",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "sheet_close",
+            "value": "Isara",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_select_all",
+            "value": "Piliin lahat",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_back",
+            "value": "Bumalik",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cut",
+            "value": "I-cut",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_confirm",
+            "value": "OK",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_skip",
+            "value": "Laktawan",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "last_updated_time",
+            "value": "Huling na-update: %s",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_close",
+            "value": "Naka-off",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_paste",
+            "value": "I-paste",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_open",
+            "value": "Naka-on",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_next",
+            "value": "Susunod",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"Matagumpay: %1$d, Nabigo: %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"Tapos na ang download (%s)",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

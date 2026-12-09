@@ -20,8 +20,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# ArkUI-X 构建产物根目录 — 需指向实际环境中的 <arkui-x-source>/out/.../aosp_clang_arm64_release
-ARKUI_BUILD="${ARKUI_BUILD:-}"
+# ArkUI-X 构建产物根目录 — 默认指向 monorepo 内置 arkui-x 产物目录
+ARKUI_BUILD="${ARKUI_BUILD:-$PROJECT_ROOT/arkui-x/out/arkui-x/aosp_clang_arm64_release}"
 
 # HOA 项目目标子目录
 JNILIBS_DIR="$PROJECT_ROOT/app/src/main/jniLibs/arm64-v8a"

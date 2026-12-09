@@ -1,0 +1,20 @@
+{
+    "name": "LOCAL_EXPORTENTRY_RECORD",
+    "node_name": "LocalExportEntry",
+    "offsets": [
+        {
+            "name": "ExportName",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "LocalName",
+            "offset": 8,
+            "size": 8
+        }
+    ],
+    "end_offset": 24,
+    "parents": [
+        "RECORD"
+    ]
+}

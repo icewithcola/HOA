@@ -1,0 +1,40 @@
+{
+    "plural": [
+        {
+            "name": "selecttitlebar_accessibility_message_desc_new",
+            "value": [
+                {
+                    "quantity": "other",
+                    "value":"%d 則新訊息",
+                    "attr":{
+                        "priority":"translate"
+                    }
+                }
+            ]
+        },
+        {
+            "name":"textfield_counter_content_part_one",
+            "value":[
+                {
+                    "quantity":"other",
+                    "value":"已輸入 %d 個字元，",
+                    "attr":{
+                        "priority":"translate"
+                    }
+                }
+            ]
+        },
+        {
+            "name":"textfield_counter_content_part_two",
+            "value":[
+                {
+                    "quantity":"other",
+                    "value":"最多可輸入 %d 個字元。",
+                    "attr":{
+                        "priority":"translate"
+                    }
+                }
+            ]
+        }
+    ]
+}

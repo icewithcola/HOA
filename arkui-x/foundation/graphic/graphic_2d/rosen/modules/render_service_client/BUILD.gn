@@ -1,0 +1,545 @@
+# Copyright (c) 2021-2024 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/frameworks/text/config.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+import("//foundation/graphic/graphic_2d/rosen/modules/platform/config.gni")
+import("render_service_client.gni")
+
+config("render_service_client_config") {
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/utils/log",
+    "$graphic_2d_root/interfaces/inner_api/common",
+    "$graphic_2d_root/interfaces/inner_api/composer",
+    "$graphic_2d_root/rosen/modules/2d_graphics",
+    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+  ]
+  defines = rs_common_define
+  if (defined(is_arkui_x) && is_arkui_x) {
+    include_dirs += [
+      "$graphic_2d_root/utils/color_manager/export",
+      "//base/hiviewdfx/hitrace/interfaces/native/innerkits/include/hitrace_meter",
+      "//foundation/multimedia/image_framework/interfaces/innerkits/include",
+    ]
+  }
+
+  defines += gpu_defines
+
+  if (rs_enable_gpu) {
+    defines += [ "RS_ENABLE_GPU" ]
+  }
+}
+
+template("render_service_client_source_set") {
+  ohos_source_set(target_name) {
+    branch_protector_ret = "pac_ret"
+    sanitize = {
+      cfi = false
+      cfi_cross_dso = false
+      debug = false
+      blocklist = "./rs_client_blocklist.txt"
+      if (rosen_is_ohos) {
+        boundary_sanitize = true
+        integer_overflow = true
+        ubsan = true
+      }
+    }
+    defines = []
+    defines += gpu_defines
+    defines += [ "MODULE_RSC" ]
+    is_static_lib = invoker.is_static_lib
+    include_dirs = [
+      "$graphic_2d_root/rosen/modules/2d_graphics/src",
+      "$graphic_2d_root/rosen/modules/frame_report/include",
+      "$graphic_2d_root/rosen/modules/render_frame_trace/include",
+      "$graphic_2d_root/rosen/modules/render_service_base/include",
+      "$graphic_2d_root/rosen/modules/render_service_base/src",
+      "$graphic_2d_root/utils/color_manager/export",
+      "$graphic_2d_root/utils/log",
+      "$graphic_2d_root/utils/sandbox",
+    ]
+
+    if (defined(is_arkui_x) && is_arkui_x) {
+      include_dirs += [
+        "$graphic_2d_root/utils/color_manager/export",
+        "//base/hiviewdfx/hitrace/interfaces/native/innerkits/include/hitrace_meter",
+        "//foundation/multimedia/image_framework/interfaces/innerkits/include",
+        "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
+      ]
+    }
+
+    sources = [
+      #animation
+      "core/animation/rs_animation.cpp",
+      "core/animation/rs_animation_callback.cpp",
+      "core/animation/rs_animation_timing_curve.cpp",
+      "core/animation/rs_curve_animation.cpp",
+      "core/animation/rs_implicit_animation_param.cpp",
+      "core/animation/rs_implicit_animator.cpp",
+      "core/animation/rs_interactive_implict_animator.cpp",
+      "core/animation/rs_interpolating_spring_animation.cpp",
+      "core/animation/rs_keyframe_animation.cpp",
+      "core/animation/rs_path_animation.cpp",
+      "core/animation/rs_property_animation.cpp",
+      "core/animation/rs_spring_animation.cpp",
+      "core/animation/rs_symbol_animation.cpp",
+      "core/animation/rs_transition.cpp",
+      "core/animation/rs_transition_effect.cpp",
+
+      #feature
+      "core/feature/anco_manager/rs_ext_node_operation.cpp",
+      "core/feature/composite_layer/rs_composite_layer_utils.cpp",
+      "core/feature/ui_capture/rs_divided_ui_capture.cpp",
+
+      #modifier
+      "core/modifier/rs_cmd_list_image_collector.cpp",
+      "core/modifier/rs_modifier_extractor.cpp",
+      "core/modifier/rs_modifier_manager.cpp",
+      "core/modifier/rs_modifier_manager_map.cpp",
+      "core/modifier/rs_property.cpp",
+      "core/modifier/rs_showing_properties_freezer.cpp",
+
+      #modifier_ng
+      "core/modifier_ng/appearance/rs_alpha_modifier.cpp",
+      "core/modifier_ng/appearance/rs_background_filter_modifier.cpp",
+      "core/modifier_ng/appearance/rs_behind_window_filter_modifier.cpp",
+      "core/modifier_ng/appearance/rs_blend_modifier.cpp",
+      "core/modifier_ng/appearance/rs_border_modifier.cpp",
+      "core/modifier_ng/appearance/rs_color_picker_modifier.cpp",
+      "core/modifier_ng/appearance/rs_compositing_filter_modifier.cpp",
+      "core/modifier_ng/appearance/rs_dynamic_light_up_modifier.cpp",
+      "core/modifier_ng/appearance/rs_foreground_filter_modifier.cpp",
+      "core/modifier_ng/appearance/rs_hdr_brightness_modifier.cpp",
+      "core/modifier_ng/appearance/rs_mask_modifier.cpp",
+      "core/modifier_ng/appearance/rs_material_filter_modifier.cpp",
+      "core/modifier_ng/appearance/rs_material_shader_modifier.cpp",
+      "core/modifier_ng/appearance/rs_outline_modifier.cpp",
+      "core/modifier_ng/appearance/rs_particle_effect_modifier.cpp",
+      "core/modifier_ng/appearance/rs_pixel_stretch_modifier.cpp",
+      "core/modifier_ng/appearance/rs_overlay_ng_shader_modifier.cpp",
+      "core/modifier_ng/appearance/rs_shadow_modifier.cpp",
+      "core/modifier_ng/appearance/rs_use_effect_modifier.cpp",
+      "core/modifier_ng/appearance/rs_visibility_modifier.cpp",
+      "core/modifier_ng/background/rs_background_color_modifier.cpp",
+      "core/modifier_ng/background/rs_background_image_modifier.cpp",
+      "core/modifier_ng/background/rs_background_ng_shader_modifier.cpp",
+      "core/modifier_ng/background/rs_background_shader_modifier.cpp",
+      "core/modifier_ng/custom/rs_background_style_modifier.cpp",
+      "core/modifier_ng/custom/rs_content_style_modifier.cpp",
+      "core/modifier_ng/custom/rs_custom_modifier.cpp",
+      "core/modifier_ng/custom/rs_foreground_style_modifier.cpp",
+      "core/modifier_ng/custom/rs_node_modifier.cpp",
+      "core/modifier_ng/custom/rs_transition_style_modifier.cpp",
+      "core/modifier_ng/foreground/rs_env_foreground_color_modifier.cpp",
+      "core/modifier_ng/foreground/rs_foreground_color_modifier.cpp",
+      "core/modifier_ng/foreground/rs_foreground_shader_modifier.cpp",
+      "core/modifier_ng/geometry/rs_bounds_clip_modifier.cpp",
+      "core/modifier_ng/geometry/rs_bounds_modifier.cpp",
+      "core/modifier_ng/geometry/rs_frame_clip_modifier.cpp",
+      "core/modifier_ng/geometry/rs_frame_modifier.cpp",
+      "core/modifier_ng/geometry/rs_transform_modifier.cpp",
+      "core/modifier_ng/overlay/rs_overlay_style_modifier.cpp",
+      "core/modifier_ng/rs_modifier_ng.cpp",
+      "core/modifier_ng/shadow_modifier/rs_bounds_shadow_modifier.cpp",
+      "core/modifier_ng/shadow_modifier/rs_frame_shadow_modifier.cpp",
+
+      #pipeline
+      "core/pipeline/rs_node_map.cpp",
+      "core/pipeline/rs_node_map_v2.cpp",
+      "core/pipeline/rs_render_thread.cpp",
+
+      #render_thread
+      "core/render_thread/rs_render_thread_util.cpp",
+      "core/render_thread/rs_render_thread_visitor.cpp",
+      "core/render_thread/rs_render_thread_stats.cpp",
+
+      #jank_detector
+      "core/render_thread/jank_detector/rs_jank_detector.cpp",
+
+      #transaction
+      "core/transaction/rs_application_agent_impl.cpp",
+      "core/transaction/rs_interfaces.cpp",
+      "core/transaction/rs_render_interface.cpp",
+      "core/transaction/rs_render_thread_client.cpp",
+      "core/transaction/rs_sync_transaction_controller.cpp",
+      "core/transaction/rs_sync_transaction_handler.cpp",
+      "core/transaction/rs_transaction.cpp",
+
+      #ui
+      "core/feature/hyper_graphic_manager/rs_frame_rate_linker.cpp",
+      "core/feature/hyper_graphic_manager/rs_frame_rate_policy.cpp",
+      "core/feature/hyper_graphic_manager/rs_ui_display_soloist.cpp",
+      "core/feature/window_keyframe/rs_window_keyframe_node.cpp",
+      "core/ui/rs_callback_register.cpp",
+      "core/ui/rs_canvas_callback_router.cpp",
+      "core/ui/rs_canvas_drawing_node.cpp",
+      "core/ui/rs_canvas_node.cpp",
+      "core/ui/rs_depth_node.cpp",
+      "core/ui/rs_display_node.cpp",
+      "core/ui/rs_effect_node.cpp",
+      "core/ui/rs_node.cpp",
+      "core/ui/rs_proxy_node.cpp",
+      "core/ui/rs_root_node.cpp",
+      "core/ui/rs_surface_extractor.cpp",
+      "core/ui/rs_surface_node.cpp",
+      "core/ui/rs_texture_export.cpp",
+      "core/ui/rs_ui_context.cpp",
+      "core/ui/rs_ui_context_manager.cpp",
+      "core/ui/rs_ui_director.cpp",
+      "core/ui/rs_union_node.cpp",
+      "core/ui/rs_ui_patten_vec.cpp",
+
+      #ui_effect
+      "core/ui_effect/effect/src/visual_effect_para.cpp",
+      "core/ui_effect/effect/src/visual_effect_unmarshalling_singleton.cpp",
+      "core/ui_effect/effect/src/visual_effect.cpp",
+      "core/ui_effect/filter/src/filter_content_light_para.cpp",
+      "core/ui_effect/filter/src/filter_direction_light_para.cpp",
+      "core/ui_effect/filter/src/filter_dispersion_para.cpp",
+      "core/ui_effect/filter/src/filter_displacement_distort_para.cpp",
+      "core/ui_effect/filter/src/filter_frosted_glass_para.cpp",
+      "core/ui_effect/filter/src/filter_frosted_glass_blur_para.cpp",
+      "core/ui_effect/filter/src/filter_mask_transition_para.cpp",
+      "core/ui_effect/filter/src/filter_para.cpp",
+      "core/ui_effect/filter/src/filter_unmarshalling_singleton.cpp",
+      "core/ui_effect/filter/src/filter_water_ripple_para.cpp",
+      "core/ui_effect/filter/src/filter.cpp",
+      "core/ui_effect/mask/src/image_mask_para.cpp",
+      "core/ui_effect/mask/src/mask.cpp",
+      "core/ui_effect/mask/src/mask_para.cpp",
+      "core/ui_effect/mask/src/mask_unmarshalling_singleton.cpp",
+      "core/ui_effect/mask/src/pixel_map_mask_para.cpp",
+      "core/ui_effect/mask/src/radial_gradient_mask_para.cpp",
+      "core/ui_effect/mask/src/use_effect_mask_para.cpp",
+      "core/ui_effect/property/src/rs_ui_color_gradient_filter.cpp",
+      "core/ui_effect/property/src/rs_ui_filter_base.cpp",
+      "core/ui_effect/property/src/rs_ui_filter_to_para.cpp",
+      "core/ui_effect/property/src/rs_ui_mask_base.cpp",
+      "core/ui_effect/property/src/rs_ui_mask_to_para.cpp",
+      "core/ui_effect/property/src/rs_ui_shape_base.cpp",
+      "core/ui_effect/property/src/rs_ui_shader_base.cpp",
+    ]
+
+    if (is_cross_platform) {
+      #ui
+      sources -= [ 
+        "core/ui/rs_display_node.cpp",
+        "core/feature/window_keyframe/rs_window_keyframe_node.cpp",
+        "core/feature/hyper_graphic_manager/rs_frame_rate_linker.cpp",
+        "core/ui_effect/property/src/rs_ui_mask_base.cpp",
+      ]
+      defines += [ "CROSS_PLATFORM" ]
+    }
+
+    if (rosen_is_ohos) {
+      sources += [ "$rosen_root/modules/frame_report/src/rs_frame_report.cpp" ]
+    } else if (!is_arkui_x) {
+      sources +=
+          [ "$rosen_root/modules/frame_report/src/mingw/rs_frame_report.cpp" ]
+    }
+
+    cflags = [
+      "-Wall",
+      "-Wno-pointer-arith",
+      "-Wno-non-virtual-dtor",
+      "-Wno-missing-field-initializers",
+      "-Wno-c++11-narrowing",
+      "-fvisibility=hidden",
+    ]
+
+    if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+      if (!use_libfuzzer) {
+        cflags += [ "-flto=thin" ]
+      }
+      if (enhanced_opt) {
+        if (!use_libfuzzer) {
+          cflags += [ "-fwhole-program-vtables" ]
+        }
+      }
+    }
+
+    cflags_cc = [
+      "-std=c++17",
+      "-fvisibility-inlines-hidden",
+    ]
+
+    deps = [
+      "$graphic_2d_root/rosen/modules/platform:ipc_core",
+    ]
+
+    if (!(is_ohos && is_clang && target_cpu == "arm64" && defined(build_ext_path))) {
+      deps += [
+        "$graphic_2d_root/rosen/modules/render_frame_trace:render_frame_trace",
+      ]
+    }
+
+    public_deps = []
+    if (enable_export_macro) {
+      defines += [ "ENABLE_EXPORT_MACRO" ]
+    }
+
+    if (defined(use_rosen_drawing) && use_rosen_drawing) {
+      defines += [ "USE_ROSEN_DRAWING" ]
+      deps += [
+        "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+      ]
+      if (rs_enable_gpu) {
+        defines += [ "RS_ENABLE_GPU" ]
+      }
+      if (current_os == "mingw") {
+        defines += [ "WINDOWS_PLATFORM" ]
+      }
+    }
+
+    if (is_arkui_x) {
+      defines += [ "ARKUI_X_ENABLE" ]
+      deps += [ "//third_party/jsoncpp:jsoncpp_static" ]
+    }
+
+    if (rosen_is_ohos) {
+      deps += [
+        "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+        "$graphic_2d_root/rosen/modules/frame_analyzer:libframe_analyzer",
+        "$graphic_2d_root/utils/color_manager:color_manager",
+      ]
+
+      external_deps = [
+        "ability_runtime:app_manager",
+        "bundle_framework:appexecfwk_base",
+        "bundle_framework:appexecfwk_core",
+        "c_utils:utils",
+        "frame_aware_sched:frame_ui_intf",
+        "ffrt:libffrt",
+        "hisysevent:libhisysevent",
+        "hitrace:hitrace_meter",
+        "image_framework:image_native",
+        "qos_manager:qos",
+        "qos_manager:concurrent_task_client",
+      ]
+
+      if (defined(use_video_processing_engine) && use_video_processing_engine) {
+        defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+        external_deps += [
+          "video_processing_engine:videoprocessingengine",
+          "media_foundation:media_foundation",
+        ]
+      }
+      defines += [ "RES_CLINET_SCHED_ENABLE" ]
+
+      if (accessibility_enable) {
+        external_deps += [ "accessibility:accessibilityconfig" ]
+        external_deps += [ "accessibility:accessibility_common" ]
+        defines += accessibility_defines
+      }
+    } else if (rosen_preview) {
+      deps += [
+        "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+        "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
+        "$graphic_2d_root/rosen/modules/glfw_render_context:libglfw_render_context",
+      ]
+    }
+    if (defined(external_deps)) {
+      external_deps += [ "hilog:libhilog" ]
+    } else {
+      external_deps = [ "hilog:libhilog" ]
+    }
+
+    if (defined(use_rosen_drawing) && use_rosen_drawing) {
+      external_deps += [ "jsoncpp:jsoncpp" ]
+    }
+
+    external_deps += [ "graphic_surface:surface_headers" ]
+
+    if (!build_ohos_sdk && !is_mingw) {
+      external_deps += [ "samgr:samgr_proxy" ]
+    }
+
+    if (rosen_cross_platform) {
+      deps += [ "$rosen_root/modules/platform:hilog" ]
+    }
+
+    if (rss_enabled) {
+      defines += [ "OHOS_RSS_CLIENT" ]
+      external_deps += [ "resource_schedule_service:ressched_client" ]
+    }
+
+    if (is_static_lib) {
+      public_deps += [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base_static" ]
+    } else {
+      deps += [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
+      deps += [ "$rosen_root/modules/platform:eventhandler" ]
+    }
+
+    if (defined(graphic_2d_broker_configs.vendor_root) && !rosen_preview) {
+      sources +=
+          graphic_2d_broker_configs.librender_service_client_ext_broker_sources
+      sources -= graphic_2d_broker_configs.librender_service_client_ext_broker_sources_del
+      external_deps += [ "ipc:ipc_core" ]
+      external_deps += [ "samgr:samgr_proxy" ]
+    }
+
+    if (tp_feature_enable) {
+      defines += tp_defines
+    }
+
+    if (graphic_2d_feature_enable_vulkan) {
+      if (!is_arkui_x) {
+        sources += [
+          "core/modifier_render_thread/rs_modifiers_draw.cpp",
+          "core/modifier_render_thread/rs_modifiers_draw_thread.cpp",
+        ]
+        external_deps += [
+          "ffrt:libffrt",
+          "qos_manager:qos",
+        ]
+        if (defined(graphic_2d_modifiers_draw_configs.vendor_root)) {
+          sources += graphic_2d_modifiers_draw_configs.librender_service_ext_modifiers_draw_sources
+          sources -= graphic_2d_modifiers_draw_configs.librender_service_ext_modifiers_draw_sources_del
+        }
+      }
+    }
+
+    if (graphic_2d_feature_rs_modifiers_draw_enable) {
+      defines += [ "RS_MODIFIERS_DRAW_ENABLE" ]
+    }
+
+    if (rosen_is_ohos && defined(enable_ipc_security) && enable_ipc_security) {
+      defines += [ "ENABLE_IPC_SECURITY" ]
+      external_deps += [
+        "access_token:libaccesstoken_sdk",
+        "ipc:ipc_core",
+      ]
+    }
+
+    public_configs = [ ":render_service_client_config" ]
+
+    part_name = "graphic_2d"
+    subsystem_name = "graphic"
+  }
+}
+
+render_service_client_source_set("render_service_client_src") {
+  is_static_lib = false
+}
+
+render_service_client_source_set("render_service_client_src_static") {
+  is_static_lib = true
+}
+
+config("render_service_client_link_config") {
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+    ldflags = [
+      "-Wl,--lto-O2",
+      "-Wl,-mllvm",
+      "-Wl,-wholeprogramdevirt-check=fallback",
+      "-Wl,-Bsymbolic",
+    ]
+    if (target_cpu == "arm64" && defined(build_ext_path)) {
+      render_service_client_version_script =
+        rebase_path("//foundation/graphic/graphic_2d/rosen/modules/render_service_client/librender_service_client.versionscript",
+                    root_build_dir)
+      ldflags += [
+        "-Wl,--version-script=${render_service_client_version_script}",
+        "-Wl,--emit-relocs",
+        "-Wl,--no-relax",
+        "-mno-fix-cortex-a53-843419"
+      ]
+    }
+  }
+}
+
+ohos_shared_library("librender_service_client") {
+  branch_protector_ret = "pac_ret"
+  sanitize = {
+    cfi = false
+    cfi_cross_dso = false
+    debug = false
+    blocklist = "./rs_client_blocklist.txt"
+  }
+
+  public_configs = [
+    ":render_service_client_config",
+    "../2d_graphics:export_config",
+  ]
+  deps = [ ":render_service_client_src" ]
+
+  if (enhanced_opt) {
+    configs = [ ":render_service_client_link_config" ]
+  }
+
+  # for platform
+  public_configs += [
+    "$rosen_root/modules/platform:eventhandler_config",
+    "$rosen_root/modules/platform:utils_config",
+    "$rosen_root/modules/platform:ipc_core_config",
+    "$rosen_root/modules/platform:image_native_config",
+  ]
+
+  public_external_deps = [
+    "egl:libEGL",
+    "opengles:libGLES",
+  ]
+  if (rosen_is_ohos) {
+    public_external_deps += [
+      "c_utils:utils",
+      "eventhandler:libeventhandler",
+      "graphic_surface:surface",
+      "image_framework:image_native",
+    ]
+  } else if (rosen_preview) {
+    public_external_deps += [ "graphic_surface:surface_headers" ]
+  }
+
+  if (rosen_is_win || current_os == "linux" || rosen_is_mac) {
+    public_external_deps += [ "skia:skia_canvaskit" ]
+  }
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+}
+
+ohos_source_set("librender_service_client_static") {
+  branch_protector_ret = "pac_ret"
+  sanitize = {
+    cfi = false
+    cfi_cross_dso = false
+    debug = false
+    blocklist = "./rs_client_blocklist.txt"
+  }
+  public_deps = [ ":render_service_client_src_static" ]
+  deps = [ "$rosen_root/modules/platform:eventhandler" ]
+
+  public_external_deps = []
+  if (rosen_is_ohos) {
+    public_external_deps += [ "graphic_surface:surface" ]
+  } else if (rosen_preview) {
+    public_external_deps += [ "graphic_surface:surface_headers" ]
+  } else if (is_arkui_x) {
+    public_deps +=
+        [ "//foundation/graphic/graphic_surface/surface:surface_headers" ]
+  }
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+}
+
+group("test") {
+  if (rosen_is_ohos) {
+    testonly = true
+
+    deps = [ "test:test" ]
+  }
+}

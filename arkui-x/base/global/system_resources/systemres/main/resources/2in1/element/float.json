@@ -1,0 +1,376 @@
+{
+    "float": [
+        {
+            "name": "ohos_id_dialog_alignment",
+            "value": "1"
+        },
+        {
+            "name": "slider_tip_delay_time",
+            "value": "0"
+        },
+        {
+            "name": "ohos_id_picker_show_count_landscape",
+            "value": "5.0"
+        },
+        {
+            "name": "ohos_id_dialog_maxsize_scale_landscape",
+            "value": "0.8"
+        },
+        {
+            "name": "ohos_id_subtab_item_padding",
+            "value": "12.0vp"
+        },
+        {
+            "name": "ohos_id_corner_radius_card",
+            "value": "8.0vp"
+        },
+        {
+            "name": "ohos_id_corner_radius_default_m",
+            "value": "4.0vp"
+        },
+        {
+            "name": "option_min_height",
+            "value": "40.0vp"
+        },
+        {
+            "name": "dialog_double_border_enable",
+            "value": "1"
+        },
+        {
+            "name": "dialog_outer_border_width",
+            "value": "1.0"
+        },
+        {
+            "name": "dialog_inner_border_width",
+            "value": "1.0"
+        },
+        {
+            "name": "alert_container_shape",
+            "value": "16.0vp"
+        },
+        {
+            "name": "ohos_id_corner_radius_dialog",
+            "value": "16.0vp"
+        },
+        {
+            "name": "ohos_id_dialog_buttonwithcontent_padding",
+            "value": "16.0vp"
+        },
+        {
+            "name": "tips_outer_border_width",
+            "value": "1.0vp"
+        },
+        {
+            "name": "tips_inner_border_width",
+            "value": "1.0vp"
+        },
+        {
+            "name": "popup_outer_border_width",
+            "value": "1.0px"
+        },
+        {
+            "name": "popup_inner_border_width",
+            "value": "1.0px"
+        },
+        {
+            "name": "popup_border_radius",
+            "value": "8.0vp"
+        },
+        {
+            "name": "toast_border_radius_old",
+            "value": "8.0vp"
+        },
+        {
+            "name": "toast_border_radius_new",
+            "value": "8.0vp"
+        },
+        {
+            "name": "toast_outer_border_width",
+            "value": "1.0"
+        },
+        {
+            "name": "toast_inner_border_width",
+            "value": "1.0"
+        },
+        {
+            "name": "toast_double_border_enable",
+            "value": "1"
+        },
+        {
+            "name": "toast_padding_level8",
+            "value": "8.0vp"
+        },
+        {
+            "name": "toast_padding_old",
+            "value": "8.0vp"
+        },
+        {
+            "name": "menu_border_radius_token",
+            "value": "$float:corner_radius_level4"
+        },
+        {
+            "name": "inner_border_radius_token",
+            "value": "$float:corner_radius_level2"
+        },
+        {
+            "name": "button_container_border_radius_small",
+            "value": "$float:corner_radius_level4"
+        },
+        {
+            "name": "button_container_border_radius_normal",
+            "value": "$float:corner_radius_level4"
+        },
+        {
+            "name": "chip_border_radius_normal",
+            "value": "8.0vp"
+        },
+        {
+            "name": "chip_border_radius_small",
+            "value": "8.0vp"
+        },
+        {
+            "name": "swiper_velocity_coefficient_touch_pad",
+            "value": "3.0"
+        },
+        {
+            "name": "scroll_able_friction",
+            "value": "1.2"
+        },
+        {
+            "name": "scroll_able_fling_velocity_scale",
+            "value": "1.5"
+        },
+        {
+            "name": "scroll_able_spring_velocity_scale",
+            "value": "0.9"
+        },
+        {
+            "name": "scroll_able_over_edge_following_ratio",
+            "value": "21.0"
+        },
+        {
+            "name": "refresh_over_edge_following_ratio",
+            "value": "21.0"
+        },
+        {
+            "name": "scroll_able_spring_response",
+            "value": "0.347"
+        },
+        {
+            "name": "scroll_able_touch_pad_velocity_scale_rate",
+            "value": "1.5"
+        },
+        {
+            "name": "alert_button_top_padding",
+            "value": "16.0vp"
+        },
+        {
+            "name": "alert_button_bottom_padding_vertical",
+            "value": "16.0vp"
+        },
+        {
+            "name": "subheader_single_title_height",
+            "value": "48vp"
+        },
+        {
+            "name": "subheader_single_subtitle_height",
+            "value": "40vp"
+        },
+        {
+            "name": "subheader_title_font_weight",
+            "value": "500"
+        },
+        {
+            "name": "subheader_title_font_size",
+            "value": "16fp"
+        },
+        {
+            "name": "ohos_id_shadow_default_xs_shadow",
+            "value": "10.0"
+        },
+        {
+            "name": "ohos_id_shadow_default_xs_shadow_dark",
+            "value": "10.0"
+        },
+        {
+            "name": "ohos_id_radius_default_xs_shadow_dark",
+            "value": "10.0"
+        },
+        {
+            "name": "ohos_id_shadow_default_sm_offset_y",
+            "value": "0.0"
+        },
+        {
+            "name": "ohos_id_shadow_default_sm_offset_y_dark",
+            "value": "0.0"
+        },
+        {
+            "name": "ohos_id_shadow_default_md_shadow",
+            "value": "46.0"
+        },
+        {
+            "name": "ohos_id_shadow_default_md_shadow_dark",
+            "value": "46.0"
+        },
+        {
+            "name": "ohos_id_radius_default_md_shadow_dark",
+            "value": "46.0"
+        },
+        {
+            "name": "ohos_id_shadow_default_lg_shadow",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_shadow_default_lg_shadow_dark",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_radius_default_lg_shadow",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_radius_default_lg_shadow_dark",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_sm_shadow",
+            "value": "40.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_sm_shadow_dark",
+            "value": "40.0"
+        },
+        {
+            "name": "ohos_id_radius_floating_sm_shadow",
+            "value": "40.0"
+        },
+        {
+            "name": "ohos_id_radius_floating_sm_shadow_dark",
+            "value": "40.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_sm_offset_y",
+            "value": "10.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_sm_offset_y_dark",
+            "value": "10.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_md_shadow",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_md_shadow_dark",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_radius_floating_md_shadow",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_radius_floating_md_shadow_dark",
+            "value": "60.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_md_offset_y",
+            "value": "20.0"
+        },
+        {
+            "name": "ohos_id_shadow_floating_md_offset_y_dark",
+            "value": "20.0"
+        },
+        {
+            "name": "ohos_id_blur_style_component_ultra_thick_window_radius",
+            "value": "80.0"
+        },
+        {
+            "name": "ohos_id_blur_style_component_ultra_thick_window_radius_dark",
+            "value": "80.0"
+        },
+        {
+            "name": "account_main_title_font_size",
+            "value": "20fp"
+        },
+        {
+            "name": "account_sub_title_font_size",
+            "value": "20fp"
+        },
+        {
+            "name": "account_sub_head_height",
+            "value": "40vp"
+        },
+        {
+            "name": "account_button_max_size",
+            "value": "432vp"
+        },
+        {
+            "name": "account_list_item_height",
+            "value": "40vp"
+        },
+        {
+            "name": "account_list_corner_radius",
+            "value": "16vp"
+        },
+        {
+            "name": "account_list_item_corner_radius",
+            "value": "12vp"
+        },
+        {
+            "name": "account_list_item_single_min_height",
+            "value": "48vp"
+        },
+        {
+            "name": "account_list_item_double_min_height",
+            "value": "56vp"
+        },
+        {
+            "name": "account_page_padding",
+            "value": "24vp"
+        },
+        {
+            "name": "menu_item_vertical_padding_token",
+            "value": "4.0vp"
+        },
+        {
+            "name": "toast_default_shadow_style",
+            "value": "$float:ohos_id_default_shadow_s"
+        },
+        {
+            "name": "popup_default_shadow_style",
+            "value": "$float:ohos_id_default_shadow_s"
+        },
+        {
+            "name": "menu_default_shadow_style",
+            "value": "$float:ohos_id_default_shadow_s"
+        },
+        {
+            "name": "ohos_id_dialog_background_shadow_on",
+            "value": "$float:ohos_id_floating_shadow_m"
+        },
+        {
+            "name": "ohos_id_dialog_background_shadow_off",
+            "value": "$float:ohos_id_floating_shadow_s"
+        },
+        {
+            "name": "text_overlay_menu_show_shortcut",
+            "value": "1.0"
+        },
+        {
+            "name": "scroll_able_over_edge_following_ratio_api_twenty",
+            "value": "21.0"
+        },
+        {
+            "name": "refresh_over_edge_following_ratio_api_twenty",
+            "value": "21.0"
+        },
+        {
+            "name": "ohos_id_textfield_border_radius",
+            "value": "8.0vp"
+        },
+        {
+            "name": "text_overlay_menu_enable",
+            "value": "1.0"
+        }
+    ]
+}

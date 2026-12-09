@@ -1,0 +1,319 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"Øg lydstyrken over det sikre niveau?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"Hvis du lytter ved høj lydstyrke i længere tid, kan det skade din hørelse.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"Gendan lydstyrken",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"Hvis du lytter ved høj lydstyrke i længere tid, kan det skade din hørelse.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"Lydstyrken blev automatisk sænket",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"Øg lydstyrken",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"Upload gennemført",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"Upload mislykkedes",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"Download mislykkedes",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"Download gennemført",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"Gem billede",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"Gem alle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"Hent",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"Gem",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"Gem i Galleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"Gem i Galleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"Hent fil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"Gem",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"Gem",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"Gem fil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"Indsæt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"Hent og del",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"Gem",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"Eksporter",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name": "prev_arrow_accessibility_text",
+            "value": "Forrige",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "next_arrow_accessibility_text",
+            "value": "Næste",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_copy",
+            "value": "Kopier",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_start",
+            "value": "Start",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_more",
+            "value": "Mere",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "navigation_back",
+            "value": "Tilbage",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cancel",
+            "value": "Annuller",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_display_lunar_calendar",
+            "value": "Vis månekalender",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "sheet_close",
+            "value": "Luk",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_select_all",
+            "value": "Vælg alle",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_back",
+            "value": "Tilbage",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cut",
+            "value": "Klip",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_confirm",
+            "value": "OK",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_skip",
+            "value": "Spring over",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "last_updated_time",
+            "value": "Senest opdateret: %s",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_close",
+            "value": "Fra",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_paste",
+            "value": "Indsæt",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_open",
+            "value": "Til",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_next",
+            "value": "Næste",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"Udført: %1$d, mislykket: %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"Download fuldført (%s)",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

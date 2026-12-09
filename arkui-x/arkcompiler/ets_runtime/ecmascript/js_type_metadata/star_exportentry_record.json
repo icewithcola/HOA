@@ -1,0 +1,15 @@
+{
+    "name": "STAR_EXPORTENTRY_RECORD",
+    "node_name": "StarExportEntry",
+    "offsets": [
+        {
+            "name": "ModuleRequest",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "RECORD"
+    ]
+}

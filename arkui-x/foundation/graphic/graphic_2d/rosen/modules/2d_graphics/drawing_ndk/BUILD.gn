@@ -1,0 +1,239 @@
+# Copyright (c) 2024-2025 Huawei Device Co., Ltd.. All rights reserved.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/ace_platforms.gni")
+import("//foundation/graphic/graphic_2d/frameworks/text/config.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+
+drawing_root = "$rosen_root/modules/2d_graphics"
+drawing_ndk_include_dir = "$rosen_root/modules/2d_graphics/drawing_ndk/include"
+drawing_ndk_src_dir = "$rosen_root/modules/2d_graphics/drawing_ndk/src"
+drawing_utils_root = "$rosen_root/modules/2d_graphics/drawing_ndk/drawing_utils"
+if (ohos_indep_compiler_enable) {
+  drawing_indep_build_path = [ "//binarys/third_party/icu/innerapis/shared_icuuc/includes/common" ]
+}
+
+config("export_config") {
+  include_dirs = [
+    "$drawing_ndk_include_dir",
+    "$rosen_text_root/interface/export/ndk_include",
+  ]
+}
+
+if (enable_text_gine) {
+  defines = []
+}
+
+template("drawing_ndk_source_set") {
+  forward_variables_from(invoker, "*")
+
+  ohos_source_set(target_name) {
+    defines += invoker.defines
+    cflags_cc += invoker.cflags_cc
+    if (use_skia_txt) {
+      defines += [ "USE_SKIA_TXT" ]
+    }
+
+    sanitize = {
+      cfi = true
+      cfi_cross_dso = true
+      cfi_vcall_icall_only = true
+      debug = false
+      blocklist = "./drawingndk_blocklist.txt"
+    }
+
+    include_dirs = []
+    if (ohos_indep_compiler_enable) {
+      include_dirs += drawing_indep_build_path
+    }
+    public_deps = [
+      "$drawing_root:2d_graphics",
+      "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    ]
+    deps = [ "$rosen_text_root/interface/ndk_src:text_ndk" ]
+    public_external_deps = [ "jsoncpp:jsoncpp" ]
+    external_deps = [ "napi:ace_napi" ]
+    configs = [ ":export_config" ]
+    sources = [
+      "$drawing_ndk_src_dir/drawing_bitmap.cpp",
+      "$drawing_ndk_src_dir/drawing_brush.cpp",
+      "$drawing_ndk_src_dir/drawing_canvas.cpp",
+      "$drawing_ndk_src_dir/drawing_color.cpp",
+      "$drawing_ndk_src_dir/drawing_color_filter.cpp",
+      "$drawing_ndk_src_dir/drawing_color_space.cpp",
+      "$drawing_ndk_src_dir/drawing_error_code.cpp",
+      "$drawing_ndk_src_dir/drawing_filter.cpp",
+      "$drawing_ndk_src_dir/drawing_font.cpp",
+      "$drawing_ndk_src_dir/drawing_gpu_context.cpp",
+      "$drawing_ndk_src_dir/drawing_image.cpp",
+      "$drawing_ndk_src_dir/drawing_image_filter.cpp",
+      "$drawing_ndk_src_dir/drawing_lattice.cpp",
+      "$drawing_ndk_src_dir/drawing_mask_filter.cpp",
+      "$drawing_ndk_src_dir/drawing_matrix.cpp",
+      "$drawing_ndk_src_dir/drawing_memory_stream.cpp",
+      "$drawing_ndk_src_dir/drawing_path.cpp",
+      "$drawing_ndk_src_dir/drawing_path_effect.cpp",
+      "$drawing_ndk_src_dir/drawing_path_iterator.cpp",
+      "$drawing_ndk_src_dir/drawing_pen.cpp",
+      "$drawing_ndk_src_dir/drawing_pixel_map.cpp",
+      "$drawing_ndk_src_dir/drawing_point.cpp",
+      "$drawing_ndk_src_dir/drawing_record_cmd.cpp",
+      "$drawing_ndk_src_dir/drawing_rect.cpp",
+      "$drawing_ndk_src_dir/drawing_region.cpp",
+      "$drawing_ndk_src_dir/drawing_round_rect.cpp",
+      "$drawing_ndk_src_dir/drawing_sampling_options.cpp",
+      "$drawing_ndk_src_dir/drawing_shader_effect.cpp",
+      "$drawing_ndk_src_dir/drawing_shadow_layer.cpp",
+      "$drawing_ndk_src_dir/drawing_surface.cpp",
+      "$drawing_ndk_src_dir/drawing_text_blob.cpp",
+      "$drawing_ndk_src_dir/drawing_typeface.cpp",
+      "$drawing_utils_root/drawing_canvas_utils.cpp",
+      "$drawing_utils_root/drawing_font_utils.cpp",
+      "$drawing_utils_root/native_pixel_map_manager.cpp",
+    ]
+
+    if (rs_enable_gpu) {
+      defines += [ "RS_ENABLE_GPU" ]
+      sources += [
+        "$drawing_utils_root/drawing_gpu_context_manager.cpp",
+        "$drawing_utils_root/drawing_surface_utils.cpp",
+      ]
+    }
+
+    include_dirs += [
+      "$drawing_utils_root",
+      "$graphic_2d_root/rosen/modules/render_service_base/include",
+      "$graphic_2d_root/rosen/modules/render_service_base/src",
+      "$rosen_text_root/service/texgine/src",
+      "$graphic_2d_root/interfaces/inner_api/color_manager",
+      "$graphic_2d_root/interfaces/kits/napi/graphic/color_manager/color_space_object_convertor",
+      "$graphic_2d_root/frameworks/text/service/global_config",
+    ]
+
+    if (graphic_2d_feature_enable_vulkan) {
+      defines += [ "RS_ENABLE_VK" ]
+      external_deps += [ "vulkan-headers:vulkan_headers" ]
+    }
+
+    defines += [ "USE_ACE_SKIA" ]
+
+    if (enable_text_gine) {
+      include_dirs += [
+        "$rosen_text_root",
+        "$rosen_text_root/service",
+        "$rosen_text_root/adapter",
+        "$rosen_text_root/interface/export",
+      ]
+      external_deps += [ "bounds_checking_function:libsec_static" ]
+    } else {
+      include_dirs += [
+        "$ace_napi_frameworks/frameworks",
+        "$rosen_text_root",
+      ]
+    }
+
+    if (platform == "ohos" || platform == "ohos_ng") {
+      public_deps += ["$graphic_2d_root/utils/color_manager/ndk:libnative_color_space_manager"]
+      defines += [ "OHOS_PLATFORM" ]
+      external_deps += [
+        "bounds_checking_function:libsec_static",
+        "hilog:libhilog",
+        "icu:shared_icuuc",
+        "image_framework:image_native",
+        "image_framework:pixelmap",
+        "napi:ace_napi",
+        "image_framework:pixelmap_ndk",
+      ]
+
+      remove_configs = [ "//build/config/compiler:default_include_dirs" ]
+      include_dirs += [ "//" ]
+    } else {
+      cflags = [ "-std=c++17" ]
+
+      if (!is_arkui_x) {
+        deps += [ "$rosen_root/modules/platform:hilog" ]
+      }
+
+      external_deps += [ "bounds_checking_function:libsec_static" ]
+      defines += [ "MODULE_DRAWING" ]
+    }
+    if (enable_text_gine) {
+      deps += [ "$rosen_text_root:rosen_text" ]
+      if (use_skia_txt) {
+        include_dirs += [ "$rosen_text_root/adapter/skia" ]
+      }
+    }
+    if (rosen_is_ohos) {
+      include_dirs += [ "$graphic_2d_root/interfaces/inner_api/surface" ]
+      external_deps += [ "c_utils:utils" ]
+    }
+
+    part_name = "graphic_2d"
+    subsystem_name = "graphic"
+  }
+}
+
+foreach(item, ace_platforms) {
+  drawing_ndk_source_set("drawing_ndk_source_" + item.name) {
+    platform = item.name
+    defines = []
+
+    if (defined(item.config)) {
+      config = item.config
+    } else {
+      config = {
+      }
+    }
+
+    if (defined(config.defines)) {
+      defines += config.defines
+    }
+
+    if (defined(config.cflags_cc)) {
+      cflags_cc = config.cflags_cc
+    } else {
+      cflags_cc = []
+    }
+  }
+}
+
+if (!is_arkui_x) {
+  ## Build native_drawing_ndk.so
+  ohos_shared_library("native_drawing_ndk") {
+    sanitize = {
+      cfi = true
+      cfi_cross_dso = true
+      cfi_vcall_icall_only = true
+      debug = false
+    }
+    platform = current_os
+    if (platform == "mingw") {
+      platform = "windows"
+    }
+    public_configs = [ ":export_config" ]
+    external_deps = [ "hilog:libhilog" ]
+    external_deps += [
+      "skia:skia_canvaskit",
+    ]
+    deps = [ "$drawing_root/drawing_ndk:drawing_ndk_source_$platform" ]
+
+    if (platform == "ohos") {
+      version_script = "$drawing_root/2d_graphics.versionscript"
+      symlink_target_name = [ "libnative_drawing.so" ]
+    }
+
+    part_name = "graphic_2d"
+    subsystem_name = "graphic"
+  }
+}

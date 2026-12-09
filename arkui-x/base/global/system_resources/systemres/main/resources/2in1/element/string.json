@@ -1,0 +1,183 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_sheet_type",
+            "value":"popup"
+        },
+        {
+            "name":"ohos_show_password_directly",
+            "value":"1"
+        },
+        {
+            "name":"ohos_id_menu_has_filter",
+            "value":"false"
+        },
+        {
+            "name":"ohos_id_calendar_picker_dialog_button_transparent",
+            "value":"false"
+        },
+        {
+            "name":"ohos_id_calendar_picker_dialog_divider_transparent",
+            "value":"true"
+        },
+        {
+            "name":"menu_normal_layout",
+            "value":"0"
+        },
+        {
+            "name":"menu_normal_placement",
+            "value":"0"
+        },
+        {
+            "name":"menu_back_blur",
+            "value":"0"
+        },
+        {
+            "name":"menu_focus_directional_key_enable_default",
+            "value":"1"
+        },
+        {
+            "name":"ohos_id_menu_double_border_enable_default",
+            "value":"1"
+        },
+        {
+            "name":"ohos_id_popup_double_border_enable_default",
+            "value":"1"
+        },
+        {
+            "name":"tips_double_border_enable_default",
+            "value":"1"
+        },
+        {
+            "name":"res_menu_translate_is_support",
+            "value":"1"
+        },
+        {
+            "name":"res_menu_search_is_support",
+            "value":"1"
+        },
+        {
+            "name":"treeview_accessibility_implement_node",
+            "value":"Double-click to activate",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_node_desc",
+            "value":"Double click to select, double click and hold, then drag to change order",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"advanced_dialog_accessibility_cancel_checked_desc",
+            "value":"Double-click to deselect",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"menu_animation_curve",
+            "value":"smooth"
+        },
+        {
+            "name":"image_generation_general_guide_first",
+            "value":"Add text descriptions, images, or doodles, then click Generate to create an image. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fourth",
+            "value":"Click a node and use the pop-up menu to edit its content.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_rotate_button_hint",
+            "value":"Rotation control, current angle is %1$s. Double-click and hold, then drag to adjust the frame anywhere from %2$d to %3$d degrees.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fifth",
+            "value":"Tap a node, then tap the floating bubble to quickly connect it with other nodes.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preview_draw_hint",
+            "value":"Preview image, double-click and hold to draw",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_left_resize_handle_hint",
+            "value":"Bottom left corner of editing box, double-click and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_right_resize_handle_hint",
+            "value":"Top right corner of editing box, double-click and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_left_resize_handle_hint",
+            "value":"Top left corner of editing box, double-click and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_sixth",
+            "value":"Click the Generate button on the image generator node to create an image. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_right_resize_handle_hint",
+            "value":"Bottom right corner of editing box, double-click and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_generate",
+            "value":"Enter some text and then click Generate.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_image",
+            "value":"Click \"+\" to add a reference image.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_graffiti",
+            "value":"Click here to start doodling.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_tab_bar_description",
+            "value":"%s. Double-tap to activate. Double-tap and hold to open the options menu. Double-tap and hold, then swipe left for additional operations.",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

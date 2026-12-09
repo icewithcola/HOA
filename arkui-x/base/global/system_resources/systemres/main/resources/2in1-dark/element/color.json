@@ -1,0 +1,160 @@
+{
+    "color": [
+        {
+            "name": "ohos_id_menu_outer_border_color",
+            "value": "#66000000"
+        },
+        {
+            "name": "dialog_outer_border_color",
+            "value": "#66000000"
+        },
+        {
+            "name": "ohos_id_popup_outer_border_color",
+            "value": "#66000000"
+        },
+        {
+            "name": "toast_outer_border_color",
+            "value": "#66000000"
+        },
+        {
+            "name": "comp_outline_color",
+            "value": "#66000000"
+        },
+        {
+            "name": "comp_border_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_component_normal",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_id_color_list_separator",
+            "value": "#4Dffffff"
+        },
+        {
+            "name": "comp_divider",
+            "value": "#4Dffffff"
+        },
+        {
+            "name": "ohos_id_color_subheading_separator",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_id_color_fourth",
+            "value": "#4Dffffff"
+        },
+        {
+            "name": "ohos_id_color_bottom_tab_icon_off",
+            "value": "#4Dffffff"
+        },
+        {
+            "name": "ohos_fa_list_separator",
+            "value": "#4Dffffff"
+        },
+        {
+            "name": "ohos_fa_icon_fourth",
+            "value": "#4Dffffff"
+        },
+        {
+            "name": "ohos_id_color_click_effect",
+            "value": "#3Fffffff"
+        },
+        {
+            "name": "ohos_id_color_hover",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_id_color_text_field_bg",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_id_color_text_field_sub_bg",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_id_color_button_normal",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_toggle_bg",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_fa_component_normal",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_fa_click_effect",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_fa_list_card_bg_blur",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_fa_list_card_bg",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "gray_02",
+            "value": "#303336"
+        },
+        {
+            "name": "gray_03",
+            "value": "#3F4246"
+        },
+        {
+            "name": "gray_04",
+            "value": "#575A60"
+        },
+        {
+            "name": "comp_background_list_card",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_dialog_bg",
+            "value": "#ff303336"
+        },
+        {
+            "name": "comp_background_primary",
+            "value": "#ff303336"
+        },
+        {
+            "name": "ohos_id_color_panel_bg",
+            "value": "#ff303336"
+        },
+        {
+            "name": "ohos_id_color_list_card_bg",
+            "value": "#ff303336"
+        },
+        {
+            "name": "ohos_id_color_card_bg",
+            "value": "#ff3F4246"
+        },
+        {
+            "name": "ohos_fa_background_blur",
+            "value": "#cc303336"
+        },
+        {
+            "name": "ohos_fa_sub_background",
+            "value": "#ff3F4246"
+        },
+        {
+            "name": "container_modal_background",
+            "value": "#ff333333"
+        },
+        {
+            "name": "container_modal_unfocus_background",
+            "value": "#ff404040"
+        },
+        {
+            "name": "tips_outer_border_color_dark",
+            "value": "#66000000"
+        },
+        {
+            "name": "ohos_id_blur_style_component_regular_color_dark",
+            "value": "#662E3033"
+        }
+    ]
+}

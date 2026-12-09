@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef I_COOPERATE_H
+#define I_COOPERATE_H
+
+#include <memory>
+#include <string>
+
+namespace OHOS {
+namespace Msdp {
+namespace DeviceStatus {
+struct Coordinate {
+    int32_t x;
+    int32_t y;
+};
+using NormalizedCoordinate = Coordinate;
+
+constexpr uint32_t COOPERATE_FLAG_HIDE_CURSOR { 0x1 };
+constexpr uint32_t COOPERATE_FLAG_FREEZE_CURSOR { 0x2 }; // 在穿越到对端时，不注入事件，对本端无效
+
+struct StartCooperateData {
+    uint32_t flag;
+    uint32_t priv;
+};
+using RemoteStartCooperateData = StartCooperateData;
+
+struct CooperateOptions {
+    int32_t displayX { -1 };
+    int32_t displayY { -1 };
+    int32_t displayId { -1 };
+};
+using NormalizedCooperateOptions = CooperateOptions;
+
+struct CooperateInfo {
+    NormalizedCoordinate normalizedCoords;
+    CooperateOptions cooperateOptions; // To support activateCooperateWithOptions
+};
+
+class ICooperateObserver {
+public:
+    ICooperateObserver() = default;
+    virtual ~ICooperateObserver() = default;
+
+    virtual bool IsAllowCooperate() = 0;
+    virtual void OnStartCooperate(StartCooperateData &data) = 0;
+    virtual void OnRemoteStartCooperate(RemoteStartCooperateData &data) = 0;
+    virtual void OnStopCooperate(const std::string &remoteNetworkId) = 0;
+    virtual void OnTransitionOut(const std::string &remoteNetworkId, const CooperateInfo &cooperateInfo) = 0;
+    virtual void OnTransitionIn(const std::string &remoteNetworkId, const CooperateInfo &cooperateInfo) = 0;
+    virtual void OnBack(const std::string &remoteNetworkId, const CooperateInfo &cooperateInfo) = 0;
+    virtual void OnRelay(const std::string &remoteNetworkId, const CooperateInfo &cooperateInfo) = 0;
+    virtual void OnReset() = 0;
+    virtual void CloseDistributedFileConnection(const std::string &remoteNetworkId) {}
+};
+
+class ICooperate {
+public:
+    ICooperate() = default;
+    virtual ~ICooperate() = default;
+
+    virtual void AddObserver(std::shared_ptr<ICooperateObserver> observer) = 0;
+    virtual void RemoveObserver(std::shared_ptr<ICooperateObserver> observer) = 0;
+
+    virtual int32_t RegisterListener(int32_t pid) = 0;
+    virtual int32_t UnregisterListener(int32_t pid) = 0;
+    virtual int32_t RegisterHotAreaListener(int32_t pid) = 0;
+    virtual int32_t UnregisterHotAreaListener(int32_t pid) = 0;
+
+    virtual int32_t Enable(int32_t tokenId, int32_t pid, int32_t userData) = 0;
+    virtual int32_t Disable(int32_t pid, int32_t userData) = 0;
+    virtual int32_t Start(int32_t pid, int32_t userData,
+        const std::string &remoteNetworkId, int32_t startDeviceId, int32_t uid = 0) = 0;
+    virtual int32_t Stop(int32_t pid, int32_t userData, bool isUnchained) = 0;
+    virtual int32_t StartWithOptions(int32_t pid, int32_t userData, const std::string &remoteNetworkId,
+        int32_t startDeviceId, const NormalizedCooperateOptions &cooperateOptions) = 0;
+
+    virtual int32_t GetCooperateState(int32_t pid, int32_t userData, const std::string &networkId) = 0;
+    virtual int32_t Update(uint32_t mask, uint32_t flag) = 0;
+
+    virtual int32_t RegisterEventListener(int32_t pid, const std::string &networkId) = 0;
+    virtual int32_t UnregisterEventListener(int32_t pid, const std::string &networkId) = 0;
+    virtual int32_t GetCooperateState(const std::string &udId, bool &state) = 0;
+    virtual int32_t SetDamplingCoefficient(uint32_t direction, double coefficient) = 0;
+    virtual void Dump(int32_t fd) = 0;
+};
+} // namespace DeviceStatus
+} // namespace Msdp
+} // namespace OHOS
+#endif // I_COOPERATE_H

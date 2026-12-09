@@ -1,0 +1,74 @@
+# Copyright (c) 2022-2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+module_output_path = "graphic_2d/graphic_2d/rosen/modules/2d_graphics/utils"
+
+ohos_unittest("2d_graphics_utils_test") {
+  module_out_path = module_output_path
+
+  sources = [
+    "camera3d_test.cpp",
+    "canvas_utils_test.cpp",
+    "colorspace_convertor_test.cpp",
+    "data_test.cpp",
+    "matrix44_test.cpp",
+    "matrix_test.cpp",
+    "object_helper_test.cpp",
+    "performanceCaculate_test.cpp",
+    "point3_test.cpp",
+    "point_test.cpp",
+    "rect_test.cpp",
+    "region_test.cpp",
+    "round_rect_test.cpp",
+    "sampling_options_test.cpp",
+    "size_test.cpp",
+    "utils_path_test.cpp",
+    "vertices_test.cpp",
+    "typeface_hash_map_test.cpp"
+  ]
+
+  include_dirs = [
+    "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/include",
+    "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/src",
+  ]
+
+  deps = [
+    "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics:2d_graphics",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:librender_service_base",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:librender_service_client",
+    "$graphic_2d_root/utils/color_manager",
+  ]
+
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  defines = [ "ROSEN_OHOS" ]
+
+  subsystem_name = "graphic"
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+}
+
+group("unittest") {
+  testonly = true
+
+  deps = [ ":2d_graphics_utils_test" ]
+}

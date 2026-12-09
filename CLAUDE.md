@@ -113,8 +113,7 @@ malloc/free 入口
 | `app/build.gradle.kts` | APK 构建配置 (版本号、依赖、NDK 配置) |
 | `scripts/build_all.sh` | 一键构建 (ArkUI-X→libb.so→sync→APK) |
 | `scripts/sync_arkui_x.sh` | 从 ArkUI-X 产物同步到 HOA |
-| `scripts/setup_arkui_x.sh` | 首次 ArkUI-X 源码下载 (repo init/sync) |
-| `manifests/hoa-weekly.xml` | repo manifest: 8 个定制仓库 override |
+| `arkui-x/` | 内嵌裁剪版 ArkUI-X 源码树 (Monorepo，含全部 HOA 定制适配) |
 
 ---
 
@@ -122,13 +121,10 @@ malloc/free 入口
 
 ### 环境变量
 
-完整构建需设置 4 个环境变量（`build_all.sh` 强制检查）：
+`ANDROID_NDK_HOME` 必须设置；`ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在 monorepo 中默认指向 `arkui-x/`：
 
 ```bash
-export ARKUI_X_SRC=/path/to/arkui-x
-export ARKUI_BUILD=$ARKUI_X_SRC/out/arkui-x/aosp_clang_arm64_release
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
-export MUSL=$ARKUI_X_SRC/third_party/musl
 ```
 
 ### 工具链
@@ -268,9 +264,7 @@ HOA 实现了 OHOS HDC daemon（TCP 8710 端口），使 DevEco Studio 可将 HO
 
 ## Git 仓库
 
-- **HOA**: `dev` 分支，remote origin
-- **ArkUI-X**: `$ARKUI_X_SRC`，remote `openharmony`
-- **ArkUI-X manifest**: `harmony-on-android/manifest`，branch `hoa-weekly` — 管理 8 个定制仓库 (ets_runtime, build, appframework, ace_engine/adapter/android, arkui/napi, plugins, musl, build_plugins)
+- **HOA (Monorepo)**: 单一仓库管理 Android Host (`app/`) 与裁剪后的 ArkUI-X 引擎 (`arkui-x/`)，脱离上游独立演进。
 
 ---
 

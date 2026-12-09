@@ -1,0 +1,38 @@
+/*
+ * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef COMMON_COMPONENTS_BASE_CONFIG_H
+#define COMMON_COMPONENTS_BASE_CONFIG_H
+
+namespace common {
+#if defined (LATEST_OPTIMIZATION_MACRO)
+#define ENABLE_LATEST_OPTIMIZATION 1    // Latest optimization used for 6.1 version
+#else
+#define ENABLE_LATEST_OPTIMIZATION 0
+#endif
+
+#if defined (V70_OPTIMIZATION_MACRO)
+#define ENABLE_V70_OPTIMIZATION 1      // Optimization used for 7.0 version
+#else
+#define ENABLE_V70_OPTIMIZATION 0
+#endif
+
+#define ENABLE_MEMORY_OPTIMIZATION 1
+
+#define ECMASCRIPT_ENABLE_TRACE_STRING_TABLE 0
+
+}  // namespace common
+
+#endif  // COMMON_COMPONENTS_BASE_CONFIG_H

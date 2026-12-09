@@ -1,0 +1,15 @@
+{
+    "name": "PROGRAM",
+    "node_name": "Program",
+    "offsets": [
+        {
+            "name": "MainFunction",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "ECMA_OBJECT"
+    ]
+}

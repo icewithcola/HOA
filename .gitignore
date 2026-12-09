@@ -33,3 +33,14 @@ app/src/main/cpp/obj/
 third_party/build_android
 third_party/build_gen
 third_party/build/
+
+# ArkUI-X monorepo build & prebuilt artifacts
+arkui-x/out/
+arkui-x/prebuilts/
+arkui-x/oh_venv/
+arkui-x/**/node_modules/
+arkui-x/developtools/packing_tool/out/
+arkui-x/developtools/packing_tool/jar/*.jar
+arkui-x/developtools/packing_tool/jar/packing_temp_*
+arkui-x/**/__pycache__/
+arkui-x/**/*.pyc

@@ -1,0 +1,261 @@
+/*
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef ECMASCRIPT_DFX_HPROF_RAWHEAP_DUMP_H
+#define ECMASCRIPT_DFX_HPROF_RAWHEAP_DUMP_H
+
+#include <functional>
+
+#include "ecmascript/dfx/hprof/file_stream.h"
+#include "ecmascript/dfx/hprof/string_hashmap.h"
+#include "ecmascript/dfx/hprof/heap_marker.h"
+#include "ecmascript/dfx/hprof/heap_profiler.h"
+#include "ecmascript/dfx/hprof/heap_snapshot.h"
+
+
+namespace panda::ecmascript {
+class ObjectMarker : public HeapMarker, public RootVisitor, public BaseObjectVisitor<ObjectMarker> {
+public:
+    ObjectMarker(const EcmaVM *vm, const DumpSnapShotOption *option) : vm_(vm), option_(option) {}
+    ~ObjectMarker() = default;
+
+    void VisitRoot(Root type, ObjectSlot slot) override;
+    void VisitRangeRoot(Root type, ObjectSlot start, ObjectSlot end) override;
+    void VisitBaseAndDerivedRoot(Root type, ObjectSlot base, ObjectSlot derived, uintptr_t baseOldObject) override;
+    void VisitObjectRangeImpl(BaseObject *root, uintptr_t start, uintptr_t endAddr, VisitObjectArea area) override;
+
+    void ProcessMarkObjectsFromRoot();
+    void IterateMarkedObjects(const std::function<void(JSTaggedType)> &visitor);
+    void MarkObject(JSTaggedType addr);
+    void MarkRootObjects();
+
+    size_t GetMarkedObjects()
+    {
+        return markedObjects_.size();
+    }
+
+    uint32_t GetHeapSize()
+    {
+        return heapSize_;
+    }
+
+    const CSet<JSTaggedType>& GetLocalHandleRoots() const
+    {
+        return localHandleRoots_;
+    }
+
+    const CSet<JSTaggedType>& GetGlobalHandleRoots() const
+    {
+        return globalHandleRoots_;
+    }
+
+    const CSet<JSTaggedType>& GetVmRoots() const
+    {
+        return vmRoots_;
+    }
+
+    const CSet<JSTaggedType>& GetFrameRoots() const
+    {
+        return frameRoots_;
+    }
+
+    const CUnorderedSet<JSTaggedType>& GetNativePointerAddrs() const
+    {
+        return nativePointerAddrs_;
+    }
+
+private:
+
+    const EcmaVM *vm_ {nullptr};
+    const DumpSnapShotOption *option_ {nullptr};
+    CQueue<JSTaggedType> bfsQueue_ {};
+    CSet<JSTaggedType> localHandleRoots_ {};
+    CSet<JSTaggedType> globalHandleRoots_ {};
+    CSet<JSTaggedType> vmRoots_ {};
+    CSet<JSTaggedType> frameRoots_ {};
+    CVector<JSTaggedType> markedObjects_ {};
+    CUnorderedSet<JSTaggedType> nativePointerAddrs_ {};
+    uint32_t heapSize_ {0};
+};
+
+class RawHeapDump {
+public:
+    RawHeapDump(const EcmaVM *vm, Stream *stream, HeapSnapshot *snapshot,
+                EntryIdMap* entryIdMap, const DumpSnapShotOption &dumpOption);
+    virtual ~RawHeapDump();
+
+    void BinaryDump();
+
+    uint32_t GetRawHeapFileOffset()
+    {
+        return static_cast<uint32_t>(writer_.GetCurrentFileSize());
+    }
+
+    uint32_t GetObjectCount()
+    {
+        return static_cast<uint32_t>(marker_.GetMarkedObjects());
+    }
+
+    std::string GetRawheapVersion()
+    {
+        return version_;
+    }
+
+    const CSet<JSTaggedType>& GetLocalHandleRoots() const
+    {
+        return marker_.GetLocalHandleRoots();
+    }
+
+    const CSet<JSTaggedType>& GetGlobalHandleRoots() const
+    {
+        return marker_.GetGlobalHandleRoots();
+    }
+
+    const CSet<JSTaggedType>& GetVmRoots() const
+    {
+        return marker_.GetVmRoots();
+    }
+
+    const CSet<JSTaggedType>& GetFrameRoots() const
+    {
+        return marker_.GetFrameRoots();
+    }
+
+    const CUnorderedSet<JSTaggedType>& GetNativePointerAddrs() const
+    {
+        return marker_.GetNativePointerAddrs();
+    }
+
+protected:
+    virtual void DumpRootTable() = 0;
+    virtual void DumpStringTable() = 0;
+    virtual void DumpObjectTable() = 0;
+    virtual void DumpObjectMemory() = 0;
+    virtual void UpdateStringTable(JSTaggedType addr, StringId strId) = 0;
+    virtual void CollectRootAddrByType(const CSet<JSTaggedType>& rootSet) = 0;
+
+    void UpdateStringTable();
+    void IterateMarkedObjects(const std::function<void(JSTaggedType)> &visitor);
+    void DumpVersion(const std::string &version);
+    void DumpSectionIndex();
+    void DumpMetadataFields();
+    void DumpStringField(const std::string &value, size_t bufSize, const char *fieldName);
+    NodeId GenerateNodeId(JSTaggedType addr);
+    void WriteChunk(char *data, size_t size);
+    void WriteU64(uint64_t value);
+    void WriteU32(uint32_t value);
+    void WriteU16(uint16_t value);
+    void WriteU8(uint8_t value);
+    void WriteHeader(uint32_t offset, uint32_t size);
+    void WritePadding();
+    void AddSectionRecord(uint32_t value);
+    void AddSectionOffset();
+    void AddSectionBlockSize();
+    StringId GenerateStringId(TaggedObject *object, bool strAllowed = false);
+    const StringHashMap *GetEcmaStringTable();
+    void AddExemptedStringNode();
+    void IterateExemptedStringNode(const std::function<void(JSTaggedType)> &visitor);
+
+    void SetRawheapVersion(const std::string &version)
+    {
+        version_ = version;
+    }
+
+    const EcmaVM *vm_ {nullptr};
+
+private:
+    StringId GenerateStringIdForJSObject(TaggedObject *object, JSThread *thread);
+    StringId GenerateStringIdForJSFunction(TaggedObject *object, JSThread *thread);
+    StringId GenerateStringIdForJSProxy(TaggedObject *object);
+    StringId GenerateStringIdForString(TaggedObject *object, JSThread *thread);
+    // Update string table for SourceTextModule's EcmaModuleRecordName and EcmaModuleFilename
+    void UpdateSourceTextModuleStringTable(JSTaggedType addr, int &strCnt);
+
+    const DumpSnapShotOption *dumpOption_ {};
+    HeapSnapshot *snapshot_ {nullptr};
+    EntryIdMap *entryIdMap_ {nullptr};
+    BinaryWriter writer_;
+    ObjectMarker marker_;
+    CVector<uint32_t> secIndexVec_ {};
+    CUnorderedMap<JSTaggedType, StringId> objectStrIds_ {};
+    CUnorderedMap<Method *, StringId> functionStrIds_ {};
+    CUnorderedSet<JSTaggedType> exemptedStrNodes_ {};
+    uint32_t preOffset_ {0};
+    std::string version_;
+    std::chrono::time_point<std::chrono::steady_clock> startTime_;
+};
+
+class RawHeapDumpV1 : public RawHeapDump {
+public:
+    RawHeapDumpV1(const EcmaVM *vm, Stream *stream, HeapSnapshot *snapshot,
+                  EntryIdMap* entryIdMap, const DumpSnapShotOption &dumpOption);
+    ~RawHeapDumpV1();
+
+private:
+    struct AddrTableItem {
+        uint64_t addr;
+        uint64_t id;
+        uint32_t objSize;
+        uint32_t offset; // offset to the file
+    };
+
+    void DumpRootTable() override;
+    void DumpStringTable() override;
+    void DumpObjectTable() override;
+    void DumpObjectMemory() override;
+    void UpdateStringTable(JSTaggedType addr, StringId strId) override;
+
+    void CollectRootAddrByType(const CSet<JSTaggedType>& rootSet) override;
+    void DumpNonCMGCObject(JSTaggedType addr, size_t size, const CUnorderedSet<JSTaggedType> &nativePointerAddrs);
+
+    constexpr static const char *const RAWHEAP_VERSION = "1.0.0";
+
+    CUnorderedMap<uint64_t, CVector<uint64_t>> strIdMapObjVec_ {};
+};
+
+class RawHeapDumpV2 : public RawHeapDump {
+public:
+    RawHeapDumpV2(const EcmaVM *vm, Stream *stream, HeapSnapshot *snapshot,
+                  EntryIdMap* entryIdMap, const DumpSnapShotOption &dumpOption);
+    ~RawHeapDumpV2();
+
+private:
+    struct AddrTableItem {
+        uint32_t syntheticAddr;
+        uint32_t size;
+        uint64_t nodeId;
+        uint32_t nativeSize;
+        uint32_t type;
+    };
+
+    void DumpRootTable() override;
+    void DumpStringTable() override;
+    void DumpObjectTable() override;
+    void DumpObjectMemory() override;
+    void UpdateStringTable(JSTaggedType addr, StringId strId) override;
+
+    void CollectRootAddrByType(const CSet<JSTaggedType>& rootSet) override;
+
+    uint32_t GenerateRegionId(JSTaggedType addr);
+    uint32_t GenerateSyntheticAddr(JSTaggedType addr);
+
+    constexpr static const char *const RAWHEAP_VERSION_V2 = "2.0.0";
+
+    CUnorderedMap<uint64_t, CVector<uint32_t>> strIdMapObjVec_ {};
+    CUnorderedMap<Region *, uint32_t> regionIdMap_ {};
+    uint32_t regionId_ {0};  // region id start from 0x10
+};
+}  // namespace panda::ecmascript
+#endif  // ECMASCRIPT_DFX_HPROF_HEAP_DUMP_H

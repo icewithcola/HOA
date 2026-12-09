@@ -1,0 +1,24 @@
+{
+    "color": [
+        {
+            "name": "ohos_id_color_foreground",
+            "value": "#F1F3F5"
+        },
+        {
+            "name": "ohos_id_color_background",
+            "value": "#1A1A1A"
+        },
+        {
+            "name": "ohos_id_color_primary",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_tertiary",
+            "value": "#99FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_text_primary",
+            "value": "#E6FFFFFF"
+        }
+    ]
+}

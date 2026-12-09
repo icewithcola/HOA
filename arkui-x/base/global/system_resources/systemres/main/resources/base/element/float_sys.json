@@ -1,0 +1,1980 @@
+{
+    "float": [
+        {
+            "name": "alpha_primary",
+            "value": "0.9"
+        },
+        {
+            "name": "alpha_secondary",
+            "value": "0.6"
+        },
+        {
+            "name": "alpha_tertiary",
+            "value": "0.4"
+        },
+        {
+            "name": "alpha_fourth",
+            "value": "0.2"
+        },
+        {
+            "name": "alpha_fifth",
+            "value": "0.1"
+        },
+        {
+            "name": "alpha_sixth",
+            "value": "0.05"
+        },
+        {
+            "name": "alpha_disable",
+            "value": "0.4"
+        },
+        {
+            "name": "alert_container_max_width",
+            "value": "400vp"
+        },
+        {
+            "name": "alert_container_shape",
+            "value": "$float:corner_radius_level16"
+        },
+        {
+            "name": "alert_container_border_width",
+            "value": "$float:border_none"
+        },
+        {
+            "name": "alert_title_primary_height",
+            "value": "56vp"
+        },
+        {
+            "name": "alert_title_padding_left",
+            "value": "$float:padding_level12"
+        },
+        {
+            "name": "alert_title_padding_top",
+            "value": "$float:padding_level6"
+        },
+        {
+            "name": "alert_title_padding_right",
+            "value": "$float:padding_level12"
+        },
+        {
+            "name": "alert_title_padding_bottom",
+            "value": "$float:padding_level6"
+        },
+        {
+            "name": "alert_title_secondary_height",
+            "value": "72vp"
+        },
+        {
+            "name": "alert_title_alignment",
+            "value": "$float:alignment_center"
+        },
+        {
+            "name": "alert_button_horizontal_space",
+            "value": "$float:padding_level4"
+        },
+        {
+            "name": "alert_button_vertical_space",
+            "value": "$float:padding_level2"
+        },
+        {
+            "name": "alert_left_padding_horizontal",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "alert_right_padding_horizontal",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "alert_left_padding_vertical",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "alert_right_padding_vertical",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "interactive_disable",
+            "value": "$float:alpha_disable"
+        },
+        {
+            "name": "alert_button_top_padding",
+            "value": "$float:padding_level4"
+        },
+        {
+            "name": "alert_button_bottom_padding_horizontal",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "alert_button_bottom_padding_vertical",
+            "value": "$float:padding_level4"
+        },
+        {
+            "name": "alert_content_default_padding",
+            "value": "$float:padding_level12"
+        },
+        {
+            "name": "alert_divider_height",
+            "value": "24.0vp"
+        },
+        {
+            "name": "alert_divider_width",
+            "value": "$float:border_medium"
+        },
+        {
+            "name": "alert_button_style",
+            "value": "2.0"
+        },
+        {
+            "name": "titlebar_title_primary_size",
+            "value": "$float:Title_L"
+        },
+        {
+            "name": "titlebar_title_secondary_size",
+            "value": "26.0fp"
+        },
+        {
+            "name": "titlebar_title_tertiary_size",
+            "value": "$float:Title_S"
+        },
+        {
+            "name": "titlebar_title_tertiary_weight",
+            "value": "$float:font_weight_bold"
+        },
+        {
+            "name": "titlebar_subheader_size",
+            "value": "$float:Subtitle_S"
+        },
+        {
+            "name": "titlebar_subheader_weight",
+            "value": "$float:font_weight_regular"
+        },
+        {
+            "name": "titlebar_padding_left",
+            "value": "$float:padding_level0"
+        },
+        {
+            "name": "titlebar_padding_top",
+            "value": "$float:padding_level2"
+        },
+        {
+            "name": "titlebar_padding_right",
+            "value": "$float:padding_level0"
+        },
+        {
+            "name": "titlebar_padding_bottom",
+            "value": "$float:padding_level2"
+        },
+        {
+            "name": "titlebar_icon_background_space_horizontal",
+            "value": "$float:padding_level4"
+        },
+        {
+            "name": "titlebar_icon_padding_horizontal",
+            "value": "$float:padding_level7"
+        },
+        {
+            "name": "titlebar_title_margin_left",
+            "value": "$float:margin_left"
+        },
+        {
+            "name": "titlebar_backbutton_margin_left",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "titlebar_title_margin_right",
+            "value": "$float:margin_right"
+        },
+        {
+            "name": "titlebar_menu_margin_right",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "titlebar_icon_width",
+            "value": "24.0vp"
+        },
+        {
+            "name": "titlebar_icon_height",
+            "value": "24.0vp"
+        },
+        {
+            "name": "titlebar_icon_disable_alpha",
+            "value": "$float:interactive_disable"
+        },
+        {
+            "name": "titlebar_icon_background_height",
+            "value": "40.0vp"
+        },
+        {
+            "name": "titlebar_icon_background_width",
+            "value": "40.0vp"
+        },
+        {
+            "name": "titlebar_icon_background_shape",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "titlebar_icon_background_focus_outline_weight",
+            "value": "$float:outline_extra_larger"
+        },
+        {
+            "name": "titlebar_icon_background_disable_alpha",
+            "value": "$float:interactive_disable"
+        },
+        {
+            "name": "titlebar_default_height",
+            "value": "56.0vp"
+        },
+        {
+            "name": "titlebar_emphasize_height",
+            "value": "112.0vp"
+        },
+        {
+            "name": "titlebar_emphasize_twolines_height",
+            "value": "137.0vp"
+        },
+        {
+            "name": "ohos_id_dialog_background_shadow_on",
+            "value": "$float:ohos_id_default_shadow_none"
+        },
+        {
+            "name": "ohos_id_dialog_background_shadow_off",
+            "value": "$float:ohos_id_default_shadow_none"
+        },
+        {
+            "name": "margin_level1",
+            "value": "16.0vp"
+        },
+        {
+            "name": "margin_level2",
+            "value": "24.0vp"
+        },
+        {
+            "name": "margin_level3",
+            "value": "32.0vp"
+        },
+        {
+            "name": "breakpoint_horizontal_s",
+            "value": "600.0vp"
+        },
+        {
+            "name": "breakpoint_horizontal_m",
+            "value": "840.0vp"
+        },
+        {
+            "name": "control_button_margin_top_small",
+            "value": "8.0vp"
+        },
+        {
+            "name": "control_button_width_small",
+            "value": "24.0vp"
+        },
+        {
+            "name": "control_button_height_small",
+            "value": "24.0vp"
+        },
+        {
+            "name": "sidebarcontainer_width",
+            "value": "-1.0vp"
+        },
+        {
+            "name": "menu_border_radius_token",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "inner_border_radius_token",
+            "value": "$float:corner_radius_level8"
+        },
+        {
+            "name": "window_shadow_config",
+            "value": "$float:ohos_id_default_shadow_none"
+        },
+        {
+            "name": "window_outline_width",
+            "value": "$float:outline_none"
+        },
+        {
+            "name": "window_border_width",
+            "value": "$float:border_none"
+        },
+        {
+            "name": "window_radius_small",
+            "value": "$float:corner_radius_level16"
+        },
+        {
+            "name": "button_container_border_radius_small",
+            "value": "$float:corner_radius_level7"
+        },
+        {
+            "name": "button_container_border_radius_normal",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "bottom_tab_text_size_normal",
+            "value": "10.0vp"
+        },
+        {
+            "name": "select_border_radius_default",
+            "value": "20.0vp"
+        },
+        {
+            "name": "select_border_radius_normal",
+            "value": "20.0vp"
+        },
+        {
+            "name": "select_border_radius_small",
+            "value": "14.0vp"
+        },
+        {
+            "name": "window_close_icon_width",
+            "value": "18.0vp"
+        },
+        {
+            "name": "sheet_title_text_horizontal_margin",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "window_close_radius",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "titlebar_main_title_text_font_size_min",
+            "value": "$float:ohos_id_text_size_headline8"
+        },
+        {
+            "name": "titlebar_main_title_text_font_size",
+            "value": "$float:ohos_id_text_size_headline7"
+        },
+        {
+            "name": "radio_container_focus_size",
+            "value": "0.0vp"
+        },
+        {
+            "name": "radio_container_hover_size",
+            "value": "2.0vp"
+        },
+        {
+            "name": "swiper_indicator_scale",
+            "value": "1.33"
+        },
+        {
+            "name": "swiper_indicator_container_height",
+            "value": "12.0vp"
+        },
+        {
+            "name": "swiper_indicator_dot_padding",
+            "value": "12.0vp"
+        },
+        {
+            "name": "swiper_indicator_focus_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "textpicker_selected_text_size",
+            "value": "$float:ohos_id_text_size_dialog_tittle"
+        },
+        {
+            "name": "textpicker_text_size",
+            "value": "$float:ohos_id_text_size_sub_title2"
+        },
+        {
+            "name": "textpicker_disappear_text_size",
+            "value": "$float:ohos_id_text_size_sub_title3"
+        },
+        {
+            "name": "picker_area_focus_type",
+            "value": "0"
+        },
+        {
+            "name": "picker_selector_item_radius",
+            "value": "8.0vp"
+        },
+        {
+            "name": "picker_selector_item_space",
+            "value": "4.0vp"
+        },
+        {
+            "name": "picker_selector_item_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "picker_selector_item_border_focus_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "picker_selected_border_radius",
+            "value": "$float:corner_radius_level12"
+        },
+        {
+            "name": "swiper_clip_bounds",
+            "value": "1"
+        },
+        {
+            "name": "alertdialog_title_padding_top",
+            "value": "16.0vp"
+        },
+        {
+            "name": "alertdialog_padding_single_title",
+            "value": "0.0vp"
+        },
+        {
+            "name": "alertdialog_align",
+            "value": "3.0"
+        },
+        {
+            "name": "alertdialog_button_type",
+            "value": "0"
+        },
+        {
+            "name": "alertdialog_normal_button_text_font_size",
+            "value": "16.0fp"
+        },
+        {
+            "name": "alertdialog_text_align_title",
+            "value": "0"
+        },
+        {
+            "name": "alertdialog_text_align_content",
+            "value": "0"
+        },
+        {
+            "name": "alertdialog_container_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "alertdialog_ratio_height",
+            "value": "0.9"
+        },
+        {
+            "name": "loading_progress_default_size",
+            "value": "0.0vp"
+        },
+        {
+            "name": "progress_text_margin",
+            "value": "8.0vp"
+        },
+        {
+            "name": "capsule_progress_hover_effect_type",
+            "value": "2.0"
+        },
+        {
+            "name": "capsule_progress_focused_scale",
+            "value": "1.0"
+        },
+        {
+            "name": "capsule_progress_inprogress_border_color_alpha",
+            "value": "$float:ohos_id_alpha_highlight_bg"
+        },
+        {
+            "name": "progress_border_color_alpha",
+            "value": "$float:ohos_id_alpha_highlight_bg"
+        },
+        {
+            "name": "capsule_progress_inprogress_border_width",
+            "value": "$float:ohos_id_float_progress_border_width"
+        },
+        {
+            "name": "progress_border_width",
+            "value": "$float:ohos_id_float_progress_border_width"
+        },
+        {
+            "name": "capsule_progress_bg_inprogress_color_alpha",
+            "value": "$float:ohos_id_alpha_content_fourth"
+        },
+        {
+            "name": "capsule_progress_bg_alpha",
+            "value": "$float:ohos_id_alpha_content_fourth"
+        },
+        {
+            "name": "capsule_progress_bg_focused_color_alpha",
+            "value": "$float:ohos_id_alpha_content_fourth"
+        },
+        {
+            "name": "capsule_progress_focused_shadow_style",
+            "value": "6.0"
+        },
+        {
+            "name": "capsule_progress_select_focused_color_alpha",
+            "value": "$float:ohos_id_alpha_highlight_bg"
+        },
+        {
+            "name": "capsule_progress_default_alpha",
+            "value": "$float:ohos_id_alpha_highlight_bg"
+        },
+        {
+            "name": "progress_default_diameter",
+            "value": "$float:ohos_id_progress_default_diameter"
+        },
+        {
+            "name": "progress_text_size",
+            "value": "$float:ohos_id_text_size_button3"
+        },
+        {
+            "name": "progress_text_font_weight",
+            "value": "10"
+        },
+        {
+            "name": "ring_progress_default_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "progress_ring_thickness",
+            "value": "$float:ohos_id_progress_thickness"
+        },
+        {
+            "name": "scroll_bar_active_magnify",
+            "value": "2.0"
+        },
+        {
+            "name": "scroll_bar_touch_magnify",
+            "value": "2.0"
+        },
+        {
+            "name": "scroll_bar_foreground_opacity",
+            "value": "$float:ohos_id_alpha_content_tertiary"
+        },
+        {
+            "name": "scroll_bar_elements_margin_end",
+            "value": "$float:ohos_id_elements_margin_horizontal_s"
+        },
+        {
+            "name": "qrcode_focused_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "qrcode_default_size",
+            "value": "240.0vp"
+        },
+        {
+            "name": "toast_bg_theme_color_mode",
+            "value": "0.0"
+        },
+        {
+            "name": "image_animator_corner_radius_card",
+            "value": "0.0vp"
+        },
+        {
+            "name": "image_animator_clip_edge",
+            "value": "0.0"
+        },
+        {
+            "name": "app_theme_focus_width",
+            "value": "2.0vp"
+        },
+        {
+            "name": "app_theme_focus_box_glow",
+            "value": "0.0"
+        },
+        {
+            "name": "popup_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "popup_target_space",
+            "value": "8.0vp"
+        },
+        {
+            "name": "popup_corner_radius",
+            "value": "$float:popup_border_radius"
+        },
+        {
+            "name": "popup_min_height",
+            "value": "0.0vp"
+        },
+        {
+            "name": "popup_max_columns",
+            "value": "0.0"
+        },
+        {
+            "name": "popup_horizontal_padding",
+            "value": "$float:ohos_id_elements_margin_horizontal_l"
+        },
+        {
+            "name": "popup_vertical_padding",
+            "value": "$float:ohos_id_elements_margin_vertical_m"
+        },
+        {
+            "name": "popup_text_font_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "popup_container_theme_color_mode",
+            "value": "0.0"
+        },
+        {
+            "name": "popup_arrow_height",
+            "value": "8.0vp"
+        },
+        {
+            "name": "popup_arrow_width",
+            "value": "16.0vp"
+        },
+        {
+            "name": "popup_button_response_region",
+            "value": "-1.0"
+        },
+        {
+            "name": "popup_close_button_response_region",
+            "value": "-1.0"
+        },
+        {
+            "name": "checkbox_round_container_focus_size",
+            "value": "2.0vp"
+        },
+        {
+            "name": "checkbox_container_focus_size",
+            "value": "2.0vp"
+        },
+        {
+            "name": "rating_hover_radius_size",
+            "value": "$float:ohos_id_corner_radius_default_xs"
+        },
+        {
+            "name": "rating_icon_board_distance",
+            "value": "0.0vp"
+        },
+        {
+            "name": "rating_big_width",
+            "value": "$float:ohos_id_rating_big_width"
+        },
+        {
+            "name": "rating_big_height",
+            "value": "$float:ohos_id_rating_big_height"
+        },
+        {
+            "name": "rating_focus_space",
+            "value": "0.0vp"
+        },
+        {
+            "name": "rating_focus_blur_cancel_animation",
+            "value": "0.0"
+        },
+        {
+            "name": "rating_apply_circle_radius",
+            "value": "0.0"
+        },
+        {
+            "name": "menu_back_blur_with_color",
+            "value": "0.0"
+        },
+        {
+            "name": "menu_item_left_right_margin",
+            "value": "0.0vp"
+        },
+        {
+            "name": "menu_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "menu_item_top_bottom_margin",
+            "value": "0.0vp"
+        },
+        {
+            "name": "menu_target_security_space",
+            "value": "8.0vp"
+        },
+        {
+            "name": "menu_item_content_align",
+            "value": "4.0"
+        },
+        {
+            "name": "menu_item_focused_shadow_style",
+            "value": "6.0"
+        },
+        {
+            "name": "menu_item_need_focus",
+            "value": "0"
+        },
+        {
+            "name": "menu_divider_start_margin",
+            "value": "0.0vp"
+        },
+        {
+            "name": "menu_default_show_divider",
+            "value": "0"
+        },
+        {
+            "name": "menu_divider_end_margin",
+            "value": "0.0vp"
+        },
+        {
+            "name": "menu_left_row_end_space",
+            "value": "$float:ohos_id_text_paragraph_margin_s"
+        },
+        {
+            "name": "menu_header_font_weight",
+            "value": "9.0"
+        },
+        {
+            "name": "menu_selected_icon_align",
+            "value": "1.0"
+        },
+        {
+            "name": "search_icon_size",
+            "value": "$float:ohos_id_search_icon_size"
+        },
+        {
+            "name": "search_icon_height",
+            "value": "$float:ohos_id_search_icon_height"
+        },
+        {
+            "name": "textfield_font_size",
+            "value": "$float:ohos_id_text_size_body1"
+        },
+        {
+            "name": "search_default_height",
+            "value": "$float:ohos_id_search_default_height"
+        },
+        {
+            "name": "textfield_border_radius",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "textfield_cursor_height",
+            "value": "0.0vp"
+        },
+        {
+            "name": "search_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "search_cancel_button_style",
+            "value": "2.0"
+        },
+        {
+            "name": "search_need_focus_box",
+            "value": "0.0"
+        },
+        {
+            "name": "text_input_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "text_input_error_tips_space",
+            "value": "8.0vp"
+        },
+        {
+            "name": "text_input_error_border_width",
+            "value": "1.0vp"
+        },
+        {
+            "name": "text_input_show_icon",
+            "value": "1.0"
+        },
+        {
+            "name": "textfield_hover_press_bg_color_enabled",
+            "value": "0"
+        },
+        {
+            "name": "search_focus_padding",
+            "value": "1.0vp"
+        },
+        {
+            "name": "search_cancel_button_focus_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "search_text_field_right_padding_with_button",
+            "value": "0.0vp"
+        },
+        {
+            "name": "search_symbol_icon_height",
+            "value": "16.0fp"
+        },
+        {
+            "name": "text_input_error_password_border_alpha",
+            "value": "0.6"
+        },
+        {
+            "name": "text_input_need_focus_box",
+            "value": "0.0"
+        },
+        {
+            "name": "text_input_focus_padding",
+            "value": "2.0vp"
+        },
+        {
+            "name": "text_button_font_size",
+            "value": "18.0fp"
+        },
+        {
+            "name": "apply_text_font_size",
+            "value": "0.0"
+        },
+        {
+            "name": "status_button_bgcolor_checked_focus_alpha",
+            "value": "$float:ohos_id_alpha_highlight_bg"
+        },
+        {
+            "name": "switch_different_point_color",
+            "value": "0.0"
+        },
+        {
+            "name": "switch_focus_box_padding",
+            "value": "2.0vp"
+        },
+        {
+            "name": "slider_measure_content_outset_width",
+            "value": "40.0vp"
+        },
+        {
+            "name": "slider_normal_alpha",
+            "value": "0.1"
+        },
+        {
+            "name": "slider_outset_block_size",
+            "value": "$float:ohos_id_outset_block_size"
+        },
+        {
+            "name": "slider_outset_hot_block_shadow_width",
+            "value": "$float:ohos_id_slider_outset_hot_block_shadow_width"
+        },
+        {
+            "name": "slider_control_focus_frame",
+            "value": "0.0"
+        },
+        {
+            "name": "slider_scale_value",
+            "value": "1.0"
+        },
+        {
+            "name": "slider_bubble_text_max",
+            "value": "36.0vp"
+        },
+        {
+            "name": "slider_bubble_to_slider_extra_distance",
+            "value": "0.0vp"
+        },
+        {
+            "name": "slider_bubble_vertical_width",
+            "value": "62.0vp"
+        },
+        {
+            "name": "slider_bubble_vertical_height",
+            "value": "32.0vp"
+        },
+        {
+            "name": "slider_bubble_horizontal_width",
+            "value": "48.0vp"
+        },
+        {
+            "name": "slider_bubble_horizontal_height",
+            "value": "40.0vp"
+        },
+        {
+            "name": "slider_bubble_level1_vertical_width",
+            "value": "92.0vp"
+        },
+        {
+            "name": "slider_bubble_level1_vertical_height",
+            "value": "52.0vp"
+        },
+        {
+            "name": "slider_bubble_level1_horizontal_width",
+            "value": "48.0vp"
+        },
+        {
+            "name": "slider_bubble_level1_horizontal_height",
+            "value": "60.0vp"
+        },
+        {
+            "name": "slider_bubble_level2_vertical_width",
+            "value": "96.0vp"
+        },
+        {
+            "name": "slider_bubble_level2_vertical_height",
+            "value": "56.0vp"
+        },
+        {
+            "name": "slider_bubble_level2_horizontal_width",
+            "value": "48.0vp"
+        },
+        {
+            "name": "slider_bubble_level2_horizontal_height",
+            "value": "64.0vp"
+        },
+        {
+            "name": "slider_bubble_arrow_height",
+            "value": "8.0vp"
+        },
+        {
+            "name": "slider_bubble_arrow_width",
+            "value": "16.0vp"
+        },
+        {
+            "name": "slider_bubble_arrow_radius",
+            "value": "2.0vp"
+        },
+        {
+            "name": "slider_circular_horizontal_offset",
+            "value": "13.86vp"
+        },
+        {
+            "name": "toast_border_width",
+            "value": "$float:toast_outer_border_width"
+        },
+        {
+            "name": "toast_shadow_default",
+            "value": "2.0"
+        },
+        {
+            "name": "toast_text_font_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "toast_border_radius",
+            "value": "$float:toast_border_radius_old"
+        },
+        {
+            "name": "toast_padding_horizontal",
+            "value": "$float:toast_padding_old"
+        },
+        {
+            "name": "toast_padding_vertical",
+            "value": "$float:ohos_id_toast_padding_vertical"
+        },
+        {
+            "name": "toast_top",
+            "value": "$float:toast_top_new"
+        },
+        {
+            "name": "toast_bottom",
+            "value": "$float:ohos_id_toast_bottom"
+        },
+        {
+            "name": "toast_border_radius_level9",
+            "value": "$float:toast_border_radius_new"
+        },
+        {
+            "name": "toast_padding_horizontal_api_twelve",
+            "value": "$float:toast_padding_level8"
+        },
+        {
+            "name": "toast_padding_vertical_api_twelve",
+            "value": "$float:toast_padding_level4"
+        },
+        {
+            "name": "toast_Body_M",
+            "value": "$float:Body_M"
+        },
+        {
+            "name": "toast_border_enable",
+            "value": "$float:toast_double_border_enable"
+        },
+        {
+            "name": "toast_panel_background_blur_style",
+            "value": "12"
+        },
+        {
+            "name": "sheet_title_text_font_size",
+            "value": "$float:ohos_id_text_size_headline8"
+        },
+        {
+            "name": "sheet_title_text_margin",
+            "value": "$float:ohos_id_elements_margin_horizontal_l"
+        },
+        {
+            "name": "sheet_title_font_weight",
+            "value": "9.0"
+        },
+        {
+            "name": "sheet_drag_bar_height",
+            "value": "16.0vp"
+        },
+        {
+            "name": "sheet_double_title_top_padding",
+            "value": "16.0vp"
+        },
+        {
+            "name": "sheet_double_title_bottom_padding",
+            "value": "2.0vp"
+        },
+        {
+            "name": "sheet_title_area_margin",
+            "value": "-8vp"
+        },
+        {
+            "name": "sheet_panel_background_blur_style",
+            "value": "0"
+        },
+        {
+            "name": "sheet_height_percent_large",
+            "value": "1.0"
+        },
+        {
+            "name": "sheet_height_percent_medium",
+            "value": "0.6"
+        },
+        {
+            "name": "sheet_operation_height",
+            "value": "56.0vp"
+        },
+        {
+            "name": "sheet_show_close_icon",
+            "value": "1"
+        },
+        {
+            "name": "sheet_height_apply_full_screen",
+            "value": "0"
+        },
+        {
+            "name": "sheet_close_icon_button_width",
+            "value": "40.0vp"
+        },
+        {
+            "name": "sheet_center_default_width",
+            "value": "480.0vp"
+        },
+        {
+            "name": "sheet_height_default_mode",
+            "value": "1"
+        },
+        {
+            "name": "sheet_close_icon_button_style",
+            "value": "1"
+        },
+        {
+            "name": "sheet_close_icon_title_space",
+            "value": "$float:padding_level4"
+        },
+        {
+            "name": "sheet_subtitle_text_font_size",
+            "value": "$float:ohos_id_text_size_sub_title3"
+        },
+        {
+            "name": "sheet_subtitle_text_margin",
+            "value": "$float:ohos_id_text_margin_vertical"
+        },
+        {
+            "name": "sheet_operation_area_height_double",
+            "value": "72.0vp"
+        },
+        {
+            "name": "sheet_big_window_min_height",
+            "value": "320.0vp"
+        },
+        {
+            "name": "tab_subtab_text_default_size",
+            "value": "$float:ohos_id_text_size_body1"
+        },
+        {
+            "name": "tab_bar_default_height",
+            "value": "56.0vp"
+        },
+        {
+            "name": "tab_bar_gradient_width",
+            "value": "$float:ohos_id_tab_bar_gradient_width_default"
+        },
+        {
+            "name": "tab_focus_indicator_radius",
+            "value": "$float:ohos_id_corner_radius_clicked"
+        },
+        {
+            "name": "tab_subtab_item_padding",
+            "value": "$float:ohos_id_subtab_item_padding"
+        },
+        {
+            "name": "tab_subtab_item_top_padding",
+            "value": "$float:ohos_id_subtab_top_padding"
+        },
+        {
+            "name": "tab_subtab_item_horizontal_padding",
+            "value": "8.0vp"
+        },
+        {
+            "name": "tab_subtab_item_bottom_padding",
+            "value": "$float:ohos_id_subtab_bottom_padding"
+        },
+        {
+            "name": "tab_subtab_focused_style",
+            "value": "0"
+        },
+        {
+            "name": "tab_bar_board_focus_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "tab_subbar_item_horizontal_padding",
+            "value": "$float:ohos_id_subtab_horizontal_padding"
+        },
+        {
+            "name": "tab_bar_focus_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "tab_bar_margin_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "text_fadeout_width_sys",
+            "value": "16.0vp"
+        },
+        {
+            "name": "text_marquee_start_policy",
+            "value": "0.0"
+        },
+        {
+            "name": "checkbox_focus_paint_padding",
+            "value": "$float:ohos_id_checkbox_focus_paint_padding"
+        },
+        {
+            "name": "radio_focus_paint_padding",
+            "value": "$float:ohos_id_radio_focus_paint_padding"
+        },
+        {
+            "name": "switch_focus_paint_padding",
+            "value": "3.0vp"
+        },
+        {
+            "name": "menu_focus_style_type",
+            "value": "0.0"
+        },
+        {
+            "name": "select_focus_style_type",
+            "value": "0.0"
+        },
+        {
+            "name": "qrcode_focus_style_type",
+            "value": "0.0"
+        },
+        {
+            "name": "textfield_focus_style_type",
+            "value": "5.0"
+        },
+        {
+            "name": "swiper_focus_border_width",
+            "value": "2.0vp"
+        },
+        {
+            "name": "rating_focus_border_width",
+            "value": "$float:ohos_id_rating_focus_border_width"
+        },
+        {
+            "name": "tabs_active_indicator_width",
+            "value": "$float:ohos_id_active_indicator_width"
+        },
+        {
+            "name": "picker_focus_padding",
+            "value": "2.0vp"
+        },
+        {
+            "name": "segment_button_height",
+            "value": "28.0vp"
+        },
+        {
+            "name": "segment_min_button_height",
+            "value": "48.0vp"
+        },
+        {
+            "name": "segment_button_baseplate_padding",
+            "value": "2.0"
+        },
+        {
+            "name": "segment_button_text_u_d_padding",
+            "value": "4.0"
+        },
+        {
+            "name": "segment_button_text_capsule_u_d_padding",
+            "value": "6.0"
+        },
+        {
+            "name": "segment_button_text_l_r_padding",
+            "value": "8.0"
+        },
+        {
+            "name": "segment_button_min_font_size",
+            "value": "9.0fp"
+        },
+        {
+            "name": "segment_button_normal_border_radius",
+            "value": "2.0"
+        },
+        {
+            "name": "segment_marquee",
+            "value": "1.0"
+        },
+        {
+            "name": "segment_focus_control",
+            "value": "1.0"
+        },
+        {
+            "name": "segment_button_checked_text_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "segment_button_unselected_text_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "segment_button_background_blur_style",
+            "value": "0"
+        },
+        {
+            "name": "segmentbutton_selected_background_shape",
+            "value": "$float:corner_radius_level9"
+        },
+        {
+            "name": "segmentbutton_container_shape",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "segment_button_shadow",
+            "value": "0"
+        },
+        {
+            "name": "chip_normal_text_padding",
+            "value": "16"
+        },
+        {
+            "name": "chip_small_text_padding",
+            "value": "12"
+        },
+        {
+            "name": "chip_activated_normal_text_padding",
+            "value": "16"
+        },
+        {
+            "name": "chip_activated_small_text_padding",
+            "value": "12"
+        },
+        {
+            "name": "chip_normal_text_margin",
+            "value": "6"
+        },
+        {
+            "name": "chip_small_text_margin",
+            "value": "4"
+        },
+        {
+            "name": "chip_normal_height",
+            "value": "36.0vp"
+        },
+        {
+            "name": "chip_small_height",
+            "value": "28.0lpx"
+        },
+        {
+            "name": "chip_activated_normal_height",
+            "value": "36.0vp"
+        },
+        {
+            "name": "chip_activated_small_height",
+            "value": "28.0lpx"
+        },
+        {
+            "name": "chip_border_width",
+            "value": "0"
+        },
+        {
+            "name": "chip_activated_border_width",
+            "value": "0"
+        },
+        {
+            "name": "chip_normal_shadow_style",
+            "value": "-1"
+        },
+        {
+            "name": "chip_small_shadow_style",
+            "value": "-1"
+        },
+        {
+            "name": "chip_focused_btn_scale",
+            "value": "1"
+        },
+        {
+            "name": "chip_normal_icon_size",
+            "value": "16"
+        },
+        {
+            "name": "chip_small_icon_size",
+            "value": "16"
+        },
+        {
+            "name": "chip_normal_radius",
+            "value": "$float:ohos_id_corner_radius_tips_instant_tip"
+        },
+        {
+            "name": "chip_small_radius",
+            "value": "$float:ohos_id_corner_radius_piece"
+        },
+        {
+            "name": "chip_normal_font_size",
+            "value": "$float:ohos_id_text_size_button2"
+        },
+        {
+            "name": "chip_small_font_size",
+            "value": "$float:ohos_id_text_size_button2"
+        },
+        {
+            "name": "chip_text_font_weight",
+            "value": "400"
+        },
+        {
+            "name": "chip_activated_text_font_weight",
+            "value": "500"
+        },
+        {
+            "name": "chip_show_close_icon_margin",
+            "value": "0"
+        },
+        {
+            "name": "composeListItem_AppIcon_ItemLength",
+            "value": "72"
+        },
+        {
+            "name": "composeListItem_Image_Radius",
+            "value": "$float:ohos_id_corner_radius_default_m"
+        },
+        {
+            "name": "composeListItem_arrow_margin",
+            "value": "0.0"
+        },
+        {
+            "name": "composeListItem_padding",
+            "value": "0"
+        },
+        {
+            "name": "composeListItem_radius",
+            "value": "$float:ohos_id_corner_radius_default_m"
+        },
+        {
+            "name": "composeListItem_stroke_normal_thickness",
+            "value": "2"
+        },
+        {
+            "name": "composeListItem_normal_shadow_attribute",
+            "value": "-1"
+        },
+        {
+            "name": "composeListItem_focused_left_text_size",
+            "value": "$float:ohos_id_text_size_body1"
+        },
+        {
+            "name": "composeListItem_focused_right_text_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "composeListItem_focus_magnification",
+            "value": "1.0"
+        },
+        {
+            "name": "composeListItem_focus_shadow_attribute",
+            "value": "-1"
+        },
+        {
+            "name": "composeListItem_marqueeOptions_right",
+            "value": "0"
+        },
+        {
+            "name": "composeListItem_maxLines_right",
+            "value": "-1"
+        },
+        {
+            "name": "composeListItem_system_icon_line_height",
+            "value": "64"
+        },
+        {
+            "name": "composeListItem_right_textOverflow",
+            "value": "0"
+        },
+        {
+            "name": "composeListItem_focus_dynamic_effect",
+            "value": "0"
+        },
+        {
+            "name": "composeListItem_left_secondary_tertiary_text_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "searchkeyboard_control_default_focus",
+            "value": "1"
+        },
+        {
+            "name": "dialog_tip_image_size",
+            "value": "64.0vp"
+        },
+        {
+            "name": "dialog_tip_image_radius",
+            "value": "12.0vp"
+        },
+        {
+            "name": "dialog_tip_text_top_padding",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "dialog_checkbox_top_padding",
+            "value": "8.0vp"
+        },
+        {
+            "name": "dialog_checkbox_bottom_padding",
+            "value": "8.0vp"
+        },
+        {
+            "name": "dialog_subtitle_font_size",
+            "value": "$float:Subtitle_S"
+        },
+        {
+            "name": "dialog_error_button_style",
+            "value": "$float:alert_button_style"
+        },
+        {
+            "name": "dialog_checkbox_end_margin",
+            "value": "8.0vp"
+        },
+        {
+            "name": "dialog_checkbox_min_height",
+            "value": "48.0vp"
+        },
+        {
+            "name": "dialog_content_right_margin",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "dialog_scroll_right_margin",
+            "value": "$float:padding_level8"
+        },
+        {
+            "name": "dialog_content_font_size",
+            "value": "$float:Body_L"
+        },
+        {
+            "name": "select_normal_text_primary_alpha",
+            "value": "$float:ohos_id_alpha_content_primary"
+        },
+        {
+            "name": "select_disabled_color_alpha",
+            "value": "$float:ohos_id_alpha_disabled"
+        },
+        {
+            "name": "menu_normal_text_size",
+            "value": "$float:ohos_id_text_size_body1"
+        },
+        {
+            "name": "select_normal_text_font_size",
+            "value": "$float:ohos_id_text_size_body1"
+        },
+        {
+            "name": "select_option_border_selected_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "default_divider_width_token",
+            "value": "1.0px"
+        },
+        {
+            "name": "select_min_width",
+            "value": "66.0vp"
+        },
+        {
+            "name": "normal_select_min_width",
+            "value": "68.0vp"
+        },
+        {
+            "name": "small_select_min_width",
+            "value": "56.0vp"
+        },
+        {
+            "name": "select_normal_content_margin",
+            "value": "8.0vp"
+        },
+        {
+            "name": "select_left_right_margin",
+            "value": "8.0vp"
+        },
+        {
+            "name": "menu_normal_out_padding",
+            "value": "4.0vp"
+        },
+        {
+            "name": "option_normal_width",
+            "value": "156.0vp"
+        },
+        {
+            "name": "inner_border_radius",
+            "value": "$float:ohos_id_corner_radius_default_m"
+        },
+        {
+            "name": "menu_text_tertiary_alpha",
+            "value": "$float:ohos_id_alpha_content_tertiary"
+        },
+        {
+            "name": "select_text_size",
+            "value": "$float:ohos_id_text_size_body1"
+        },
+        {
+            "name": "menu_is_blend_bg_color",
+            "value": "0"
+        },
+        {
+            "name": "select_option_focus_box_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "select_option_apply_focus_style",
+            "value": "0"
+        },
+        {
+            "name": "select_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "select_normal_shadow",
+            "value": "6.0"
+        },
+        {
+            "name": "select_focus_shadow",
+            "value": "6.0"
+        },
+        {
+            "name": "select_focus_scale",
+            "value": "1.0"
+        },
+        {
+            "name": "menu_normal_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "menu_container_normal_blur_type",
+            "value": "12.0"
+        },
+        {
+            "name": "select_option_normal_top_bottom_margin",
+            "value": "0.0vp"
+        },
+        {
+            "name": "select_option_content_normal_align",
+            "value": "4.0"
+        },
+        {
+            "name": "select_option_content_normal_left_right_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "select_option_focus_left_right_margin",
+            "value": "0.0vp"
+        },
+        {
+            "name": "select_option_focus_shadow",
+            "value": "6.0"
+        },
+        {
+            "name": "select_slide_more_offset",
+            "value": "0"
+        },
+        {
+            "name": "select_font_weight",
+            "value": "10.0"
+        },
+        {
+            "name": "select_normal_left_margin",
+            "value": "8.0vp"
+        },
+        {
+            "name": "select_small_left_margin",
+            "value": "4.0vp"
+        },
+        {
+            "name": "select_normal_right_margin",
+            "value": "8.0vp"
+        },
+        {
+            "name": "select_small_right_margin",
+            "value": "4.0vp"
+        },
+        {
+            "name": "select_content_spinner_padding",
+            "value": "8.0vp"
+        },
+        {
+            "name": "select_small_content_spinner_padding",
+            "value": "8.0vp"
+        },
+        {
+            "name": "select_spinner_symbol_size",
+            "value": "$float:select_normal_text_font_size"
+        },
+        {
+            "name": "select_small_spinner_symbol_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "select_disabled_background_color_alpha",
+            "value": "1.0"
+        },
+        {
+            "name": "select_menu_addition_x",
+            "value": "0.0vp"
+        },
+        {
+            "name": "select_menu_addition_y",
+            "value": "0.0vp"
+        },
+        {
+            "name": "select_small_text_font_size",
+            "value": "$float:ohos_id_text_size_body2"
+        },
+        {
+            "name": "select_min_height",
+            "value": "40.0vp"
+        },
+        {
+            "name": "small_select_min_height",
+            "value": "28.0vp"
+        },
+        {
+            "name": "menu_icon_padding",
+            "value": "16.0vp"
+        },
+        {
+            "name": "menu_icon_side_length",
+            "value": "24.0vp"
+        },
+        {
+            "name": "menu_title_text_font_size",
+            "value": "20.0vp"
+        },
+        {
+            "name": "textfield_independent_control_keyboard",
+            "value": "0.0"
+        },
+        {
+            "name": "textfield_direction_keys_move_focus_out",
+            "value": "0.0"
+        },
+        {
+            "name": "dialog_panel_background_blur_style",
+            "value": "12"
+        },
+        {
+            "name": "bubble_min_mum_height",
+            "value": "48.0vp"
+        },
+        {
+            "name": "dialog_button_font_max_size",
+            "value": "16.0vp"
+        },
+        {
+            "name": "dialog_button_font_min_size",
+            "value": "9.0vp"
+        },
+        {
+            "name": "swiper_focus_style_type_sys",
+            "value": "0.0"
+        },
+        {
+            "name": "option_focus_style_type_sys",
+            "value": "0.0"
+        },
+        {
+            "name": "calendar_picker_dialog_background_blur_style",
+            "value": "$float:background_blur_component_ultra_thick"
+        },
+        {
+            "name": "dialog_background_blur_style",
+            "value": "$float:background_blur_component_ultra_thick"
+        },
+        {
+            "name": "popup_background_blur_style",
+            "value": "$float:background_blur_component_ultra_thick"
+        },
+        {
+            "name": "toast_background_blur_style",
+            "value": "$float:background_blur_component_ultra_thick"
+        },
+        {
+            "name": "menu_background_blur_style",
+            "value": "$float:background_blur_component_ultra_thick"
+        },
+        {
+            "name": "app_theme_focus_padding",
+            "value": "2.0vp"
+        },
+        {
+            "name": "window_shadow_config_s",
+            "value": "$float:ohos_id_default_shadow_none"
+        },
+        {
+            "name": "scroll_bar_normal_start_angle",
+            "value": "-30.0"
+        },
+        {
+            "name": "scroll_bar_active_start_angle",
+            "value": "-60.0"
+        },
+        {
+            "name": "scroll_bar_normal_max_offset_angle",
+            "value": "60.0"
+        },
+        {
+            "name": "scroll_bar_active_max_offset_angle",
+            "value": "120.0"
+        },
+        {
+            "name": "arc_button_height",
+            "value": "48vp"
+        },
+        {
+            "name": "arc_button_auxiliary_circle_diameter",
+            "value": "660vp"
+        },
+        {
+            "name": "arc_button_dial_circle_diameter",
+            "value": "233vp"
+        },
+        {
+            "name": "arc_button_chamfer_radius",
+            "value": "5vp"
+        },
+        {
+            "name": "segment_button_v2_singleline_selected_height",
+            "value": "36vp"
+        },
+        {
+            "name": "segment_button_v2_singleline_background_height",
+            "value": "40vp"
+        },
+        {
+            "name": "segment_button_v2_doubleline_selected_height",
+            "value": "60vp"
+        },
+        {
+            "name": "segment_button_v2_doubleline_background_height",
+            "value": "64vp"
+        },
+        {
+            "name": "segment_button_v2_multi_singleline_height",
+            "value": "40vp"
+        },
+        {
+            "name": "segment_button_v2_multi_doubleline_height",
+            "value": "64vp"
+        },
+        {
+            "name": "segment_button_v2_selected_corner_radius",
+            "value": "$float:corner_radius_level9"
+        },
+        {
+            "name": "segment_button_v2_background_corner_radius",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "segment_button_v2_multi_corner_radius",
+            "value": "$float:corner_radius_level10"
+        },
+        {
+            "name": "radio_hotzone_padding",
+            "value": "14.0vp"
+        },
+        {
+            "name": "checkbox_hotzone_padding",
+            "value": "14.0vp"
+        },
+        {
+            "name": "switch_hotzone_horizontal_padding",
+            "value": "6.0vp"
+        },
+		{
+            "name": "switch_hotzone_vertical_padding",
+            "value": "14.0vp"
+        },
+		{
+            "name": "menu_item_hor_interval",
+            "value": "$float:padding_level6"
+        },
+        {
+            "name": "menu_padding_interval",
+            "value": "$float:padding_level2"
+		},
+        {
+            "name": "slider_outset_block_hot_region_size",
+            "value": "40.0vp"
+        },
+        {
+            "name": "slider_none_block_hot_region_size",
+            "value": "40.0vp"
+        },
+        {
+            "name": "slider_inset_block_hot_region_size",
+            "value": "32.0vp"
+        },
+        {
+            "name": "switch_hotzone_horizontal_size",
+            "value": "6.0vp"
+        },
+		{
+            "name": "switch_hotzone_vertical_size",
+            "value": "14.0vp"
+        },
+        {
+            "name": "app_theme_focus_navigation_active_by_tab_key",
+            "value": "1.0"
+        },
+        {
+            "name": "app_theme_focus_navigation_always_handle_click",
+            "value": "1.0"
+        },
+        {
+            "name": "slider_outset_track_thickness",
+            "value": "4.0vp"
+        },
+        {
+            "name": "slider_inset_track_thickness",
+            "value": "20.0vp"
+        },
+        {
+            "name": "slider_none_track_thickness",
+            "value": "4.0vp"
+        },
+        {
+            "name": "slider_inset_block_size",
+            "value": "12.0vp"
+        },
+        {
+            "name": "slider_inset_hot_block_shadow_width",
+            "value": "6.0vp"
+        },
+        {
+            "name": "arc_scroll_bar_foreground_opacity",
+            "value": "0.66"
+        },
+        {
+            "name": "app_theme_drag_pan_distance_mouse",
+            "value": "1.0vp"
+        },
+        {
+            "name": "popup_button_type",
+            "value": "$float:button_type_capsule"
+        },
+        {
+            "name": "popup_button_space_sys",
+            "value": "$float:popup_button_space"
+        },
+        {
+            "name": "popup_button_top_margin_sys",
+            "value": "$float:popup_button_top_margin"
+        },
+        {
+            "name": "popup_button_bottom_margin_sys",
+            "value": "$float:popup_button_bottom_margin"
+        },
+        {
+            "name": "popup_button_height_sys",
+            "value": "$float:popup_button_height"
+        },
+        {
+            "name": "popup_button_text_font_weight_sys",
+            "value": "$float:popup_button_text_font_weight"
+        },
+        {
+            "name": "popup_button_left_margin_sys",
+            "value": "$float:popup_button_left_margin"
+        },
+        {
+            "name": "popup_double_button_is_same_style_sys",
+            "value": "$float:popup_double_button_is_same_style"
+        },
+        {
+            "name": "menu_animation_duration",
+            "value": "0"
+        },
+        {
+            "name": "menu_animation_scale",
+            "value": "0.6"
+        },
+        {
+            "name": "menu_animation_offset",
+            "value": "30.0px"
+        },
+        {
+            "name": "radio_default_size_api_twelve",
+            "value": "24.0vp"
+        },
+        {
+            "name": "checkbox_focus_white_border_radius",
+            "value": "0.0vp"
+        },
+        {
+            "name": "checkbox_default_round_padding_size",
+            "value": "2.0vp"
+        },
+        {
+            "name": "checkbox_hotzone_padding_horizontal",
+            "value": "12.0vp"
+        },
+        {
+            "name" : "segment_button_border_width",
+            "value": "0"
+        },
+        {
+            "name" : "segment_button_unselected_font_weight",
+            "value": "400"
+        },
+        {
+            "name": "title_space_vertical",
+            "value": "2.0vp"
+        },
+        {
+            "name": "titlebar_icon_border_width",
+            "value": "0.0vp"
+        },
+        {
+            "name": "single_line_titlebar_height",
+            "value": "56.0vp"
+        },
+        {
+            "name": "double_line_titlebar_height",
+            "value": "82.0vp"
+        },
+        {
+            "name": "full_single_line_titlebar_height",
+            "value": "112.0vp"
+        },
+        {
+            "name": "full_double_line_titlebar_height",
+            "value": "138.0vp"
+        },
+        {
+            "name": "menuitem_focus_padding",
+            "value": "0.0vp"
+        },
+        {
+            "name": "min_adapt_subtitle_font_size",
+            "value": "10.0fp"
+        },
+        {
+            "name": "navigation_mini_min_font_size",
+            "value": "14.0fp"
+        },
+        {
+            "name": "navigation_full_min_font_size",
+            "value": "14.0fp"
+        },
+        {
+            "name": "titlebar_max_lines",
+            "value": "2.0"
+        },
+        {
+            "name": "menu_button_padding",
+            "value": "8.0vp"
+        },
+        {
+            "name": "sheet_height_percent_max",
+            "value": "0.9"
+        },
+        {
+            "name": "chip_touch_hot_zone_x",
+            "value": "0"
+        },
+        {
+            "name": "chip_touch_hot_zone_y",
+            "value": "0"
+        },
+        {
+            "name": "chip_touch_hot_zone_width",
+            "value": "100%"
+        },
+        {
+            "name": "chip_touch_hot_zone_height",
+            "value": "100%"
+        }
+    ]
+}

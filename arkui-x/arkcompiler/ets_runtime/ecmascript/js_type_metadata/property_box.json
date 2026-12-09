@@ -1,0 +1,15 @@
+{
+    "name": "PROPERTY_BOX",
+    "node_name": "PropertyBox",
+    "offsets": [
+        {
+            "name": "Value",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "TAGGED_OBJECT"
+    ]
+}

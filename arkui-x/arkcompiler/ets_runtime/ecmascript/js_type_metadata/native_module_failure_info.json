@@ -1,0 +1,15 @@
+{
+    "name": "NATIVE_MODULE_FAILURE_INFO",
+    "node_name": "NativeModuleFailureInfo",
+    "offsets": [
+        {
+            "name": "ArkNativeModuleFailureInfo",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

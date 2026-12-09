@@ -1,0 +1,2 @@
+src:*frameworks/native/capi/*
+src:*third_party/googletest/*:*

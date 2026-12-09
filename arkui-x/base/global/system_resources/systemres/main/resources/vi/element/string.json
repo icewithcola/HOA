@@ -1,0 +1,3497 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"Tăng âm lượng lên trên mức an toàn?",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"Nghe âm lượng quá lớn trong thời gian dài có thể gây tổn thương cho thính giác của bạn.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"Khôi phục âm lượng",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"Nghe âm lượng quá lớn trong thời gian dài có thể gây tổn thương cho thính giác của bạn.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"Tự động giảm âm lượng",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"image_generation_compare_original",
+            "value":"Xem bản gốc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_generate_complete_for_liveview",
+            "value":"Hình ảnh của bạn đã sẵn sàng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_generate_click_to_foreground_for_liveview",
+            "value":"Chạm vào đây để xem.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_delete_graph_title",
+            "value":"Xóa khung vẽ này?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_delete_graph_description",
+            "value":"Thao tác này sẽ xóa tất cả các nút khỏi khung vẽ và không thể hoàn tác.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generate_toast",
+            "value":"Thêm văn bản mô tả để có kết quả chính xác hơn.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_multi_select",
+            "value":"Thoát khỏi chế độ chọn nhiều mục",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_replace_photo_try",
+            "value":"Hãy thử tải lên hình ảnh của riêng bạn.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_teach_example",
+            "value":"Ví dụ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_magazine_cover",
+            "value":"Bìa tạp chí",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_travel_diary",
+            "value":"Nhật ký du lịch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_profile_picture",
+            "value":"Ảnh hồ sơ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generate_photo_message",
+            "value":"Hình ảnh và mô tả hiện tại sẽ được thay thế",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_emoji",
+            "value":"Hình dán",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_experiential_learning",
+            "value":"Các hình ảnh và mô tả hiện có trên khung vẽ sẽ được thay thế bằng ví dụ. Vẫn tiếp tục?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"Tăng âm lượng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"Tải lên thành công",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"Tải lên không thành công",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"Tải xuống không thành công",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"Tải xuống thành công",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"Lưu hình ảnh",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"Lưu tất cả",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"Tải xuống",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"Lưu",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"Lưu vào Bộ sưu tập",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"Lưu vào Bộ sưu tập",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"Tải xuống tệp tin",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"Lưu",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"Lưu",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"Lưu tệp tin",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"Dán",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"Tải xuống và chia sẻ",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"Lưu",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"Xuất",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"prev_arrow_accessibility_text",
+            "value":"Trước",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"next_arrow_accessibility_text",
+            "value":"Tiếp",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_copy",
+            "value":"Sao chép",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_start",
+            "value":"Bắt đầu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_more",
+            "value":"Thêm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_more_accessibility_text",
+            "value":"Thêm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"navigation_back",
+            "value":"Trở lại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cancel",
+            "value":"Hủy",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_display_lunar_calendar",
+            "value":"Hiển thị lịch âm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sheet_close",
+            "value":"Đóng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_select_all",
+            "value":"Chọn tất",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_back",
+            "value":"Trở lại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cut",
+            "value":"Cắt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_confirm",
+            "value":"OK",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_skip",
+            "value":"Bỏ qua",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"last_updated_time",
+            "value":"Cập nhật gần nhất: %s",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_close",
+            "value":"Đã tắt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_paste",
+            "value":"Dán",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_open",
+            "value":"Bật",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_next",
+            "value":"Tiếp",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_maximize",
+            "value":"Phóng to",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"Thành công: %1$d, Không thành công: %2$d",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"Tải xuống hoàn tất (%s)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_input_method_settings",
+            "value":"Cài đặt bàn phím khác",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_current_position",
+            "value":"Vị trí hiện tại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_toolbar_more",
+            "value":"Thêm",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_share",
+            "value":"Chia sẻ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_file",
+            "value":"Đang tải tệp tin xuống… (%s)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"pass_point",
+            "value":"Đã kết nối với dấu chấm %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_lift_node",
+            "value":"%s, đang kéo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_top_screen",
+            "value":"Hiển thị ở trên cùng",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_stop",
+            "value":"Đã đặt, hàng %1$d, cột %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"summary_closed_beauty",
+            "value":"Chế độ Làm đẹp đã tắt.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"treeview_accessibility_move_node_child",
+            "value":"Kéo đến mục %2$d trên %1$s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_place_node_parent",
+            "value":"Đã đặt, mục %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_subtitle_sort",
+            "value":"Kéo để sắp xếp",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_subtitle_add",
+            "value":"Chạm để thêm",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"pc_title_bar_close",
+            "value":"Đóng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Sixth_counter_accessibility_text",
+            "value":"Ngày mồng sáu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_complete_button",
+            "value":"Xong",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"increase_used_for_accessibility_text",
+            "value":"Tăng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"notification_screen_recording_title",
+            "value":"%s đang quay phim màn hình",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"treeview_accessibility_folded_node",
+            "value":"Đã thu gọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Sixteenth_counter_accessibility_text",
+            "value":"Ngày mười sáu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"input_counter_double_click_description",
+            "value":"Chạm đúp để nhập nội dung",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"icon_cancel",
+            "value":"Hủy",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"TwentyFirst_counter_accessibility_text",
+            "value":"Ngày hai mươi mốt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expand",
+            "value":"Mở rộng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_hide_password",
+            "value":"Không hiển thị mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_tue",
+            "value":"Thứ Ba",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expanded",
+            "value":"Đã mở rộng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_close",
+            "value":"Đóng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_write_menu_name",
+            "value":"Trình soạn thảo Celia",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_send_current_location",
+            "value":"Gửi vị trí hiện tại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_move_node_parent",
+            "value":"Mục %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"off_used_for_accessibility_text",
+            "value":"Đóng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentySecond_counter_accessibility_text",
+            "value":"Ngày hai mươi hai",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_filters",
+            "value":"Bộ lọc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Tenth_counter_accessibility_text",
+            "value":"Ngày mồng mười",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"subheader_accessibility_title",
+            "value":"Tiêu đề",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_write_calendar",
+            "value":"Sửa Lịch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"summary_opened_beauty",
+            "value":"Chế độ Làm đẹp đang bật.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_add_form_to_desktop",
+            "value":"Thêm vào màn hình chính",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_has_showed_password",
+            "value":"Đã hiện mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_item",
+            "value":"%s, chưa thêm vào khu vực nội dung được ghim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Ninth_counter_accessibility_text",
+            "value":"Ngày mồng chín",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_title_chanel",
+            "value":"Danh mục",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"treeview_accessibility_node_desc",
+            "value":"Chạm đúp để chọn, chạm đúp và giữ, sau đó kéo để thay đổi thứ tự",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_eject_lab",
+            "value":"Không bật được máy ảnh ra",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_right_screen",
+            "value":"Hiển thị bên phải",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Thirtieth_counter_accessibility_text",
+            "value":"Ngày ba mươi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reduce_counter_double_click_description",
+            "value":"Chạm đúp để kích hoạt, chạm đúp và giữ để giảm liên tục",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"increase_counter_double_click_description",
+            "value":"Chạm đúp để kích hoạt, chạm đúp và giữ để tăng liên tục",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_moveto_top_screen",
+            "value":"Di chuyển lên trên cùng",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"arkui_app_bar_provide_service",
+            "value":"Dịch vụ được cung cấp bởi %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_write_contacts",
+            "value":"Tạo, sửa và xóa danh bạ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_image_item_desc",
+            "value":"Chạm đúp và giữ để vào chế độ chỉnh sửa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_top_left_screen",
+            "value":"Hiển thị bên trái (Phía trên)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"filter_accessibility_expand_desc",
+            "value":"Chạm đúp để mở rộng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_implement_node",
+            "value":"Chạm hai lần để kích hoạt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_moving",
+            "value":"Hàng %1$d, cột %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"title_adjust_beauty",
+            "value":"Chế độ Làm đẹp cho cuộc gọi video",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_pre_month",
+            "value":"Tháng trước",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_sun",
+            "value":"Chủ Nhật",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_expand_node",
+            "value":"Mở rộng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_property_clear",
+            "value":"Nút xóa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fifth_counter_accessibility_text",
+            "value":"Ngày mồng năm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Thirteenth_counter_accessibility_text",
+            "value":"Ngày mười ba",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Third_counter_accessibility_text",
+            "value":"Ngày mồng ba",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_resident_area_edit_state",
+            "value":"Khu vực nội dung được ghim, không có nội dung, chạm vào các mục bên dưới để thêm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_write_whole_calendar",
+            "value":"Tạo, sửa đổi và xóa tất cả dữ liệu lịch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_today",
+            "value":"Hôm nay",
+            "attr":{
+                "translatable":false
+            }
+        },
+        {
+            "name":"treeview_accessibility_fold_node",
+            "value":"Thu gọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_pre_year",
+            "value":"Năm trước",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_desc",
+            "value":"Chạm đúp và giữ, sau đó kéo để sắp xếp",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFourth_counter_accessibility_text",
+            "value":"Ngày hai mươi bốn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Second_counter_accessibility_text",
+            "value":"Ngày mồng hai",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_moveto_bottom_screen",
+            "value":"Di chuyển xuống dưới cùng",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"textfield_show_password_button",
+            "value":"Nút hiển thị mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"pc_title_bar_minimize",
+            "value":"Thu nhỏ cực tiểu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_select_location",
+            "value":"Chọn vị trí",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eighteenth_counter_accessibility_text",
+            "value":"Ngày mười tám",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_step",
+            "value":"Tiếp",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"advanced_dialog_accessibility_cancel_checked_desc",
+            "value":"Chạm đúp để bỏ chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Twentieth_counter_accessibility_text",
+            "value":"Ngày hai mươi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_place_node_child",
+            "value":"Đã đặt, mục %2$d trên %1$s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"First_counter_accessibility_text",
+            "value":"Ngày mồng một",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_media_location",
+            "value":"Thông tin vị trí được gắn thẻ vào hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_header_edit_button",
+            "value":"Chỉnh sửa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_collapse",
+            "value":"Thu gọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reduce_used_for_accessibility_text",
+            "value":"Giảm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_block_lab",
+            "value":"Lỗi máy ảnh",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"textfield_hide_password_button",
+            "value":"Nút ẩn mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_locating",
+            "value":"Định vị",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_share_location",
+            "value":"Chia sẻ vị trí",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_send_location",
+            "value":"Gửi vị trí",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_selected",
+            "value":"Đã chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_relocation",
+            "value":"Nhận vị trí",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_location",
+            "value":"Vị trí",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fourteenth_counter_accessibility_text",
+            "value":"Ngày mười bốn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_waterfall_mode",
+            "value":"Chế độ xem thác nước",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"calendar_picker_mon",
+            "value":"Thứ Hai",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fifteenth_counter_accessibility_text",
+            "value":"Ngày mười lăm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_url",
+            "value":"Mở",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"icon_save",
+            "value":"Lưu",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"Eighth_counter_accessibility_text",
+            "value":"Ngày mồng tám",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"advanced_dialog_accessibility_checkbox",
+            "value":"Hộp kiểm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_read_calendar",
+            "value":"Truy cập lịch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_bottom_screen",
+            "value":"Hiển thị ở dưới cùng",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"filter_accessibility_collapsed",
+            "value":"Đã thu gọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyThird_counter_accessibility_text",
+            "value":"Ngày hai mươi ba",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_month",
+            "value":"Tháng tiếp theo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_button",
+            "value":"%s, thêm vào khu vực nội dung được ghim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_get_it",
+            "value":"OK",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"calendar_picker_wed",
+            "value":"Thứ Tư",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_back_accessibility_text",
+            "value":"Quay lại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"pc_title_bar_maximize",
+            "value":"Phóng to tối đa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_year",
+            "value":"Năm tiếp theo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_clear",
+            "value":"Xóa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFifth_counter_accessibility_text",
+            "value":"Ngày hai mươi lăm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_disabledDesc",
+            "value":"Không khả dụng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"open_beauty",
+            "value":"Bật chế độ Làm đẹp",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"close_beauty",
+            "value":"Tắt chế độ Làm đẹp",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_show_password",
+            "value":"Hiển thị mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_camera_input",
+            "value":"Nhập từ ảnh",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"camera_use_continue",
+            "value":"Tiếp tục",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"calendar_picker_sat",
+            "value":"Thứ Bảy",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Seventeenth_counter_accessibility_text",
+            "value":"Ngày mười bảy",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Nineteenth_counter_accessibility_text",
+            "value":"Ngày mười chín",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Seventh_counter_accessibility_text",
+            "value":"Ngày mồng bảy",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_address",
+            "value":"Nhận chỉ đường",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_top_right_screen",
+            "value":"Hiển thị bên phải (Phía trên)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_deleted",
+            "value":"%s, đã di chuyển ra khỏi khu vực nội dung được ghim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eleventh_counter_accessibility_text",
+            "value":"Ngày mười một",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_current_location",
+            "value":"Vị trí hiện tại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_date",
+            "value":"Tạo sự kiện mới",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_lab_read_contacts",
+            "value":"Đọc danh bạ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_eject_desc",
+            "value":"Hãy loại bỏ mọi vật cản và thử lại.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"pc_title_bar_restore",
+            "value":"Khôi phục",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"icon_back",
+            "value":"Trở lại",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_translate",
+            "value":"Dịch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ThirtyFirst_counter_accessibility_text",
+            "value":"Ngày ba mươi mốt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_select_desc",
+            "value":"Chạm đúp để chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_thu",
+            "value":"Thứ Năm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_show_password",
+            "value":"Hiện mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_expanded_node",
+            "value":"Đã mở rộng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_service_panel",
+            "value":"Bảng điều khiển dịch vụ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_item_add",
+            "value":"%1$s, đã thêm vào khu vực nội dung được ghim, hàng %2$d, cột %3$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_unselectedDesc",
+            "value":"Chạm đúp để chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_single_finger_double_click",
+            "value":"Chạm đúp để thêm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_selected",
+            "value":"Đã chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyNinth_counter_accessibility_text",
+            "value":"Ngày hai mươi chín",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_read_whole_calendar",
+            "value":"Đọc tất cả dữ liệu lịch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_left_screen",
+            "value":"Hiển thị bên trái",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_select_node",
+            "value":"Đã chọn %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_unselect_desc",
+            "value":"Chạm đúp để bỏ chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_text_item_desc",
+            "value":"Chạm đúp để thêm, chạm đúp và giữ để vào chế độ chỉnh sửa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_hide_password",
+            "value":"Ẩn mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_unselected",
+            "value":"Chưa chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"delete_used_for_accessibility_text",
+            "value":"Xóa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_add_location",
+            "value":"Thêm vị trí",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fourth_counter_accessibility_text",
+            "value":"Ngày mồng bốn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"pc_title_bar_restored",
+            "value":"Đã khôi phục cửa sổ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_item_long_press_gesture",
+            "value":"Đã vào chế độ chỉnh sửa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_search",
+            "value":"Tìm kiếm",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_start",
+            "value":"%s, đang kéo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_block_confirm",
+            "value":"OK",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"TwentySixth_counter_accessibility_text",
+            "value":"Ngày hai mươi sáu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_phone_number",
+            "value":"Gọi điện",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"desc_developer_mode_tips",
+            "value":"Cần phải bật tùy chọn nhà phát triển để chạy tính năng này.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"lab_developer_mode_tips",
+            "value":"Trước tiên, hãy bật tùy chọn nhà phát triển",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_illegal_area",
+            "value":"Không được đặt ở đây",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_email",
+            "value":"Soạn email",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"TwentySeventh_counter_accessibility_text",
+            "value":"Ngày hai mươi bảy",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_block_desc",
+            "value":"Khởi động lại ứng dụng Máy ảnh để khắc phục vấn đề này. Nếu hình ảnh vẫn không rõ nét, hãy liên hệ với bộ phận dịch vụ khách hàng.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"filter_accessibility_unselected",
+            "value":"Chưa chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_last_step",
+            "value":"Trước",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"TwentyEighth_counter_accessibility_text",
+            "value":"Ngày hai mươi tám",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"form_disable_app_locked",
+            "value":"Ứng dụng đã bị khóa",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_delete",
+            "value":"%s, di chuyển ra khỏi khu vực nội dung được ghim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_punch_in",
+            "value":"Đánh dấu vào/ra từ vị trí hiện tại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_fri",
+            "value":"Thứ Sáu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item",
+            "value":"%s, đã thêm vào khu vực nội dung được ghim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"form_disable_time_limit",
+            "value":"Hết thời gian",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"Twelfth_counter_accessibility_text",
+            "value":"Ngày mười hai",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_title_edit",
+            "value":"Sửa",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_upload_file",
+            "value":"Đang tải tệp tin lên… (%s)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"textfield_has_hidden_password",
+            "value":"Đã ẩn mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_privacy_authorize",
+            "value":"Đã chấp nhận điều khoản",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"notification_screen_recording_privacy_off",
+            "value":"Đã tắt tính năng bảo vệ quyền riêng tư. Chi tiết >>",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_screen_recording_privacy_on",
+            "value":"Tính năng bảo vệ quyền riêng tư đang hoạt động. Chi tiết >>",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_ask_celia",
+            "value":"Hỏi Celia",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_address_open_map_app",
+            "value":"Chỉ đường bằng Petal Bản đồ",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_url_open_browser_app",
+            "value":"Mở bằng HUAWEI Trình duyệt",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_address_install_map_app",
+            "value":"Hãy chạm vào đây để cài đặt Petal Bản đồ.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_display_failed",
+            "value":"Không hiển thị được bản xem trước",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_date_install_calendar_app",
+            "value":"Chạm vào đây để cài đặt ứng dụng Lịch.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_feature_loud_volume_tittle",
+            "value":"Tăng âm lượng",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_enable_loud_volume_tittle",
+            "value":"Bật",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_date_retry",
+            "value":"Cài đặt ứng dụng Lịch và thử lại.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_location_title",
+            "value":"Vị trí",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_link_title",
+            "value":"URL",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"textinput_text_counter",
+            "value":"%1$d/%2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"due_control_form",
+            "value":"Nội dung tiện ích không có sẵn. Hãy chờ cập nhật ứng dụng.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"document",
+            "value":"Chọn tệp tin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"taking_photos",
+            "value":"Chụp ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"taking_photos_or_videos",
+            "value":"Chụp ảnh/Quay video",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"choose_to_upload",
+            "value":"Tùy chọn tải lên",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"video_recording",
+            "value":"Quay video",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_new_message",
+            "value":"Bảng dịch vụ, tin nhắn mới",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gallery",
+            "value":"Chọn ảnh hoặc video",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_password_vault_label",
+            "value":"Kho lưu trữ mật khẩu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_auto_fill_label",
+            "value":"Tự động điền",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"suffix_recommend",
+            "value":"%s (đề xuất)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"style_mode_label_split",
+            "value":"Cột",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"landscape_startup_title",
+            "value":"Tùy chọn Mở rộng ứng dụng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"style_mode_label_origin",
+            "value":"Tỷ lệ ban đầu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"re_edit",
+            "value":"Sửa lại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"content_generated_by_ai",
+            "value":"Nội dung do AI tạo ra",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_textiput_placeholder",
+            "value":"Mô tả những gì bạn muốn tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"add_to_stickers",
+            "value":"Thêm vào hình dán",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"cancel_the_district",
+            "value":"Bỏ chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"continue_creating",
+            "value":"Tiếp tục tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"maintain_the_layout",
+            "value":"Giữ nguyên bố cục",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"start_graffiti",
+            "value":"Vẽ phác",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reporting_results",
+            "value":"Báo cáo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"regional_life_image",
+            "value":"Chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"maintain_the_layout_keyword",
+            "value":"Bảo toàn bố cục của các yếu tố đồ họa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_thinking",
+            "value":"Đang suy nghĩ…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"use_the_polished_results",
+            "value":"Sử dụng văn bản đã được sửa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"start_generating",
+            "value":"Tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"deep_thinking_results",
+            "value":"Suy nghĩ sâu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"abandon_all_changes",
+            "value":"Bỏ thay đổi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_polishing",
+            "value":"Sửa văn bản",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_operation_prompt_words",
+            "value":"Đưa hai ngón tay về gần nhau hoặc xoay ngón tay để sửa vị trí hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"insert_into_notes",
+            "value":"Chèn vào ghi chú",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_waiting_for_operation_prompt_words",
+            "value":"Biến hình ảnh hoặc bản phác thảo thành tác phẩm nghệ thuật",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"abandon_changes",
+            "value":"Bỏ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sticker_effect_keyword",
+            "value":"Tạo hình dán có viền trắng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sticker_effect",
+            "value":"Hiệu ứng hình dán",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_standard_definition",
+            "value":"Chuẩn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"chibi_art",
+            "value":"Dễ thương",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"standard_definition_1k",
+            "value":"SD (1K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"wash_painting",
+            "value":"Thủy mặc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"grass_weaving_painting",
+            "value":"Đan rơm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ultra_hd_4k",
+            "value":"Ultra HD (4K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_to_clear_the_canvas",
+            "value":"Thao tác này sẽ xóa tất cả các nút khỏi khung vẽ và không thể hoàn tác.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"describe_what_you_want_to_create",
+            "value":"Mô tả những gì bạn muốn tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"plush_painting",
+            "value":"Sang trọng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"confirm_deletion",
+            "value":"Xóa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"realistic_painting",
+            "value":"Hiện thực",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_ratio",
+            "value":"Tỷ lệ khung hình",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"edit_graffiti",
+            "value":"Sửa hình vẽ nguệch ngoạc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_save_fail",
+            "value":"Không lưu được.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_ultra_hd",
+            "value":"Siêu cao",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"high_definition_2k",
+            "value":"HD (2K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"cyberpunk",
+            "value":"Cyberpunk",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_copy_node_fail",
+            "value":"Không sao chép được nút.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"chalk_drawing",
+            "value":"Bút chì màu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"clear_canvas",
+            "value":"Xóa khung vẽ?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"clay_painting",
+            "value":"Mộc mạc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_photo_save",
+            "value":"Đã lưu vào Bộ sưu tập.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_reference",
+            "value":"Hình ảnh tham chiếu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"comic_strip",
+            "value":"Truyện tranh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"generated_results",
+            "value":"Kết quả tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"illustration",
+            "value":"Minh họa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_replace_image",
+            "value":"Thay thế hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm",
+            "value":"OK",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"impressionist_painting",
+            "value":"Ấn tượng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"anime_and_manga",
+            "value":"Hoạt hình Nhật Bản",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_text",
+            "value":"Văn bản sang ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"oil_painting",
+            "value":"Sơn dầu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation",
+            "value":"Tạo ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"graffiti_color",
+            "value":"Màu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"resin_painting",
+            "value":"Nhựa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"watercolour_painting",
+            "value":"Màu nước",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"raw_image_ratio",
+            "value":"Tỷ lệ khung hình",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_input",
+            "value":"Nhập nội dung mô tả",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_high_definition",
+            "value":"Cao",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_for_exceeding_the_node_limit",
+            "value":"Đã đạt giới hạn tối đa %d nút. Vui lòng xóa bớt một số nút và thử lại.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"line_drawing",
+            "value":"Vẽ đường nét",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_images",
+            "value":"Ảnh sang ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_style",
+            "value":"Phong cách",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_clarity",
+            "value":"Chất lượng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sketch_drawing",
+            "value":"Phác thảo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"renaissance_painting",
+            "value":"Phục hưng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"classical_painting",
+            "value":"Cổ điển",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"blind_box",
+            "value":"Hộp bí ẩn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_graffiti",
+            "value":"Chuyển hình vẽ nguệch ngoạc thành hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"transparent_painting",
+            "value":"Trong suốt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"raw_image_clarity",
+            "value":"Chất lượng",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_replacement_cannot_preserve_operations",
+            "value":"Thay thế hình ảnh?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_generation_failed",
+            "value":"Không tạo được. Hãy thử lại sau.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_server_exception",
+            "value":"Lỗi máy chủ. Hãy thử lại sau.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_server_request_timeout",
+            "value":"Đã hết thời gian chờ yêu cầu máy chủ. Hãy thử lại sau.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_node_material_connection_limit_exceeded",
+            "value":"Đã kết nối quá nhiều nút cùng loại. Hãy xóa một vài nút rồi thử lại.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_input_violates_platform_rules",
+            "value":"Nội dung đã nhập không hợp lệ. Hãy sửa và thử lại.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_dimensions_invalid",
+            "value":"Kích thước mục không được hỗ trợ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_doodles_selections_not_preserved_confirm_operation",
+            "value":"Các nét vẽ và vùng bạn đã chọn trong ảnh gốc sẽ bị loại bỏ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_resource_download_failed",
+            "value":"Tải xuống tài nguyên không thành công.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_text_length_limit_reached",
+            "value":"Đã đạt đến giới hạn ký tự.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_materials_count_exceed_limit",
+            "value":"Đã chọn số mục tối đa.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_type_invalid",
+            "value":"Loại mục không được hỗ trợ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_text_exceeds_limit",
+            "value":"Văn bản đã chọn vượt quá giới hạn ký tự. Hãy chọn ít ký tự hơn và thử lại.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_drag_and_drop_failed",
+            "value":"Không thể thả mục.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_daily_limit_reached",
+            "value":"Đã đạt giới hạn hàng ngày. Giới hạn sẽ được đặt lại vào ngày mai.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_input_image_dimensions_invalid",
+            "value":"Kích thước hình ảnh không hợp lệ. Hãy thử một hình ảnh khác.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_task_incomplete_confirm_exit",
+            "value":"Đang tạo một ảnh. Nếu bạn thoát ngay bây giờ, tác vụ tạo sẽ bị hủy bỏ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_not_supported",
+            "value":"Ứng dụng này không hỗ trợ tạo hình ảnh.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_images_exceeds_limit",
+            "value":"Đã chọn quá số lượng tối đa %d hình ảnh. Vui lòng bỏ chọn một số hình ảnh.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_exit_will_not_preserve_creations",
+            "value":"Thoát mà không lưu?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sequence_number_of_the_selected_picture",
+            "value":"Hình ảnh %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_unsaved_creation_will_be_cleared_confirm_close",
+            "value":"Công việc bạn chưa lưu sẽ bị mất vĩnh viễn.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_small",
+            "value":"Nhỏ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_medium",
+            "value":"Trung bình",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_large",
+            "value":"Lớn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_generator_node",
+            "value":"Thêm nút tạo nội dung",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_doodle_node",
+            "value":"Thêm nút nét vẽ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_doodle",
+            "value":"Thêm nét vẽ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"creating_through_hand_drawn_graffiti",
+            "value":"Tạo hình ảnh từ nét vẽ của bạn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_image",
+            "value":"Thêm hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_right_resize_handle_hint",
+            "value":"Góc dưới cùng bên phải hộp sửa, chạm đúp và giữ, sau đó kéo để điều chỉnh kích cỡ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_left_resize_handle_hint",
+            "value":"Góc dưới cùng bên trái hộp sửa, chạm đúp và giữ, sau đó kéo để điều chỉnh kích cỡ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_image_node",
+            "value":"Thêm nút hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preprocess_exception",
+            "value":"Lỗi xử lý hình ảnh.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_back_to_center",
+            "value":"Trở lại trung tâm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"minimize",
+            "value":"Thu nhỏ cực tiểu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_pixel",
+            "value":"Nghệ thuật điểm ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_delete_generate_node",
+            "value":"Nếu bạn xóa nút này, tác vụ tạo hiện tại sẽ bị hủy.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_wash_painting",
+            "value":"Thủy mặc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_image_view",
+            "value":"Hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_sketch",
+            "value":"Phác thảo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_exit",
+            "value":"Thoát",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_replace",
+            "value":"Thay thế",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_save",
+            "value":"Trở lại và lưu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_delete_node_will_not_preserve_task",
+            "value":"Xóa nút?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_3D_cartoon",
+            "value":"Phim hoạt hình 3D",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_multi_region_selection",
+            "value":"Chỉ có thể chọn một ảnh tại một thời điểm.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_exit_will_not_preserve_task",
+            "value":"Thoát ngay?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_replace_image",
+            "value":"Các nét vẽ và vùng chọn bạn đã tạo trong hình ảnh gốc sẽ bị loại bỏ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_original_ratio",
+            "value":"Gốc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_max_prompt_node_input_length",
+            "value":"Đã đạt đến giới hạn ký tự.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_restore",
+            "value":"Khôi phục",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_collapse",
+            "value":"Thu gọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser",
+            "value":"Cục gôm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_small",
+            "value":"Cục gôm nhỏ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_medium",
+            "value":"Cục gôm vừa",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_large",
+            "value":"Cục gôm lớn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_left_resize_handle_hint",
+            "value":"Góc trên cùng bên trái hộp sửa, chạm đúp và giữ, sau đó kéo để điều chỉnh kích cỡ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_right_resize_handle_hint",
+            "value":"Góc trên cùng bên phải hộp sửa, chạm đúp và giữ, sau đó kéo để điều chỉnh kích cỡ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_complete",
+            "value":"Xong",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_undo",
+            "value":"Hoàn tác",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_two_finger_draw_hint",
+            "value":"Đặt hai ngón tay lên màn hình rồi kéo để vẽ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preview_draw_hint",
+            "value":"Xem trước hình ảnh, chạm đúp và giữ để vẽ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_two_finger_region_selection_hint",
+            "value":"Giữ hai ngón tay trên màn hình rồi kéo để chọn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_detail",
+            "value":"Chi tiết hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_recover",
+            "value":"Làm lại",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_instruction",
+            "value":"Chọn vùng cần điều chỉnh, sau đó nhập mô tả để tạo ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_pen_ballpoint",
+            "value":"Bút bi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_relative_position_prompt",
+            "value":"Chỉ định bố cục bằng cách di chuyển và thay đổi kích thước các hình ảnh ở trên.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_synthesis_label",
+            "value":"Hình chìm mờ do AI tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generator",
+            "value":"Trình tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_material_format_invalid_partial_message",
+            "value":"Chỉ một số tài liệu mới hiển thị. Các tài liệu còn lại ở định dạng không được hỗ trợ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_help",
+            "value":"Trợ giúp",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_template",
+            "value":"Mẫu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_generating",
+            "value":"Đang tạo…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_remember_choice",
+            "value":"Nhớ lựa chọn của tôi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add",
+            "value":"Thêm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_do_not_add",
+            "value":"Không thêm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_auto",
+            "value":"Tự động",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_text",
+            "value":"Văn bản",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preview",
+            "value":"Hình ảnh xem trước",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_confirm_close",
+            "value":"Tắt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_item_count_format",
+            "value":"Mục %1$d/%2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_text_node",
+            "value":"Thêm nút văn bản",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_watermark_add_dialog_title",
+            "value":"Thêm hình chìm mờ?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_watermark_close_confirm_message",
+            "value":"Hình ảnh do AI tạo mà bạn lưu sẽ không còn chứa hình chìm mờ \"Do AI tạo\" nữa.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_synthesis_watermark_message",
+            "value":"Hình ảnh chứa nội dung do AI tạo ra. Bạn có muốn thêm hình chìm mờ \"Do AI tạo ra\" không? Bạn có thể thay đổi các tùy chọn ưu tiên của mình bất cứ lúc nào trong Thêm > Hình chìm mờ do AI tạo ra.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_rotate_button_hint",
+            "value":"Điều khiển xoay, góc hiện tại là %1$s. Chạm đúp và giữ, sau đó kéo để điều chỉnh khung hình từ %2$d đến %3$d độ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_complete_creation",
+            "value":"Sử dụng tác phẩm của bạn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_generate_image",
+            "value":"Tạo hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_adjust_image_position",
+            "value":"Điều chỉnh vị trí hình ảnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_try_it_now",
+            "value":"Dùng thử ngay",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_edit_node_content",
+            "value":"Sửa nội dung nút",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_third",
+            "value":"Kết nối các nút hình ảnh, văn bản và tạo nội dung với nhau.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fourth",
+            "value":"Chạm vào một nút và sử dụng menu bật lên để sửa nội dung của nút đó.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_second",
+            "value":"Thêm các nút hình ảnh, văn bản và tạo nội dung từ thanh công cụ hoặc sử dụng các mẫu để tạo quy trình tạo ảnh từ văn bản và từ ảnh sang ảnh.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fifth",
+            "value":"Chạm vào một nút, sau đó chạm vào bong bóng di động để nhanh chóng kết nối nút đó với các nút khác.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_quick_connect",
+            "value":"Kết nối các nút",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_node_connection",
+            "value":"Kết nối các nút",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_add_node",
+            "value":"Thêm nút",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_third",
+            "value":"Tạo ảnh mới trong khi vẫn giữ nguyên bố cục hiện tại.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_fifth",
+            "value":"Phác thảo các hình dạng cơ bản, sau đó mô tả những gì bạn muốn để tạo ảnh.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_second",
+            "value":"Chạm vào ảnh, sau đó dùng hai ngón tay để phóng to, xoay hoặc điều chỉnh vị trí. Ảnh đã chọn sẽ được đưa lên phía trước.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_content_infringement",
+            "value":"Vi phạm bản quyền",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_confirm_generating",
+            "value":"Công việc của bạn sẽ bị mất nếu bạn thoát ngay bây giờ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_report_content",
+            "value":"Báo cáo nội dung",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"voice_button_text",
+            "value":"Nút nhập bằng giọng nói",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_fourth",
+            "value":"Chọn một phần của ảnh, sau đó nhập mô tả để chỉnh sửa theo ý muốn.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_sixth",
+            "value":"Sau khi tạo ảnh, bạn có thể lưu vào Bộ sưu tập, thêm vào ghi chú hoặc bộ sưu tập nhãn dán, sửa ảnh đã tạo hoặc tạo lại. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_first",
+            "value":"Thêm mô tả văn bản, hình ảnh hoặc hình vẽ nguệch ngoạc, sau đó chạm vào Tạo để tạo ảnh. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_learn_more",
+            "value":"Tìm hiểu thêm",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_generate",
+            "value":"Nhập văn bản rồi chạm vào Tạo.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_image",
+            "value":"Chạm vào \"+\" để thêm hình ảnh tham chiếu.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_graffiti",
+            "value":"Chạm vào đây để bắt đầu vẽ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_options",
+            "value":"Đặt phong cách, tỷ lệ khung hình và chất lượng.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_first",
+            "value":"Tạo trên khung vẽ bằng cách kết nối các nút bằng các đường thẳng. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_sixth",
+            "value":"Chạm vào nút Tạo trên trình tạo ảnh để tạo ảnh. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_select_tip",
+            "value":"Chạm để chọn một nút hoặc vuốt để chọn nhiều nút.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_composite_label",
+            "value":"Hình chìm mờ do AI tạo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_network_connection_interrupted",
+            "value":"Lỗi kết nối mạng. Hãy kiểm tra các cài đặt mạng của bạn.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_select_workflow",
+            "value":"Chọn quy trình làm việc",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_complete",
+            "value":"Xong",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_lasso",
+            "value":"Chọn tự do",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_multiple_select",
+            "value":"Chọn nhiều mục",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_rename",
+            "value":"Đổi tên",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_prompt",
+            "value":"Chọn vùng cần điều chỉnh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_untitled_canvas",
+            "value":"Khung vẽ không tên",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_no_canvas",
+            "value":"Không có khung vẽ nào",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_new_canvas",
+            "value":"Khung vẽ mới",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_extension",
+            "value":"Khôi phục cửa sổ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_extension",
+            "value":"Phóng to",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_loading",
+            "value":"Đang tải khung vẽ…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_my_canvas",
+            "value":"Khung vẽ của tôi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_operation_guidance",
+            "value":"Kết nối một nút văn bản và viết mô tả về cách bạn muốn thay đổi vùng đã chọn.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_tab_bar_description",
+            "value":"%s. Chạm đúp để kích hoạt. Chạm đúp và giữ để mở menu tùy chọn. Chạm đúp và giữ, sau đó vuốt sang trái để thực hiện các thao tác bổ sung.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_hide_tab_bar_description",
+            "value":"%s. Dùng 2 ngón tay vuốt ngang để ẩn các thao tác bổ sung.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_two",
+            "value":"Kết nối các nút văn bản và hình ảnh với nút tạo nội dung.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_one",
+            "value":"Thêm các mẫu, hình ảnh, văn bản hoặc nút tạo nội dung để hỗ trợ bạn.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_whether_enable_auto_save",
+            "value":"Bật tự động lưu?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable",
+            "value":"Bật",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_long_press_image_matting",
+            "value":"Chạm và giữ một đối tượng để chọn và tách đối tượng đó ra.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_has_save",
+            "value":"Đã lưu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_three",
+            "value":"Chạm vào Tạo để tạo nội dung.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_auto_save",
+            "value":"Tự động lưu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_title",
+            "value":"Hướng dẫn",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable_and_auto_save_photo_select_change",
+            "value":"Hình ảnh do AI tạo ra sẽ tự động được lưu vào Bộ sưu tập > Khung vẽ thông minh. Bạn có thể tắt tùy chọn này sau từ menu Thêm.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable_and_auto_save_photo",
+            "value":"Hình ảnh do AI tạo ra sẽ tự động được lưu vào Bộ sưu tập > Khung vẽ thông minh.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sidebarcontainer_shown",
+            "value":"Đã mở rộng thanh bên",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sidebarcontainer_hidden",
+            "value":"Đã ẩn thanh bên",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

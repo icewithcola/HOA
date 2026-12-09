@@ -1,0 +1,68 @@
+# Copyright (c) 2023-2025 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+
+module_output_path = "graphic_2d/graphic_2d/rosen/modules/2d_graphics/recording"
+
+ohos_unittest("2d_graphics_recording_test") {
+  module_out_path = module_output_path
+
+  sources = [
+    "cmd_list_helper_test.cpp",
+    "draw_cmd_list_test.cpp",
+    "draw_cmd_test.cpp",
+    "mask_cmd_list_test.cpp",
+    "mem_allocator_test.cpp",
+    "recording_canvas_test.cpp",
+  ]
+
+  include_dirs = [
+    "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/include",
+    "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/src",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/include",
+  ]
+
+  defines = [
+    "RS_ENABLE_GPU",
+    "ROSEN_OHOS",
+    "SUPPORT_OHOS_PIXMAP",
+  ]
+  if (graphic_2d_feature_enable_vulkan) {
+    defines += [ "RS_ENABLE_VK" ]
+  }
+
+  external_deps = [
+    "c_utils:utils",
+    "graphic_2d:2d_graphics",
+    "graphic_2d:librender_service_base",
+    "hilog:libhilog",
+    "image_framework:image_native",
+    "ipc:ipc_core",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+}
+
+group("unittest") {
+  testonly = true
+
+  deps = [ ":2d_graphics_recording_test" ]
+}

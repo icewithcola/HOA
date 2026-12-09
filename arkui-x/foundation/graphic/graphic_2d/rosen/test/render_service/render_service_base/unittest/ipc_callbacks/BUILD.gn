@@ -1,0 +1,195 @@
+# Copyright (c) 2024 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+import("$graphic_2d_root/ace_platforms.gni")
+
+module_output_path = "graphic_2d/graphic_2d/render_service_base/ipc_callbacks"
+
+##############################  RSRenderServiceBaseIpcCallBacksTest  ##################################
+ohos_unittest("RSRenderServiceBaseIpcCallBacksTest") {
+  module_out_path = module_output_path
+
+  sources = [
+    "buffer_available_callback_proxy_test.cpp",
+    "buffer_available_callback_stub_test.cpp",
+    "buffer_clear_callback_proxy_test.cpp",
+    "buffer_clear_callback_stub_test.cpp",
+    "hgm_config_change_callback_proxy_test.cpp",
+    "hgm_config_change_callback_stub_test.cpp",
+    "rs_application_agent_proxy_test.cpp",
+    "rs_canvas_surface_buffer_callback_proxy_test.cpp",
+    "rs_canvas_surface_buffer_callback_stub_test.cpp",
+    "rs_dump_callback_proxy_test.cpp",
+    "rs_dump_callback_stub_test.cpp",
+    "rs_first_frame_commit_callback_proxy_test.cpp",
+    "rs_first_frame_commit_callback_stub_test.cpp",
+    "rs_frame_stability_callback_proxy_test.cpp",
+    "rs_frame_stability_callback_stub_test.cpp",
+    "rs_occlusion_change_callback_proxy_test.cpp",
+    "rs_occlusion_change_callback_stub_test.cpp",
+    "rs_rt_refresh_callback_test.cpp",
+    "rs_self_drawing_node_rect_change_callback_proxy_test.cpp",
+    "rs_self_drawing_node_rect_change_callback_stub_test.cpp",
+    "rs_surface_buffer_callback_proxy_test.cpp",
+    "rs_surface_buffer_callback_stub_test.cpp",
+    "rs_surface_buffer_callback_test.cpp",
+    "rs_surface_occlusion_change_callback_proxy_test.cpp",
+    "rs_surface_occlusion_change_callback_stub_test.cpp",
+    "rs_transaction_data_callback_proxy_test.cpp",
+    "rs_transaction_data_callback_stub_test.cpp",
+    "rs_uiextension_callback_proxy_test.cpp",
+    "rs_uiextension_callback_stub_test.cpp",
+    "screen_change_callback_proxy_test.cpp",
+    "screen_change_callback_stub_test.cpp",
+    "brightness_info_change_callback_stub_test.cpp",
+    "surface_capture_callback_proxy_test.cpp",
+    "surface_capture_callback_stub_test.cpp",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/test/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/render_service/core",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "graphics_effect:graphics_effect_core",
+    "hilog:libhilog",
+    "hitrace:hitrace_meter",
+    "init:libbegetutil",
+  ]
+
+  subsystem_name = "graphic"
+}
+
+##############################  RSFrameStabilityCallbackTest  ##################################
+ohos_unittest("RSFrameStabilityCallbackTest") {
+  module_out_path = module_output_path
+
+  sources = [
+    "rs_frame_stability_callback_proxy_test.cpp",
+    "rs_frame_stability_callback_stub_test.cpp",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  include_dirs = [
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/test/include",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "hitrace:hitrace_meter",
+    "init:libbegetutil",
+  ]
+
+  subsystem_name = "graphic"
+}
+
+##############################  RSExposedEventCallbackTest  ##################################
+ohos_unittest("RSExposedEventCallbackTest") {
+  module_out_path = module_output_path
+
+  sources = [
+    "rs_exposed_event_callback_proxy_test.cpp",
+    "rs_exposed_event_callback_stub_test.cpp",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  include_dirs = [
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/test/include",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "hitrace:hitrace_meter",
+    "init:libbegetutil",
+  ]
+
+  subsystem_name = "graphic"
+}
+###############################################################################
+
+config("render_test") {
+  visibility = [ ":*" ]
+  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_base" ]
+}
+
+group("unittest") {
+  testonly = true
+
+  deps = [
+    ":RSRenderServiceBaseIpcCallBacksTest",
+    ":RSFrameStabilityCallbackTest",
+    ":RSExposedEventCallbackTest",
+  ]
+}

@@ -1,0 +1,15 @@
+{
+    "name": "JS_CJS_EXPORTS",
+    "node_name": "CJS Exports",
+    "offsets": [
+        {
+            "name": "Exports",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

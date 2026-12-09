@@ -1,0 +1,15 @@
+{
+    "name": "JS_API_TREE_MAP",
+    "node_name": "TreeMap",
+    "offsets": [
+        {
+            "name": "TreeMap",
+            "offset": 0,
+            "size":8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

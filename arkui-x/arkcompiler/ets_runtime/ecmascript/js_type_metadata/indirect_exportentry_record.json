@@ -1,0 +1,20 @@
+{
+    "name": "INDIRECT_EXPORTENTRY_RECORD",
+    "node_name": "IndirectExportEntry",
+    "offsets": [
+        {
+            "name": "ExportName",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "ImportName",
+            "offset": 8,
+            "size": 8
+        }
+    ],
+    "end_offset": 24,
+    "parents": [
+        "RECORD"
+    ]
+}

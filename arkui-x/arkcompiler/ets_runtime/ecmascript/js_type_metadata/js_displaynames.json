@@ -1,0 +1,20 @@
+{
+    "name": "JS_DISPLAYNAMES",
+    "node_name": "JSDisplayNames",
+    "offsets": [
+        {
+            "name": "Locale",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "IcuLDN",
+            "offset": 8,
+            "size": 8
+        }
+    ],
+    "end_offset": 24,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

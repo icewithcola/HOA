@@ -1,0 +1,16 @@
+{
+    "compilerOptions": {
+      "baseUrl": "${CMAKE_CURRENT_SOURCE_DIR}",
+      "paths": {
+        "std": [
+          "${PANDA_ROOT}/plugins/ets/stdlib/std"
+        ]
+      },
+      "dependencies": {
+        "ESValueWorkload" : {
+            "language": "js",
+            "ohmUrl": "../../plugins/ets/tests/interop_js/tests/esvalue_workload/esvalue_workload"
+        }
+      }
+    }
+}

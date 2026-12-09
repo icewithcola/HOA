@@ -1,0 +1,21 @@
+{
+    "include": [
+        "types/*.d.ts"
+    ],
+    "files": [
+        "src/ArkLog.ts",
+        "src/ArkComponent.ts"
+    ],
+    "compilerOptions": {
+        "module": "es6",
+        "target": "ES2016",
+        "outDir": "dist",
+        "rootDir": "./src/",
+        "declaration": true,
+        "noEmitOnError": false,
+        "experimentalDecorators": true,
+        "lib": [
+            "ES2019"
+        ]
+    }
+}

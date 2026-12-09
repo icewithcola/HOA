@@ -1,0 +1,15 @@
+{
+    "name": "JS_API_HASH_SET",
+    "node_name": "HashSet",
+    "offsets": [
+        {
+            "name": "Table",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 16,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

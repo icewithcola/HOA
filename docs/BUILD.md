@@ -1,13 +1,13 @@
 # Building HOA
 
-HOA 基于 ArkUI-X 构建体系，通过 repo + manifest 管理 8 个定制仓库。
+HOA 采用 Monorepo 结构，将定制裁剪后的 ArkUI-X 源码直接集成在 `arkui-x/` 目录中，无需 `repo` 工具即可通过 `git clone` 一次性获取全部源码。
 
 构建流程：
 
-- **一键构建：** `build_all.sh`（需设置 4 个环境变量，见下方）
-- **分步构建：** `repo init` → `prebuilts_download.sh` → `build.sh` → `build_musl_bridge.sh` → `sync_arkui_x.sh` → `gradlew assembleDebug`
+- **一键构建：** `./scripts/build_all.sh`（只需设置 `ANDROID_NDK_HOME`）
+- **分步构建：** `prebuilts_download.sh` → `arkui-x/build.sh` → `build_musl_bridge.sh` → `sync_arkui_x.sh` → `gradlew assembleDebug`
 
-耗时数小时不等，磁盘需求约 100GB（源码 + 产物）。
+耗时数小时不等，磁盘需求约 30–50GB（源码 + 预编译工具链 + 产物）。
 
 ---
 
@@ -62,16 +62,13 @@ sdk.dir=/path/to/Android/Sdk
 
 ### musl bridge 额外依赖
 
-构建 libb.so（musl ABI bridge）需要 NDK 28+ 的 aarch64 clang 工具链。libb.so 使 OHOS HAP 的闭源 .so 文件能在 Android bionic 上运行。
+构建 `libb.so`（musl ABI bridge）需要 NDK 28+ 的 aarch64 clang 工具链。`libb.so` 使 OHOS HAP 的闭源 `.so` 文件能在 Android bionic 上运行。
 
 ```bash
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
-export MUSL=/path/to/arkui-x/third_party/musl
-export ARKUI_X_SRC=/path/to/arkui-x
-export ARKUI_BUILD=$ARKUI_X_SRC/out/arkui-x/aosp_clang_arm64_release
 ```
 
-> 这四个环境变量是 `build_all.sh` 的必需要求，缺一不可。详见[一键构建](#一键构建-build_allsh)。
+> `ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在 monorepo 中已默认指向 `arkui-x/` 对应路径，如需覆盖可自行导出环境变量。
 
 ---
 
@@ -80,10 +77,7 @@ export ARKUI_BUILD=$ARKUI_X_SRC/out/arkui-x/aosp_clang_arm64_release
 `scripts/build_all.sh` 一次性完成全部 4 个步骤（ArkUI-X → libb.so → 同步 → APK）：
 
 ```bash
-export ARKUI_X_SRC=/path/to/arkui-x
-export ARKUI_BUILD=$ARKUI_X_SRC/out/arkui-x/aosp_clang_arm64_release
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
-export MUSL=$ARKUI_X_SRC/third_party/musl
 
 cd /path/to/HOA
 ./scripts/build_all.sh
@@ -102,28 +96,21 @@ cd /path/to/HOA
 
 ## 分步构建
 
-## Step 1: 下载源码
-
-拉取 ArkUI-X 源码树，8 个定制仓库 override 到 `harmony-on-android` 组织的 fork。
+## Step 1: 克隆源码
 
 ```bash
-mkdir -p ~/arkui-x-hoa
-cd ~/arkui-x-hoa
-repo init -u https://gitcode.com/harmony-on-android/manifest \
-          -b hoa-weekly -m hoa-weekly.xml --no-repo-verify
-repo sync -c -j4
-repo forall -c 'git lfs pull'
+git clone <HOA_REPO_URL>
+cd HOA
 ```
-
-> SSH 方式：`-u git@gitcode.com:harmony-on-android/manifest.git`
 
 ---
 
 ## Step 2: 下载预编译工具链
 
-下载 Clang、GN、Ninja 等构建工具。
+下载 Clang、GN、Ninja 等构建工具到 `arkui-x/prebuilts/`。
 
 ```bash
+cd arkui-x
 bash build/prebuilts_download.sh --build-arkuix --skip-ssl
 ```
 

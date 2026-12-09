@@ -1,0 +1,472 @@
+{
+    "color": [
+        {
+            "name": "ohos_id_swiper_dot_active_color",
+            "value": "#FF5EA1FF"
+        },
+        {
+            "name": "ohos_id_swiper_dot_color",
+            "value": "#A9FFFFFF"
+        },
+        {
+            "name": "ohos_id_swiper_mask_color_start",
+            "value": "#00000000"
+        },
+        {
+            "name": "ohos_id_swiper_mask_color_end",
+            "value": "#FF000000"
+        },
+        {
+            "name": "ohos_id_swiper_container_color",
+            "value": "#FF404040"
+        },
+         {
+            "name": "ohos_id_color_text_primary",
+            "value": "#dbffffff"
+        },
+        {
+            "name": "ohos_id_color_text_field_sub_bg",
+            "value": "#19ffffff"
+        },
+        {
+            "name": "ohos_id_color_text_hint",
+            "value": "#99ffffff"
+        },
+        {
+            "name": "ohos_id_color_dialog_bg",
+            "value": "#ff202224"
+        },
+        {
+            "name": "font_primary",
+            "value": "#FFFFFFFF"
+        },
+        {
+            "name": "ohos_id_color_background",
+            "value": "#ff18181a"
+        },
+        {
+            "name": "ohos_id_color_subheading_separator",
+            "value": "#19ffffff"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color1_start",
+            "value": "#EB933D"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color2_start",
+            "value": "#D9542B"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color3_start",
+            "value": "#D6568D"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color4_start",
+            "value": "#8639BF"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color5_start",
+            "value": "#5552D9"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color6_start",
+            "value": "#217BD9"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color7_start",
+            "value": "#4895C2"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color8_start",
+            "value": "#70BA5D"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color9_start",
+            "value": "#6B6B76"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color1_end",
+            "value": "#D1A738"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color2_end",
+            "value": "#E67E50"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color3_end",
+            "value": "#D5749E"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color4_end",
+            "value": "#9973D1"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color5_end",
+            "value": "#7977D9"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color6_end",
+            "value": "#4C81D9"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color7_end",
+            "value": "#5EA6D1"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color8_end",
+            "value": "#91C23A"
+        },
+        {
+            "name": "ohos_id_color_datapanel_color9_end",
+            "value": "#8C8C99"
+        },
+        {
+            "name": "ohos_id_color_primary",
+            "value": "#dbffffff"
+        },
+        {
+            "name": "menu_icon_color_token",
+            "value": "#dbffffff"
+        },
+        {
+            "name": "indicator_border_color",
+            "value": "#A9000000"
+        },
+        {
+            "name": "popup_background_color_api_twelve",
+            "value": "#D8404040"
+        },
+        {
+            "name": "indexer_bar_color",
+            "value": "#ff262626"
+        },
+        {
+            "name": "indexer_text_color_active",
+            "value": "#ffffffff"
+        },
+        {
+            "name": "indexer_text_color",
+            "value": "#ffffffff"
+        },
+        {
+            "name": "ohos_id_color_card_bg",
+            "value": "#d8404040"
+        },
+        {
+            "name": "indexer_pressed_bg_color",
+            "value": "#ff1f71ff"
+        },
+        {
+            "name": "picker_focus_option_text_color",
+            "value": "#ff5EA1FF"
+        },
+        {
+            "name": "picker_select_option_back_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "picker_background_color",
+            "value": "#ff000000"
+        },
+        {
+            "name": "ohos_id_color_click_effect",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_switch_outline_off",
+            "value": "#A9FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_emphasize",
+            "value": "#FF1F71FF"
+        },
+        {
+            "name": "ohos_id_color_foreground_contrary",
+            "value": "#FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_switch_bg_off",
+            "value": "#00ffffff"
+        },
+        {
+            "name": "ohos_id_switch_unchecked_bgColor",
+            "value": "#66ffffff"
+        },
+        {
+            "name": "ohos_id_color_hover",
+            "value": "#19ffffff"
+        },
+        {
+            "name": "ohos_id_color_component_normal",
+            "value": "#66ffffff"
+        },
+        {
+            "name": "ohos_id_color_text_primary_activated",
+            "value": "#1F71FF"
+        },
+        {
+            "name": "point_color_checked",
+            "value": "#ffffffff"
+        },
+        {
+            "name": "ohos_id_color_badge_red",
+            "value": "#ffe84026"
+        },
+        {
+            "name": "ohos_id_color_titlebar_text",
+            "value": "#dbffffff"
+        },
+        {
+            "name": "ohos_id_color_titlebar_subtitle_text",
+            "value": "#99ffffff"
+        },
+        {
+            "name": "ohos_id_color_titlebar_icon",
+            "value": "#dbffffff"
+        },
+        {
+            "name": "ohos_id_color_titlebar_text_off",
+            "value": "#99ffffff"
+        },
+        {
+            "name": "ohos_id_color_tertiary",
+            "value": "#66ffffff"
+        },
+        {
+            "name": "ohos_id_color_fourth",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_id_color_focused_outline",
+            "value": "#ff3f97e9"
+        },
+        {
+            "name": "ohos_id_color_list_separator",
+            "value": "#33ffffff"
+        },
+        {
+            "name": "ohos_id_color_toolbar_text",
+            "value": "#dbffffff"
+        },
+        {
+            "name": "ohos_id_color_toolbar_icon",
+            "value": "#dbffffff"
+        },
+        {
+            "name": "ohos_id_color_toolbar_icon_actived",
+            "value": "#ff3f97e9"
+        },
+        {
+            "name": "ohos_id_color_toolbar_text_actived",
+            "value": "#ff3f97e9"
+        },
+        {
+            "name": "ohos_id_color_toolbar_sub_bg",
+            "value": "#ff000000"
+        },
+        {
+            "name": "ohos_id_color_toolbar_bg",
+            "value": "#ff000000"
+        },
+        {
+            "name": "ohos_id_color_button_normal",
+            "value": "#19ffffff"
+        },
+        {
+            "name": "ohos_id_color_progress",
+            "value": "#99ffffff"
+        },
+        {
+            "name": "ohos_id_color_text_primary_contrary",
+            "value": "#ffe5e5e5"
+        },
+        {
+            "name": "ohos_id_counter_title_font_color",
+            "value": "#191919"
+        },
+        {
+            "name": "ohos_id_counter_title_background_color",
+            "value": "#ffffff"
+        },
+        {
+            "name": "ohos_id_color_foreground",
+            "value": "#ffffffff"
+        },
+        {
+            "name": "ohos_id_color_warning",
+            "value": "#ffe64548"
+        },
+        {
+            "name": "ohos_id_color_text_secondary",
+            "value": "#a9ffffff"
+        },
+	    {
+            "name": "black",
+            "value": "#000000"
+        },
+        {
+            "name": "white",
+            "value": "#ffffff"
+        },
+        {
+            "name": "gray_01",
+            "value": "#f1f3f5"
+        },
+        {
+            "name": "gray_02",
+            "value": "#e5e5ea"
+        },
+        {
+            "name": "gray_03",
+            "value": "#d1d1d6"
+        },
+        {
+            "name": "gray_04",
+            "value": "#c7c7cc"
+        },
+        {
+            "name": "multi_color_01",
+            "value": "#564AF7"
+        },
+        {
+            "name": "multi_color_02",
+            "value": "#46B1E3"
+        },
+        {
+            "name": "multi_color_03",
+            "value": "#00A5AD"
+        },
+        {
+            "name": "multi_color_04",
+            "value": "#64BB5C"
+        },
+        {
+            "name": "multi_color_05",
+            "value": "#A5D61D"
+        },
+        {
+            "name": "multi_color_06",
+            "value": "#954CD9"
+        },
+        {
+            "name": "multi_color_07",
+            "value": "#E02D50"
+        },
+        {
+            "name": "multi_color_08",
+            "value": "#BF2629"
+        },
+        {
+            "name": "multi_color_09",
+            "value": "#FB6522"
+        },
+        {
+            "name": "multi_color_10",
+            "value": "#FF9800"
+        },
+        {
+            "name": "multi_color_11",
+            "value": "#FFBF00"
+        },
+        {
+            "name": "multi_color_aux_01",
+            "value": "#8981F7"
+        },
+        {
+            "name": "multi_color_aux_02",
+            "value": "#46B1E3"
+        },
+        {
+            "name": "multi_color_aux_03",
+            "value": "#49EAF2"
+        },
+        {
+            "name": "multi_color_aux_04",
+            "value": "#76D96C"
+        },
+        {
+            "name": "multi_color_aux_05",
+            "value": "#A5D61D"
+        },
+        {
+            "name": "multi_color_aux_06",
+            "value": "#B566FF"
+        },
+        {
+            "name": "multi_color_aux_07",
+            "value": "#FF4569"
+        },
+        {
+            "name": "multi_color_aux_08",
+            "value": "#E84026"
+        },
+        {
+            "name": "multi_color_aux_09",
+            "value": "#FF831A"
+        },
+        {
+            "name": "multi_color_aux_10",
+            "value": "#FF9800"
+        },
+        {
+            "name": "multi_color_aux_11",
+            "value": "#FFBF00"
+        },
+        {
+            "name": "brand",
+            "value": "#1F71FF"
+        },
+        {
+            "name": "brand_font",
+            "value": "#5EA1FF"
+        },
+        {
+            "name": "brand_font_contrary",
+            "value": "#5EA1FF"
+        },
+        {
+            "name": "warning",
+            "value": "#E84026"
+        },
+        {
+            "name": "alert",
+            "value": "#ED6F21"
+        },
+        {
+            "name": "confirm",
+            "value": "#64BB5C"
+        },
+        {
+            "name": "font",
+            "value": "#FFFFFF"
+        },
+        {
+            "name": "font_on",
+            "value": "#ffffff"
+        },
+        {
+            "name": "icon",
+            "value": "#FFFFFF"
+        },
+        {
+            "name": "icon_on",
+            "value": "#ffffff"
+        },
+        {
+            "name": "comp_background_list_card",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "ohos_id_color_text_highlight_bg_arc",
+            "value": "#ff1f71ff"
+        },
+        {
+            "name": "ohos_id_blur_style_component_ultra_thick_color",
+            "value": "#A9404040"
+        },
+        {
+            "name": "comp_background_float",
+            "value": "#262626"
+        }
+    ]
+}

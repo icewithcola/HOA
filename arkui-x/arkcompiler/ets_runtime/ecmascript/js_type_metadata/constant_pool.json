@@ -1,0 +1,9 @@
+{
+    "name": "CONSTANT_POOL",
+    "node_name": "ArkInternalConstantPool",
+    "offsets": [],
+    "end_offset": 0,
+    "parents": [
+        "TAGGED_ARRAY"
+    ]
+}

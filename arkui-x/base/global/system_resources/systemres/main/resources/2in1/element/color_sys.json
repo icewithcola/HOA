@@ -1,0 +1,20 @@
+{
+    "color": [
+        {
+            "name": "button_background_color_transparent",
+            "value": "#00000000"
+        },
+        {
+            "name": "window_outline_color",
+            "value": "$color:comp_outline_color"
+        },
+        {
+            "name": "window_border_color",
+            "value": "$color:comp_border_color"
+        },
+        {
+            "name": "titlebar_icon_background_color",
+            "value": "#00000000"
+        }
+    ]
+  }

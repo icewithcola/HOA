@@ -1,0 +1,15 @@
+{
+    "name": "JS_TYPED_ARRAY",
+    "node_name": "Typed Array",
+    "offsets": [
+        {
+            "name": "ViewedArrayBufferOrByteArray",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 24,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

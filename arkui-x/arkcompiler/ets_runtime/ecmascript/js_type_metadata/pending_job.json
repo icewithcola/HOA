@@ -1,0 +1,20 @@
+{
+    "name": "PENDING_JOB",
+    "node_name": "PendingJob",
+    "offsets": [
+        {
+            "name": "Job",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "Arguments",
+            "offset": 8,
+            "size": 8
+        }
+    ],
+    "end_offset": 16,
+    "parents": [
+        "RECORD"
+    ]
+}

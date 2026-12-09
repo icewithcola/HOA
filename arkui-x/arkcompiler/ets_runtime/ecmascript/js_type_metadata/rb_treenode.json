@@ -1,0 +1,25 @@
+{
+    "name": "RB_TREENODE",
+    "node_name": "RBTreeNode",
+    "offsets": [
+        {
+            "name": "Left",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "Right",
+            "offset": 8,
+            "size": 8
+        },
+        {
+            "name": "IsRed",
+            "offset": 16,
+            "size": 8
+        }
+    ],
+    "end_offset": 32,
+    "parents": [
+        "TAGGED_NODE"
+    ]
+}

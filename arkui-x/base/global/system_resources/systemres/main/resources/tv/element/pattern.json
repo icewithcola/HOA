@@ -1,0 +1,1919 @@
+{
+    "pattern": [
+        {
+            "name": "ohos_button_pattern",
+            "value": [
+                {
+                    "name": "bg_color",
+                    "value": "#266EFB"
+                },
+                {
+                    "name": "bg_color_clicked_blend",
+                    "value": "$color:interactive_pressed"
+                },
+                {
+                    "name": "bg_color_hovered_blend",
+                    "value": "$color:interactive_hover"
+                },
+                {
+                    "name": "bg_color_disabled_alpha",
+                    "value": "$float:interactive_disable"
+                },
+                {
+                    "name": "text_color",
+                    "value": "#E6000000"
+                },
+                {
+                    "name": "text_color_disabled_alpha",
+                    "value": "$float:interactive_disable"
+                },
+                {
+                    "name": "normal_text_color",
+                    "value": "$color:font_primary"
+                },
+                {
+                    "name": "download_button_text_color",
+                    "value": "$color:ohos_id_color_text_primary"
+                },
+                {
+                    "name": "download_button_process_color",
+                    "value": "#266EFB"
+                },
+                {
+                    "name": "download_button_process_color_alpha",
+                    "value": "0.2"
+                },
+                {
+                    "name": "download_button_bg_color",
+                    "value": "#F1F3F5"
+                },
+                {
+                    "name": "download_button_bg_color_alpha",
+                    "value": "$float:ohos_id_alpha_content_fourth"
+                },
+                {
+                    "name": "download_button_border_color",
+                    "value": "#266EFB"
+                },
+                {
+                    "name": "download_button_border_color_alpha",
+                    "value": "$float:ohos_id_alpha_content_fourth"
+                },
+                {
+                    "name": "waiting_button_text_color",
+                    "value": "#F1F3F5"
+                },
+                {
+                    "name": "process_button_text_color",
+                    "value": "#E6000000"
+                },
+                {
+                    "name": "button_radius",
+                    "value": "27.0vp"
+                },
+                {
+                    "name": "button_bg_color",
+                    "value": "$color:comp_background_emphasize"
+                },
+                {
+                    "name": "button_bg_focus_color",
+                    "value": "#7FFFFFFF"
+                },
+                {
+                    "name": "button_text_color",
+                    "value": "#F1F3F5"
+                },
+                {
+                    "name": "button_text_focus_color",
+                    "value": "#e5ffffff"
+                },
+                {
+                    "name": "button_font_size",
+                    "value": "24.0fp"
+                },
+                {
+                    "name": "button_font_weight",
+                    "value": "$float:ohos_id_button_font_weight"
+                },
+                {
+                    "name": "button_min_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "button_height",
+                    "value": "54.0vp"
+                },
+                {
+                    "name": "button_download_height",
+                    "value": "28.0vp"
+                },
+                {
+                    "name": "button_horizontal_padding",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "button_vertical_padding",
+                    "value": "0.0vp"
+                },
+                {
+                    "name": "button_min_font_size",
+                    "value": "$float:ohos_id_button_min_font_size"
+                },
+                {
+                    "name": "button_text_max_lines",
+                    "value": "$float:ohos_id_button_text_max_lines"
+                },
+                {
+                    "name": "min_circle_button_diameter",
+                    "value": "52.0vp"
+                },
+                {
+                    "name": "min_circle_button_icon_size",
+                    "value": "28.0vp"
+                },
+                {
+                    "name": "min_circle_button_padding",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "max_circle_button_diameter",
+                    "value": "76.0vp"
+                },
+                {
+                    "name": "max_circle_button_icon_size",
+                    "value": "38.0vp"
+                },
+                {
+                    "name": "button_max_circle_button_padding",
+                    "value": "19.0vp"
+                },
+                {
+                    "name": "button_progress_focus_color",
+                    "value": "$color:ohos_id_button_progress_focus_color"
+                },
+                {
+                    "name": "button_download_font_size",
+                    "value": "$float:ohos_id_button_download_font_size"
+                },
+                {
+                    "name": "button_progress_diameter",
+                    "value": "24.0vp"
+                },
+                {
+                    "name": "button_inner_padding",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "small_button_horizontal_padding",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "bg_color_normal",
+                    "value": "$color:comp_background_tertiary"
+                },
+                {
+                    "name": "emphasize_button_text_color",
+                    "value": "$color:font_primary"
+                },
+                {
+                    "name": "small_button_font_size",
+                    "value": "18.0fp"
+                },
+                {
+                    "name": "small_button_height",
+                    "value": "38.0vp"
+                },
+                {
+                    "name": "role_warning",
+                    "value": "$color:warning"
+                },
+                {
+                    "name": "border_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "border_color",
+                    "value": "$color:comp_border_color"
+                },
+                {
+                    "name": "width_border_small",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "color_border_small",
+                    "value": "$color:comp_border_color"
+                },
+                {
+                    "name": "shadow_default",
+                    "value": "$float:ohos_id_shadow_default_button"
+                },
+                {
+                    "name": "shadow_focus",
+                    "value": "$float:ohos_id_shadow_focus_button"
+                },
+                {
+                    "name": "scale_focus",
+                    "value": "1.05"
+                },
+                {
+                    "name": "emphasize_focus_color",
+                    "value": "#6FA2F9"
+                },
+                {
+                    "name": "padding_text",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "focus_bg_text",
+                    "value": "#4dffffff"
+                },
+                {
+                    "name": "text_button_text_color",
+                    "value": "$color:font_emphasize"
+                },
+                {
+                    "name": "emphasize_button_text_focus_color",
+                    "value": "#E6FFFFFF"
+                },
+                {
+                    "name": "normal_button_text_focus_color",
+                    "value": "#e5ffffff"
+                },
+                {
+                    "name": "text_button_text_focus_color",
+                    "value": "$color:font_emphasize"
+                },
+                {
+                    "name": "button_aging_big_font_size_scale",
+                    "value": "$float:ohos_id_big_font_size_scale"
+                },
+                {
+                    "name": "button_aging_large_font_size_scale",
+                    "value": "$float:ohos_id_large_font_size_scale"
+                },
+                {
+                    "name": "button_aging_max_font_size_scale",
+                    "value": "$float:ohos_id_max_font_size_scale"
+                },
+                {
+                    "name": "button_aging_normal_padding",
+                    "value": "$float:button_aging_normal_padding"
+                },
+                {
+                    "name": "button_aging_small_padding",
+                    "value": "$float:button_aging_small_padding"
+                },
+                {
+                    "name": "button_aging_text_max_lines",
+                    "value": "$float:button_aging_text_max_lines"
+                },
+                {
+                    "name": "button_border_radius_small",
+                    "value": "$float:button_container_border_radius_small"
+                },
+                {
+                    "name": "button_border_radius_normal",
+                    "value": "$float:button_container_border_radius_normal"
+                },
+                {
+                    "name": "color_border_small",
+                    "value": "#26FFFFFF"
+                },
+                {
+                    "name": "padding_text",
+                    "value": "8vp"
+                },
+                {
+                    "name": "text_button_text_color",
+                    "value": "#266EFB"
+                },
+                {
+                    "name": "normal_button_text_focus_color",
+                    "value": "#e5ffffff"
+                },
+                {
+                    "name": "text_button_text_focus_color",
+                    "value": "$color:ohos_id_color_text_primary_activated"
+                },
+                {
+                    "name": "normal_button_focus_bgcolor",
+                    "value": "#5EFFFFFF"
+                },
+                {
+                    "name": "text_button_font_size",
+                    "value": "22.0fp"
+                },
+                {
+                    "name": "apply_text_font_size",
+                    "value": "1.0"
+                },
+                {
+                    "name": "common_cancel_text",
+                    "value": "$string:general_cancel"
+                },
+                {
+                    "name": "textoverlay_paste",
+                    "value": "$string:general_paste"
+                }
+            ]
+        },
+        {
+            "name": "ohos_switch_pattern",
+            "value": [
+                {
+                    "name": "focus_border_color",
+                    "value": "$color:ohos_id_color_component_normal"
+                },
+                {
+                    "name": "hover_border_color",
+                    "value": "#19FFFFFF"
+                },
+                {
+                    "name": "hover_border_radius",
+                    "value": "7.0vp"
+                },
+                {
+                    "name": "fg_color_checked",
+                    "value": "#F1F3F5"
+                },
+                {
+                    "name": "fg_color_unchecked",
+                    "value": "$color:ohos_id_color_component_normal"
+                },
+                {
+                    "name": "bg_color_checked",
+                    "value": "#266EFB"
+                },
+                {
+                    "name": "bg_color_unchecked",
+                    "value": "#33f1f3f5"
+                },
+                {
+                    "name": "fg_shadow_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "width",
+                    "value": "46.0vp"
+                },
+                {
+                    "name": "height",
+                    "value": "30.0vp"
+                },
+                {
+                    "name": "hotzone_padding_horizontal",
+                    "value": "5.0vp"
+                },
+                {
+                    "name": "hotzone_padding_verical",
+                    "value": "5.0vp"
+                },
+                {
+                    "name": "click_effect_color",
+                    "value": "#26FFFFFF"
+                },
+                {
+                    "name": "focus_paint_padding",
+                    "value": "3.0vp"
+                },
+                {
+                    "name": "hover_animation_duration",
+                    "value": "$float:ohos_id_hover_animation_duration_default"
+                },
+                {
+                    "name": "hover_to_press_animation_duration",
+                    "value": "$float:ohos_id_hover_to_press_animation_duration_default"
+                },
+                {
+                    "name": "press_animation_duration",
+                    "value": "$float:ohos_id_press_animation_duration_default"
+                },
+                {
+                    "name": "color_animation_duration",
+                    "value": "150.0"
+                },
+                {
+                    "name": "point_animation_duration",
+                    "value": "200.0"
+                },
+                {
+                    "name": "switch_pattern_width",
+                    "value": "46.0vp"
+                },
+                {
+                    "name": "switch_pattern_height",
+                    "value": "30.0vp"
+                },
+                {
+                    "name": "switch_hotzone_horizontal_padding",
+                    "value": "5.0vp"
+                },
+                {
+                    "name": "switch_hotzone_vertical_padding",
+                    "value": "5.0vp"
+                },
+                {
+                    "name": "switch_aspect_ratio",
+                    "value": "$float:ohos_id_switch_aspect_ratio"
+                },
+                {
+                    "name": "switch_inactive_background_solid",
+                    "value": "$float:ohos_id_switch_inactive_background_solid"
+                },
+                {
+                    "name": "switch_default_width",
+                    "value": "46.0vp"
+                },
+                {
+                    "name": "switch_default_height",
+                    "value": "30.0vp"
+                },
+                {
+                    "name": "switch_need_focus",
+                    "value": "$float:ohos_id_switch_need_focus"
+                },
+                {
+                    "name": "switch_border_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "switch_shadow_color",
+                    "value": "$color:ohos_id_switch_shadow_color"
+                },
+                {
+                    "name": "switch_pattern_shadow_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "interactive_hover",
+                    "value": "$color:interactive_hover"
+                },
+                {
+                    "name": "interactive_pressed",
+                    "value": "#26FFFFFF"
+                },
+                {
+                    "name": "switch_focus_board_width",
+                    "value": "46.0vp"
+                },
+                {
+                    "name": "switch_focus_board_height",
+                    "value": "30.0vp"
+                },
+                {
+                    "name": "switch_focus_board_radius",
+                    "value": "15.0vp"
+                },
+                {
+                    "name": "switch_focus_board_color",
+                    "value": "#00F1F3F5"
+                },
+                {
+                    "name": "switch_focus_bgColor_unselected",
+                    "value": "#4dffffff"
+                },
+                {
+                    "name": "switch_focus_pointColor_unselected",
+                    "value": "#99000000"
+                },
+                {
+                    "name": "switch_unchecked_pointColor",
+                    "value": "#F1F3F5"
+                },
+                {
+                    "name": "switch_different_pointColor",
+                    "value": "1.0"
+                },
+                {
+                    "name": "switch_focus_box_padding",
+                    "value": "$float:switch_focus_box_padding"
+                },
+                {
+                    "name": "switch_focus_color_sys",
+                    "value": "#FFF1F3F5"
+                },
+                {
+                    "name": "switch_hotzone_horizontal_size",
+                    "value": "$float:switch_hotzone_horizontal_size"
+                },
+                {
+                    "name": "switch_hotzone_vertical_size",
+                    "value": "$float:switch_hotzone_vertical_size"
+                },
+                {
+                    "name": "switch_on_text",
+                    "value": "$string:general_open"
+                },
+                {
+                    "name": "switch_off_text",
+                    "value": "$string:general_close"
+                }
+            ]
+        },
+        {
+            "name": "ohos_qrcode_pattern",
+            "value": [
+                {
+                    "name": "qrcode_foreground_color",
+                    "value": "$color:ohos_id_color_foreground"
+                },
+                {
+                    "name": "qrcode_background_color",
+                    "value": "$color:ohos_id_color_background"
+                },
+                {
+                    "name": "qrcode_focused_color",
+                    "value": "$color:qrcode_focused_color"
+                },
+                {
+                    "name": "qrcode_type",
+                    "value": "$float:ohos_id_qrcode_type"
+                },
+                {
+                    "name": "qrcode_size",
+                    "value": "272.0vp"
+                },
+                {
+                    "name": "default_size",
+                    "value": "272.0vp"
+                },
+                {
+                    "name": "focused_padding",
+                    "value": "2.0vp"
+                },
+                {
+                    "name": "default_size",
+                    "value": "272.0vp"
+                },
+                {
+                    "name": "qrcode_focus_style_type",
+                    "value": "1.0"
+                }
+            ]
+        },
+        {
+            "name": "ohos_dialog_pattern",
+            "value": [
+                {
+                    "name": "radius",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_container_radius",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "bg_color",
+                    "value": "#E62E3033"
+                },
+                {
+                    "name": "bg_color_version_twelve",
+                    "value": "#202224"
+                },
+                {
+                    "name": "dialog_container_max_width",
+                    "value": "460.0vp"
+                },
+                {
+                    "name": "dialog_container_margin_left",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "dialog_container_margin_right",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "dialog_background_shadow_on",
+                    "value": "$float:ohos_id_floating_shadow_s"
+                },
+                {
+                    "name": "dialog_background_shadow_off",
+                    "value": "$float:ohos_id_floating_shadow_s"
+                },
+                {
+                    "name": "title_text_color",
+                    "value": "$color:ohos_id_color_text_primary"
+                },
+                {
+                    "name": "subtitle_text_color",
+                    "value": "$color:ohos_id_color_text_secondary"
+                },
+                {
+                    "name": "title_text_font_size",
+                    "value": "32.0fp"
+                },
+                {
+                    "name": "title_text_font_weight",
+                    "value": "9.0"
+                },
+                {
+                    "name": "shadow_dialog",
+                    "value": "$color:ohos_id_color_text_secondary"
+                },
+                {
+                    "name": "title_text_font_size_min",
+                    "value": "32.0fp"
+                },
+                {
+                    "name": "content_text_font_size_min",
+                    "value": "22.0fp"
+                },
+                {
+                    "name": "content_text_color",
+                    "value": "$color:ohos_id_color_text_primary"
+                },
+                {
+                    "name": "content_text_font_size",
+                    "value": "22.0fp"
+                },
+                {
+                    "name": "button_bg_color",
+                    "value": "#1AFFFFFF"
+                },
+                {
+                    "name": "button_bg_color_clicked",
+                    "value": "$color:ohos_id_color_click_effect"
+                },
+                {
+                    "name": "common_button_bg_color",
+                    "value": "#1AFFFFFF"
+                },
+                {
+                    "name": "first_button_bg_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "first_button_text_color",
+                    "value": "#E6FFFFFF"
+                },
+                {
+                    "name": "button_text_font_size",
+                    "value": "24.0fp"
+                },
+                {
+                    "name": "dialog_divider_length",
+                    "value": "24.0vp"
+                },
+                {
+                    "name": "dialog_divider_between_button_width",
+                    "value": "2.0px"
+                },
+                {
+                    "name": "default_padding_bottom_fixed",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "default_dialog_margin_bottom",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "button_default_font_color",
+                    "value": "#E6FFFFFF"
+                },
+                {
+                    "name": "button_bg_highlight_color",
+                    "value": "#FF007DFF"
+                },
+                {
+                    "name": "subtitle_text_font_size",
+                    "value": "22.0fp"
+                },
+                {
+                    "name": "attribute_alpha_content_primary",
+                    "value": "$float:ohos_id_alpha_content_primary"
+                },
+                {
+                    "name": "attribute_alpha_content_secondary",
+                    "value": "$float:ohos_id_alpha_content_secondary"
+                },
+                {
+                    "name": "divider_color",
+                    "value": "#00000000"
+                },
+                {
+                    "name": "button_padding_bottom",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "single_button_padding_start",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "single_button_padding_end",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "muti_button_padding_start",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "muti_button_padding_end",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "muti_button_padding_horizontal",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "muti_button_padding_vertical",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "button_default_bg_color",
+                    "value": "#33f1f3f5"
+                },
+                {
+                    "name": "dialog_padding_min",
+                    "value": "4.0vp"
+                },
+                {
+                    "name": "dialog_padding_mid",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "dialog_button_spacing_vertical",
+                    "value": "11.0vp"
+                },
+                {
+                    "name": "dialog_frame_start",
+                    "value": "$float:ohos_id_dialog_frame_start"
+                },
+                {
+                    "name": "dialog_frame_end",
+                    "value": "$float:ohos_id_dialog_frame_end"
+                },
+                {
+                    "name": "dialog_scale_start",
+                    "value": "$float:ohos_id_dialog_scale_start"
+                },
+                {
+                    "name": "dialog_scale_end",
+                    "value": "$float:ohos_id_dialog_scale_end"
+                },
+                {
+                    "name": "dialog_opacity_start",
+                    "value": "$float:ohos_id_dialog_opacity_start"
+                },
+                {
+                    "name": "dialog_opacity_end",
+                    "value": "$float:ohos_id_dialog_opacity_end"
+                },
+                {
+                    "name": "dialog_mask_color_start",
+                    "value": "$color:ohos_id_dialog_mask_color_start"
+                },
+                {
+                    "name": "dialog_mask_color_end",
+                    "value": "#66000000"
+                },
+                {
+                    "name": "dialog_animation_duration_in",
+                    "value": "$float:ohos_id_dialog_animation_duration_in"
+                },
+                {
+                    "name": "dialog_animation_duration_out",
+                    "value": "$float:ohos_id_dialog_animation_duration_out"
+                },
+                {
+                    "name": "dialog_translate",
+                    "value": "$float:ohos_id_dialog_translate"
+                },
+                {
+                    "name": "dialog_divider_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "dialog_divider_height",
+                    "value": "24.0vp"
+                },
+                {
+                    "name": "dialog_divider_padding_horizon",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_divider_padding_vertical",
+                    "value": "6.0vp"
+                },
+                {
+                    "name": "dialog_dimension_bottom",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "dialog_dimension_start",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "dialog_dimension_end",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "dialog_padding_actions_left",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_actions_top",
+                    "value": "24.0vp"
+                },
+                {
+                    "name": "dialog_padding_actions_right",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_actions_bottom",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_left",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_top",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_right",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_bottom",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_left_adjust",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_top_adjust",
+                    "value": "0.0vp"
+                },
+                {
+                    "name": "dialog_padding_right_adjust",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_padding_bottom_adjust",
+                    "value": "0.0vp"
+                },
+                {
+                    "name": "button_color_clicked",
+                    "value": "$color:ohos_id_color_click_effect"
+                },
+                {
+                    "name": "button_title_padding_vertical",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_title_text_max_lines",
+                    "value": "$float:ohos_id_dialog_title_text_max_lines"
+                },
+                {
+                    "name": "dialog_title_text_font_size_min",
+                    "value": "$float:ohos_id_dialog_title_text_font_size_min"
+                },
+                {
+                    "name": "multiple_dialog_display",
+                    "value": "$string:ohos_id_multiple_dialog_display"
+                },
+                {
+                    "name": "dialog_expand_display",
+                    "value": "$string:ohos_id_expand_display"
+                },
+                {
+                    "name": "dialog_buttonwithcontent_padding",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_alignment",
+                    "value": "1.0"
+                },
+                {
+                    "name": "dialog_maxsize_scale_landscape",
+                    "value": "1.0"
+                },
+                {
+                    "name": "dialog_maxsize_scale_portrait",
+                    "value": "1.0"
+                },
+                {
+                    "name": "dialog_scroll_flex_align",
+                    "value": "$float:ohos_id_dialog_scroll_flex_align"
+                },
+                {
+                    "name": "dialog_column_measure_type",
+                    "value": "$float:ohos_id_dialog_column_measure_type"
+                },
+                {
+                    "name": "dialog_title_max_scale_aging",
+                    "value": "$float:dialog_title_max_scale_aging"
+                },
+                {
+                    "name": "dialog_default_scale_aging",
+                    "value": "$float:dialog_default_scale_aging"
+                },
+                {
+                    "name": "dialog_content_max_scale_aging",
+                    "value": "$float:dialog_content_max_scale_aging"
+                },
+                {
+                    "name": "dialog_content_landscape_max_scale_aging",
+                    "value": "$float:dialog_content_landscape_max_scale_aging"
+                },
+                {
+                    "name": "dialog_button_max_scale_aging",
+                    "value": "$float:dialog_button_max_scale_aging"
+                },
+                {
+                    "name": "dialog_button_landscape_max_scale_aging",
+                    "value": "$float:dialog_button_landscape_max_scale_aging"
+                },
+                {
+                    "name": "dialog_min_scale_aging",
+                    "value": "$float:dialog_min_scale_aging"
+                },
+                {
+                    "name": "dialog_landscape_boundary_aging",
+                    "value": "$float:dialog_landscape_boundary_aging"
+                },
+                {
+                    "name": "dialog_double_border_enable",
+                    "value": "1"
+                },
+                {
+                    "name": "dialog_outer_border_width",
+                    "value": "$float:dialog_outer_border_width"
+                },
+                {
+                    "name": "dialog_outer_border_color",
+                    "value": "$color:dialog_outer_border_color"
+                },
+                {
+                    "name": "dialog_inner_border_width",
+                    "value": "3.0"
+                },
+                {
+                    "name": "dialog_inner_border_color",
+                    "value": "$color:window_border_color"
+                },
+                {
+                    "name": "dialog_background_blur_style",
+                    "value": "$float:dialog_background_blur_style"
+                },
+                {
+                    "name": "padding_top_title",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "button_type",
+                    "value": "1"
+                },
+                {
+                    "name": "normal_button_text_font_size",
+                    "value": "24.0fp"
+                },
+                {
+                    "name": "padding_single_title",
+                    "value": "64.0vp"
+                },
+                {
+                    "name": "color_bg_with_blur",
+                    "value": "$color:ohos_id_blur_style_component_ultra_thick_color_dark"
+                },
+                {
+                    "name": "align_dialog",
+                    "value": "1.0"
+                },
+                {
+                    "name": "dialog_ratio_height",
+                    "value": "0.8"
+                },
+                {
+                    "name": "border_color",
+                    "value": "#26FFFFFF"
+                },
+                {
+                    "name": "border_width",
+                    "value": "1vp"
+                },
+                {
+                    "name": "text_align_title",
+                    "value": "1"
+                },
+                {
+                    "name": "text_align_content",
+                    "value": "1"
+                },
+                {
+                    "name": "common_cancel_text",
+                    "value": "$string:general_cancel"
+                },
+                {
+                    "name": "common_ok_text",
+                    "value": "$string:general_confirm"
+                },
+                {
+                    "name": "dialog_min_button_width",
+                    "value": "182.0vp"
+                },
+                {
+                    "name": "dialog_max_button_width",
+                    "value": "396.0vp"
+                },
+                {
+                    "name": "dialog_button_height",
+                    "value": "54.0vp"
+                },
+                {
+                    "name": "dialog_content_top_padding",
+                    "value": "32.0vp"
+                },
+                {
+                    "name": "dialog_button_border_radius",
+                    "value": "27.0vp"
+                },
+                {
+                    "name":"title_padding_horizontal",
+                    "value":"$float:picker_title_padding_horizontal"
+                }
+            ]
+        },
+        {
+            "name": "ohos_swiper_pattern",
+            "value": [
+                {
+                    "name": "indicator_color_selected",
+                    "value": "$color:comp_focused_primary"
+                },
+                {
+                    "name": "indicator_color",
+                    "value": "$color:comp_background_secondary"
+                },
+                {
+                    "name": "indicator_hotzone_color",
+                    "value": "$color:ohos_id_color_click_effect"
+                },
+                {
+                    "name": "indicator_text_color",
+                    "value": "$color:font_primary"
+                },
+                {
+                    "name": "indicator_text_color_focused",
+                    "value": "$color:font_primary"
+                },
+                {
+                    "name": "indicator_text_font_size",
+                    "value": "$float:Body_M"
+                },
+                {
+                    "name": "indicator_text_font_color",
+                    "value": "$color:font_primary"
+                },
+                {
+                    "name": "indicator_color_hover",
+                    "value": "$color:interactive_hover"
+                },
+                {
+                    "name": "indicator_color_pressed",
+                    "value": "$color:interactive_pressed"
+                },
+                {
+                    "name": "indicator_color_focused",
+                    "value": "$color:comp_focused_primary"
+                },
+                {
+                    "name": "arrow_disabled_alpha",
+                    "value": "$float:ohos_id_alpha_disabled"
+                },
+                {
+                    "name": "arrow_color_boardColor_hover",
+                    "value": "$color:interactive_hover"
+                },
+                {
+                    "name": "arrow_color_boardColor_click",
+                    "value": "$color:interactive_pressed"
+                },
+                {
+                    "name": "arrow_color_primary",
+                    "value": "$color:ohos_id_color_primary"
+                },
+                {
+                    "name": "arrow_color_primary_contrary",
+                    "value": "#E6000000"
+                },
+                {
+                    "name": "arrow_color_component_normal",
+                    "value": "$color:ohos_id_color_component_normal"
+                },
+                {
+                    "name": "arrow_horizontal_margin",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "arrow_vertical_margin",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "swiper_indicator_size",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "swiper_indicator_selected_size",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "swiper_indicator_mask",
+                    "value": "$float:ohos_id_swiper_indicator_mask"
+                },
+                {
+                    "name": "swiper_indicator_point_padding",
+                    "value": "10.0vp"
+                },
+                {
+                    "name": "swiper_indicator_dot_item_space",
+                    "value": "10.0vp"
+                },
+                {
+                    "name": "swiper_indicator_start_end_padding",
+                    "value": "13.0vp"
+                },
+                {
+                    "name": "swiper_indicator_press_padding",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "swiper_indicator_press_point_padding",
+                    "value": "10.0vp"
+                },
+                {
+                    "name": "swiper_indicator_press_size",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "swiper_indicator_hover_size",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "swiper_indicator_hotzone_size",
+                    "value": "44.0vp"
+                },
+                {
+                    "name": "swiper_indicator_disabled",
+                    "value": "$float:ohos_id_swiper_indicator_disabled"
+                },
+                {
+                    "name": "swiper_animation_curve",
+                    "value": "$float:ohos_id_swiper_animation_curve"
+                },
+                {
+                    "name": "swiper_animation_opacity",
+                    "value": "$float:ohos_id_swiper_animation_opacity"
+                },
+                {
+                    "name": "swiper_velocity_coefficient_touch_pad",
+                    "value": "$float:swiper_velocity_coefficient_touch_pad"
+                },
+                {
+                    "name": "swiper_slow_velocity_threshold",
+                    "value": "$float:swiper_slow_velocity_threshold"
+                },
+                {
+                    "name": "swiper_medium_velocity_threshold",
+                    "value": "$float:swiper_medium_velocity_threshold"
+                },
+                {
+                    "name": "swiper_fast_velocity_threshold",
+                    "value": "$float:swiper_fast_velocity_threshold"
+                },
+                {
+                    "name": "swiper_display_control_ratio_very_slow",
+                    "value": "$float:swiper_display_control_ratio_very_slow"
+                },
+                {
+                    "name": "swiper_display_control_ratio_slow",
+                    "value": "$float:swiper_display_control_ratio_slow"
+                },
+                {
+                    "name": "swiper_display_control_ratio_medium",
+                    "value": "$float:swiper_display_control_ratio_medium"
+                },
+                {
+                    "name": "swiper_display_control_ratio_fast",
+                    "value": "$float:swiper_display_control_ratio_fast"
+                },
+                {
+                    "name": "swiper_crown_sensitivity_low",
+                    "value": "$float:swiper_crown_sensitivity_low"
+                },
+                {
+                    "name": "swiper_crown_sensitivity_medium",
+                    "value": "$float:swiper_crown_sensitivity_medium"
+                },
+                {
+                    "name": "swiper_crown_sensitivity_high",
+                    "value": "$float:swiper_crown_sensitivity_high"
+                },
+                {
+                    "name": "swiper_spring_velocity_threshold",
+                    "value": "$float:swiper_spring_velocity_threshold"
+                },
+                {
+                    "name": "swiper_crown_translocation_ratio",
+                    "value": "$float:swiper_crown_translocation_ratio"
+                },
+                {
+                    "name": "swiper_fling_animation_stiffness",
+                    "value": "$float:swiper_fling_animation_stiffness"
+                },
+                {
+                    "name": "swiper_fling_animation_damping",
+                    "value": "$float:swiper_fling_animation_damping"
+                },
+                {
+                    "name": "dot_active_color",
+                    "value": "$color:ohos_id_swiper_dot_active_color"
+                },
+                {
+                    "name": "dot_color",
+                    "value": "$color:ohos_id_swiper_dot_color"
+                },
+                {
+                    "name": "mask_color_start",
+                    "value": "$color:ohos_id_swiper_mask_color_start"
+                },
+                {
+                    "name": "mask_color_end",
+                    "value": "$color:ohos_id_swiper_mask_color_end"
+                },
+                {
+                    "name": "container_color",
+                    "value": "$color:ohos_id_swiper_container_color"
+                },
+                {
+                    "name": "indicator_scale_swiper",
+                    "value": "1.0"
+                },
+                {
+                    "name": "color_focus_unselected",
+                    "value": "$color:comp_background_secondary"
+                },
+                {
+                    "name": "color_focus_bg",
+                    "value": "$color:comp_background_focus"
+                },
+                {
+                    "name": "indicator_bg_height",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "indicator_color_focused_selected",
+                    "value": "$color:comp_focused_primary"
+                },
+                {
+                    "name": "indicator_padding_dot",
+                    "value": "10.0vp"
+                },
+                {
+                    "name": "indicator_focused_padding",
+                    "value": "3.0vp"
+                },
+                {
+                    "name": "clip_bounds",
+                    "value": "0"
+                },
+                {
+                    "name": "swiper_focus_border_width",
+                    "value": "2.0vp"
+                },
+                {
+                    "name": "swiper_focus_style_type",
+                    "value": "3"
+                },
+                {
+                    "name": "prev_arrow_accessibility_text",
+                    "value": "$string:prev_arrow_accessibility_text"
+                },
+                {
+                    "name": "next_arrow_accessibility_text",
+                    "value": "$string:next_arrow_accessibility_text"
+                }
+            ]
+        },
+        {
+            "name": "ohos_textfield_pattern",
+            "value": [
+                {
+                    "name": "text_font_size",
+                    "value": "$float:textfield_font_size"
+                },
+                {
+                    "name": "bg_color",
+                    "value": "$color:textfield_bg_color"
+                },
+                {
+                    "name": "tips_text_color",
+                    "value": "$color:font_secondary"
+                },
+                {
+                    "name": "text_color",
+                    "value": "#E5FFFFFF"
+                },
+                {
+                    "name": "bg_color_selected",
+                    "value": "$color:ohos_id_color_text_highlight_bg"
+                },
+                {
+                    "name": "bg_color_hovered",
+                    "value": "#19FFFFFF"
+                },
+                {
+                    "name": "bg_color_pressed",
+                    "value": "#26FFFFFF"
+                },
+                {
+                    "name": "bg_color_focused",
+                    "value": "$color:comp_background_focus"
+                },
+                {
+                    "name": "tips_text_color_focused",
+                    "value": "$color:ohos_id_color_text_hint"
+                },
+                {
+                    "name": "text_color_focused",
+                    "value": "#e5ffffff"
+                },
+                {
+                    "name": "text_color_disabled",
+                    "value": "#3DFFFFFF"
+                },
+                {
+                    "name": "cursor_color",
+                    "value": "$color:brand_font"
+                },
+                {
+                    "name": "cursor_height",
+                    "value": "$float:textfield_cursor_height"
+                },
+                {
+                    "name": "error_text_border_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "error_text_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "error_text_font_size",
+                    "value": "$float:ohos_id_text_size_body3"
+                },
+                {
+                    "name": "count_text_color",
+                    "value": "$color:ohos_id_color_text_tertiary"
+                },
+                {
+                    "name": "count_text_font_size",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "count_text_max_font_scale",
+                    "value": "$float:ohos_id_large_font_size_scale"
+                },
+                {
+                    "name": "over_text_color",
+                    "value": "#ED6F21"
+                },
+                {
+                    "name": "over_text_font_size",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "count_outer_text_color",
+                    "value": "$color:ohos_id_color_text_tertiary"
+                },
+                {
+                    "name": "count_outer_text_font_size",
+                    "value": "$float:ohos_id_text_size_body3"
+                },
+                {
+                    "name": "over_outer_text_color",
+                    "value": "#ED6F21"
+                },
+                {
+                    "name": "over_outer_text_font_size",
+                    "value": "$float:ohos_id_text_size_body3"
+                },
+                {
+                    "name": "over_count_text_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "over_count_text_font_size",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "over_count_text_max_font_scale",
+                    "value": "$float:ohos_id_large_font_size_scale"
+                },
+                {
+                    "name": "over_count_border_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "focus_broder_color",
+                    "value": "#F1F3F5"
+                },
+                {
+                    "name": "border_radius_size",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "typing_text_color",
+                    "value": "$color:ohos_id_color_text_hint"
+                },
+                {
+                    "name": "disabled_text_color",
+                    "value": "$color:ohos_id_color_text_tertiary"
+                },
+                {
+                    "name": "underline_actived_color",
+                    "value": "$color:ohos_id_color_primary"
+                },
+                {
+                    "name": "underline_typing_color",
+                    "value": "FFFFFFFF"
+                },
+                {
+                    "name": "error_password_text_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "error_password_border_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "error_password_content_color",
+                    "value": "#266EFB"
+                },
+                {
+                    "name": "error_password_input_color",
+                    "value": "$color:ohos_id_color_text_field_sub_bg"
+                },
+                {
+                    "name": "error_underline_text_size",
+                    "value": "18.0fp"
+                },
+                {
+                    "name": "error_underline_text_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "error_underline_color",
+                    "value": "#E84026"
+                },
+                {
+                    "name": "underline_color",
+                    "value": "$color:comp_divider"
+                },
+                {
+                    "name": "underline_text_color",
+                    "value": "$color:ohos_id_color_text_hint"
+                },
+                {
+                    "name": "inline_text_color",
+                    "value": "$color:ohos_id_color_text_primary"
+                },
+                {
+                    "name": "inline_radius_size",
+                    "value": "4.0vp"
+                },
+                {
+                    "name": "inline_bg_color",
+                    "value": "#33f1f3f5"
+                },
+                {
+                    "name": "inline_border_color",
+                    "value": "#266EFB"
+                },
+                {
+                    "name": "draggable",
+                    "value": "$string:ohos_id_draggable_default"
+                },
+                {
+                    "name": "password_style_height",
+                    "value": "54.0vp"
+                },
+                {
+                    "name": "textfield_padding_horizontal",
+                    "value": "$float:padding_level11"
+                },
+                {
+                    "name": "textfield_underline_padding_horizontal",
+                    "value": "$float:padding_level8"
+                },
+                {
+                    "name": "textfield_padding_vertical",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "textfield_underline_padding_vertical",
+                    "value": "14.0vp"
+                },
+                {
+                    "name": "textfield_content_height",
+                    "value": "36.0vp"
+                },
+                {
+                    "name": "textfield_height",
+                    "value": "54.0vp"
+                },
+                {
+                    "name": "textfield_font_weight",
+                    "value": "$float:ohos_id_textfield_font_weight"
+                },
+                {
+                    "name": "textfield_border_radius",
+                    "value": "27.0vp"
+                },
+                {
+                    "name": "textfield_disable_opacity_ratio",
+                    "value": "$float:ohos_id_textfield_disable_opacity_ratio"
+                },
+                {
+                    "name": "textfield_over_hide_length",
+                    "value": "27.0vp"
+                },
+                {
+                    "name": "textfield_cursor_radius",
+                    "value": "$float:ohos_id_textfield_cursor_radius"
+                },
+                {
+                    "name": "textfield_need_fade",
+                    "value": "$float:ohos_id_textfield_need_fade"
+                },
+                {
+                    "name": "textfield_icon_size",
+                    "value": "26.0vp"
+                },
+                {
+                    "name": "textfield_cancel_icon_size",
+                    "value": "26.0vp"
+                },
+                {
+                    "name": "textfield_icon_hot_zone_size",
+                    "value": "42.0vp"
+                },
+                {
+                    "name": "textfield_show_ellipsis",
+                    "value": "$float:ohos_id_textfield_show_ellipsis"
+                },
+                {
+                    "name": "textfield_error_spacing",
+                    "value": "3.0vp"
+                },
+                {
+                    "name": "textfield_error_is_inner",
+                    "value": "$float:ohos_id_textfield_error_is_inner"
+                },
+                {
+                    "name": "textfield_error_border_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "textfield_error_font_weight",
+                    "value": "$float:ohos_id_textfield_error_font_weight"
+                },
+                {
+                    "name": "textfield_error_text_align",
+                    "value": "$float:text_align_error"
+                },
+                {
+                    "name": "textfield_count_font_weight",
+                    "value": "$float:ohos_id_textfield_count_font_weight"
+                },
+                {
+                    "name": "textfield_over_count_font_weight",
+                    "value": "$float:ohos_id_textfield_over_count_font_weight"
+                },
+                {
+                    "name": "show_password_directly",
+                    "value": "$string:ohos_show_password_directly"
+                },
+                {
+                    "name": "text_fadeout_enable",
+                    "value": "$string:ohos_id_text_fadeout_enable_default"
+                },
+                {
+                    "name": "textfield_show_handle",
+                    "value": "$string:ohos_textfield_show_handle"
+                },
+                {
+                    "name": "preview_underline_color",
+                    "value": "$color:ohos_id_color_text_primary_activated"
+                },
+                {
+                    "name": "preview_board_color",
+                    "value": "$color:ohos_id_color_component_normal"
+                },
+                {
+                    "name": "textfield_accessibility_property_clear",
+                    "value": "$string:textfield_accessibility_property_clear"
+                },
+                {
+                    "name": "textfield_accessibility_show_password",
+                    "value": "$string:textfield_accessibility_show_password"
+                },
+                {
+                    "name": "textfield_accessibility_hide_password",
+                    "value": "$string:textfield_accessibility_hide_password"
+                },
+                {
+                    "name": "textfield_show_password",
+                    "value": "$string:textfield_show_password"
+                },
+                {
+                    "name": "textfield_hide_password",
+                    "value": "$string:textfield_hide_password"
+                },
+                {
+                    "name": "textfield_show_password_button",
+                    "value": "$string:textfield_show_password_button"
+                },
+                {
+                    "name": "textfield_hide_password_button",
+                    "value": "$string:textfield_hide_password_button"
+                },
+                {
+                    "name": "textfield_has_showed_password",
+                    "value": "$string:textfield_has_showed_password"
+                },
+                {
+                    "name": "textfield_has_hidden_password",
+                    "value": "$string:textfield_has_hidden_password"
+                },
+                {
+                    "name": "textfield_symbol_color",
+                    "value": "$color:icon_primary"
+                },
+                {
+                    "name": "textfield_writting_bundle_name",
+                    "value": "$string:res_writting_tool_bundle_name"
+                },
+                {
+                    "name": "textfield_writting_ability_name",
+                    "value": "$string:res_writting_tool_ability_name"
+                },
+                {
+                    "name": "textfield_writting_is_support",
+                    "value": "$string:res_writting_tool_is_support"
+                },
+                {
+                    "name": "glass_material_outline_primary",
+                    "value": "$color:glass_material_outline_primary"
+                },
+                {
+                    "name": "glass_material_outline_secondary",
+                    "value": "$color:glass_material_outline_secondary"
+                },
+                {
+                    "name": "glass_material_mask_primary",
+                    "value": "$color:glass_material_mask_primary"
+                },
+                {
+                    "name": "glass_material_mask_secondary",
+                    "value": "$color:glass_material_mask_secondary"
+                },
+                {
+                    "name": "textfield_accessibility_clear",
+                    "value": "$string:textfield_accessibility_clear"
+                },
+                {
+                    "name": "inline_padding_left",
+                    "value": "$float:textfield_inline_padding_left"
+                },
+                {
+                    "name": "inline_padding_right",
+                    "value": "$float:textfield_inline_padding_right"
+                },
+                {
+                    "name": "menu_translate_is_support",
+                    "value": "$string:res_menu_translate_is_support"
+                },
+                {
+                    "name": "textfield_menu_search_is_support",
+                    "value": "$string:res_menu_search_is_support"
+                },
+                {
+                    "name": "text_input_border_width",
+                    "value": "1.0vp"
+                },
+                {
+                    "name": "text_input_border_color",
+                    "value": "#26FFFFFF"
+                },
+                {
+                    "name": "error_text_input_border_width",
+                    "value": "2.0vp"
+                },
+                {
+                    "name": "text_input_and_error_tips_spacing",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "textinput_default_height",
+                    "value": "54.0vp"
+                },
+                {
+                    "name": "show_icon_text_input",
+                    "value": "0.0"
+                },
+                {
+                    "name": "textfield_hover_press_bg_color_enabled",
+                    "value": "$float:textfield_hover_press_bg_color_enabled"
+                },
+                {
+                    "name": "error_password_border_alpha",
+                    "value": "1.0"
+                },
+                {
+                    "name": "text_input_need_focus_box",
+                    "value": "1.0"
+                },
+                {
+                    "name": "text_input_focus_padding",
+                    "value": "3.0vp"
+                },
+                {
+                    "name": "textfield_focus_style_type",
+                    "value": "1.0"
+                },
+                {
+                    "name": "independent_control_keyboard",
+                    "value": "1.0"
+                },
+                {
+                    "name": "direction_keys_move_focus_out",
+                    "value": "1.0"
+                },
+                {
+                    "name": "underline_bg_color_focused",
+                    "value": "$color:comp_background_focus"
+                },
+                {
+                    "name": "textfield_underline_border_radius",
+                    "value": "12.0vp"
+                },
+                {
+                    "name": "text_input_normal_color",
+                    "value": "#19FFFFFF"
+                },
+                {
+                    "name": "error_text_border_color_alpha",
+                    "value": "0.0"
+                },
+                {
+                    "name": "underline_color_alpha",
+                    "value": "0.5"
+                },
+                {
+                    "name": "text_input_password_icon_size",
+                    "value": "26.0vp"
+                },
+                {
+                    "name": "text_input_cancel_icon_padding",
+                    "value": "14.0vp"
+                },
+                {
+                    "name": "text_input_password_icon_padding",
+                    "value": "14.0vp"
+                },
+                {
+                    "name": "text_input_icon_offset_padding",
+                    "value": "14.0vp"
+                },
+                {
+                    "name": "text_input_icon_focus_padding",
+                    "value": "5.0vp"
+                },
+                {
+                    "name": "error_under_line_width",
+                    "value": "2.0vp"
+                }
+            ]
+        },
+        {
+            "name": "ohos_toggle_pattern",
+            "value": [
+                {
+                    "name": "bg_color",
+                    "value": "$color:comp_background_tertiary"
+                },
+                {
+                    "name": "bg_color_checked",
+                    "value": "$color:comp_background_tertiary"
+                },
+                {
+                    "name": "bg_color_checked_alpha",
+                    "value": "$float:ohos_id_alpha_content_primary_transparent"
+                },
+                {
+                    "name": "text_color",
+                    "value": "$color:font_primary"
+                },
+                {
+                    "name": "bg_color_pressed_blend",
+                    "value": "$color:ohos_id_color_click_effect"
+                },
+                {
+                    "name": "text_margin",
+                    "value": "16.0vp"
+                },
+                {
+                    "name": "button_margin",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "button_radius",
+                    "value": "27.0vp"
+                },
+                {
+                    "name": "button_height",
+                    "value": "54.0vp"
+                },
+                {
+                    "name": "text_font_size",
+                    "value": "24.0fp"
+                },
+                {
+                    "name": "text_color",
+                    "value": "$color:ohos_id_color_text_primary"
+                },
+                {
+                    "name": "toggle_text_font_size",
+                    "value": "$float:ohos_id_toggle_text_font_size"
+                },
+                {
+                    "name": "toggle_text_font_weight",
+                    "value": "$float:ohos_id_toggle_text_font_weight"
+                },
+                {
+                    "name": "toggle_height",
+                    "value": "28.0vp"
+                },
+                {
+                    "name": "toggle_padding_horizontal",
+                    "value": "8.0vp"
+                },
+                {
+                    "name": "toggle_padding_vertical",
+                    "value": "$float:ohos_id_toggle_padding_vertical"
+                },
+                {
+                    "name": "toggle_disable_alpha",
+                    "value": "$float:ohos_id_alpha_disabled"
+                },
+                {
+                    "name": "shadow_default_status_button",
+                    "value": "$float:ohos_id_shadow_default_button"
+                },
+                {
+                    "name": "shadow_focus_status_button",
+                    "value": "$float:ohos_id_shadow_focus_button"
+                },
+                {
+                    "name": "scale_focus_status_button",
+                    "value": "1.05"
+                },
+                {
+                    "name": "border_width_status_button_unchecked",
+                    "value": "$float:border_larger"
+                },
+                {
+                    "name": "border_width_status_button",
+                    "value": "2.0vp"
+                },
+                {
+                    "name": "border_color_status_button_checked",
+                    "value": "$color:comp_focused_primary"
+                },
+                {
+                    "name": "border_color_status_button_unchecked",
+                    "value": "$color:comp_border_color"
+                },
+                {
+                    "name": "bg_color_focus_status_button_checked",
+                    "value": "#5FFFFFFF"
+                },
+                {
+                    "name": "status_button_text_color_focus",
+                    "value": "$color:font_primary"
+                },
+                {
+                    "name": "bg_color_focus_status_button_unchecked",
+                    "value": "#5EFFFFFF"
+                },
+                {
+                    "name": "bg_color_checked_focus_alpha",
+                    "value": "1.0"
+                }
+            ]
+        }
+    ]
+}

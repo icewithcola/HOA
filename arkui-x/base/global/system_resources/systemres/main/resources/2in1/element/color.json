@@ -1,0 +1,92 @@
+{
+    "color": [
+        {
+            "name": "ohos_id_menu_outer_border_color",
+            "value": "#1A000000"
+        },
+        {
+            "name": "ohos_id_menu_inner_border_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "dialog_outer_border_color",
+            "value": "#1A000000"
+        },
+        {
+            "name": "dialog_inner_border_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "ohos_id_popup_outer_border_color",
+            "value": "#1A000000"
+        },
+        {
+            "name": "ohos_id_popup_inner_border_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "tips_outer_border_color",
+            "value": "#19000000"
+        },
+        {
+            "name": "tips_inner_border_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "toast_outer_border_color",
+            "value": "#1A000000"
+        },
+        {
+            "name": "toast_inner_border_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "comp_outline_color",
+            "value": "#19000000"
+        },
+        {
+            "name": "comp_border_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "ohos_id_shadow_default_xs",
+            "value": "#19050505"
+        },
+        {
+            "name": "ohos_id_shadow_default_xs_dark",
+            "value": "#19050505"
+        },
+        {
+            "name": "ohos_id_shadow_default_sm",
+            "value": "#33050505"
+        },
+        {
+            "name": "ohos_id_shadow_default_sm_dark",
+            "value": "#33050505"
+        },
+        {
+            "name": "ohos_id_shadow_default_md_dark",
+            "value": "#33050505"
+        },
+        {
+            "name": "ohos_id_shadow_default_lg",
+            "value": "#33050505"
+        },
+        {
+            "name": "ohos_id_shadow_default_lg_dark",
+            "value": "#33050505"
+        },
+        {
+            "name": "ohos_id_shadow_floating_sm_dark",
+            "value": "#33050505"
+        },
+        {
+            "name": "ohos_id_shadow_floating_md",
+            "value": "#33050505"
+        },
+        {
+            "name": "ohos_id_shadow_floating_md_dark",
+            "value": "#33050505"
+        }
+    ]
+}

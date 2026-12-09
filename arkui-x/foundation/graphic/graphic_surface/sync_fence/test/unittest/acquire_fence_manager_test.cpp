@@ -1,0 +1,86 @@
+/*
+ * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <gtest/gtest.h>
+
+#include "acquire_fence_manager.h"
+#include "sync_fence.h"
+#include <fcntl.h>
+
+using namespace testing;
+using namespace testing::ext;
+
+namespace OHOS {
+class AcquireFenceTrackerTest : public testing::Test {
+public:
+    static void SetUpTestCase();
+    static void TearDownTestCase();
+};
+
+void AcquireFenceTrackerTest::SetUpTestCase()
+{
+}
+
+void AcquireFenceTrackerTest::TearDownTestCase()
+{
+}
+
+/*
+* Function: TrackFence
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call TrackFence
+*                  2. check ret
+*/
+HWTEST_F(AcquireFenceTrackerTest, TrackFence001, Function | MediumTest | Level2)
+{
+    int32_t fd = -1;
+    sptr<SyncFence> syncFence = new SyncFence(fd);
+    bool traceTag = true;
+    AcquireFenceTracker::TrackFence((const sptr<SyncFence>&)syncFence, traceTag);
+    EXPECT_EQ(AcquireFenceTracker::tracker_->fencesQueued_.load(), 1);
+}
+
+/*
+* Function: AcquireFenceTracker
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call AcquireFenceTracker
+*                  2. check ret
+*/
+HWTEST_F(AcquireFenceTrackerTest, AcquireFenceTracker001, Function | MediumTest | Level2)
+{
+    int fd = open("/dev/GPIO_TEST", O_RDONLY);
+    sptr<SyncFence> syncFence = new SyncFence(fd);
+    AcquireFenceTracker::tracker_ = nullptr;
+    AcquireFenceTracker::TrackFence(syncFence, true);
+}
+
+/*
+* Function: GetStatus
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call GetStatus with invaild fd
+*                  2. check ret is ERROR
+*/
+HWTEST_F(AcquireFenceTrackerTest, GetStatus001, Function | MediumTest | Level2)
+{
+    sptr<SyncFence> syncFence = new SyncFence(-1);
+    EXPECT_EQ(syncFence->GetStatus(), ERROR);
+}
+}

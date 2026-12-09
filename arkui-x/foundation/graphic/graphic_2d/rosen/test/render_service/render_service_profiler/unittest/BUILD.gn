@@ -1,0 +1,397 @@
+# Copyright (c) 2024-2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+module_output_path =
+    "graphic_2d/graphic_2d/rosen/modules/render_service_profiler"
+group("unittest") {
+  testonly = true
+  deps = [
+    ":RSProfilerArchiveTest",
+    ":RSProfilerBaseTest",
+    ":RSProfilerCaptureDataTest",
+    ":RSProfilerCapturingTest",
+    ":RSProfilerCommandTest",
+    ":RSProfilerNetworkTest",
+    ":RSProfilerPacketTest",
+    ":RSProfilerPixelMapTest",
+    ":RSProfilerSocketTest",
+    ":RSProfilerTelemetryTest",
+    ":RSProfilerUtilsTest",
+    ":subtest",
+  ]
+}
+
+group("subtest") {
+  testonly = true
+  deps = [
+    "reliability:unittest",
+    "standard:unittest",
+  ]
+}
+
+###############################################################################
+config("render_test") {
+  visibility = [ ":*" ]
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service/core",
+    "$graphic_2d_root/rosen/modules/render_service/main/render_process",
+    "$graphic_2d_root/rosen/modules/render_service_profiler",
+  ]
+}
+
+##############################  RSProfilerArchiveTest  ##################################
+ohos_unittest("RSProfilerArchiveTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_profiler_archive_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerBaseTest  ##################################
+ohos_unittest("RSProfilerBaseTest") {
+  module_out_path = module_output_path
+
+  defines = [
+    "RS_PROFILER_ENABLED",
+    "NOT_BUILD_FOR_OHOS_SDK",
+    "MODULE_RS",
+    "RSPROFILER_RSLOGD_ENABLED",
+  ]
+  sources = [ "rs_profiler_base_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service/composer:librender_composer",
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline:rs_test_common",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+    "init:libbegetutil",
+    "ffrt:libffrt",
+  ]
+
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+  }
+
+  use_exceptions = true
+  subsystem_name = "graphic"
+}
+
+##############################  RSProfilerCaptureDataTest  ##################################
+ohos_unittest("RSProfilerCaptureDataTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_profiler_capturedata_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerNetworkTest  ##################################
+ohos_unittest("RSProfilerNetworkTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_profiler_network_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerPacketTest  ##################################
+ohos_unittest("RSProfilerPacketTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_profiler_packet_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerSocketTest  ##################################
+ohos_unittest("RSProfilerSocketTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_profiler_socket_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  use_exceptions = true
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerTelemetryTest  ##################################
+ohos_unittest("RSProfilerTelemetryTest") {
+  module_out_path = module_output_path
+
+  defines = [ "RS_PROFILER_ENABLED" ]
+  sources = [ "rs_profiler_telemetry_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [ 
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  use_exceptions = true
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerUtilsTest  ##################################
+ohos_unittest("RSProfilerUtilsTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_profiler_utils_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerCommandTest  ##################################
+ohos_unittest("RSProfilerCommandTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_profiler_command_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+  ]
+
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+##############################  RSProfilerPixelMapTest  ##################################
+ohos_unittest("RSProfilerPixelMapTest") {
+  module_out_path = module_output_path
+
+  defines = [ "RS_PROFILER_ENABLED" ]
+  sources = [ "rs_profiler_pixelmap_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",  # sptr
+    "eventhandler:libeventhandler",
+    "graphic_surface:surface",  # SurfaceBuffer
+    "image_framework:image_native",  # ImageInfo, PIXEL_MAP_ERR, PixelMap,
+                                     # PixelMapInfo, AllocatorType
+    "init:libbegetutil",  # system parameters
+    "hilog:libhilog",
+  ]
+ 
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
+############################# RSProfilerCapturingTest #################################
+ohos_unittest("RSProfilerCapturingTest") {
+  module_out_path = module_output_path
+  defines = [ "RS_PROFILER_ENABLED" ]
+  sources = [ "rs_profiler_capturing_test.cpp" ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline:rs_test_common",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "init:libbegetutil",
+  ]
+
+  use_exceptions = true
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}

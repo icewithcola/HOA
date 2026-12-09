@@ -1,0 +1,9 @@
+{
+    "name": "JS_GENERATOR_FUNCTION",
+    "node_name": "JSGeneratorFunction",
+    "offsets": [],
+    "end_offset": 0,
+    "parents": [
+        "JS_FUNCTION"
+    ]
+}

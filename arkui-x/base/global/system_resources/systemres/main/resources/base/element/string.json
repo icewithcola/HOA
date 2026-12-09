@@ -1,0 +1,4259 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_text_font_family_regular",
+            "value":"sans-serif"
+        },
+        {
+            "name":"ohos_id_text_font_family_medium",
+            "value":"HwChinese-medium"
+        },
+        {
+            "name":"ohos_lab_answer_call",
+            "value":"Answer phone calls"
+        },
+        {
+            "name":"ohos_desc_answer_call",
+            "value":"Allows an application to answer incoming calls."
+        },
+        {
+            "name":"ohos_lab_internet",
+            "value":"Access Internet"
+        },
+        {
+            "name":"ohos_desc_internet",
+            "value":"Allows an application to access the Internet."
+        },
+        {
+            "name":"ohos_lab_modify_audio_settings",
+            "value":"Play audio"
+        },
+        {
+            "name":"ohos_desc_modify_audio_settings",
+            "value":"Allows an application to enable or disable the audio playback channel."
+        },
+        {
+            "name":"ohos_lab_read_calendar",
+            "value":"Access calendar",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_desc_read_calendar",
+            "value":"Allows an application to read calendar information."
+        },
+        {
+            "name":"ohos_lab_read_call_log",
+            "value":"Read call logs"
+        },
+        {
+            "name":"ohos_desc_read_call_log",
+            "value":"Allows an application to read call logs."
+        },
+        {
+            "name":"ohos_lab_read_cell_messages",
+            "value":"Read cell broadcast messages"
+        },
+        {
+            "name":"ohos_desc_read_cell_messages",
+            "value":"Allows an application to read cell broadcast messages received by the device."
+        },
+        {
+            "name":"ohos_lab_read_contacts",
+            "value":"Read contacts",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_desc_read_contacts",
+            "value":"Allows an application to read Contacts."
+        },
+        {
+            "name":"ohos_lab_get_telephony_state",
+            "value":"Read telephony information"
+        },
+        {
+            "name":"ohos_lab_get_phone_numbers",
+            "value":"Read MSISDN of SIM card"
+        },
+        {
+            "name":"ohos_desc_get_telephony_state",
+            "value":"Allows an application to access telephony information, including the phone number, device ID, voice mailbox, IMEI, and ICCID."
+        },
+        {
+            "name":"ohos_desc_get_phone_numbers",
+            "value":"Allows an application to access MSISDN of SIM card"
+        },
+        {
+            "name":"ohos_lab_read_messages",
+            "value":"Read SMS/MMS messages"
+        },
+        {
+            "name":"ohos_desc_read_messages",
+            "value":"Allows an application to read SMS/MMS messages."
+        },
+        {
+            "name":"ohos_lab_receive_mms",
+            "value":"Receive MMS messages"
+        },
+        {
+            "name":"ohos_desc_receive_mms",
+            "value":"Allows an application to receive MMS messages."
+        },
+        {
+            "name":"ohos_lab_receive_sms",
+            "value":"Receive SMS messages"
+        },
+        {
+            "name":"ohos_desc_receive_sms",
+            "value":"Allows an application to receive SMS messages."
+        },
+        {
+            "name":"ohos_lab_receive_wap_messages",
+            "value":"Receive WAP messages"
+        },
+        {
+            "name":"ohos_desc_receive_wap_messages",
+            "value":"Allows an application to receive WAP messages."
+        },
+        {
+            "name":"ohos_lab_microphone",
+            "value":"Record audio"
+        },
+        {
+            "name":"ohos_desc_microphone",
+            "value":"Allows an application to enable or disable the audio recording channel."
+        },
+        {
+            "name":"ohos_lab_send_messages",
+            "value":"Send SMS/MMS messages"
+        },
+        {
+            "name":"ohos_desc_send_messages",
+            "value":"Allows an application to send SMS/MMS messages."
+        },
+        {
+            "name":"ohos_lab_write_calendar",
+            "value":"Modify calendar",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_desc_write_calendar",
+            "value":"Allows an application to add, modify, and delete calendar events."
+        },
+        {
+            "name":"ohos_lab_write_call_log",
+            "value":"Add/Modify/Delete call logs"
+        },
+        {
+            "name":"ohos_desc_write_call_log",
+            "value":"Allows an application to add, modify, and delete call logs."
+        },
+        {
+            "name":"ohos_lab_write_contacts",
+            "value":"Create, modify, and delete contacts",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_desc_write_contacts",
+            "value":"Allows an application to add, modify, and delete Contacts."
+        },
+        {
+            "name":"ohos_lab_distributed_datasync",
+            "value":"Obtain the device location"
+        },
+        {
+            "name":"ohos_desc_distributed_datasync",
+            "value":"Allows a background application to obtain the device location."
+        },
+        {
+            "name":"ohos_lab_manage_voicemail",
+            "value":"Manage the voice mailbox"
+        },
+        {
+            "name":"ohos_desc_manage_voicemail",
+            "value":"Allows an application to manage the voice mailbox."
+        },
+        {
+            "name":"ohos_lab_location_in_background",
+            "value":"Obtain the device location in background"
+        },
+        {
+            "name":"ohos_desc_location_in_background",
+            "value":"Allows a background application to obtain the device location."
+        },
+        {
+            "name":"ohos_lab_location",
+            "value":"Obtain the device location in foreground"
+        },
+        {
+            "name":"ohos_desc_location",
+            "value":"Allows a foreground application to obtain the device location."
+        },
+        {
+            "name":"ohos_lab_approximately_location",
+            "value":"Obtain the device approximately location"
+        },
+        {
+            "name":"ohos_desc_approximately_location",
+            "value":"Allows a application to obtain the device approximately location."
+        },
+        {
+            "name":"ohos_lab_media_location",
+            "value":"Location information tagged to images",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_desc_media_location",
+            "value":"Allows an application to read the location where a photo is taken, such as the longitude and latitude."
+        },
+        {
+            "name":"ohos_lab_get_network_info",
+            "value":"Read network information"
+        },
+        {
+            "name":"ohos_desc_get_network_info",
+            "value":"Allows an application to obtain network information."
+        },
+        {
+            "name":"ohos_lab_place_call",
+            "value":"Make calls"
+        },
+        {
+            "name":"ohos_desc_place_call",
+            "value":"Allows an application to make calls without starting the dialer."
+        },
+        {
+            "name":"ohos_lab_camera",
+            "value":"Take photos or shoot videos"
+        },
+        {
+            "name":"ohos_desc_camera",
+            "value":"Allows an application to take photos and shoot videos."
+        },
+        {
+            "name":"ohos_lab_set_network_info",
+            "value":"Set data network"
+        },
+        {
+            "name":"ohos_desc_set_network_info",
+            "value":"Allows an application to set data network information."
+        },
+        {
+            "name":"ohos_lab_read_media",
+            "value":"Read media files"
+        },
+        {
+            "name":"ohos_desc_read_media",
+            "value":"Allows an application to read media files, such as video and audio clips and images."
+        },
+        {
+            "name":"ohos_lab_write_media",
+            "value":"Read and write media files"
+        },
+        {
+            "name":"ohos_desc_write_media",
+            "value":"Allows an application to read and write media files, such as video and audio clips and images."
+        },
+        {
+            "name":"ohos_lab_enroll_biometric",
+            "value":"Manage biological features"
+        },
+        {
+            "name":"ohos_desc_enroll_biometric",
+            "value":"Allows an application to manage biometrical features."
+        },
+        {
+            "name":"ohos_lab_access_biometric",
+            "value":"Biometric feature authentication"
+        },
+        {
+            "name":"ohos_desc_access_biometric",
+            "value":"Allows an application to use biometric features for authentication."
+        },
+        {
+            "name":"ohos_lab_access_biometric_internal",
+            "value":"Biometric feature authentication for system applications"
+        },
+        {
+            "name":"ohos_desc_access_biometric_internal",
+            "value":"Allows a system application to use biometric features for authentication."
+        },
+        {
+            "name":"ohos_lab_reset_biometric_lockout",
+            "value":"Reset the upper limit for biometric feature authentication failures"
+        },
+        {
+            "name":"ohos_desc_reset_biometric_lockout",
+            "value":"Allows an application to reset the maximum number of failures allowed before biometric feature authentication is locked."
+        },
+        {
+            "name":"ohos_lab_set_time",
+            "value":"Set the system time"
+        },
+        {
+            "name":"ohos_desc_set_time",
+            "value":"Allows an application to set the system time."
+        },
+        {
+            "name":"ohos_lab_set_time_zone",
+            "value":"Set the system time zone"
+        },
+        {
+            "name":"ohos_desc_set_time_zone",
+            "value":"Allows an application to set the system time zone."
+        },
+        {
+            "name":"ohos_lab_download_session_manager",
+            "value":"Manage download sessions"
+        },
+        {
+            "name":"ohos_desc_download_session_manager",
+            "value":"Allows an application to manage download sessions."
+        },
+        {
+            "name":"ohos_lab_commonevent_sticky",
+            "value":"Sticky common events"
+        },
+        {
+            "name":"ohos_desc_commonevent_sticky",
+            "value":"Allows an application to publish sticky common events."
+        },
+        {
+            "name":"ohos_lab_manage_local_accounts",
+            "value":"Manage local accounts"
+        },
+        {
+            "name":"ohos_desc_manage_local_accounts",
+            "value":"Allows an application to add, delete, modify, and query local accounts."
+        },
+        {
+            "name":"ohos_lab_interact_across_local_accounts",
+            "value":"Multi-account mutual access"
+        },
+        {
+            "name":"ohos_desc_interact_across_local_accounts",
+            "value":"Allows an application to access accounts of other applications."
+        },
+        {
+            "name":"ohos_lab_vibrate",
+            "value":"Vibrate"
+        },
+        {
+            "name":"ohos_desc_vibrate",
+            "value":"Allows an application to use the vibrator."
+        },
+        {
+            "name":"ohos_lab_activity_motion",
+            "value":"Read workout status"
+        },
+        {
+            "name":"ohos_desc_activity_motion",
+            "value":"Allows an application to read the workout status of the user."
+        },
+        {
+            "name":"ohos_lab_read_health_data",
+            "value":"Read health data"
+        },
+        {
+            "name":"ohos_desc_read_health_data",
+            "value":"Allows an application to read the health data of the user."
+        },
+        {
+            "name":"ohos_lab_connect_ime_ability",
+            "value":"Bind to the input method framework"
+        },
+        {
+            "name":"ohos_desc_connect_ime_ability",
+            "value":"Allows an application to be invoked by the input method framework."
+        },
+        {
+            "name":"ohos_lab_set_wallpaper",
+            "value":"Set static wallpapers"
+        },
+        {
+            "name":"ohos_desc_set_wallpaper",
+            "value":"Allows an application to set a static wallpaper."
+        },
+        {
+            "name":"ohos_lab_get_wallpaper",
+            "value":"Read wallpaper files"
+        },
+        {
+            "name":"ohos_desc_get_wallpaper",
+            "value":"Allows an application to read wallpaper files."
+        },
+        {
+            "name":"ohos_lab_interact_across_local_accounts_extension",
+            "value":"Multi-account access extension"
+        },
+        {
+            "name":"ohos_desc_interact_across_local_accounts_extension",
+            "value":"Allows an application to set the attributes of applications of other users."
+        },
+        {
+            "name":"ohos_lab_accelerometer",
+            "value":"Read acceleration sensor data"
+        },
+        {
+            "name":"ohos_desc_accelerometer",
+            "value":"Allows an application to read data from an acceleration sensor."
+        },
+        {
+            "name":"ohos_lab_gyroscope",
+            "value":"Read gyroscope sensor data"
+        },
+        {
+            "name":"ohos_desc_gyroscope",
+            "value":"Allows an application to read data from a gyroscope sensor."
+        },
+        {
+            "name":"ohos_lab_set_telephony_state",
+            "value":"Set telephony state"
+        },
+        {
+            "name":"ohos_desc_set_telephony_state",
+            "value":"Allows an application to set the telephony state, for example, to enable or disable the airplane mode, and change the network mode."
+        },
+        {
+            "name":"ohos_lab_bundle_active_info",
+            "value":"Query application running time"
+        },
+        {
+            "name":"ohos_desc_bundle_active_info",
+            "value":"Allows a system application or privileged application to obtain how long other applications have been running in the foreground or background."
+        },
+        {
+            "name":"ohos_lab_publish_agent_reminder",
+            "value":"Agent-powered reminder"
+        },
+        {
+            "name":"ohos_desc_publish_agent_reminder",
+            "value":"Allows an application to use agent-powered reminders."
+        },
+        {
+            "name":"ohos_lab_control_task_sync_animator",
+            "value":"Sync task animation"
+        },
+        {
+            "name":"ohos_desc_control_task_sync_animator",
+            "value":"Allows an application to use sync task animations."
+        },
+        {
+            "name":"ohos_lab_notification_controller",
+            "value":"System interfaces"
+        },
+        {
+            "name":"ohos_desc_notification_controller",
+            "value":"Allows an application to use notification management interfaces."
+        },
+        {
+            "name":"ohos_lab_read_imagevideo",
+            "value":"Images & videos"
+        },
+        {
+            "name":"ohos_desc_read_imagevideo",
+            "value":"Read images & videos"
+        },
+        {
+            "name":"ohos_lab_read_audio",
+            "value":"Audios"
+        },
+        {
+            "name":"ohos_desc_read_audio",
+            "value":"Read audios"
+        },
+        {
+            "name":"ohos_lab_read_document",
+            "value":"Documents"
+        },
+        {
+            "name":"ohos_desc_read_document",
+            "value":"Read documents"
+        },
+        {
+            "name":"ohos_lab_write_imagevideo",
+            "value":"Images & videos"
+        },
+        {
+            "name":"ohos_desc_write_imagevideo",
+            "value":"Create, modify or delete images & videos"
+        },
+        {
+            "name":"ohos_lab_write_audio",
+            "value":"Audios"
+        },
+        {
+            "name":"ohos_desc_write_audio",
+            "value":"Create, modify or delete audios"
+        },
+        {
+            "name":"ohos_lab_write_document",
+            "value":"Documents"
+        },
+        {
+            "name":"ohos_desc_write_document",
+            "value":"Create, modify or delete documents"
+        },
+        {
+            "name":"ohos_lab_read_whole_calendar",
+            "value":"Read all calendar data",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_desc_read_whole_calendar",
+            "value":"Allows an application to read the whole calendar information."
+        },
+        {
+            "name":"ohos_lab_write_whole_calendar",
+            "value":"Create, modify, and delete all calendar data",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_desc_write_whole_calendar",
+            "value":"Allows an application to add, modify, and delete the whole calendar events."
+        },
+        {
+            "name":"ohos_lab_app_tracking_consent",
+            "value":"App tracking consent."
+        },
+        {
+            "name":"ohos_desc_app_tracking_consent",
+            "value":"Allows an application to access the open advertising identifier."
+        },
+        {
+            "name":"ohos_lab_get_installed_bundle_list",
+            "value":"Get the installed bundle list."
+        },
+        {
+            "name":"ohos_desc_get_installed_bundle_list",
+            "value":"Allows an application to get the installed bundle list."
+        },
+        {
+            "name":"ohos_id_text_location_button_description_current_location",
+            "value":"Current location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_add_location",
+            "value":"Add location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_select_location",
+            "value":"Select location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_share_location",
+            "value":"Share location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_send_location",
+            "value":"Send location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_locating",
+            "value":"Locate",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_location",
+            "value":"Location",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_send_current_location",
+            "value":"Send current location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_relocation",
+            "value":"Get location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_punch_in",
+            "value":"Clock in/out from current location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_current_position",
+            "value":"Current location",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"Paste",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"Download",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"Download file",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"Save",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"Save image",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"Save file",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"Download & share",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"Save",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"Save",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"Save to Gallery",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"Export",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"Save to Gallery",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"Save",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"Save all",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_drawable_descriptor_path",
+            "value":"M54.38,0h83.24c18.91,0,25.77,1.97,32.68,5.67,6.91,3.7,12.34,9.12,16.03,16.03,3.7,6.91,5.67,13.77,5.67,32.68v83.24c0,18.91-1.97,25.77-5.67,32.68-3.7,6.91-9.12,12.34-16.03,16.03s-13.77,5.67-32.68,5.67H54.38c-18.91,0-25.77-1.97-32.68-5.67-6.91-3.7-12.34-9.12-16.03-16.03-3.7-6.91-5.67-13.77-5.67-32.68V54.38C0,35.47,1.97,28.61,5.67,21.7c3.7-6.91,9.12-12.34,16.03-16.03C28.61,1.97,35.47,0,54.38,0h0Z"
+        },
+        {
+            "name":"ohos_lab_access_bluetooth",
+            "value":"Allow to access and use bluetooth capabilities"
+        },
+        {
+            "name":"ohos_desc_access_bluetooth",
+            "value":"Allow to access and use bluetooth capabilities, such as discovering remote devices, pairing with remote bluetooth devices, and connecting to remote bluetooth devices, and broadcasting and scanning functions of bluetooth Low Energy"
+        },
+        {
+            "name":"ohos_id_draggable_default",
+            "value":"0"
+        },
+        {
+            "name":"ohos_id_divider_shadow_enable_default",
+            "value":"0"
+        },
+        {
+            "name":"ohos_lab_read_pasteboard",
+            "value":"Read pasteboard"
+        },
+        {
+            "name":"ohos_desc_read_pasteboard",
+            "value":"Allows an application to read pasteboard"
+        },
+        {
+            "name":"ohos_id_input_method_settings",
+            "value":"More keyboard settings",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_camera_input",
+            "value":"Photo input",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ai_write_menu_name",
+            "value":"Celia Writer",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_sheet_type",
+            "value":"auto"
+        },
+        {
+            "name":"ohos_id_sheet_bottom",
+            "value":"auto"
+        },
+        {
+            "name":"ohos_id_multiple_dialog_display",
+            "value":"stack"
+        },
+        {
+            "name":"ohos_id_expand_display",
+            "value":"false"
+        },
+        {
+            "name":"ohos_id_section_unfocus_effect_enable_default",
+            "value":"0"
+        },
+        {
+            "name":"ohos_lab_read_write_download_directory",
+            "value":"Read Write Download Directory"
+        },
+        {
+            "name":"ohos_desc_read_write_download_directory",
+            "value":"Allows the application to access the Download directory in the public directory"
+        },
+        {
+            "name":"ohos_lab_read_write_documents_directory",
+            "value":"Read Write Documents Directory"
+        },
+        {
+            "name":"ohos_desc_read_write_documents_directory",
+            "value":"Allow the application to access the Documents directory in the public directory"
+        },
+        {
+            "name":"ohos_lab_read_write_desktop_directory",
+            "value":"Read Write Desktop Directory"
+        },
+        {
+            "name":"ohos_desc_read_write_desktop_directory",
+            "value":"Allow the application to access the Desktop directory in the public directory"
+        },
+        {
+            "name":"ohos_id_day_font_weight",
+            "value":"500"
+        },
+        {
+            "name":"ohos_id_work_state_font_weight",
+            "value":"400"
+        },
+        {
+            "name":"ohos_id_popup_double_border_enable_default",
+            "value":"0"
+        },
+        {
+            "name":"ohos_id_menu_bg_blur_effect_enable_default",
+            "value":"0"
+        },
+        {
+            "name":"ohos_id_menu_double_border_enable_default",
+            "value":"0"
+        },
+        {
+            "name":"tips_double_border_enable_default",
+            "value":"1"
+        },
+        {
+            "name":"ohos_grid_edit_title_edit",
+            "value":"Edit",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_title_chanel",
+            "value":"Categories",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_subtitle_sort",
+            "value":"Drag to sort",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_subtitle_add",
+            "value":"Tap to add",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_network_not_connected",
+            "value":"No Internet connection"
+        },
+        {
+            "name":"ohos_network_connected_unstable",
+            "value":"Poornetwork connection. Touch to try again."
+        },
+        {
+            "name":"ohos_unstable_connect_server",
+            "value":"Unable to connect to the serve. Touch to try again."
+        },
+        {
+            "name":"ohos_custom_network_tips_left",
+            "value":"Unable to get location. Touch to try again."
+        },
+        {
+            "name":"ohos_set_network",
+            "value":"Network settings"
+        },
+        {
+            "name":"ohos_lab_access_nearlink",
+            "value":"Allow to access and use nearlink capabilities"
+        },
+        {
+            "name":"ohos_desc_access_nearlink",
+            "value":"Allow to access and use nearlink capabilities, such as discovering remote devices, pairing with remote nearlink devices, and connecting to remote nearlink devices, and broadcasting and scanning functions"
+        },
+        {
+            "name":"ohos_show_password_directly",
+            "value":"0"
+        },
+        {
+            "name":"ohos_id_text_fadeout_enable_default",
+            "value":"false"
+        },
+        {
+            "name":"ohos_id_list_fadeout_enable_default",
+            "value":"false"
+        },
+        {
+            "name":"ohos_textfield_show_handle",
+            "value":"0"
+        },
+        {
+            "name":"ohos_add_form_to_desktop",
+            "value":"Add to home screen",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_menu_has_filter",
+            "value":"true"
+        },
+        {
+            "name":"ohos_id_calendar_picker_dialog_button_transparent",
+            "value":"true"
+        },
+        {
+            "name":"ohos_id_calendar_picker_dialog_divider_transparent",
+            "value":"false"
+        },
+        {
+            "name":"menu_normal_layout",
+            "value":"1"
+        },
+        {
+            "name":"menu_normal_placement",
+            "value":"1"
+        },
+        {
+            "name":"menu_back_blur",
+            "value":"1"
+        },
+        {
+            "name":"menu_focus_directional_key_enable_default",
+            "value":"0"
+        },
+        {
+            "name":"res_menu_translate_is_support",
+            "value":"0"
+        },
+        {
+            "name":"res_menu_search_is_support",
+            "value":"0"
+        },
+        {
+            "name":"icon_save",
+            "value":"Save",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"icon_cancel",
+            "value":"Cancel",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"icon_back",
+            "value":"Back",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"form_disable_time_limit",
+            "value":"Time's up",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"textfield_accessibility_property_clear",
+            "value":"Clear, button",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_show_password",
+            "value":"Show password",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_hide_password",
+            "value":"Don't show password",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_toolbar_more",
+            "value":"More",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"res_writting_tool_bundle_name",
+            "value":"com.huawei.hmos.vassistant"
+        },
+        {
+            "name":"res_writting_tool_ability_name",
+            "value":"AiofficeAbility"
+        },
+        {
+            "name":"res_writting_tool_is_support",
+            "value":"false"
+        },
+        {
+            "name":"general_confirm",
+            "value":"OK",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_last_step",
+            "value":"Previous",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_next_step",
+            "value":"Next",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"last_updated_time",
+            "value":"Last updated: %s",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_copy",
+            "value":"Copy",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cut",
+            "value":"Cut",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_select_all",
+            "value":"Select all",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_translate",
+            "value":"Translate",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_share",
+            "value":"Share",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_search",
+            "value":"Search",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_open",
+            "value":"On",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_close",
+            "value":"Off",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_start",
+            "value":"Start",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_skip",
+            "value":"Skip",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_left_screen",
+            "value":"Show on left",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_right_screen",
+            "value":"Show on right",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_display_lunar_calendar",
+            "value":"Show lunar calendar",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_pre_month",
+            "value":"Previous month",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_pre_year",
+            "value":"Previous year",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_year",
+            "value":"Next year",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_month",
+            "value":"Next month",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_today",
+            "value":"Today",
+            "attr":{
+                "translatable":false
+            }
+        },
+        {
+            "name":"pass_point",
+            "value":"Connected to dot %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_paste",
+            "value":"Paste",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cancel",
+            "value":"Cancel",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_more",
+            "value":"More",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_back",
+            "value":"Back",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_next",
+            "value":"Next",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_show_password",
+            "value":"Show password",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_hide_password",
+            "value":"Hide password",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_show_password_button",
+            "value":"Show password, button",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_hide_password_button",
+            "value":"Hide password, button",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_has_showed_password",
+            "value":"Password visible",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_has_hidden_password",
+            "value":"Password hidden",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_selected",
+            "value":"Selected",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_unselected",
+            "value":"Not selected",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_unselectedDesc",
+            "value":"Double-tap to select",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_disabledDesc",
+            "value":"Not available",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_mon",
+            "value":"Monday",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_tue",
+            "value":"Tuesday",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_wed",
+            "value":"Wednesday",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_thu",
+            "value":"Thursday",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_fri",
+            "value":"Friday",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_sat",
+            "value":"Saturday",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_sun",
+            "value":"Sunday",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_clear",
+            "value":"Clear",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_short_term_write_imagevideo",
+            "value":"Allows an application to save images and videos to the user's directory within up to 30 minutes after obtaining the permission."
+        },
+        {
+            "name":"ohos_desc_short_term_write_imagevideo",
+            "value":"This permission applies to the following scenarios: 1. The application, for example, an H5 web application, cannot use the SaveButton security component. 2. The application needs to save images or videos multiple times consecutively and cannot save all the images or videos at a time in a save confirmation dialog box."
+        },
+        {
+            "name":"general_get_it",
+            "value":"OK",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"lab_developer_mode_tips",
+            "value":"Enable developer options first",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"desc_developer_mode_tips",
+            "value":"Developer options needs to be enabled to run this.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"Volume automatically lowered",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"Listening at high volumes for a long time can damage your hearing.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"Restore volume",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"Raise volume above safe level?",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"Listening at high volumes for a long time can damage your hearing.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"Raise volume",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"Download successful",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"Download failed",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_upload_file",
+            "value":"Uploading file… (%s)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"Upload successful",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"Upload failed",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_lab_custom_screen_capture",
+            "value":"Allows an application to capture screen information"
+        },
+        {
+            "name":"ohos_desc_custom_screen_capture",
+            "value":"With this permission, the application can perform operations such as taking screenshots and recording on-screen information. Currently, this permission is available only for applications running on tablets and 2-in-1 devices"
+        },
+        {
+            "name":"delete_used_for_accessibility_text",
+            "value":"Delete",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_file",
+            "value":"Downloading file… (%s)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_screen_recording_title",
+            "value":"%s is recording the screen",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_top_left_screen",
+            "value":"Show on left (Upper)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_top_right_screen",
+            "value":"Show on right (Upper)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_waterfall_mode",
+            "value":"Waterfall view",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_top_screen",
+            "value":"Show on top",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_bottom_screen",
+            "value":"Show on bottom",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"text_overlay_menu_copy",
+            "value":"Ctrl+C"
+        },
+        {
+            "name":"text_overlay_menu_paste",
+            "value":"Ctrl+V"
+        },
+        {
+            "name":"text_overlay_menu_select_all",
+            "value":"Ctrl+A"
+        },
+        {
+            "name":"text_overlay_menu_cut",
+            "value":"Ctrl+X"
+        },
+        {
+            "name":"subheader_accessibility_title",
+            "value":"Title",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"advanced_dialog_accessibility_checkbox",
+            "value":"Checkbox",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"advanced_dialog_accessibility_cancel_checked_desc",
+            "value":"Double-tap to deselect",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_selected",
+            "value":"Selected",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_unselected",
+            "value":"Not selected",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expand",
+            "value":"Expand",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expanded",
+            "value":"Expanded",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_collapse",
+            "value":"Collapse",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_collapsed",
+            "value":"Collapsed",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_filters",
+            "value":"Filter",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_select_desc",
+            "value":"Double-tap to select",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_unselect_desc",
+            "value":"Double-tap to deselect",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expand_desc",
+            "value":"Double-tap to expand",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item",
+            "value":"%s, added to the pinned content area",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_desc",
+            "value":"Double tap and hold, then drag to sort",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_delete",
+            "value":"%s, move out of the pinned content area",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_start",
+            "value":"%s, dragging",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_moving",
+            "value":"Row %1$d, column %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_stop",
+            "value":"Placed, row %1$d, column %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_item_add",
+            "value":"%1$s, added to the pinned content area, row %2$d, column %3$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_item_long_press_gesture",
+            "value":"Entered editing mode",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_item",
+            "value":"%s, not added to the pinned content area",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_image_item_desc",
+            "value":"Double tap and hold to enter editing mode",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_text_item_desc",
+            "value":"Double tap to add, double tap and hold to enter editing mode",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_button",
+            "value":"%s, add to the pinned content area",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_header_edit_button",
+            "value":"Edit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_deleted",
+            "value":"%s, moved out of the pinned content area",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_illegal_area",
+            "value":"Cannot place here",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_single_finger_double_click",
+            "value":"Double tap to add",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_complete_button",
+            "value":"Done",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_resident_area_edit_state",
+            "value":"Pinned content area, no content, tap items below to add them",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_place_node_parent",
+            "value":"Placed, item %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_folded_node",
+            "value":"Collapsed",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_move_node_child",
+            "value":"Drag to item %2$d of %1$s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_expanded_node",
+            "value":"Expanded",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_fold_node",
+            "value":"Collapse",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_implement_node",
+            "value":"Double-tap to activate",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_select_node",
+            "value":"Selected %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_lift_node",
+            "value":"%s, dragging",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_node_desc",
+            "value":"Double tap to select, double tap and hold, then drag to change order",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_move_node_parent",
+            "value":"Item %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_expand_node",
+            "value":"Expand",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_place_node_child",
+            "value":"Placed, item %2$d of %1$s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"open_beauty",
+            "value":"Enable beauty",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"close_beauty",
+            "value":"Disable beauty",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"title_adjust_beauty",
+            "value":"Beauty mode for video calls",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"summary_closed_beauty",
+            "value":"Beauty mode turned off.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"summary_opened_beauty",
+            "value":"Beauty mode turned on.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_moveto_top_screen",
+            "value":"Move to top",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_window_moveto_bottom_screen",
+            "value":"Move to bottom",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"First_counter_accessibility_text",
+            "value":"First",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Second_counter_accessibility_text",
+            "value":"Second",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Third_counter_accessibility_text",
+            "value":"Third",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fourth_counter_accessibility_text",
+            "value":"Fourth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fifth_counter_accessibility_text",
+            "value":"Fifth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Sixth_counter_accessibility_text",
+            "value":"Sixth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Seventh_counter_accessibility_text",
+            "value":"Seventh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eighth_counter_accessibility_text",
+            "value":"Eighth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Ninth_counter_accessibility_text",
+            "value":"Ninth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Tenth_counter_accessibility_text",
+            "value":"Tenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eleventh_counter_accessibility_text",
+            "value":"Eleventh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Twelfth_counter_accessibility_text",
+            "value":"Twelfth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Thirteenth_counter_accessibility_text",
+            "value":"Thirteenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fourteenth_counter_accessibility_text",
+            "value":"Fourteenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fifteenth_counter_accessibility_text",
+            "value":"Fifteenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Sixteenth_counter_accessibility_text",
+            "value":"Sixteenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Seventeenth_counter_accessibility_text",
+            "value":"Seventeenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eighteenth_counter_accessibility_text",
+            "value":"Eighteenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Nineteenth_counter_accessibility_text",
+            "value":"Nineteenth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Twentieth_counter_accessibility_text",
+            "value":"Twentieth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFirst_counter_accessibility_text",
+            "value":"Twenty-first",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentySecond_counter_accessibility_text",
+            "value":"Twenty-second",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyThird_counter_accessibility_text",
+            "value":"Twenty-third",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFourth_counter_accessibility_text",
+            "value":"Twenty-fourth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFifth_counter_accessibility_text",
+            "value":"Twenty-fifth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentySixth_counter_accessibility_text",
+            "value":"Twenty-sixth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentySeventh_counter_accessibility_text",
+            "value":"Twenty-seventh",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyEighth_counter_accessibility_text",
+            "value":"Twenty-eighth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyNinth_counter_accessibility_text",
+            "value":"Twenty-ninth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Thirtieth_counter_accessibility_text",
+            "value":"Thirtieth",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ThirtyFirst_counter_accessibility_text",
+            "value":"Thirty-first",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"increase_used_for_accessibility_text",
+            "value":"Increase",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reduce_used_for_accessibility_text",
+            "value":"Decrease",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"increase_counter_double_click_description",
+            "value":"Double tap to activate, double tap and hold to repeatedly increase",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reduce_counter_double_click_description",
+            "value":"Double tap to activate, double tap and hold to repeatedly reduce",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"input_counter_double_click_description",
+            "value":"Double tap to enter content",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_eject_lab",
+            "value":"Unable to pop out camera",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"camera_device_eject_desc",
+            "value":"Remove any obstructions and try again.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"camera_device_block_confirm",
+            "value":"OK",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"camera_device_block_lab",
+            "value":"Camera error",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"camera_device_block_desc",
+            "value":"Restart the Camera app to fix this issue. If the image is still out of focus, contact customer service.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"camera_use_continue",
+            "value":"Continue",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"Download complete (%s)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"Successful: %1$d, Failed: %2$d",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"arkui_app_bar_service_panel",
+            "value":"Service panel",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_close",
+            "value":"Close",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_maximize",
+            "value":"Maximize",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prev_arrow_accessibility_text",
+            "value":"Previous",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"next_arrow_accessibility_text",
+            "value":"Next",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"off_used_for_accessibility_text",
+            "value":"Close",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sheet_close",
+            "value":"Close",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"navigation_back",
+            "value":"Back",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_provide_service",
+            "value":"Service provided by %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_privacy_authorize",
+            "value":"Terms accepted",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"form_disable_app_locked",
+            "value":"App is locked",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"text_overlay_menu_more_accessibility_text",
+            "value":"More",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_back_accessibility_text",
+            "value":"Back",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_address",
+            "value":"Get directions",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_menu_date",
+            "value":"Create new event",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_menu_email",
+            "value":"Compose email",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_menu_phone_number",
+            "value":"Call",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_menu_url",
+            "value":"Open",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"menu_animation_curve",
+            "value":"fast_out_slow_in"
+        },
+        {
+            "name":"general_ai_preview_menu_address_open_map_app",
+            "value":"Navigate with Petal Maps",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_url_open_browser_app",
+            "value":"Open with HUAWEI Browser",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_date_install_calendar_app",
+            "value":"Tap here to install the Calendar app.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_address_install_map_app",
+            "value":"Tap here to install Petal Maps.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_display_failed",
+            "value":"Unable to show preview",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_ask_celia",
+            "value":"Ask Celia",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_location_title",
+            "value":"Location",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_link_title",
+            "value":"URL",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_date_retry",
+            "value":"Install the Calendar app and try again.",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_screen_recording_privacy_on",
+            "value":"Privacy protection active. Details>>",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_screen_recording_privacy_off",
+            "value":"Privacy protection disabled. Details>>",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_feature_loud_volume_tittle",
+            "value":"Volume boost",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"notification_enable_loud_volume_tittle",
+            "value":"On",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"textinput_text_counter",
+            "value":"%1$d/%2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"due_control_form",
+            "value":"Widget content unavailable. Wait for app update.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"choose_to_upload",
+            "value":"Upload options",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"media_video_playback_speed_button",
+            "value":"1.0x",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"media_video_playback_speed_value_pattern",
+            "value":"%sx",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gallery",
+            "value":"Select photo or video",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"taking_photos",
+            "value":"Take photo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"video_recording",
+            "value":"Record video",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"taking_photos_or_videos",
+            "value":"Take photo/Record video",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"document",
+            "value":"Select file",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_new_message",
+            "value":"Service panel, new messages",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"suffix_recommend",
+            "value":"%s (recommended)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"style_mode_label_origin",
+            "value":"Original ratio",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"landscape_startup_title",
+            "value":"App scaling options",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"style_mode_label_split",
+            "value":"Columns",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_auto_fill_label",
+            "value":"Autofill",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_password_vault_label",
+            "value":"Password Vault",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_ratio",
+            "value":"Aspect ratio",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_clarity",
+            "value":"Quality",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_style",
+            "value":"Style",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"oil_painting",
+            "value":"Oil painting",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"wash_painting",
+            "value":"Ink wash",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"watercolour_painting",
+            "value":"Watercolor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"line_art",
+            "value":"Line Art"
+        },
+        {
+            "name":"illustration",
+            "value":"Illustration",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"realistic_painting",
+            "value":"Realistic",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"line_drawing",
+            "value":"Line drawing",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"chibi_art",
+            "value":"Cute",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"comic_strip",
+            "value":"Comic strip",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"blind_box",
+            "value":"Blind box",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"chalk_drawing",
+            "value":"Crayon",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"cyberpunk",
+            "value":"Cyberpunk",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sketch_drawing",
+            "value":"Sketch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"impressionist_painting",
+            "value":"Impressionist",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"classical_painting",
+            "value":"Classical",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"renaissance_painting",
+            "value":"Renaissance",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"grass_weaving_painting",
+            "value":"Straw weaving",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"plush_painting",
+            "value":"Plush",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"resin_painting",
+            "value":"Resin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"clay_painting",
+            "value":"Earthen",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"transparent_painting",
+            "value":"Transparent",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"anime_and_manga",
+            "value":"Anime",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_generating",
+            "value":"Generating…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"minimize",
+            "value":"Minimize",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"start_generating",
+            "value":"Generate",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_textiput_placeholder",
+            "value":"Describe what you want to create",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_polishing",
+            "value":"Polish text",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"maintain_the_layout",
+            "value":"Keep layout",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sticker_effect",
+            "value":"Sticker effects",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"maintain_the_layout_keyword",
+            "value":"Preserve the layout of graphical elements",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sticker_effect_keyword",
+            "value":"Create sticker with white outline",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_thinking",
+            "value":"Thinking…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"deep_thinking_results",
+            "value":"Deep think",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"content_generated_by_ai",
+            "value":"Content generated by AI",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"use_the_polished_results",
+            "value":"Use polished text",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_waiting_for_operation_prompt_words",
+            "value":"Turn images or sketches into works of art",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_operation_prompt_words",
+            "value":"Pinch or rotate fingers to edit image position",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"re_edit",
+            "value":"Re-edit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"continue_creating",
+            "value":"Continue creating",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"add_to_stickers",
+            "value":"Add to stickers",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"insert_into_notes",
+            "value":"Insert into note",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"start_graffiti",
+            "value":"Doodle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"abandon_all_changes",
+            "value":"Discard changes?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"abandon_changes",
+            "value":"Discard",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"cancel_the_district",
+            "value":"Deselect",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"regional_life_image",
+            "value":"Select",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reporting_results",
+            "value":"Report",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"complaint_result",
+            "value":"Complaint"
+        },
+        {
+            "name":"prompt_for_exceeding_the_node_limit",
+            "value":"Maximum of %d nodes reached. Please remove some and try again.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_reference",
+            "value":"Reference image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"creating_through_hand_drawn_graffiti",
+            "value":"Create images from your doodles",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"graffiti_color",
+            "value":"Color",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"edit_graffiti",
+            "value":"Edit doodle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation",
+            "value":"Image generation",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"raw_image_ratio",
+            "value":"Aspect ratio",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"raw_image_clarity",
+            "value":"Quality",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"standard_definition_1k",
+            "value":"SD (1K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"high_definition_2k",
+            "value":"HD (2K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ultra_hd_4k",
+            "value":"Ultra HD (4K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"clear_canvas",
+            "value":"Clear canvas?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_to_clear_the_canvas",
+            "value":"This will remove all nodes from the canvas and cannot be undone.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"confirm_deletion",
+            "value":"Clear",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_input",
+            "value":"Enter prompt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"describe_what_you_want_to_create",
+            "value":"Describe what you want to create",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"generated_results",
+            "value":"Generation result",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_text",
+            "value":"Text-to-image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_images",
+            "value":"Image-to-image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_graffiti",
+            "value":"Doodle to image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm",
+            "value":"OK",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_save_fail",
+            "value":"Unable to save.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_photo_save",
+            "value":"Saved to Gallery.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_standard_definition",
+            "value":"Standard",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_high_definition",
+            "value":"High",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_ultra_hd",
+            "value":"Ultra high",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_replace_image",
+            "value":"Replace image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_copy_node_fail",
+            "value":"Unable to copy node.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_text_exceeds_limit",
+            "value":"Selected text exceeds character limit. Select fewer characters and try again.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_images_exceeds_limit",
+            "value":"Selection exceeds max of %d images. Please deselect some.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_daily_limit_reached",
+            "value":"The photo quota has been exhausted. Please try again next month.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_server_request_timeout",
+            "value":"Server request timed out. Try again later.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_input_image_dimensions_invalid",
+            "value":"Invalid image dimensions. Try another image.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_materials_count_exceed_limit",
+            "value":"Maximum number of items selected.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_node_material_connection_limit_exceeded",
+            "value":"Too many nodes of the same type are connected. Delete some and try again.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_server_exception",
+            "value":"Server error. Try again later.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_generation_failed",
+            "value":"Unable to generate. Try again later.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_not_supported",
+            "value":"This app does not support image generation.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_input_violates_platform_rules",
+            "value":"Content entered is invalid. Edit and try again.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_unsaved_creation_will_be_cleared_confirm_close",
+            "value":"Work you haven't saved will be permanently lost.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_task_incomplete_confirm_exit",
+            "value":"An image is being generated. If you exit now it will be discarded.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_replacement_cannot_preserve_operations",
+            "value":"Replace image?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_doodles_selections_not_preserved_confirm_operation",
+            "value":"Doodles and selections you made in the original image will be discarded.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_exit_will_not_preserve_creations",
+            "value":"Exit without saving?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sequence_number_of_the_selected_picture",
+            "value":"Image %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_type_invalid",
+            "value":"Item type is not supported.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_dimensions_invalid",
+            "value":"Item dimensions are not supported.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_resource_download_failed",
+            "value":"Resource download failed.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_text_length_limit_reached",
+            "value":"Character limit reached.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_drag_and_drop_failed",
+            "value":"Item could not be dropped.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_exit_will_not_preserve_task",
+            "value":"Exit now?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_exit",
+            "value":"Exit",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_delete_node_will_not_preserve_task",
+            "value":"Delete node?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_delete_generate_node",
+            "value":"Deleting this node will cancel the current image generation task.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_original_ratio",
+            "value":"Original",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_3D_cartoon",
+            "value":"3D cartoon",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_sketch",
+            "value":"Sketch",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_wash_painting",
+            "value":"Ink wash",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_pixel",
+            "value":"Pixel art",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_replace_image",
+            "value":"Doodles and selections you made in the original image will be discarded.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_replace",
+            "value":"Replace",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_max_prompt_node_input_length",
+            "value":"Character limit reached.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_multi_region_selection",
+            "value":"Selection is only available with one image at a time.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_restore",
+            "value":"Restore",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_save",
+            "value":"Go back & save",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_image_view",
+            "value":"Image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_instruction",
+            "value":"Select area to adjust, then enter description to generate image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_synthesis_label",
+            "value":"AI-generated watermark",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_help",
+            "value":"Help",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_watermark_close_confirm_message",
+            "value":"AI-generated images you save will no longer contain an \"AI-generated\" watermark.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_confirm_close",
+            "value":"Disable",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_watermark_add_dialog_title",
+            "value":"Add ai watermark?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_synthesis_watermark_message",
+            "value":"AI-generated watermark will be added to the image; if you want an image without the watermark, you can choose not to add it. After setting, you can change it in More > AI-generated watermark.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_remember_choice",
+            "value":"Remember my choice",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add",
+            "value":"Add",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_do_not_add",
+            "value":"Don't add",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preprocess_exception",
+            "value":"Image processing error.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_item_count_format",
+            "value":"Item %1$d of %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_detail",
+            "value":"Image details",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_back_to_center",
+            "value":"Back to center",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_recover",
+            "value":"Redo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_undo",
+            "value":"Undo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preview_draw_hint",
+            "value":"Preview image, double-tap and hold to draw",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_pen_ballpoint",
+            "value":"Ballpoint pen",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser",
+            "value":"Eraser",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_small",
+            "value":"Small",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_medium",
+            "value":"Medium",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_large",
+            "value":"Large",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_small",
+            "value":"Small eraser",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_medium",
+            "value":"Medium eraser",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_large",
+            "value":"Large eraser",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_complete",
+            "value":"Done",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_collapse",
+            "value":"Collapse",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_doodle_node",
+            "value":"Add doodle node",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_image_node",
+            "value":"Add image node",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_text_node",
+            "value":"Add text node",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_generator_node",
+            "value":"Add generator node",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_image",
+            "value":"Add image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_doodle",
+            "value":"Add doodle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_rotate_button_hint",
+            "value":"Rotation control, current angle is %1$s. Double-tap and hold, then drag to adjust the frame anywhere from %2$d to %3$d degrees.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_left_resize_handle_hint",
+            "value":"Top left corner of editing box, double-tap and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_right_resize_handle_hint",
+            "value":"Top right corner of editing box, double-tap and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_left_resize_handle_hint",
+            "value":"Bottom left corner of editing box, double-tap and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_right_resize_handle_hint",
+            "value":"Bottom right corner of editing box, double-tap and hold, then drag to adjust the size",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_two_finger_region_selection_hint",
+            "value":"Hold two fingers on the screen, then drag to select",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_two_finger_draw_hint",
+            "value":"Place two fingers on the screen, then drag to draw",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_relative_position_prompt",
+            "value":"Specify a layout by moving and resizing the images above.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preview",
+            "value":"Preview image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_text",
+            "value":"Text",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generator",
+            "value":"Generator",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_template",
+            "value":"Template",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_auto",
+            "value":"Auto",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_material_format_invalid_partial_message",
+            "value":"Only some materials are shown. The rest are in formats that aren't supported.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_describe_modify_select",
+            "value": "Describe how to modify the selection area"
+        },
+        {
+            "name":"image_generation_exit_confirm_generating",
+            "value":"Your work will be lost if you exit now.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_report_content",
+            "value":"Report content"
+        },
+        {
+            "name":"image_generation_content_infringement",
+            "value":"Copyright infringement"
+        },
+        {
+            "name": "voice_button_text",
+            "value": "Voice input button"
+        },
+        {
+            "name":"image_generation_general_guide_first",
+            "value":"Add text descriptions, images, or doodles, then tap Generate to create an image. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_second",
+            "value":"Tap an image, then use two fingers to zoom, rotate, or adjust its position. The selected image will be brought to the front.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_third",
+            "value":"Generate new images while preserving the current layout you've created.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_fourth",
+            "value":"Select a part of the image, then enter a description to change it in any way you want.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_fifth",
+            "value":"Sketch basic shapes and then describe what you want to generate an image.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_sixth",
+            "value":"After your image is generated, you can save to Gallery, add to a note or a sticker collection, edit the generated image, or generate again. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_first",
+            "value":"Create on the canvas by connecting nodes with lines. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_second",
+            "value":"Add image, text, and generator nodes from the toolbar, or use templates to create text-to-image and image-to-image workflows.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_third",
+            "value":"Connect image, text, and generator nodes together.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fourth",
+            "value":"Tap a node and use the pop-up menu to edit its contents.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fifth",
+            "value":"Tap a node, then tap the floating bubble to quickly connect it with other nodes.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_sixth",
+            "value":"Tap the Generate button on the image generator node to create an image. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_learn_more",
+            "value":"Learn more",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_adjust_image_position",
+            "value":"Adjust image position",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_complete_creation",
+            "value":"Use your creation",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_add_node",
+            "value":"Add a node",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_node_connection",
+            "value":"Connect nodes",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_edit_node_content",
+            "value":"Edit node content",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_quick_connect",
+            "value":"Connect nodes",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_generate_image",
+            "value":"Generate image",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_try_it_now",
+            "value":"Try it now",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_image",
+            "value":"Tap \"+\" to add a reference image.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_graffiti",
+            "value":"Tap here to start doodling.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_options",
+            "value":"Set a style, aspect ratio, and quality.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_composite_label",
+            "value":"AI-generated watermark",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_multiple_select",
+            "value":"Select multiple",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_complete",
+            "value":"Done",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_select_tip",
+            "value":"Tap to select a single node, or swipe to select multiple nodes.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_select_workflow",
+            "value":"Select workflow",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_lasso",
+            "value":"Lasso",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_network_connection_interrupted",
+            "value":"Network connection error. Check your network settings.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_upload_creative_materials",
+            "value":"Uploading your creative materials"
+        },
+        {
+            "name":"image_generation_turn_inspiration_into_visuals",
+            "value":"Turning your inspiration into visuals..."
+        },
+        {
+            "name":"image_generation_optimize_composition_and_colors",
+            "value":"Optimizing composition and colors"
+        },
+        {
+            "name":"image_generation_enriche_creative_elements",
+            "value":"Enriching creative elements"
+        },
+        {
+            "name":"image_generation_fine_tuning_artistic_style",
+            "value":"Fine-tuning the artistic style"
+        },
+        {
+            "name":"image_generation_finishing_image_details_and_effects",
+            "value":"Perfecting image details and effects"
+        },
+        {
+            "name":"image_generation_artwork_about_to_appear",
+            "value":"Your artwork is about to appear"
+        },
+        {
+            "name":"image_generation_generated_failed",
+            "value":"AI generation failed"
+        },
+        {
+            "name":"image_generation_region_selection_operation_guidance",
+            "value":"Connect a text node and write a description of how you want to alter the selected area.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_prompt",
+            "value":"Select an area to adjust",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_untitled_canvas",
+            "value":"Untitled canvas",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_my_canvas",
+            "value":"My canvases",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_extension",
+            "value":"Enlarge",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_extension",
+            "value":"Restore window",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_new_canvas",
+            "value":"New canvas",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_hide_tab_bar_description",
+            "value":"%s. Swipe sideways with two fingers to hide additional operations.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_tab_bar_description",
+            "value":"%s. Double-tap to activate. Double-tap and hold to open the options menu. Double-tap and hold, then swipe left for additional operations.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_no_canvas",
+            "value":"No canvas",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_loading",
+            "value":"Loading canvas…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_rename",
+            "value":"Rename",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_generate",
+            "value":"Enter some text and then tap Generate.",
+            "attr":{
+                "priority":"translate"
+            }
+ 	    },
+        {
+            "name":"image_generation_graph_guide_one",
+            "value":"Add templates, images, text, or generator nodes to aid you.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_two",
+            "value":"Connect the text and image nodes to the generator node.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_three",
+            "value":"Tap Generate to create content.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_title",
+            "value":"Tutorial",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_auto_save",
+            "value":"Auto-save",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_whether_enable_auto_save",
+            "value":"Enable auto-save?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable_and_auto_save_photo",
+            "value":"Images generated by AI will be saved automatically to Gallery > Smart canvas.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable",
+            "value":"Enable",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable_and_auto_save_photo_select_change",
+            "value":"Images generated by AI will be saved automatically to Gallery > Smart canvas. You can turn this off later from the More menu.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_long_press_image_matting",
+            "value":"Touch & hold an object to select it and cut it out.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_has_save",
+            "value":"Saved",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_fallback_line_spacing",
+            "value":"false"
+        },
+        {
+            "name":"image_generation_navigation_previewer",
+            "value":"Global preview"
+        },
+        {
+            "name":"sidebarcontainer_shown",
+            "value":"Sidebar expanded",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sidebarcontainer_hidden",
+            "value":"Sidebar hidden",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_teach_example",
+            "value":"Examples",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_profile_picture",
+            "value":"Profile picture",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_emoji",
+            "value":"Sticker",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_magazine_cover",
+            "value":"Magazine cover",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_travel_diary",
+            "value":"Travel diary",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_replace_photo_try",
+            "value":"Try uploading your own images.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generate_photo_message",
+            "value":"Current images and descriptions will be replaced",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_experiential_learning",
+            "value":"Images and descriptions currently on the canvas will be replaced by the example. Proceed anyway?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_compare_original",
+            "value":"View original",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_generate_complete_for_liveview",
+            "value":"Your image is ready",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_generate_click_to_foreground_for_liveview",
+            "value":"Tap here to view.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_delete_graph_title",
+            "value":"Delete this canvas?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_delete_graph_description",
+            "value":"This will remove all nodes from the canvas and cannot be undone.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generate_toast",
+            "value":"Add a text description for more precise results.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_multi_select",
+            "value":"Exit multi-select",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_web_search_generate_photo",
+            "value":"Search for input content on the network to enhance the timeliness of the generated images."
+        },
+        {
+            "name":"image_generation_enable_web_search",
+            "value":"Do you want to enable online search?"
+        },
+        {
+            "name":"image_generation_web_search_add_time",
+            "value":"Once activated, the AI will search the internet for your input content to enhance the timeliness of the generated images. However, the time it takes to generate the images will increase. Would you like to enable it?"
+        },
+        {
+            "name":"image_generation_web_searching",
+            "value":"Currently, it is searching for the input content on the network."
+        },
+        {
+            "name":"image_generation_click_back_editing",
+            "value":"Click the \"Return\" button to return to the editing state."
+        },
+        {
+            "name":"image_generation_web_search",
+            "value":"Internet search"
+        }
+    ]
+}

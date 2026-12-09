@@ -1,0 +1,796 @@
+{
+    "color": [
+        {
+            "name": "color_sidebarcontainer_sub_bg",
+            "value": "#19ffffff"
+        },
+        {
+            "name": "slider_color_emphasize",
+            "value": "$color:comp_background_emphasize"
+        },
+        {
+            "name": "slider_outset_and_none_track_color",
+            "value": "#F1F3F5"
+        },
+        {
+            "name": "slider_outset_track_color",
+            "value": "$color:comp_focused_primary"
+        },
+        {
+            "name": "slider_color_help_tip_bg",
+            "value": "$color:ohos_id_blur_style_component_ultra_thick_color_dark"
+        },
+        {
+            "name": "slider_outset_track_bg_color",
+            "value": "$color:comp_background_tertiary"
+        },
+        {
+            "name": "slider_tip_text_color",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "slider_color_foreground",
+            "value": "#7FFFFFFF"
+        },
+        {
+            "name": "slider_color_foreground_contrary",
+            "value": "#F1F3F5"
+        },
+        {
+            "name": "interactive_hover",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "interactive_pressed",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "interactive_focus",
+            "value": "#FFFFFFFF"
+        },
+        {
+            "name": "interactive_active",
+            "value": "#FFFFFFFF"
+        },
+        {
+            "name": "slider_hover_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "slider_color_click_effect",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "sheet_mask_color",
+            "value": "#CC000000"
+        },
+        {
+            "name": "sheet_panel_background_color",
+            "value": "$color:gray_03"
+        },
+        {
+            "name": "popup_container_default_color",
+            "value": "#00000000"
+        },
+        {
+            "name": "popup_border_color",
+            "value": "#4D4D4D"
+        },
+        {
+            "name": "popup_text_primary_color",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "dataPanel_color_subheading_separator",
+            "value": "#1AFFFFFF"
+        },
+        {
+            "name": "textpicker_selected_text_color",
+            "value": "#5291FF"
+        },
+        {
+            "name": "textpicker_text_color",
+            "value": "#E5FFFFFF"
+        },
+        {
+            "name": "textpicker_disappear_text_color",
+            "value": "#E5FFFFFF"
+        },
+        {
+            "name": "rating_icon_active_color",
+            "value": "$color:multi_color_11"
+        },
+        {
+            "name": "rating_icon_inactive_color",
+            "value": "$color:comp_background_tertiary"
+        },
+        {
+            "name": "rating_container_hover_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "rating_container_press_color",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "rating_container_focus_color",
+            "value": "$color:comp_background_focus"
+        },
+        {
+            "name": "rating_unlit_star_focus_color",
+            "value": "$color:comp_background_tertiary"
+        },
+        {
+            "name": "textfield_bg_color",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "select_font_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "select_normal_bg_color",
+            "value": "$color:comp_background_tertiary"
+        },
+        {
+            "name": "select_normal_icon_color",
+            "value": "$color:icon_primary"
+        },
+        {
+            "name": "select_normal_font_color",
+            "value": "#E5FFFFFF"
+        },
+        {
+            "name": "select_container_focus_color",
+            "value": "#5EFFFFFF"
+        },
+        {
+            "name": "select_symbol_color",
+            "value": "$color:icon_primary"
+        },
+        {
+            "name": "select_focus_text_color",
+            "value": "$color:icon_primary"
+        },
+        {
+            "name": "menu_text_normal_color",
+            "value": "#E5FFFFFF"
+        },
+        {
+            "name": "select_menu_container_normal_color",
+            "value": "#E62E3033"
+        },
+        {
+            "name": "select_option_hovered_bg_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "ohos_id_picker_press_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "select_option_clicked_bg_color",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "select_bg_color_selected",
+            "value": "#33f1f3f5"
+        },
+        {
+            "name": "text_color_selected",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "menu_back_blur_color",
+            "value": "#CC000000"
+        },
+        {
+            "name": "menu_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "menu_item_focused_bg_color",
+            "value": "#4DFFFFFF"
+        },
+        {
+            "name": "menu_item_focused_text_color",
+            "value": "#e5ffffff"
+        },
+        {
+            "name": "select_selected_color",
+            "value": "#4DFFFFFF"
+        },
+        {
+            "name": "select_border_normal_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "select_text_focus_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "menu_normal_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "select_option_container_focus_color",
+            "value": "#4DFFFFFF"
+        },
+        {
+            "name": "select_option_focus_font_color",
+            "value": "#e5ffffff"
+        },
+        {
+            "name": "select_option_border_selected_color",
+            "value": "#CCFFFFFF"
+        },
+        {
+            "name": "select_focus_icon_color",
+            "value": "#e5ffffff"
+        },
+        {
+            "name": "menu_icon_color_token",
+            "value": "#99FFFFFF"
+        },
+        {
+            "name": "searchkeyboard_primary_control_color",
+            "value": "#E6000000"
+        },
+        {
+            "name": "searchkeyboard_focus_bg",
+            "value": "#F1F3F5"
+        },
+        {
+            "name": "search_text_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "textfield_cursor_color",
+            "value": "$color:brand_font"
+        },
+        {
+            "name": "search_placeholder_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "search_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "search_icon_color",
+            "value": "$color:icon_secondary"
+        },
+        {
+            "name": "search_placeholder_focus_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "search_symbol_icon_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "search_text_focus_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "search_container_focus_color",
+            "value": "$color:comp_background_focus"
+        },
+        {
+            "name": "search_icon_focus_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "search_hover_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "search_press_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "app_theme_focus_color",
+            "value": "#fff1f3f5"
+        },
+        {
+            "name": "progress_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "progress_hover_blend_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "progress_click_effect",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "capsule_progress_text_focused_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "capsule_progress_inprogress_border_color",
+            "value": "#FFFFFFFF"
+        },
+        {
+            "name": "capsule_progress_select_color",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "capsule_progress_bg_inprogress_color",
+            "value": "#80FFFFFF"
+        },
+        {
+            "name": "capsule_progress_bg_focused_color",
+            "value": "#5EFFFFFF"
+        },
+        {
+            "name": "capsule_progress_bg_color",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "ring_progress_bg_color",
+            "value": "#33F1F3F5"
+        },
+        {
+            "name": "capsule_progress_select_focused_color",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "fg_progress_color",
+            "value": "#FFEBEBEB"
+        },
+        {
+            "name": "loading_progress_focused_color",
+            "value": "#FFEBEBEB"
+        },
+        {
+            "name": "ring_progress_fg_color_begin",
+            "value": "#FF266EFB"
+        },
+        {
+            "name": "ring_progress_fg_color_end",
+            "value": "#006C9EFF"
+        },
+        {
+            "name": "picker_selector_item_container_normal_color",
+            "value": "#00000000"
+        },
+        {
+            "name": "picker_selector_item_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "picker_selector_item_container_focus_color",
+            "value": "#4DFFFFFF"
+        },
+        {
+            "name": "picker_focus_color",
+            "value": "#fff1f3f5"
+        },
+        {
+            "name": "picker_selector_item_hover_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "picker_selector_item_press_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "picker_select_divider_color",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "toast_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "toast_inner_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "toast_container_color",
+            "value": "#E62E3033"
+        },
+        {
+            "name": "toast_color_text_primary_contrary",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "toast_default_bg_color",
+            "value": "#E62E3033"
+        },
+        {
+            "name": "toolBarDialog_container_focus_color",
+            "value": "#F1F3F5"
+        },
+        {
+            "name": "composeListItem_left_secondary_text_focus_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "composeListItem_stroke_normal_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "composeListItem_container_focus_color",
+            "value": "#7FFFFFFF"
+        },
+        {
+            "name": "composeListItem_right_icon_normal_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "composeListItem_left_text_focus_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "composeListItem_right_text_focus_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "composeListItem_right_icon_focus_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "composeListItem_icon_normal_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "composeListItem_badge_color",
+            "value": "#266EFB"
+        },
+        {
+            "name": "composeListItem_container_normal_color",
+            "value": "#33F1F3F5"
+        },
+        {
+            "name": "chip_activated_focus_font_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_background_color",
+            "value": "#1AFFFFFF"
+        },
+        {
+            "name": "chip_icon_focus_fill",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "chip_hover_color",
+            "value": "#7FFFFFFF"
+        },
+        {
+            "name": "chip_font_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_press_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "chip_focus_color",
+            "value": "#5EFFFFFF"
+        },
+        {
+            "name": "chip_usually_icon_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_active_icon_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_focus_icon",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_focus_text",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_icon_activated_focus_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_container_activated_color",
+            "value": "#1AFFFFFF"
+        },
+        {
+            "name": "chip_activated_fontcolor",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "chip_activated_border_color",
+            "value": "#FFFFFF"
+        },
+        {
+            "name": "chip_container_activated_focus_color",
+            "value": "$color:comp_background_focus"
+        },
+        {
+            "name": "focus_animation_color",
+            "value": "#ffffffff"
+        },
+        {
+            "name": "tab_subtab_select_text_color",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "tab_subtab_text_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "tab_subtab_container_hover_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "tab_subtab_container_press_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "tab_bar_focused_color",
+            "value": "$color:comp_background_focus"
+        },
+        {
+            "name": "segment_button_checked_text_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "segment_button_checked_foreground_color",
+            "value": "$color:interactive_select"
+        },
+        {
+            "name": "segment_button_unselected_text_color",
+            "value": "$color:font_secondary"
+        },
+        {
+            "name": "segment_button_backboard_color",
+            "value": "$color:comp_background_tertiary"
+        },
+        {
+            "name": "segment_button_hover_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "segment_button_press_color",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "tab_subtab_active_indicator_color",
+            "value": "#F1F3F5"
+        },
+        {
+            "name": "tab_subtab_text_focus_color",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "segment_button_focus_backboard_primary",
+            "value": "#4DFFFFFF"
+        },
+        {
+            "name": "segment_button_focus_text_primary",
+            "value": "$color:font_primary"
+        },
+        {
+            "name": "password_border_normal_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "password_container_focus_color",
+            "value": "#F1F3F5"
+        },
+        {
+            "name": "password_icon_focus_color",
+            "value": "#E6000000"
+        },
+        {
+            "name": "password_font_focus_color",
+            "value": "#99000000"
+        },
+        {
+            "name": "window_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "font_emphasize",
+            "value": "#FF5291FF"
+        },
+        {
+            "name": "font_emphasize_contrary",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "comp_background_tertiary",
+            "value": "#1AFFFFFF"
+        },
+        {
+            "name": "font_on_primary",
+            "value": "#FFFFFFFF"
+        },
+        {
+            "name": "warning",
+            "value": "#E84026"
+        },
+        {
+            "name": "comp_background_emphasize",
+            "value": "#FF317AF7"
+        },
+        {
+            "name": "comp_emphasize_secondary",
+            "value": "#33317AF7"
+        },
+        {
+            "name": "comp_emphasize_tertiary",
+            "value": "#19317AF7"
+        },
+        {
+            "name": "icon_fourth",
+            "value": "#33FFFFFF"
+        },
+        {
+            "name": "icon_on_primary",
+            "value": "#FFFFFFFF"
+        },
+        {
+            "name": "background_emphasize",
+            "value": "#317AF7"
+        },
+        {
+            "name": "subtab_board_text_on_color",
+            "value": "#E6000000"
+        },
+        {
+            "name": "comp_background_secondary",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "comp_background_primary_contrary",
+            "value": "#FFE5E5E5"
+        },
+        {
+            "name": "scroll_bar_foreground_hover_blend_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "scroll_bar_foreground_pressed_blend_color",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "icon_tertiary",
+            "value": "#66FFFFFF"
+        },
+        {
+            "name": "radio_container_focus_color",
+            "value": "$color:comp_background_focus"
+        },
+        {
+            "name": "radio_ring_focus_color_unchecked",
+            "value": "#99ffffff"
+        },
+        {
+            "name": "radio_container_focus_color_unchecked",
+            "value": "$color:comp_background_tertiary"
+        },
+        {
+            "name": "radio_color_hover",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "radio_color_foreground_contrary",
+            "value": "$color:comp_background_primary_contrary"
+        },
+        {
+            "name": "radio_bg_color_checked",
+            "value": "$color:background_emphasize"
+        },
+        {
+            "name": "radio_bg_color_unchecked",
+            "value": "$color:icon_tertiary"
+        },
+        {
+            "name": "radio_click_effect_color",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "checkbox_fg_color_checked",
+            "value": "$color:comp_background_primary_contrary"
+        },
+        {
+            "name": "checkbox_bg_color_checked",
+            "value": "$color:background_emphasize"
+        },
+        {
+            "name": "checkbox_bg_border_color_unchecked",
+            "value": "$color:icon_tertiary"
+        },
+        {
+            "name": "checkbox_hover_border_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "checkbox_click_effect_color",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "checkbox_container_focus_color",
+            "value": "$color:comp_background_focus"
+        },
+        {
+            "name": "checkbox_container_focus_color_unselected",
+            "value": "$color:comp_background_tertiary"
+        },
+        {
+            "name": "checkbox_focus_color",
+            "value": "#fff1f3f5"
+        },
+        {
+            "name": "segment_button_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "search_normal_color",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "search_cancel_button_hover_color",
+            "value": "$color:interactive_hover"
+        },
+        {
+            "name": "search_cancel_button_press_color",
+            "value": "$color:interactive_pressed"
+        },
+        {
+            "name": "search_cancel_button_focus_color",
+            "value": "$color:comp_background_focus"
+        },
+        {
+            "name": "title_primary_color",
+            "value": "#E6FFFFFF"
+        },
+        {
+            "name": "titlebar_subheader_color",
+            "value": "#99FFFFFF"
+        },
+        {
+            "name": "titlebar_icon_border_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "titlebar_icon_background_hover_color",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "titlebar_icon_background_pressed_color",
+            "value": "#26FFFFFF"
+        },
+        {
+            "name": "titlebar_icon_background_focus_outline_color",
+            "value": "#FFFFFF"
+        },
+        {
+            "name": "titlebar_icon_background_color",
+            "value": "#19FFFFFF"
+        },
+        {
+            "name": "titlebar_icon_color",
+            "value": "#E5FFFFFF"
+        },
+        {
+            "name": "navigation_focus_blend_bg_color",
+            "value": "#4DFFFFFF"
+        },
+        {
+            "name": "comp_background_gray_secondary",
+            "value": "$color:gray_03"
+        },
+        {
+            "name": "comp_common_mask",
+            "value": "#CC000000"
+        }
+    ]
+}
