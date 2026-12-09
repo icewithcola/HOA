@@ -1,0 +1,24 @@
+{
+    "string": [
+        {
+            "name": "sheet_type",
+            "value": "center"
+        },
+        {
+            "name": "dialog_title_font_weight",
+            "value": "Bold"
+        },
+        {
+            "name": "dialog_content_font_weight",
+            "value": "Medium"
+        },
+        {
+            "name": "dialog_check_tips_font_weight",
+            "value": "Regular"
+        },
+        {
+            "name": "app_theme_click_distancethreshold",
+            "value": "30.0vp"
+        }
+    ]
+}

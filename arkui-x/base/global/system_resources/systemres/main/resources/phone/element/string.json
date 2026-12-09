@@ -1,0 +1,16 @@
+{
+    "string": [
+        {
+            "name": "res_menu_translate_is_support",
+            "value": "1"
+        },
+        {
+            "name": "res_menu_search_is_support",
+            "value": "1"
+        },
+        {
+            "name": "res_writting_tool_is_support",
+            "value": "true"
+        }
+    ]  
+}

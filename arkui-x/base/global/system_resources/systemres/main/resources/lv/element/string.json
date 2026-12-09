@@ -1,0 +1,319 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"Vai palielināt skaļumu virs drošā līmeņa?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"Ilgstoša klausīšanās lielā skaļumā, var sabojāt dzirdi.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"Atjaunot skaļumu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"Ilgstoša klausīšanās lielā skaļumā, var sabojāt dzirdi.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"Skaļums automātiski samazināts",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"Palielināt skaļumu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"Augšupielāde veiksmīgi pabeigta",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"Augšupielāde neizdevās",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"Lejupielāde neizdevās",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"Lejupielāde veiksmīgi pabeigta",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"Saglabāt attēlu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"Saglabāt visu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"Lejupielādēt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"Saglabāt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"Saglabāt lietotnē Galerija",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"Saglabāt lietotnē Galerija",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"Lejupielādēt failu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"Saglabāt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"Saglabāt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"Saglabāt failu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"Ielīmēt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"Lejupielādēt un kopīgot",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"Saglabāt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"Eksportēt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name": "prev_arrow_accessibility_text",
+            "value": "Iepriekšējais",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "next_arrow_accessibility_text",
+            "value": "Tālāk",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_copy",
+            "value": "Kopēt",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_start",
+            "value": "Sākt",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_more",
+            "value": "Vairāk",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "navigation_back",
+            "value": "Atpakaļ",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cancel",
+            "value": "Atcelt",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_display_lunar_calendar",
+            "value": "Rādīt mēness kalendāru",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "sheet_close",
+            "value": "Aizvērt",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_select_all",
+            "value": "Atlasīt visu",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_back",
+            "value": "Atpakaļ",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_cut",
+            "value": "Izgriezt",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_confirm",
+            "value": "Labi",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_skip",
+            "value": "Izlaist",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "last_updated_time",
+            "value": "Pēdējoreiz atjaunināts: %s",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_close",
+            "value": "Izslēgts",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_paste",
+            "value": "Ielīmēt",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "general_open",
+            "value": "Ieslēgts",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "stepper_next",
+            "value": "Tālāk",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"Sekmīgs: %1$d, neizdevās: %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"Lejupielāde ir pabeigta (%s)",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

@@ -1,0 +1,30 @@
+{
+    "name": "JS_FUNCTION",
+    "node_name": "JSFunction",
+    "offsets": [
+        {
+            "name": "RawProfileTypeInfo",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "MachineCode",
+            "offset": 8,
+            "size": 8
+        },
+        {
+            "name": "BaselineCode",
+            "offset": 16,
+            "size": 8
+        },
+        {
+            "name": "Module",
+            "offset": 24,
+            "size": 8
+        }
+    ],
+    "end_offset": 32,
+    "parents": [
+        "JS_API_FUNCTION"
+    ]
+}

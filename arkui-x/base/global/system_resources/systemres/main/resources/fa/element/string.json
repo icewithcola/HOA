@@ -1,0 +1,319 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"میزان صدا از سطح ایمن بالاتر رود؟",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"گوش دادن با صدای بلند به‌مدت طولانی ممکن است به شنوایی شما آسیب برساند.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"بازیابی میزان صدا",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"گوش دادن با صدای بلند به‌مدت طولانی ممکن است به شنوایی شما آسیب برساند.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"میزان صدا به‌طور خودکار کاهش یافت",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"بالا بردن میزان صدا",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"آپلود با موفقیت انجام شد",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"آپلود انجام نشد",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"دانلود نشد",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"دانلود با موفقیت انجام شد",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"ذخیره کردن تصویر",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"ذخیره کردن تمام موارد",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"دانلود",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"ذخیره کردن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"ذخیره کردن در «گالری»",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"ذخیره کردن در «گالری»",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"دانلود فایل",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"ذخیره کردن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"ذخیره کردن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"ذخیره کردن فایل",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"چسباندن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"دانلود و اشتراک‌گذاری",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"ذخیره کردن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"صادر کردن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prev_arrow_accessibility_text",
+            "value":"قبلی",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"next_arrow_accessibility_text",
+            "value":"بعدی",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_copy",
+            "value":"کپی",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_start",
+            "value":"شروع",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_more",
+            "value":"بیشتر",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"navigation_back",
+            "value":"بازگشت",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cancel",
+            "value":"لغو کردن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_display_lunar_calendar",
+            "value":"نمایش تقویم قمری",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sheet_close",
+            "value":"بستن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_select_all",
+            "value":"انتخاب همه",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_back",
+            "value":"بازگشت",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cut",
+            "value":"بریدن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_confirm",
+            "value":"تأیید",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_skip",
+            "value":"رد شدن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"last_updated_time",
+            "value":"آخرین به روزرسانی: %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_close",
+            "value":"خاموش",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_paste",
+            "value":"چسباندن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_open",
+            "value":"روشن",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_next",
+            "value":"بعدی",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"موفق: %1$d، ناموفق: %2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"دانلود کامل شد (%s)",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

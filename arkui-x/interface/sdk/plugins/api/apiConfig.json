@@ -1,0 +1,2110 @@
+[
+    {
+        "module": "ohos.animator",
+        "library": {
+            "android": [ "lib/animator/arch_type/libanimator.so" ],
+            "ios":[ "xcframework/build_modes/libanimator.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.componentSnapshot",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_componentsnapshot.so" ],
+            "ios":[ "xcframework/build_modes/libarkui_componentsnapshot.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.focusController",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_focuscontroller.so" ],
+            "ios":[ "xcframework/build_modes/libarkui_focuscontroller.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.observer",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_observer.so" ],
+            "ios":[ "xcframework/build_modes/libarkui_observer.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.inspector",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_inspector.so" ],
+            "ios":[ "xcframework/build_modes/libarkui_inspector.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.componentUtils",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_componentutils.so" ],
+            "ios":[ "xcframework/build_modes/libarkui_componentutils.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.performanceMonitor",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_performancemonitor.so" ],
+            "ios":[ "xcframework/build_modes/libarkui_performancemonitor.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "system.configuration",
+        "library": {
+            "android": [ "lib/configuration/arch_type/libconfiguration.so" ],
+            "ios":[ "xcframework/build_modes/libconfiguration.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.data.relationalStore",
+        "library": {
+            "android": [ "lib/data/arch_type/libdata_relationalstore.so" ],
+            "ios":[ "xcframework/build_modes/libdata_relationalstore.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.data.distributedKVStore",
+        "library": {
+            "android": [ "lib/data/arch_type/libdata_distributedkvstore.so" ],
+            "ios":[ "xcframework/build_modes/libdata_distributedkvstore.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.data.preferences",
+        "library": {
+            "android": [ "lib/data/arch_type/libdata_preferences.so" ],
+            "ios":[ "xcframework/build_modes/libdata_preferences.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/third_party/xml2" ],
+            "ios": [ "engine/third_party/xml2" ]
+        }
+    },
+    {
+        "module": "ohos.data.unifiedDataChannel",
+        "library": {
+            "android": [ "lib/data/arch_type/libdata_unifieddatachannel.so" ],
+            "ios":[ "xcframework/build_modes/libdata_unifieddatachannel.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.data.uniformTypeDescriptor",
+        "library": {
+            "android": [ "lib/data/arch_type/libdata_uniformtypedescriptor.so" ],
+            "ios":[ "xcframework/build_modes/libdata_uniformtypedescriptor.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.font",
+        "library": {
+            "android": [ "lib/font/arch_type/libfont.so" ],
+            "ios":[ "xcframework/build_modes/libfont.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.measure",
+        "library": {
+            "android": [ "lib/measure/arch_type/libmeasure.so" ],
+            "ios":[ "xcframework/build_modes/libmeasure.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.mediaquery",
+        "library": {
+            "android": [ "lib/mediaquery/arch_type/libmediaquery.so" ],
+            "ios":[ "xcframework/build_modes/libmediaquery.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.promptAction",
+        "library": {
+            "android": [ "lib/promptaction/arch_type/libpromptaction.so" ],
+            "ios":[ "xcframework/build_modes/libpromptaction.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.router",
+        "library": {
+            "android": [ "lib/router/arch_type/librouter.so" ],
+            "ios":[ "xcframework/build_modes/librouter.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.abilityAccessCtrl",
+        "library": {
+            "android": [
+                "lib/ability_access_ctrl/ace_ability_access_ctrl_android.jar",
+                "lib/ability_access_ctrl/arch_type/libabilityaccessctrl.so"
+            ],
+            "ios":[ "xcframework/build_modes/libabilityaccessctrl.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "arkui-x.bridge",
+        "library": {
+            "android": [ "lib/bridge/arch_type/libbridge.so" ],
+            "ios":["xcframework/build_modes/libbridge.xcframework"]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "arkui-x.platformview",
+        "library": {
+            "android": [ "lib/platformview/arch_type/libplatformview.so" ],
+            "ios":[ "xcframework/build_modes/libplatformview.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.buffer",
+        "library": {
+            "android": [ "lib/buffer/arch_type/libbuffer.so" ],
+            "ios":[ "xcframework/build_modes/libbuffer.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.fastbuffer",
+        "library": {
+            "android": [
+                "lib/fastbuffer/arch_type/libfastbuffer.so"
+            ],
+            "ios":[ "xcframework/build_modes/libfastbuffer.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.convertxml",
+        "library": {
+            "android": [ "lib/convertxml/arch_type/libconvertxml.so" ],
+            "ios":[ "xcframework/build_modes/libconvertxml.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/third_party/xml2" ],
+            "ios": [ "engine/third_party/xml2" ]
+        }
+    },
+    {
+        "module": "ohos.deviceInfo",
+        "library": {
+            "android": [
+                "lib/device_info/ace_device_info_android.jar",
+                "lib/device_info/arch_type/libdeviceinfo.so"
+            ],
+            "ios":[ "xcframework/build_modes/libdeviceinfo.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.display",
+        "library": {
+            "android": [ "lib/display/arch_type/libdisplay.so" ],
+            "ios": [ "xcframework/build_modes/libdisplay.xcframework"]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.file.fs",
+        "library": {
+            "android": [
+                "lib/file/arch_type/libfile_fs.so",
+                "lib/file/arch_type/libfile_streamrw.so",
+                "lib/util/arch_type/libutil_stream.so",
+                "lib/util/arch_type/libutil.so"
+            ],
+            "ios": [
+                "xcframework/build_modes/libfile_fs.xcframework",
+                "xcframework/build_modes/libfile_streamrw.xcframework",
+                "xcframework/build_modes/libutil_stream.xcframework",
+                "xcframework/build_modes/libutil.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/openssl/crypto"
+            ],
+            "ios": [
+                "engine/third_party/openssl/crypto"
+            ]
+        }
+    },
+    {
+        "module": "ohos.file.streamrw",
+        "library": {
+            "android": [
+                "lib/file/arch_type/libfile_streamrw.so",
+                "lib/util/arch_type/libutil_stream.so",
+                "lib/util/arch_type/libutil.so"
+            ],
+            "ios": [
+                "xcframework/build_modes/libfile_streamrw.xcframework",
+                "xcframework/build_modes/libutil_stream.xcframework",
+                "xcframework/build_modes/libutil.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/openssl/crypto"
+            ],
+            "ios": [
+                "engine/third_party/openssl/crypto"
+            ]
+        }
+    },
+    {
+        "module": "ohos.file.streamhash",
+        "library": {
+            "android": [
+                "lib/file/arch_type/libfile_streamhash.so",
+                "lib/util/arch_type/libutil_stream.so",
+                "lib/util/arch_type/libutil.so"
+            ],
+            "ios": [
+                "xcframework/build_modes/libfile_streamhash.xcframework",
+                "xcframework/build_modes/libutil_stream.xcframework",
+                "xcframework/build_modes/libutil.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/openssl/crypto"
+            ],
+            "ios": [
+                "engine/third_party/openssl/crypto"
+            ]
+        }
+    },
+    {
+        "module": "ohos.file.hash",
+        "library": {
+            "android": [
+                "lib/file/arch_type/libfile_hash.so",
+                "lib/file/arch_type/libfile_streamhash.so",
+                "lib/util/arch_type/libutil_stream.so",
+                "lib/util/arch_type/libutil.so"
+            ],
+            "ios": [
+                "xcframework/build_modes/libfile_hash.xcframework",
+                "xcframework/build_modes/libfile_streamhash.xcframework",
+                "xcframework/build_modes/libutil_stream.xcframework",
+                "xcframework/build_modes/libutil.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/openssl/crypto"
+            ],
+            "ios": [
+                "engine/third_party/openssl/crypto"
+            ]
+        }
+    },
+    {
+        "module": "ohos.file.statvfs",
+        "library": {
+            "android": [ "lib/file/arch_type/libfile_statvfs.so" ],
+            "ios":[ "xcframework/build_modes/libfile_statvfs.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.hilog",
+        "library": {
+            "android": [ "lib/hilog/arch_type/libhilog.so" ],
+            "ios":[ "xcframework/build_modes/libhilog.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.node",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.layoutAlgorithm",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.shape",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.modifier",
+        "library": {
+            "android": ["lib/symbol/arch_type/libarkui_symbol.so"],
+            "ios":["xcframework/build_modes/libarkui_symbol.xcframework"]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.effectKit",
+        "library": {
+            "android": [ "lib/effectkit/arch_type/libeffectkit.so" ],
+            "ios": ["xcframework/build_modes/libeffectkit.xcframework"]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.hiTraceMeter",
+        "library": {
+            "android": [ "lib/hitrace_meter/arch_type/libhitracemeter.so" ],
+            "ios":[ "xcframework/build_modes/libhitracemeter.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.i18n",
+        "library": {
+            "android": [
+                "lib/i18n/ace_i18n_plugin_android.jar",
+                "lib/intl/ace_intl_plugin_android.jar",
+                "lib/i18n/arch_type/libi18n.so",
+                "lib/intl/arch_type/libintl.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libi18n.xcframework",
+                "xcframework/build_modes/libintl.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [ "engine/third_party/xml2" ],
+            "ios": [ "engine/third_party/xml2" ]
+        }
+    },
+    {
+        "module": "ohos.intl",
+        "library": {
+            "android": [
+                "lib/intl/ace_intl_plugin_android.jar",
+                "lib/intl/arch_type/libintl.so"
+            ],
+            "ios":[ "xcframework/build_modes/libintl.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.net.http",
+        "library": {
+            "android": [
+                "lib/net/ace_http_android.jar",
+                "lib/net/arch_type/libnet_http.so"
+            ],
+            "ios":["xcframework/build_modes/libnet_http.xcframework"]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/curl",
+                "engine/utils/net_util"
+            ],
+            "ios":[
+                "engine/utils/net_util"
+            ]
+        },
+        "apis": [
+            {
+                "path": "http/HttpRequest#request",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": [ "NSAllowsArbitrary = true" ]
+                }
+            }
+        ]
+    },
+    {
+        "module": "ohos.net.connection",
+        "library": {
+            "android": [
+                "lib/net/arkui_netconnclient_java.jar",
+                "lib/net/arch_type/libnet_connection.so"
+            ],
+            "ios":[ "xcframework/build_modes/libnet_connection.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        },
+        "apis": [
+            {
+                "path": "connection#hasDefaultNet",
+                "permissions": {
+                    "android": [
+                        "android.permissions.INTERNET",
+                        "android.permissions.ACCESS_NETWORK_STATE"
+                    ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "connection/NetConnection#register",
+                "permissions": {
+                    "android": [
+                        "android.permissions.INTERNET",
+                        "android.permissions.ACCESS_NETWORK_STATE"
+                    ],
+                    "ios": []
+                }
+            }
+        ]
+    },
+    {
+        "module": "ohos.net.socket",
+        "library": {
+            "android": [ "lib/net/arch_type/libnet_socket.so" ],
+            "ios":[ "xcframework/build_modes/libnet_socket.xcframework" ]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/openssl",
+                "engine/third_party/openssl/crypto",
+                "engine/utils/net_util"
+            ],
+            "ios":[
+                "engine/utils/net_util"
+            ]
+        },
+        "apis": [
+            {
+                "path": "socket/UDPSocket#bind",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/UDPSocket#send",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/UDPSocket#close",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/UDPSocket#getState",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/UDPSocket#setExtraOptions",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TCPSocket#bind",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TCPSocket#connect",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TCPSocket#send",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TCPSocket#close",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TCPSocket#getRemoteAddress",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TCPSocket#getState",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TCPSocket#setExtraOptions",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "socket/TLSSocket#bind",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            }
+        ]
+    },
+    {
+        "module": "ohos.net.webSocket",
+        "library": {
+            "android": [ "lib/net/arch_type/libnet_websocket.so" ],
+            "ios":[ "xcframework/build_modes/libnet_websocket.xcframework" ]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/openssl",
+                "engine/third_party/openssl/crypto",
+                "engine/utils/net_util"
+            ],
+            "ios":[
+                "engine/utils/net_util"
+            ]
+        },
+        "apis": [
+            {
+                "path": "webSocket/WebSocket#connect",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "webSocket/WebSocket#send",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            },
+            {
+                "path": "webSocket/WebSocket#close",
+                "permissions": {
+                    "android": [ "android.permissions.INTERNET" ],
+                    "ios": []
+                }
+            }
+        ]
+    },
+    {
+        "module": "ohos.multimedia.media",
+        "library": {
+            "android": [
+                "lib/multimedia/arkui_media_java.jar",
+                "lib/multimedia/arch_type/libmultimedia_media.so"
+            ],
+            "ios":[ "xcframework/build_modes/libmultimedia_media.xcframework" ]
+        },
+        "deps": {
+            "android": [
+            ],
+            "ios":[
+            ]
+        }
+    },
+    {
+        "module": "ohos.process",
+        "library": {
+            "android": [ "lib/process/arch_type/libprocess.so" ],
+            "ios":[ "xcframework/build_modes/libprocess.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.request",
+        "library": {
+            "android": [
+                "lib/request/ace_task_android.jar",
+                "lib/request/arch_type/librequest.so"
+            ],
+            "ios":[ "xcframework/build_modes/librequest.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/third_party/curl" ],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.resourceManager",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.application.testRunner",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.uri",
+        "library": {
+            "android": [ "lib/uri/arch_type/liburi.so" ],
+            "ios":[ "xcframework/build_modes/liburi.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.url",
+        "library": {
+            "android": [ "lib/url/arch_type/liburl.so" ],
+            "ios":[ "xcframework/build_modes/liburl.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.xml",
+        "library": {
+            "android": [ "lib/xml/arch_type/libxml.so" ],
+            "ios":[ "xcframework/build_modes/libxml.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.worker",
+        "library": {
+            "android": [ "lib/worker/arch_type/libworker.so" ],
+            "ios":[ "xcframework/build_modes/libworker.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.taskpool",
+        "library": {
+            "android": [ "lib/taskpool/arch_type/libtaskpool.so" ],
+            "ios":[ "xcframework/build_modes/libtaskpool.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util",
+        "library": {
+            "android": [
+                "lib/util/ace_util_plugin_android.jar",
+                "lib/util/arch_type/libutil.so"
+            ],
+            "ios":[ "xcframework/build_modes/libutil.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/third_party/openssl/crypto" ],
+            "ios":[ "engine/third_party/openssl/crypto" ]
+        }
+    },
+    {
+        "module": "ohos.util.Deque",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_deque.so" ],
+            "ios":[ "xcframework/build_modes/libutil_deque.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.ArrayList",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_arraylist.so" ],
+            "ios":[ "xcframework/build_modes/libutil_arraylist.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.HashMap",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_hashmap.so" ],
+            "ios":[ "xcframework/build_modes/libutil_hashmap.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.HashSet",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_hashset.so" ],
+            "ios":[ "xcframework/build_modes/libutil_hashset.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.LightWeightMap",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_lightweightmap.so" ],
+            "ios":[ "xcframework/build_modes/libutil_lightweightmap.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.LightWeightSet",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_lightweightset.so" ],
+            "ios":[ "xcframework/build_modes/libutil_lightweightset.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.LinkedList",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_linkedlist.so" ],
+            "ios":[ "xcframework/build_modes/libutil_linkedlist.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.List",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_list.so" ],
+            "ios":[ "xcframework/build_modes/libutil_list.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.PlainArray",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_plainarray.so" ],
+            "ios":[ "xcframework/build_modes/libutil_plainarray.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.Queue",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_queue.so" ],
+            "ios":[ "xcframework/build_modes/libutil_queue.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.Stack",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_stack.so" ],
+            "ios":[ "xcframework/build_modes/libutil_stack.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.TreeMap",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_treemap.so" ],
+            "ios":[ "xcframework/build_modes/libutil_treemap.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.TreeSet",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_treeset.so" ],
+            "ios":[ "xcframework/build_modes/libutil_treeset.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.json",
+        "library": {
+            "android": [ "lib/util/arch_type/libutil_json.so" ],
+            "ios":[ "xcframework/build_modes/libutil_json.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.util.stream",
+        "library": {
+            "android": [
+                "lib/util/arch_type/libutil_stream.so",
+                "lib/util/arch_type/libutil.so"
+            ],
+            "ios": [
+                "xcframework/build_modes/libutil.xcframework",
+                "xcframework/build_modes/libutil_stream.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [
+                "engine/third_party/openssl/crypto"
+            ],
+            "ios": [
+                "engine/third_party/openssl/crypto"
+            ]
+        }
+    },
+    {
+        "module": "ohos.multimedia.image",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.window",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.UIAbility",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.AbilityStage",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.Want",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.AbilityConstant",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.AbilityLifecycleCallback",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.Configuration",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.ConfigurationConstant",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.app.ability.common",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.bundle.bundleManager",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.application.AbilityDelegator",
+        "library": {
+            "android": [],
+            "ios": []
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.application.abilityDelegatorArgs",
+        "library": {
+            "android": [],
+            "ios": []
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+	{
+        "module": "ohos.application.AbilityMonitor",
+        "library": {
+            "android": [],
+            "ios": []
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+	{
+        "module": "ohos.application.AbilityStageMonitor",
+        "library": {
+            "android": [],
+            "ios": []
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+	{
+        "module": "ohos.app.ability.abilityDelegatorRegistry",
+        "library": {
+            "android": [],
+            "ios": []
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.UiTest",
+        "library": {
+            "android": [
+                "lib/uitest/arch_type/libuitest.so",
+                "lib/uitest/uitest_display_android.jar",
+                "lib/uitest/uitest_screencapture_android.jar",
+                "lib/uitest/uitest_touchinject_android.jar"
+            ],
+            "ios": [ "xcframework/build_modes/libuitest.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.web.webview",
+        "library": {
+            "android": [ 
+                "lib/web/ace_web_webview_android.jar",
+                "lib/web/arch_type/libweb_webview.so"
+             ],
+            "ios":[ "xcframework/build_modes/libweb_webview.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.commonEventManager",
+        "library": {
+            "android": [
+                "lib/common_event_manager/ace_common_event_manager_android.jar",
+                "lib/common_event_manager/arch_type/libcommoneventmanager.so"
+            ],
+            "ios":[ "xcframework/build_modes/libcommoneventmanager.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.wifiManager",
+        "library": {
+            "android": [
+                "lib/wifi_manager/ace_wifi_manager_android.jar",
+                "lib/wifi_manager/arch_type/libwifimanager.so"
+            ],
+            "ios":[ "xcframework/build_modes/libwifimanager.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.notificationManager",
+        "library": {
+            "android": [
+                "lib/notification_manager/ace_notification_manager_android.jar",
+                "lib/notification_manager/arch_type/libnotificationmanager.so"
+            ],
+            "ios":[ "xcframework/build_modes/libnotificationmanager.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.zlib",
+        "library": {
+            "android": [ "lib/zlib/arch_type/libzlib.so" ],
+            "ios":[ "xcframework/build_modes/libzlib.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.security.cryptoFramework",
+        "library": {
+            "android": [ "lib/security/arch_type/libsecurity_cryptoframework.so" ],
+            "ios":[ "xcframework/build_modes/libsecurity_cryptoframework.xcframework" ]
+        },
+        "deps": {
+            "android": [
+               "engine/third_party/openssl/crypto",
+               "engine/third_party/openssl"
+            ],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.security.cert",
+        "library": {
+            "android": [ "lib/security/arch_type/libsecurity_cert.so" ],
+            "ios":[ "xcframework/build_modes/libsecurity_cert.xcframework" ]
+        },
+        "deps": {
+            "android": [
+               "engine/third_party/openssl/crypto",
+               "engine/third_party/openssl"
+            ],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.events.emitter",
+        "library": {
+            "android": [ "lib/events/arch_type/libevents_emitter.so" ],
+            "ios":[ "xcframework/build_modes/libevents_emitter.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.curves",
+        "library": {
+            "android": [],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.multimedia.audio",
+        "library": {
+            "android": [
+                "lib/multimedia/arkui_audiorenderer_java.jar",
+                "lib/multimedia/arkui_audiocapturer_java.jar",
+                "lib/multimedia/arkui_audiomanager_java.jar",
+                "lib/multimedia/arch_type/libmultimedia_audio.so"
+            ],
+            "ios":[ "xcframework/build_modes/libmultimedia_audio.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.pasteboard",
+        "library": {
+            "android": [ "lib/pasteboard/arch_type/libpasteboard.so",
+                         "lib/pasteboard/ace_pasteboard_android.jar"],
+            "ios":[ "xcframework/build_modes/libpasteboard.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.file.picker",
+        "library": {
+            "android": [
+                "lib/file/picker/arch_type/libfile_picker.so",
+                "lib/file/picker/ace_filepicker_android.jar"
+            ],
+            "ios": [
+                "xcframework/build_modes/libfile_picker.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.file.photoAccessHelper",
+        "library": {
+            "android": [ 
+                "lib/file/arch_type/libfile_photoaccesshelper.so",
+                "lib/file/ace_photo_access_helper_android.jar",
+                "lib/data/arch_type/libdata_datasharepredicates.so"
+            ],
+            "ios":[ 
+                "xcframework/build_modes/libfile_photoaccesshelper.xcframework",
+                "xcframework/build_modes/libdata_datasharepredicates.xcframework" 
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        },
+        "permissions": {
+            "android": [ 
+                "android.permission.READ_EXTERNAL_STORAGE",
+                "android.permission.WRITE_EXTERNAL_STORAGE"
+            ],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.drawableDescriptor",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_drawabledescriptor.so" ],
+            "ios":[ "xcframework/build_modes/libarkui_drawabledescriptor.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.data.dataSharePredicates",
+        "library": {
+            "android": [ "lib/data/arch_type/libdata_datasharepredicates.so" ],
+            "ios":[ "xcframework/build_modes/libdata_datasharepredicates.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.bluetooth.a2dp",
+        "library": {
+            "android": [
+                "lib/bluetooth/ace_bluetooth_android.jar",
+                "lib/bluetooth/arch_type/libbluetooth_a2dp.so"
+            ],
+            "ios":[ "xcframework/build_modes/libbluetooth_a2dp.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/utils/bluetooth_common" ],
+            "ios": [ "engine/utils/bluetooth_common" ]
+        }
+    },
+    {
+        "module": "ohos.bluetooth.access",
+        "library": {
+            "android": [
+                "lib/bluetooth/ace_bluetooth_android.jar",
+                "lib/bluetooth/arch_type/libbluetooth_access.so"
+            ],
+            "ios":[ "xcframework/build_modes/libbluetooth_access.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/utils/bluetooth_common" ],
+            "ios": [ "engine/utils/bluetooth_common" ]
+        }
+    },
+    {
+        "module": "ohos.bluetooth.baseProfile",
+        "library": {
+            "android": [
+                "lib/bluetooth/ace_bluetooth_android.jar",
+                "lib/bluetooth/arch_type/libbluetooth_baseprofile.so"
+            ],
+            "ios":[]
+        },
+        "deps": {
+            "android": [ "engine/utils/bluetooth_common" ],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.bluetooth.ble",
+        "library": {
+            "android": [
+                "lib/bluetooth/ace_bluetooth_android.jar",
+                "lib/bluetooth/arch_type/libbluetooth_ble.so"
+            ],
+            "ios":[ "xcframework/build_modes/libbluetooth_ble.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/utils/bluetooth_common" ],
+            "ios": [ "engine/utils/bluetooth_common" ]
+        }
+    },
+    {
+        "module": "ohos.bluetooth.connection",
+        "library": {
+            "android": [
+                "lib/bluetooth/ace_bluetooth_android.jar",
+                "lib/bluetooth/arch_type/libbluetooth_connection.so"
+            ],
+            "ios":[ "xcframework/build_modes/libbluetooth_connection.xcframework" ]
+        },
+        "deps": {
+            "android": [ "engine/utils/bluetooth_common" ],
+            "ios": [ "engine/utils/bluetooth_common" ]
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.Dialog",
+        "library": {
+            "android": [
+                "lib/advanced/dialog/arch_type/libarkui_advanced_dialog.so",
+                "lib/display/arch_type/libdisplay.so",
+                "lib/hilog/arch_type/libhilog.so",
+                "lib/measure/arch_type/libmeasure.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/checkbox/arch_type/libarkui_checkbox.so",
+                "lib/radio/arch_type/libarkui_radio.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_dialog.xcframework",
+                "xcframework/build_modes/libdisplay.xcframework",
+                "xcframework/build_modes/libhilog.xcframework",
+                "xcframework/build_modes/libmeasure.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libarkui_checkbox.xcframework",
+                "xcframework/build_modes/libarkui_radio.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.SegmentButton",
+        "library": {
+            "android": [
+                "lib/util/ace_util_plugin_android.jar",
+                "lib/i18n/ace_i18n_plugin_android.jar",
+                "lib/advanced/segmentbutton/arch_type/libarkui_advanced_segmentbutton.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/util/arch_type/libutil.so",
+                "lib/i18n/arch_type/libi18n.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_segmentbutton.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libutil.xcframework",
+                "xcframework/build_modes/libi18n.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [ "engine/third_party/openssl/crypto" ],
+            "ios": [ "engine/third_party/openssl/crypto" ]
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.SubHeader",
+        "library": {
+            "android": [
+                "lib/advanced/subheader/arch_type/libarkui_advanced_subheader.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/hilog/arch_type/libhilog.so",
+                "lib/util/arch_type/libutil_hashmap.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_subheader.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libhilog.xcframework",
+                "xcframework/build_modes/libutil_hashmap.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.ToolBar",
+        "library": {
+            "android": [
+                "lib/advanced/toolbar/arch_type/libarkui_advanced_toolbar.so",
+                "lib/hilog/arch_type/libhilog.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_toolbar.xcframework",
+                "xcframework/build_modes/libhilog.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.Filter",
+        "library": {
+            "android": [
+                "lib/advanced/filter/arch_type/libarkui_advanced_filter.so",
+                "lib/hilog/arch_type/libhilog.so",
+                "lib/accessibility/ace_accessibility_android.jar",
+                "lib/accessibility/arch_type/libaccessibility.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios": [
+                "xcframework/build_modes/libarkui_advanced_filter.xcframework",
+                "xcframework/build_modes/libhilog.xcframework",
+                "xcframework/build_modes/libaccessibility.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.ProgressButton",
+        "library": {
+            "android": [
+                "lib/advanced/progressbutton/arch_type/libarkui_advanced_progressbutton.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_progressbutton.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.Counter",
+        "library": {
+            "android": [
+                "lib/advanced/counter/arch_type/libarkui_advanced_counter.so",
+                "lib/i18n/arch_type/libi18n.so",
+                "lib/intl/arch_type/libintl.so",
+                "lib/i18n/ace_i18n_plugin_android.jar",
+                "lib/intl/ace_intl_plugin_android.jar"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_counter.xcframework",
+                "xcframework/build_modes/libi18n.xcframework",
+                "xcframework/build_modes/libintl.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.SplitLayout",
+        "library": {
+            "android": [
+                "lib/advanced/splitlayout/arch_type/libarkui_advanced_splitlayout.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_splitlayout.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.Popup",
+        "library": {
+            "android": [
+                "lib/advanced/popup/arch_type/libarkui_advanced_popup.so",
+                "lib/system_date_time/arch_type/libsystemdatetime.so",
+                "lib/mediaquery/arch_type/libmediaquery.so",
+                "lib/configuration/arch_type/libconfiguration.so",
+                "lib/arkui/arch_type/libarkui_componentutils.so",
+                "lib/display/arch_type/libdisplay.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_popup.xcframework",
+                "xcframework/build_modes/libsystemdatetime.xcframework",
+                "xcframework/build_modes/libmediaquery.xcframework",
+                "xcframework/build_modes/libconfiguration.xcframework",
+                "xcframework/build_modes/libarkui_componentutils.xcframework",
+                "xcframework/build_modes/libdisplay.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.TreeView",
+        "library": {
+            "android": [ 
+                "lib/advanced/treeview/arch_type/libarkui_advanced_treeview.so",
+                "lib/accessibility/arch_type/libaccessibility.so",
+                "lib/accessibility/ace_accessibility_android.jar",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[ 
+                "xcframework/build_modes/libarkui_advanced_treeview.xcframework",
+                "xcframework/build_modes/libaccessibility.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+         ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.Chip",
+        "library": {
+            "android": [
+                "lib/advanced/chip/arch_type/libarkui_advanced_chip.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/mediaquery/arch_type/libmediaquery.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_chip.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libmediaquery.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.EditableTitleBar",
+        "library": {
+            "android": [
+                "lib/advanced/editabletitlebar/arch_type/libarkui_advanced_editabletitlebar.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/hilog/arch_type/libhilog.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios": [
+                "xcframework/build_modes/libarkui_advanced_editabletitlebar.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libhilog.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.TabTitleBar",
+        "library": {
+            "android": [
+                "lib/advanced/tabtitlebar/arch_type/libarkui_advanced_tabtitlebar.so",
+                "lib/hilog/arch_type/libhilog.so",
+                "lib/measure/arch_type/libmeasure.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_tabtitlebar.xcframework",
+                "xcframework/build_modes/libhilog.xcframework",
+                "xcframework/build_modes/libmeasure.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.FoldSplitContainer",
+        "library": {
+            "android": [
+                "lib/advanced/foldsplitcontainer/arch_type/libarkui_advanced_foldsplitcontainer.so",
+                "lib/display/arch_type/libdisplay.so",
+                "lib/mediaquery/arch_type/libmediaquery.so"
+            ],
+            "ios":[]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.geoLocationManager",
+        "library": {
+            "android": [
+                "lib/geo_location_manager/arkui_geolocationmanager_service.jar",
+                "lib/geo_location_manager/arch_type/libgeolocationmanager.so"
+             ],
+            "ios":[ "xcframework/build_modes/libgeolocationmanager.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.ExceptionPrompt",
+        "library": {
+            "android": [
+                "lib/advanced/exceptionprompt/arch_type/libarkui_advanced_exceptionprompt.so",
+                "lib/i18n/ace_i18n_plugin_android.jar",
+                "lib/i18n/arch_type/libi18n.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_exceptionprompt.xcframework",
+                "xcframework/build_modes/libmeasure.xcframework",
+                "xcframework/build_modes/libi18n.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.GridObjectSortComponent",
+        "library": {
+            "android": [
+                "lib/advanced/gridobjectsortcomponent/arch_type/libarkui_advanced_gridobjectsortcomponent.so",
+                "lib/advanced/composetitlebar/arch_type/libarkui_advanced_composetitlebar.so",
+                "lib/advanced/subheader/arch_type/libarkui_advanced_subheader.so",
+                "lib/hilog/arch_type/libhilog.so",
+                "lib/accessibility/ace_accessibility_android.jar",
+                "lib/accessibility/arch_type/libaccessibility.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/util/arch_type/libutil_hashmap.so",
+                "lib/advanced/editabletitlebar/arch_type/libarkui_advanced_editabletitlebar.so",
+                "lib/measure/arch_type/libmeasure.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_gridobjectsortcomponent.xcframework",
+                "xcframework/build_modes/libarkui_advanced_composetitlebar.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libarkui_advanced_subheader.xcframework",
+                "xcframework/build_modes/libhilog.xcframework",
+                "xcframework/build_modes/libutil_hashmap.xcframework",
+                "xcframework/build_modes/libarkui_advanced_editabletitlebar.xcframework",
+                "xcframework/build_modes/libmeasure.xcframework",
+                "xcframework/build_modes/libaccessibility.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.ChipGroup",
+        "library": {
+            "android": [
+                "lib/advanced/chipgroup/arch_type/libarkui_advanced_chipgroup.so",
+                "lib/advanced/chip/arch_type/libarkui_advanced_chip.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_chipgroup.xcframework",
+                "xcframework/build_modes/libarkui_advanced_chip.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.systemDateTime",
+        "library": {
+            "android": [
+                "lib/system_date_time/ace_time_android.jar",
+                "lib/system_date_time/arch_type/libsystemdatetime.so"
+            ],
+            "ios":[ "xcframework/build_modes/libsystemdatetime.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "arkts.collections",
+        "library": {
+            "android": [
+                "lib/arkts/collections/arch_type/libarkts_collections.so"
+            ],
+            "ios":[ "xcframework/build_modes/libarkts_collections.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "arkts.utils",
+        "library": {
+            "android": [
+                "lib/arkts/utils/arch_type/libarkts_utils.so"
+            ],
+            "ios":[ "xcframework/build_modes/libarkts_utils.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "arkts.math.Decimal",
+        "library": {
+            "android": [
+                "lib/arkts/math/arch_type/libarkts_math_decimal.so"
+            ],
+            "ios":[ "xcframework/build_modes/libarkts_math_decimal.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.hiviewdfx.hiAppEvent",
+        "library": {
+            "android": [
+                "lib/hiviewdfx/hiappevent/arch_type/libhiviewdfx_hiappevent.so"
+            ],
+            "ios":[ "xcframework/build_modes/libhiviewdfx_hiappevent.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.SwipeRefresher", 
+        "library": {
+            "android": [
+                "lib/advanced/swiperefresher/arch_type/libarkui_advanced_swiperefresher.so",
+                "lib/hilog/arch_type/libhilog.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_swiperefresher.xcframework",
+                "xcframework/build_modes/libhilog.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.ComposeListItem", 
+        "library": {
+            "android": [
+                "lib/advanced/composelistitem/arch_type/libarkui_advanced_composelistitem.so",
+                "lib/measure/arch_type/libmeasure.so",
+                "lib/checkbox/arch_type/libarkui_checkbox.so",
+                "lib/radio/arch_type/libarkui_radio.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_composelistitem.xcframework",
+                "xcframework/build_modes/libmeasure.xcframework",
+                "xcframework/build_modes/libarkui_checkbox.xcframework",
+                "xcframework/build_modes/libarkui_radio.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.ComposeTitleBar", 
+        "library": {
+            "android": [
+                "lib/advanced/composetitlebar/arch_type/libarkui_advanced_composetitlebar.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_composetitlebar.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.SelectionMenu", 
+        "library": {
+            "android": [
+                "lib/advanced/selectionmenu/arch_type/libarkui_advanced_selectionmenu.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_selectionmenu.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.advanced.SelectTitleBar", 
+        "library": {
+            "android": [
+                "lib/advanced/selecttitlebar/arch_type/libarkui_advanced_selecttitlebar.so",
+                "lib/multimodalinput_keycode/arch_type/libmultimodalinput_keycode.so",
+                "lib/symbol/arch_type/libarkui_symbol.so"
+            ],
+            "ios":[
+                "xcframework/build_modes/libarkui_advanced_selecttitlebar.xcframework",
+                "xcframework/build_modes/libmultimodalinput_keycode.xcframework",
+                "xcframework/build_modes/libarkui_symbol.xcframework"
+            ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.accessibility",
+        "library": {
+            "android": [
+                "lib/accessibility/ace_accessibility_android.jar",
+                "lib/accessibility/arch_type/libaccessibility.so"
+            ],
+            "ios":[ "xcframework/build_modes/libaccessibility.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios":[]
+        }
+    },
+    {
+        "module": "ohos.vibrator",
+        "library": {
+            "android": [
+                "lib/vibrator/ace_vibrator_plugin_android.jar",
+                "lib/vibrator/arch_type/libvibrator.so"
+            ],
+            "ios":[ "xcframework/build_modes/libvibrator.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.graphics.text",
+        "library": {
+            "android": [
+                "lib/graphics/text/arch_type/libgraphics_text.so"
+            ],
+            "ios":[ "xcframework/build_modes/libgraphics_text.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.arkui.dragController",
+        "library": {
+            "android": [ "lib/arkui/arch_type/libarkui_dragcontroller.so" ],
+            "ios": [ "xcframework/build_modes/libarkui_dragcontroller.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    },
+    {
+        "module": "ohos.overlay",
+        "library": {
+            "android": [ "lib/arkui/arch_type/liboverlay.so" ],
+            "ios": [ "xcframework/build_modes/liboverlay.xcframework" ]
+        },
+        "deps": {
+            "android": [],
+            "ios": []
+        }
+    }
+]

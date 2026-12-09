@@ -1,0 +1,232 @@
+{
+  "name": "@ohos/udmf",
+  "description": "Provide unified data management service for 3rd party app",
+  "version": "4.0",
+  "license": "Apache License 2.0",
+  "publishAs": "code-segment",
+  "segment": {
+    "destPath": "foundation/distributeddatamgr/udmf"
+  },
+  "dirs": {},
+  "scripts": {},
+  "component": {
+    "name": "udmf",
+    "subsystem": "distributeddatamgr",
+    "syscap": [
+      "SystemCapability.DistributedDataManager.UDMF.Core"
+    ],
+    "features": [
+      "udmf_feature_upgrade_skia"
+    ],
+    "adapted_system_type": [
+      "standard"
+    ],
+    "rom": "1000KB",
+    "ram": "636KB",
+    "deps": {
+      "components": [
+        "ability_base",
+        "ability_runtime",
+        "access_token",
+        "bundle_framework",
+        "cJSON",
+        "c_utils",
+        "dfs_service",
+        "hilog",
+        "hisysevent",
+        "hitrace",
+        "image_framework",
+        "init",
+        "ipc",
+        "json",
+        "kv_store",
+        "napi",
+        "samgr",
+        "app_file_service",
+        "os_account",
+        "selinux_adapter",
+        "libuv",
+        "libxml2",
+        "runtime_core",
+        "json",
+        "api_metrics"
+      ]
+    },
+    "build": {
+      "sub_component": [
+        "//foundation/distributeddatamgr/udmf:udmf_packages",
+        "//foundation/distributeddatamgr/udmf/interfaces/components:udmfcomponents",
+        "//foundation/distributeddatamgr/udmf/conf:utd_conf",
+        "//foundation/distributeddatamgr/udmf/interfaces/taihe:udmf_taihe",
+        "//foundation/distributeddatamgr/udmf/interfaces/taihe/ets:udmf_components_ets"
+      ],
+      "inner_kits": [
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/ndk:libudmf",
+          "header": {
+            "header_files": [
+              "udmf_meta.h",
+              "uds.h",
+              "utd.h",
+              "udmf.h",
+              "udmf_err_code.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/ndk/data"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:udmf_client",
+          "header": {
+            "header_files": [
+              "udmf_async_client.h",
+              "udmf_client.h",
+              "utd_client.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/client"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:udmf_client",
+          "header": {
+            "header_files": [
+              "async_task_params.h",
+              "error_code.h",
+              "progress_queue.h",
+              "unified_key.h",
+              "unified_meta.h",
+              "unified_types.h",
+              "visibility.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/common"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:udmf_client",
+          "header": {
+            "header_files": [
+              "application_defined_record.h",
+              "audio.h",
+              "file.h",
+              "folder.h",
+              "html.h",
+              "image.h",
+              "link.h",
+              "plain_text.h",
+              "system_defined_appitem.h",
+              "system_defined_form.h",
+              "system_defined_pixelmap.h",
+              "system_defined_record.h",
+              "text.h",
+              "type_descriptor.h",
+              "unified_data.h",
+              "unified_record.h",
+              "video.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/data"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:udmf_client",
+          "header": {
+            "header_files": [
+              "ndk_data_conversion.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/convert"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/jskits:udmf_data_napi",
+          "header": {
+            "header_files": [
+              "unified_data_napi.h",
+              "summary_napi.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/jskits/data"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/jskits:udmf_data_napi",
+          "header": {
+            "header_files": [
+              "napi_queue.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/jskits/common"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:utd_client",
+          "header": {
+            "header_files": [
+              "utd_client.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/client"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:utd_client",
+          "header": {
+            "header_files": [
+              "type_descriptor.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/data"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/jskits:intelligence_napi",
+          "header": {
+            "header_files": [],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/jskits/intelligence"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits/aipcore:aip_core_mgr_static",
+          "header": {
+            "header_files": [
+              "i_aip_core_manager.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/aipcore"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/cj:cj_unified_data_channel_ffi",
+          "header": {
+            "header_files": [],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/cj/include"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/cj:cj_uniform_type_descriptor_ffi",
+          "header": {
+            "header_files": [],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/cj/include"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/taihe:udmf_taihe_native"
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:pixelmap_wrapper",
+          "header": {
+            "header_files": [
+              "pixelmap_wrapper.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/dynamic"
+          }
+        },
+        {
+          "name": "//foundation/distributeddatamgr/udmf/interfaces/innerkits:xml_wrapper",
+          "header": {
+            "header_files": [
+              "xml_wrapper.h"
+            ],
+            "header_base":"//foundation/distributeddatamgr/udmf/interfaces/innerkits/dynamic"
+          }
+        }
+      ],
+      "test": [
+        "//foundation/distributeddatamgr/udmf:unittest",
+        "//foundation/distributeddatamgr/udmf:fuzztest"
+      ]
+    }
+  }
+}

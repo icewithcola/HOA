@@ -1,0 +1,39 @@
+{
+    "managed": {
+        "ignore": [
+            "CommonMethodModifier.ets",
+            "FormLinkModifier.ets",
+            "ImageModifier.ets",
+            "SwiperModifier.ets",
+            "SymbolGlyphModifier.ets",
+            "WebModifier.ets",
+            "component/common.ets",
+            "component/contentSlot.ets",
+            "component/lazyGridLayout.ets",
+            "component/navigation.ets",
+            "component/styledString.ets",
+            "component/tabs.ets",
+            "component/uiExtensionComponent.ets",
+            "component/video.ets",
+            "component/waterFlow.ets",
+            "component/withTheme.ets",
+            "component/xcomponent.ets",
+            "framework/index.ets",
+            "#handwritten.ets"
+        ]
+    },
+    "native": [
+        {
+            "from": "sig/arkoala-arkts/framework/native/src/generated/arkoala_api_generated.h",
+            "to": "../../../../core/interfaces/native/generated/interface/arkoala_api_generated.h"
+        },
+        {
+            "from": "libace/utility/generated/converter_generated.h",
+            "to": "../../../../core/interfaces/native/utility/generated/converter_generated.h"
+        },
+        {
+            "from": "sig/arkoala-arkts/framework/native/src/generated/callback_kind.h",
+            "to": "../../koala_projects/arkoala-arkts/framework/native/src/generated/callback_kind.h"
+        }
+    ]
+}

@@ -1,0 +1,3455 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"Ses, güvenli seviyenin üzerine yükseltilsin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"Uzun süre yüksek sesle dinlemek işitme duyunuza zarar verebilir.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"Eski ses seviyesine getir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"Uzun süre yüksek sesle dinlemek işitme duyunuza zarar verebilir.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"Ses seviyesi otomatik olarak azaltıldı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_compare_original",
+            "value":"Orijinali görüntüle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_generate_complete_for_liveview",
+            "value":"Görseliniz hazır",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_generate_click_to_foreground_for_liveview",
+            "value":"Görüntülemek için buraya dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_delete_graph_title",
+            "value":"Bu tuval silinsin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_delete_graph_description",
+            "value":"Bu işlem tuvalden tüm düğümleri kaldırır ve geri alınamaz.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generate_toast",
+            "value":"Daha kesin sonuçlar için bir metin açıklaması ekleyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_multi_select",
+            "value":"Çoklu seçimden çık",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_replace_photo_try",
+            "value":"Kendi görsellerinizi karşıya yüklemeyi deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_teach_example",
+            "value":"Örnekler",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_magazine_cover",
+            "value":"Dergi kapağı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_travel_diary",
+            "value":"Seyahat günlüğü",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_profile_picture",
+            "value":"Profil fotoğrafı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generate_photo_message",
+            "value":"Mevcut görseller ve açıklamalar değiştirilecektir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_emoji",
+            "value":"Çıkartma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_experiential_learning",
+            "value":"Tuvalde şu anda bulunan görseller ve açıklamalar örnekle değiştirilecektir. Yine de devam edilsin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"Ses seviyesini yükselt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"Karşıya yükleme başarılı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"Karşıya yükleme başarısız",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"İndirme başarısız",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"İndirme başarılı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_image",
+            "value":"Görseli kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_save_all",
+            "value":"Tümünü kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download",
+            "value":"İndir",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_receive",
+            "value":"Kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_to_gallery",
+            "value":"Galeri'ye kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_quick_save_to_gallery",
+            "value":"Galeri'ye kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_file",
+            "value":"Dosyayı indir",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save",
+            "value":"Kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_quick_resave_to_gallery",
+            "value":"Kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_save_file",
+            "value":"Dosyayı kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_paste_button_description_paste",
+            "value":"Yapıştır",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_download_and_share",
+            "value":"İndir ve paylaş",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_save_button_description_continue_to_receive",
+            "value":"Kaydet",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"save_button_description_export_to_gallery",
+            "value":"Dışa aktar",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"prev_arrow_accessibility_text",
+            "value":"Geri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"next_arrow_accessibility_text",
+            "value":"İleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_copy",
+            "value":"Kopyala",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_start",
+            "value":"Başlat",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_more",
+            "value":"Diğer",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"navigation_back",
+            "value":"Geri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cancel",
+            "value":"İptal",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_display_lunar_calendar",
+            "value":"Ay takvimini göster",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sheet_close",
+            "value":"Kapat",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_select_all",
+            "value":"Tümünü seç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_back",
+            "value":"Geri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_cut",
+            "value":"Kes",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_confirm",
+            "value":"Tamam",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_skip",
+            "value":"Atla",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"last_updated_time",
+            "value":"Son güncelleme: %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_close",
+            "value":"Kapalı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_paste",
+            "value":"Yapıştır",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_open",
+            "value":"Açık",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"stepper_next",
+            "value":"İleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_task_count",
+            "value":"Başarılı: %1$d, Başarısız: %2$d",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_input_method_settings",
+            "value":"Diğer klavye ayarları",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"request_agent_download_complete",
+            "value":"İndirme tamamlandı (%s)",
+            "attr":{
+                "priority":"LT"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_current_position",
+            "value":"Mevcut konum",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_toolbar_more",
+            "value":"Diğer",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_share",
+            "value":"Paylaş",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_file",
+            "value":"Dosya indiriliyor… (%s)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_date_retry",
+            "value":"Takvim uygulamasını yükleyin ve tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"pass_point",
+            "value":"%d. noktaya bağlandı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_lift_node",
+            "value":"%s, sürükleniyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_top_screen",
+            "value":"En üstte göster",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_stop",
+            "value":"%1$d. satır %2$d. sütuna yerleştirildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"summary_closed_beauty",
+            "value":"Güzellik modu kapatıldı.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_move_node_child",
+            "value":"%1$s dizinindeki %2$d. öğeye sürükle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_place_node_parent",
+            "value":"Yerleştirildi, %d. öğe",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_subtitle_sort",
+            "value":"Sıralamak için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_subtitle_add",
+            "value":"Eklemek için dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Sixth_counter_accessibility_text",
+            "value":"Altı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_complete_button",
+            "value":"Bitti",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"increase_used_for_accessibility_text",
+            "value":"Artır",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"notification_screen_recording_title",
+            "value":"%s ekranı kaydediyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_folded_node",
+            "value":"Daraltıldı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Sixteenth_counter_accessibility_text",
+            "value":"On altı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"input_counter_double_click_description",
+            "value":"İçerik girmek için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"icon_cancel",
+            "value":"İptal",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFirst_counter_accessibility_text",
+            "value":"Yirmi bir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expand",
+            "value":"Genişlet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_hide_password",
+            "value":"Şifreyi gösterme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_tue",
+            "value":"Salı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expanded",
+            "value":"Genişletildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_address_open_map_app",
+            "value":"Petal Haritalar ile yol tarifi al",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_close",
+            "value":"Kapat",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_write_menu_name",
+            "value":"Celia Yazar",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_send_current_location",
+            "value":"Mevcut konumu seç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_move_node_parent",
+            "value":"%d. öğe",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"off_used_for_accessibility_text",
+            "value":"Kapat",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentySecond_counter_accessibility_text",
+            "value":"Yirmi iki",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_filters",
+            "value":"Filtre",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Tenth_counter_accessibility_text",
+            "value":"On",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"subheader_accessibility_title",
+            "value":"Başlık",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_write_calendar",
+            "value":"Takvimi değiştir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"summary_opened_beauty",
+            "value":"Güzellik modu açıldı.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_url_open_browser_app",
+            "value":"HUAWEI Tarayıcı ile aç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_add_form_to_desktop",
+            "value":"Başlangıç ekranına ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_has_showed_password",
+            "value":"Şifre görünüyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_item",
+            "value":"%s, sabitlenmiş içerik alanına eklenmedi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Ninth_counter_accessibility_text",
+            "value":"Dokuz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_title_chanel",
+            "value":"Kategoriler",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_node_desc",
+            "value":"Seçmek için çift dokunun, sıralamayı değiştirmek için çift dokunup basılı tutun, ardından sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_eject_lab",
+            "value":"Kamera dışarı çıkarılamıyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_right_screen",
+            "value":"Sağda göster",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Thirtieth_counter_accessibility_text",
+            "value":"Otuz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reduce_counter_double_click_description",
+            "value":"Aktive etmek için çift dokunun, tekrar tekrar azaltmak için çift dokunup basılı tutun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"increase_counter_double_click_description",
+            "value":"Aktive etmek için çift dokunun, tekrar tekrar artırmak için çift dokunup basılı tutun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_moveto_top_screen",
+            "value":"En üste taşı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_provide_service",
+            "value":"Servis %s tarafından sağlanır",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_location_title",
+            "value":"Konum",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_write_contacts",
+            "value":"Kişileri oluşturma, değiştirme ve silme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_image_item_desc",
+            "value":"Düzenleme moduna girmek için çift dokunup basılı tutun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_top_left_screen",
+            "value":"Solda göster (Üst)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_link_title",
+            "value":"URL",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_expand_desc",
+            "value":"Genişletmek için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_implement_node",
+            "value":"Aktive etmek için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_moving",
+            "value":"%1$d. satır %2$d. sütun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"title_adjust_beauty",
+            "value":"Görüntülü aramalar için güzellik modu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_pre_month",
+            "value":"Önceki ay",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_sun",
+            "value":"Pazar",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_expand_node",
+            "value":"Genişlet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_property_clear",
+            "value":"Temizle, düğme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"notification_feature_loud_volume_tittle",
+            "value":"Ses artışı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fifth_counter_accessibility_text",
+            "value":"Beş",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Thirteenth_counter_accessibility_text",
+            "value":"On üç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Third_counter_accessibility_text",
+            "value":"Üç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_resident_area_edit_state",
+            "value":"Sabitlenmiş içerik alanı, içerik yok, eklemek için aşağıdaki öğelere dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_write_whole_calendar",
+            "value":"Tüm takvim verilerini oluşturma, değiştirme ve silme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_fold_node",
+            "value":"Daralt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_pre_year",
+            "value":"Önceki yıl",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_desc",
+            "value":"Çift dokunup basılı tutun, ardından sıralamak için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFourth_counter_accessibility_text",
+            "value":"Yirmi dört",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_maximize",
+            "value":"Ekranı kapla",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Second_counter_accessibility_text",
+            "value":"İki",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_moveto_bottom_screen",
+            "value":"En alta taşı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_show_password_button",
+            "value":"Şifreyi göster, düğme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_select_location",
+            "value":"Konum seç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eighteenth_counter_accessibility_text",
+            "value":"On sekiz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_step",
+            "value":"İleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"advanced_dialog_accessibility_cancel_checked_desc",
+            "value":"Seçimi kaldırmak için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Twentieth_counter_accessibility_text",
+            "value":"Yirmi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_place_node_child",
+            "value":"Yerleştirildi, %1$s dizinindeki %2$d. öğe",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"First_counter_accessibility_text",
+            "value":"Bir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_media_location",
+            "value":"Görsellere etiketlenen konum bilgileri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_header_edit_button",
+            "value":"Düzenle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_collapse",
+            "value":"Daralt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reduce_used_for_accessibility_text",
+            "value":"Azalt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_address_install_map_app",
+            "value":"Petal Haritalar'ı yüklemek için buraya dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_block_lab",
+            "value":"Kamera hatası",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_hide_password_button",
+            "value":"Şifreyi gizle, düğme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_locating",
+            "value":"Konumlandır",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_share_location",
+            "value":"Konum paylaş",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_send_location",
+            "value":"Konum gönder",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_selected",
+            "value":"Seçili",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_relocation",
+            "value":"Konum al",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_location",
+            "value":"Konum",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fourteenth_counter_accessibility_text",
+            "value":"On dört",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_waterfall_mode",
+            "value":"Şelale görünümü",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_mon",
+            "value":"Pazartesi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fifteenth_counter_accessibility_text",
+            "value":"On beş",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_url",
+            "value":"Aç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"icon_save",
+            "value":"Kaydet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eighth_counter_accessibility_text",
+            "value":"Sekiz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"advanced_dialog_accessibility_checkbox",
+            "value":"Onay kutusu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_read_calendar",
+            "value":"Takvime eriş",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_bottom_screen",
+            "value":"En altta göster",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_collapsed",
+            "value":"Daraltıldı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_more_accessibility_text",
+            "value":"Diğer",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyThird_counter_accessibility_text",
+            "value":"Yirmi üç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_month",
+            "value":"Sonraki ay",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_button",
+            "value":"%s, sabitlenmiş içerik alanına ekleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_get_it",
+            "value":"Tamam",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_wed",
+            "value":"Çarşamba",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_back_accessibility_text",
+            "value":"Geri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_next_year",
+            "value":"Sonraki yıl",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_clear",
+            "value":"Sil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyFifth_counter_accessibility_text",
+            "value":"Yirmi beş",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_disabledDesc",
+            "value":"Mevcut değil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"open_beauty",
+            "value":"Güzelliği etkinleştir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"close_beauty",
+            "value":"Güzelliği devre dışı bırak",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_accessibility_show_password",
+            "value":"Şifreyi göster",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_display_failed",
+            "value":"Ön izleme gösterilemiyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_camera_input",
+            "value":"Fotoğraf girişi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_use_continue",
+            "value":"Devam",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_sat",
+            "value":"Cumartesi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textinput_text_counter",
+            "value":"%1$d/%2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Seventeenth_counter_accessibility_text",
+            "value":"On yedi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Nineteenth_counter_accessibility_text",
+            "value":"On dokuz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_ask_celia",
+            "value":"Celia'ya sor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Seventh_counter_accessibility_text",
+            "value":"Yedi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_address",
+            "value":"Yol tarifi al",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_privacy_authorize",
+            "value":"Şartlar kabul edildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_top_right_screen",
+            "value":"Sağda göster (Üst)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_deleted",
+            "value":"%s, sabitlenmiş içerik alanının dışına taşındı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Eleventh_counter_accessibility_text",
+            "value":"On bir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_current_location",
+            "value":"Mevcut konum",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_date",
+            "value":"Yeni etkinlik oluştur",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_read_contacts",
+            "value":"Kişileri okuma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_eject_desc",
+            "value":"Tüm engelleri kaldırın ve tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"icon_back",
+            "value":"Geri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_translate",
+            "value":"Çeviri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ThirtyFirst_counter_accessibility_text",
+            "value":"Otuz bir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_select_desc",
+            "value":"Seçmek için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_thu",
+            "value":"Perşembe",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_show_password",
+            "value":"Şifreyi göster",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_expanded_node",
+            "value":"Genişletildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_service_panel",
+            "value":"Servis paneli",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"notification_screen_recording_privacy_off",
+            "value":"Gizlilik koruması devre dışı. Ayrıntılar>>",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_item_add",
+            "value":"%1$s, sabitlenmiş içerik alanına eklendi, %2$d. satır %3$d. sütun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_unselectedDesc",
+            "value":"Seçmek için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_single_finger_double_click",
+            "value":"Eklemek için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_selected",
+            "value":"Seçili",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"notification_enable_loud_volume_tittle",
+            "value":"Açık",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyNinth_counter_accessibility_text",
+            "value":"Yirmi dokuz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_lab_read_whole_calendar",
+            "value":"Tüm takvim verilerini okuma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_window_left_screen",
+            "value":"Solda göster",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"treeview_accessibility_select_node",
+            "value":"%s seçildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_unselect_desc",
+            "value":"Seçimi kaldırmak için çift dokunun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_unselected_text_item_desc",
+            "value":"Eklemek için çift dokunun, düzenleme moduna girmek için çift dokunup basılı tutun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"notification_screen_recording_privacy_on",
+            "value":"Gizlilik koruması aktif. Ayrıntılar>>",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_hide_password",
+            "value":"Şifreyi gizle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"slider_accessibility_unselected",
+            "value":"Seçili değil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"delete_used_for_accessibility_text",
+            "value":"Sil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_add_location",
+            "value":"Konum ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Fourth_counter_accessibility_text",
+            "value":"Dört",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_item_long_press_gesture",
+            "value":"Düzenleme moduna girildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_search",
+            "value":"Ara",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_drag_start",
+            "value":"%s, sürükleniyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_block_confirm",
+            "value":"Tamam",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentySixth_counter_accessibility_text",
+            "value":"Yirmi altı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_phone_number",
+            "value":"Ara",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"desc_developer_mode_tips",
+            "value":"Bunu çalıştırmak için geliştirici seçeneklerinin etkinleştirilmesi gerekiyor.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"lab_developer_mode_tips",
+            "value":"Önce geliştirici seçeneklerini etkinleştirin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_illegal_area",
+            "value":"Buraya yerleştirilemiyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_menu_email",
+            "value":"E-posta yaz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentySeventh_counter_accessibility_text",
+            "value":"Yirmi yedi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"camera_device_block_desc",
+            "value":"Sorunu düzeltmek için Kamera uygulamasını yeniden başlatın. Görsel hala odak dışındaysa müşteri hizmetleriyle iletişime geçin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"filter_accessibility_unselected",
+            "value":"Seçili değil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_last_step",
+            "value":"Önceki",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"TwentyEighth_counter_accessibility_text",
+            "value":"Yirmi sekiz",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"form_disable_app_locked",
+            "value":"Uygulama kilitlendi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"due_control_form",
+            "value":"Araç içeriği kullanılamıyor. Uygulama güncellemesini bekleyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item_delete",
+            "value":"%s, sabitlenmiş içerik alanının dışına taşıyın",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_text_location_button_description_punch_in",
+            "value":"Mevcut konumla girişi/çıkışı kaydet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"calendar_picker_fri",
+            "value":"Cuma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gridobjectsortcomponent_accessibility_selected_item",
+            "value":"%s, sabitlenmiş içerik alanına eklendi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"general_ai_preview_menu_date_install_calendar_app",
+            "value":"Takvim uygulamasını yüklemek için buraya dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"form_disable_time_limit",
+            "value":"Süre doldu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"Twelfth_counter_accessibility_text",
+            "value":"On iki",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_grid_edit_title_edit",
+            "value":"Düzenleme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_file",
+            "value":"Dosya karşıya yükleniyor… (%s)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"textfield_has_hidden_password",
+            "value":"Şifre gizleniyor",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"document",
+            "value":"Dosya seç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"taking_photos",
+            "value":"Fotoğraf çek",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"taking_photos_or_videos",
+            "value":"Fotoğraf çek/Video kaydet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"choose_to_upload",
+            "value":"Karşıya yükleme seçenekleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"video_recording",
+            "value":"Video kaydet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"arkui_app_bar_new_message",
+            "value":"Servis paneli, yeni mesajlar",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"gallery",
+            "value":"Fotoğraf veya video seç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_password_vault_label",
+            "value":"Şifre Kasası",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_overlay_menu_auto_fill_label",
+            "value":"Otomatik doldur",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"suffix_recommend",
+            "value":"%s (önerilen)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"style_mode_label_split",
+            "value":"Sütunlar",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"landscape_startup_title",
+            "value":"Uygulama ölçeklendirme seçenekleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"style_mode_label_origin",
+            "value":"Orijinal oran",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"re_edit",
+            "value":"Yeniden düzenle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"content_generated_by_ai",
+            "value":"İçerik yapay zeka tarafından oluşturulmuştur",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_textiput_placeholder",
+            "value":"Ne oluşturmak istediğinizi açıklayın",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"add_to_stickers",
+            "value":"Çıkartmalara ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"cancel_the_district",
+            "value":"Seçimi kaldır",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"continue_creating",
+            "value":"Oluşturmaya devam et",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"maintain_the_layout",
+            "value":"Sayfa düzenini koru",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"start_graffiti",
+            "value":"Karalama yap",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reporting_results",
+            "value":"Şikayet et",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"regional_life_image",
+            "value":"Seç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"maintain_the_layout_keyword",
+            "value":"Grafik öğelerin sayfa düzenini koru",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_thinking",
+            "value":"Düşünüyor…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"use_the_polished_results",
+            "value":"İyileştirilmiş metni kullan",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"start_generating",
+            "value":"Oluştur",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"deep_thinking_results",
+            "value":"Derin düşünme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"abandon_all_changes",
+            "value":"Değişikliklerden vazgeçilsin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"text_polishing",
+            "value":"Metni iyileştir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_operation_prompt_words",
+            "value":"Görselin konumunu düzenlemek için parmaklarınızı sıkıştırın veya döndürün",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"insert_into_notes",
+            "value":"Not ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"canvas_waiting_for_operation_prompt_words",
+            "value":"Görselleri veya eskizleri sanat eserlerine dönüştürün",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"abandon_changes",
+            "value":"Vazgeç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sticker_effect_keyword",
+            "value":"Ana hatları beyaz olan çıkartma oluştur",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sticker_effect",
+            "value":"Çıkartma efektleri",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_standard_definition",
+            "value":"Standart",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"chibi_art",
+            "value":"Sevimli",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"standard_definition_1k",
+            "value":"SD (1K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"wash_painting",
+            "value":"Lavi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"grass_weaving_painting",
+            "value":"Hasır dokuma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ultra_hd_4k",
+            "value":"Ultra HD (4K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_to_clear_the_canvas",
+            "value":"Bu işlem tuvalden tüm düğümleri kaldırır ve geri alınamaz.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"describe_what_you_want_to_create",
+            "value":"Oluşturmak istediğiniz şeyi tanımlayın",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"plush_painting",
+            "value":"Pelüş",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"confirm_deletion",
+            "value":"Temizle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"realistic_painting",
+            "value":"Gerçekçi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_ratio",
+            "value":"Görüntü oranı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"edit_graffiti",
+            "value":"Karalamayı düzenle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_save_fail",
+            "value":"Kaydedilemiyor.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_ultra_hd",
+            "value":"Ultra yüksek",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"high_definition_2k",
+            "value":"HD (2K)",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"cyberpunk",
+            "value":"Cyberpunk",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_copy_node_fail",
+            "value":"Düğüm kopyalanamıyor.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"chalk_drawing",
+            "value":"Pastel",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"clear_canvas",
+            "value":"Tuval temizlensin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"clay_painting",
+            "value":"Toprak",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_photo_save",
+            "value":"Galeri'ye kaydedildi.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_reference",
+            "value":"Referans görsel",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"comic_strip",
+            "value":"Karikatür bandı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"generated_results",
+            "value":"Oluşturma sonucu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"illustration",
+            "value":"İllüstrasyon",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_replace_image",
+            "value":"Görseli değiştir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm",
+            "value":"Tamam",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"impressionist_painting",
+            "value":"İzlenimci",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"anime_and_manga",
+            "value":"Anime",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_text",
+            "value":"Metinden görsele",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"oil_painting",
+            "value":"Yağlı boya tablo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation",
+            "value":"Görsel oluşturma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"graffiti_color",
+            "value":"Renk",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"resin_painting",
+            "value":"Reçine",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"watercolour_painting",
+            "value":"Sulu boya",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"raw_image_ratio",
+            "value":"Görüntü oranı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_input",
+            "value":"İstem gir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_high_definition",
+            "value":"Yüksek",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"prompt_for_exceeding_the_node_limit",
+            "value":"Maksimum %d düğüm sayısına ulaşıldı. Lütfen bazılarını kaldırın ve tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"line_drawing",
+            "value":"Çizgi çalışması",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_images",
+            "value":"Görselden görsele",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_style",
+            "value":"Stil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_clarity",
+            "value":"Kalite",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sketch_drawing",
+            "value":"Çizim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"renaissance_painting",
+            "value":"Rönesans",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"classical_painting",
+            "value":"Klasik",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"blind_box",
+            "value":"Kör kutu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_from_graffiti",
+            "value":"Karalamadan görsele",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"transparent_painting",
+            "value":"Şeffaf",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"raw_image_clarity",
+            "value":"Kalite",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_replacement_cannot_preserve_operations",
+            "value":"Görsel değiştirilsin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_generation_failed",
+            "value":"Oluşturulamıyor. Daha sonra tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_server_exception",
+            "value":"Sunucu hatası. Daha sonra tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_server_request_timeout",
+            "value":"Sunucu talebi zaman aşımına uğradı. Daha sonra tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_node_material_connection_limit_exceeded",
+            "value":"Aynı türden çok fazla düğüm bağlı. Bazılarını silin ve tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_input_violates_platform_rules",
+            "value":"Girilen içerik geçersiz. Düzenleyin ve tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_dimensions_invalid",
+            "value":"Öğe boyutları desteklenmiyor.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_doodles_selections_not_preserved_confirm_operation",
+            "value":"Orijinal görselde yaptığınız karalamalar ve seçimler atılacaktır.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_resource_download_failed",
+            "value":"Kaynak indirme başarısız.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_text_length_limit_reached",
+            "value":"Karakter sınırına ulaşıldı.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_materials_count_exceed_limit",
+            "value":"Maksimum sayıda öğe seçildi.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_type_invalid",
+            "value":"Öğe türü desteklenmiyor.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_text_exceeds_limit",
+            "value":"Seçili metin karakter sınırını aşıyor. Daha az karakter seçin ve tekrar deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_material_drag_and_drop_failed",
+            "value":"Öğe bırakılamadı.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_daily_limit_reached",
+            "value":"Günlük sınıra ulaşıldı. Sınır yarın sıfırlanacaktır.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_input_image_dimensions_invalid",
+            "value":"Geçersiz görsel boyutları. Başka bir görsel deneyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_task_incomplete_confirm_exit",
+            "value":"Görsel oluşturuluyor. Şimdi çıkarsanız yok sayılacaktır.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_image_generation_not_supported",
+            "value":"Bu uygulama görsel oluşturmayı desteklemez.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_selected_images_exceeds_limit",
+            "value":"Seçim, maksimum %d görseli aşıyor. Lütfen bazılarının seçimini kaldırın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_exit_will_not_preserve_creations",
+            "value":"Kaydetmeden çıkılsın mı?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sequence_number_of_the_selected_picture",
+            "value":"Görsel %d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_unsaved_creation_will_be_cleared_confirm_close",
+            "value":"Kaydetmediğiniz işler kalıcı olarak kaybolacaktır.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_small",
+            "value":"Küçük",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_medium",
+            "value":"Orta",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_brush_size_large",
+            "value":"Büyük",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_generator_node",
+            "value":"Oluşturucu düğümü ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_doodle_node",
+            "value":"Karalama düğümü ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_doodle",
+            "value":"Karalama ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"creating_through_hand_drawn_graffiti",
+            "value":"Karalamalarınızdan görseller oluşturun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_image",
+            "value":"Görsel ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_right_resize_handle_hint",
+            "value":"Düzenleme kutusunun sağ alt köşesi, çift dokunup basılı tutun, ardından boyutu ayarlamak için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_bottom_left_resize_handle_hint",
+            "value":"Düzenleme kutusunun sol alt köşesi, çift dokunup basılı tutun, ardından boyutu ayarlamak için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_image_node",
+            "value":"Görsel düğümü ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preprocess_exception",
+            "value":"Görsel işleme hatası.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_back_to_center",
+            "value":"Merkeze dön",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"minimize",
+            "value":"Küçült",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_pixel",
+            "value":"Piksel sanatı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_delete_generate_node",
+            "value":"Bu düğümü silerseniz mevcut oluşturma görevi iptal edilecektir.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_wash_painting",
+            "value":"Lavi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_image_view",
+            "value":"Görsel",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_sketch",
+            "value":"Çizim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_exit",
+            "value":"Çık",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_replace",
+            "value":"Değiştir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_save",
+            "value":"Geri git ve kaydet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_delete_node_will_not_preserve_task",
+            "value":"Düğüm silinsin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_3D_cartoon",
+            "value":"3D çizgi film",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_multi_region_selection",
+            "value":"Seçim, aynı anda yalnızca bir görselle kullanılabilir.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_exit_will_not_preserve_task",
+            "value":"Şimdi çıkılsın mı?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_confirm_replace_image",
+            "value":"Orijinal görselde yaptığınız karalamalar ve seçimler silinecektir.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_original_ratio",
+            "value":"Orijinal",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"node_graph_max_prompt_node_input_length",
+            "value":"Karakter sınırına ulaşıldı.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_restore",
+            "value":"Geri yükle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_collapse",
+            "value":"Daralt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser",
+            "value":"Silgi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_small",
+            "value":"Küçük silgi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_medium",
+            "value":"Orta boy silgi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_eraser_size_large",
+            "value":"Büyük silgi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_left_resize_handle_hint",
+            "value":"Düzenleme kutusunun sol üst köşesi, çift dokunup basılı tutun, ardından boyutu ayarlamak için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_top_right_resize_handle_hint",
+            "value":"Düzenleme kutusunun sağ üst köşesi, çift dokunup basılı tutun, ardından boyutu ayarlamak için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_complete",
+            "value":"Bitti",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_undo",
+            "value":"Geri al",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_two_finger_draw_hint",
+            "value":"İki parmağınızı ekrana yerleştirin, ardından çizmek için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preview_draw_hint",
+            "value":"Görsel ön izleme, çizmek için çift dokunun ve basılı tutun",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_two_finger_region_selection_hint",
+            "value":"İki parmağınızı ekranda tutun, ardından seçmek için sürükleyin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_detail",
+            "value":"Görsel ayrıntıları",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_recover",
+            "value":"Yinele",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_instruction",
+            "value":"Ayarlanacak alanı seçin, ardından görsel oluşturmak için açıklama girin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_pen_ballpoint",
+            "value":"Tükenmez kalem",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_relative_position_prompt",
+            "value":"Yukarıdaki görselleri taşıyarak ve yeniden boyutlandırarak bir düzen oluşturun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_synthesis_label",
+            "value":"Yapay zeka tarafından oluşturuldu filigranı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_generator",
+            "value":"Oluşturucu",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_material_format_invalid_partial_message",
+            "value":"Yalnızca bazı materyaller gösteriliyor. Geri kalan materyallerin formatı desteklenmiyor.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_help",
+            "value":"Yardım",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_template",
+            "value":"Şablon",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ai_generating",
+            "value":"Oluşturuluyor…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_remember_choice",
+            "value":"Seçimimi hatırla",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add",
+            "value":"Ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_do_not_add",
+            "value":"Ekleme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_auto",
+            "value":"Otomatik",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_text",
+            "value":"Metin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_preview",
+            "value":"Ön izleme görseli",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_confirm_close",
+            "value":"Devre dışı bırak",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_item_count_format",
+            "value":"Öğe %1$d/%2$d",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_add_text_node",
+            "value":"Metin düğümü ekle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_watermark_add_dialog_title",
+            "value":"Filigran eklensin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_watermark_close_confirm_message",
+            "value":"Yapay zeka tarafından oluşturulan görselleri kaydettiğinizde artık \"Yapay zeka tarafından oluşturuldu\" filigranı eklenmeyecek.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_synthesis_watermark_message",
+            "value":"Görsel, yapay zeka tarafından oluşturulmuş içerik içeriyor. \"Yapay zeka tarafından oluşturuldu\" filigranı eklemek ister misiniz? Tercihlerinizi istediğiniz zaman Diğer > Yapay zeka tarafından oluşturuldu filigranı bölümünden değiştirebilirsiniz.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_rotate_button_hint",
+            "value":"Döndürme kontrolü, mevcut açı %1$s. Çift dokunup basılı tutun, ardından çerçeveyi %2$d ila %3$d derece arasında bir değere ayarlamak için sürükleyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_complete_creation",
+            "value":"Eserinizi kullanma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_generate_image",
+            "value":"Görsel oluşturma",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_adjust_image_position",
+            "value":"Görsel konumunu ayarlama",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_try_it_now",
+            "value":"Şimdi dene",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_edit_node_content",
+            "value":"Düğüm içeriğini düzenleme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_third",
+            "value":"Görsel, metin ve üretici düğümlerini birbirine bağlayın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fourth",
+            "value":"Bir düğüme dokunun ve içeriğini düzenlemek için açılır menüyü kullanın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_second",
+            "value":"Araç çubuğundan görsel, metin ve üretici düğümleri ekleyin veya metinden görsele ve görselden görsele iş akışları oluşturmak için şablonları kullanın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_fifth",
+            "value":"Bir düğüme dokunun, ardından düğümü diğer düğümlerle hızlı bir şekilde bağlamak için kayan balona dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_quick_connect",
+            "value":"Düğümleri bağlama",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_node_connection",
+            "value":"Düğümleri bağlama",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_add_node",
+            "value":"Düğüm ekleme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_third",
+            "value":"Oluşturduğunuz mevcut düzeni korurken yeni görseller oluşturun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_fifth",
+            "value":"Temel şekiller çizin, ardından görselini oluşturmak istediğiniz şeyi tanımlayın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_second",
+            "value":"Bir görsele dokunun, ardından iki parmağınızı kullanarak yakınlaştırın, döndürün veya konumunu ayarlayın. Seçilen görsel öne getirilecektir.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_content_infringement",
+            "value":"Telif hakkı ihlali",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_confirm_generating",
+            "value":"Şimdi çıkarsanız yaptıklarınız kaybolacaktır.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_report_content",
+            "value":"İçerik bildirme",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"voice_button_text",
+            "value":"Konuşarak yazma düğmesi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_fourth",
+            "value":"Görselin bir kısmını seçin, ardından istediğiniz şekilde değiştirmek için bir açıklama girin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_sixth",
+            "value":"Görseliniz oluşturulduktan sonra Galeri'ye kaydedebilir, bir nota veya çıkartma koleksiyonuna ekleyebilir, oluşturulan görseli düzenleyebilir veya tekrar oluşturabilirsiniz. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_general_guide_first",
+            "value":"Metin açıklamaları, görseller veya karalamalar ekleyin, ardından görsel oluşturmak için Oluştur düğmesine dokunun. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_learn_more",
+            "value":"Daha fazla bilgi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_generate",
+            "value":"Bir metin girin ve ardından Oluştur düğmesine dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_image",
+            "value":"Referans görüntüsü eklemek için \"+\" simgesine dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_graffiti",
+            "value":"Karalamaya başlamak için buraya dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_guide_add_options",
+            "value":"Bir stil, görüntü oranı ve kalite ayarlayın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_first",
+            "value":"Düğümleri çizgilerle birleştirerek tuval üzerinde oluşturun. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_sixth",
+            "value":"Görsel oluşturmak için görsel oluşturucu düğümündeki Oluştur düğmesine dokunun. %s",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_select_tip",
+            "value":"Tek bir düğümü seçmek için dokunun veya birden fazla düğümü seçmek için kaydırın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_ai_composite_label",
+            "value":"Yapay zeka tarafından oluşturuldu filigranı",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_network_connection_interrupted",
+            "value":"Ağ bağlantısı hatası. Ağ ayarlarınızı kontrol edin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_select_workflow",
+            "value":"İş akışı seç",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_complete",
+            "value":"Bitti",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_lasso",
+            "value":"Kement",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_guide_multiple_select",
+            "value":"Çoklu seçim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_rename",
+            "value":"Yeniden adlandır",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_prompt",
+            "value":"Ayarlamak istediğiniz alanı seçin",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_untitled_canvas",
+            "value":"Adsız tuval",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_no_canvas",
+            "value":"Tuval yok",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_new_canvas",
+            "value":"Yeni tuval",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_exit_extension",
+            "value":"Pencereyi geri yükle",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_extension",
+            "value":"Büyüt",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_canvas_loading",
+            "value":"Tuval yükleniyor…",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_my_canvas",
+            "value":"Tuvallerim",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_region_selection_operation_guidance",
+            "value":"Bir metin düğümü bağlayın ve seçili alanı nasıl değiştirmek istediğinize dair bir açıklama yazın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_tab_bar_description",
+            "value":"%s. Aktive etmek için çift dokunun. Seçenekler menüsünü açmak için çift dokunup basılı tutun. Ek işlemler için çift dokunup basılı tutun, ardından sola kaydırın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_hide_tab_bar_description",
+            "value":"%s. Ek işlemleri gizlemek için iki parmağınızla yana kaydırın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_two",
+            "value":"Metin ve görsel düğümlerini üretici düğümüne bağlayın.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_one",
+            "value":"Size yardımcı olması için şablonlar, görseller, metinler veya üretici düğümleri ekleyin.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_whether_enable_auto_save",
+            "value":"Otomatik kaydetme etkinleştirilsin mi?",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable",
+            "value":"Etkinleştir",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_long_press_image_matting",
+            "value":"Bir nesneyi seçmek ve kesmek için üzerine dokunup basılı tutun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_has_save",
+            "value":"Kaydedildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_three",
+            "value":"İçerik oluşturmak için Oluştur düğmesine dokunun.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_auto_save",
+            "value":"Otomatik kaydet",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_graph_guide_title",
+            "value":"Öğretici",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable_and_auto_save_photo_select_change",
+            "value":"Yapay zeka tarafından oluşturulan görseller otomatik olarak Galeri > Akıllı tuval bölümüne kaydedilecektir. Bunu daha sonra Diğer menüsünden kapatabilirsiniz.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"image_generation_enable_and_auto_save_photo",
+            "value":"Yapay zeka tarafından oluşturulan görseller otomatik olarak Galeri > Akıllı tuval bölümüne kaydedilecektir.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sidebarcontainer_shown",
+            "value":"Kenar çubuğu genişletildi",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"sidebarcontainer_hidden",
+            "value":"Kenar çubuğu gizlendi",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

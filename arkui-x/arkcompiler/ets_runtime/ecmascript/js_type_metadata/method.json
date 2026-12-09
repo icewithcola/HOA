@@ -1,0 +1,15 @@
+{
+    "name": "METHOD",
+    "node_name": "Method",
+    "offsets": [
+        {
+            "name": "ConstantPool",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 52,
+    "parents": [
+        "TAGGED_OBJECT"
+    ]
+}

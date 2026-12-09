@@ -1,0 +1,25 @@
+{
+    "name": "ENUM_CACHE",
+    "node_name": "EnumCache",
+    "offsets": [
+        {
+            "name": "EnumCacheOwn",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "EnumCacheAll",
+            "offset": 8,
+            "size": 8
+        },
+        {
+            "name": "ProtoChainInfoEnumCache",
+            "offset": 16,
+            "size": 8
+        }
+    ],
+    "end_offset": 32,
+    "parents": [
+        "TAGGED_OBJECT"
+    ]
+}

@@ -1,0 +1,15 @@
+{
+    "name": "JS_PROMISE_EXECUTOR_FUNCTION",
+    "node_name": "PromiseExecutorFunction",
+    "offsets": [
+        {
+            "name": "Capability",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "JS_FUNCTION"
+    ]
+}

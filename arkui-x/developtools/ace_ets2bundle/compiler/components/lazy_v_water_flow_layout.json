@@ -1,0 +1,7 @@
+{
+    "name": "LazyVWaterFlowLayout",
+    "parents": ["WaterFlow", "FlowItem", "Scroll", "List", "LazyColumnLayout"],
+    "attrs": [
+      "rowsGap", "columnsGap", "columnsTemplate", "onVisibleIndexesChange"
+    ]
+}

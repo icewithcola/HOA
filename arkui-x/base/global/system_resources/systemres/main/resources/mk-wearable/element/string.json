@@ -1,0 +1,11 @@
+{
+    "string":[
+        {
+            "name":"general_more",
+            "value":"Пове\u200bќе",
+            "attr":{
+                "priority":"translate"
+            }
+        }
+    ]
+}

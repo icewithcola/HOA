@@ -1,0 +1,15 @@
+{
+    "name": "JS_SHARED_SET",
+    "node_name": "SharedSet",
+    "offsets": [
+        {
+            "name": "LinkedSet",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 16,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

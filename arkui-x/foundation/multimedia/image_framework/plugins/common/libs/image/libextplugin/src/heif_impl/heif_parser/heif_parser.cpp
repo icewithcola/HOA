@@ -1,0 +1,1463 @@
+/*
+ * Copyright (C) 2024 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "heif_parser.h"
+#include "box/item_property_aux_box.h"
+#include "box/item_property_basic_box.h"
+#include "box/item_property_display_box.h"
+#include "box/item_property_transform_box.h"
+#include "securec.h"
+#include "image_log.h"
+
+#include <algorithm>
+#include <limits>
+#include <cstring>
+#include <set>
+
+namespace OHOS {
+namespace ImagePlugin {
+
+const auto EXIF_ID = "Exif\0\0";
+const auto HEIF_AUXTTYPE_ID_FRAGMENT_MAP = "urn:com:huawei:photo:5:0:0:aux:fragmentmap";
+const std::set<std::string> INFE_ITEM_TYPE = {
+    "hvc1", "grid", "tmap", "iden", "mime", "av01"
+};
+const static uint32_t HEIF_MAX_EXIF_SIZE = 128 * 1024;
+const static uint32_t HEIF_MAX_SAMPLE_SIZE = 20 * 1024 * 1024;
+const static uint32_t FRAME_INDEX_DELTA = 1;
+const static uint32_t MS_PER_SECOND = 1000;
+
+static bool HasOverflowed(uint32_t num1, uint32_t num2)
+{
+    return num1 > std::numeric_limits<uint32_t>::max() - num2;
+}
+
+static bool HasOverflowedSizeT(size_t num1, size_t num2)
+{
+    return num1 > std::numeric_limits<size_t>::max() - num2;
+}
+
+HeifParser::HeifParser() = default;
+
+HeifParser::~HeifParser() = default;
+
+heif_error HeifParser::MakeFromMemory(const void *data, size_t size, bool isNeedCopy, std::shared_ptr<HeifParser> *out)
+{
+    if (data == nullptr) {
+        return heif_error_no_data;
+    }
+    auto input_stream = std::make_shared<HeifBufferInputStream>((const uint8_t *) data, size, isNeedCopy);
+    return MakeFromStream(input_stream, out);
+}
+
+heif_error HeifParser::MakeFromStream(const std::shared_ptr<HeifInputStream> &stream, std::shared_ptr<HeifParser> *out)
+{
+    if (stream == nullptr) {
+        return heif_error_no_data;
+    }
+    std::shared_ptr<HeifParser> file = std::make_shared<HeifParser>(stream);
+
+    auto maxSize = static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
+    HeifStreamReader reader(stream, 0, maxSize);
+
+    heif_error errorBox = file->AssembleBoxes(reader);
+    if (errorBox != heif_error_ok) {
+        return errorBox;
+    }
+
+    heif_error errorImage = file->AssembleImages();
+    heif_error errorAnimationImage = file->AssembleAnimationImages();
+    if (errorImage != heif_error_ok && errorAnimationImage != heif_error_ok) {
+        return errorAnimationImage != heif_error_not_heifs ? errorAnimationImage : errorImage;
+    }
+
+    *out = std::move(file);
+    return errorBox;
+}
+
+void HeifParser::Write(HeifStreamWriter &writer)
+{
+    CheckExtentData();
+    for (auto &box: topBoxes_) {
+        box->InferAllFullBoxVersion();
+        box->Write(writer);
+    }
+
+    ilocBox_->WriteMdatBox(writer);
+}
+
+heif_item_id HeifParser::GetPrimaryItemId() const
+{
+    return pitmBox_->GetItemId();
+}
+
+void HeifParser::GetAllItemId(std::vector<heif_item_id> &itemIdList) const
+{
+    for (const auto &infeBox: infeBoxes_) {
+        itemIdList.push_back(infeBox.second->GetItemId());
+    }
+}
+
+heif_error HeifParser::AssembleBoxes(HeifStreamReader &reader)
+{
+    while (true) {
+        std::shared_ptr<HeifBox> box;
+        uint32_t recursionCount = 0;
+        heif_error error = HeifBox::MakeFromReader(reader, &box, recursionCount);
+        if (reader.IsAtEnd() || error == heif_error_eof) {
+            break;
+        }
+        if (error != heif_error_ok) {
+            return error;
+        }
+        if (box == nullptr) {
+            return heif_error_no_meta;
+        }
+        topBoxes_.push_back(box);
+        if (box->GetBoxType() == BOX_TYPE_META) {
+            metaBox_ = std::dynamic_pointer_cast<HeifMetaBox>(box);
+        }
+        if (box->GetBoxType() == BOX_TYPE_MOOV) {
+            moovBox_ = std::dynamic_pointer_cast<HeifMoovBox>(box);
+        }
+        if (box->GetBoxType() == BOX_TYPE_FTYP) {
+            ftypBox_ = std::dynamic_pointer_cast<HeifFtypBox>(box);
+        }
+    }
+
+    if (!ftypBox_) {
+        return heif_error_no_ftyp;
+    }
+
+    if (moovBox_ && isSequenceMajorBrand()) {
+        return AssembleMovieBoxes();
+    }
+
+    if (!metaBox_) {
+        return heif_error_no_meta;
+    }
+
+    hdlrBox_ = metaBox_->GetChild<HeifHdlrBox>(BOX_TYPE_HDLR);
+    if (!hdlrBox_ || hdlrBox_->GetHandlerType() != HANDLER_TYPE_PICT) {
+        return heif_error_invalid_handler;
+    }
+
+    pitmBox_ = metaBox_->GetChild<HeifPtimBox>(BOX_TYPE_PITM);
+    if (!pitmBox_) {
+        return heif_error_no_pitm;
+    }
+
+    iinfBox_ = metaBox_->GetChild<HeifIinfBox>(BOX_TYPE_IINF);
+    if (!iinfBox_) {
+        return heif_error_no_iinf;
+    }
+    std::vector<std::shared_ptr<HeifInfeBox>> infes = iinfBox_->GetChildren<HeifInfeBox>(BOX_TYPE_INFE);
+    for (auto &infe: infes) {
+        infeBoxes_.insert(std::make_pair(infe->GetItemId(), infe));
+    }
+
+    irefBox_ = metaBox_->GetChild<HeifIrefBox>(BOX_TYPE_IREF);
+
+    iprpBox_ = metaBox_->GetChild<HeifIprpBox>(BOX_TYPE_IPRP);
+    if (!iprpBox_) {
+        return heif_error_no_iprp;
+    }
+
+    ipcoBox_ = iprpBox_->GetChild<HeifIpcoBox>(BOX_TYPE_IPCO);
+    if (!ipcoBox_) {
+        return heif_error_no_ipco;
+    }
+
+    std::vector<std::shared_ptr<HeifIpmaBox>> ipmas = iprpBox_->GetChildren<HeifIpmaBox>(BOX_TYPE_IPMA);
+    if (ipmas.empty()) {
+        return heif_error_no_ipma;
+    }
+    ipmaBox_ = std::make_shared<HeifIpmaBox>();
+    for (auto &ipma : ipmas) {
+        ipmaBox_->MergeImpaBoxes(*ipma);
+    }
+    idatBox_ = metaBox_->GetChild<HeifIdatBox>(BOX_TYPE_IDAT);
+
+    ilocBox_ = metaBox_->GetChild<HeifIlocBox>(BOX_TYPE_ILOC);
+    if (!ilocBox_) {
+        return heif_error_no_iloc;
+    }
+    return heif_error_ok;
+}
+
+bool HeifParser::HasItemId(heif_item_id itemId) const
+{
+    return infeBoxes_.find(itemId) != infeBoxes_.end();
+}
+
+std::string HeifParser::GetItemType(heif_item_id itemId) const
+{
+    auto infe_box = GetInfeBox(itemId);
+    if (!infe_box) {
+        return "";
+    }
+    return infe_box->GetItemType();
+}
+
+std::string HeifParser::GetItemContentType(heif_item_id itemId) const
+{
+    auto infe_box = GetInfeBox(itemId);
+    if (!infe_box) {
+        return "";
+    }
+    return infe_box->GetContentType();
+}
+
+std::string HeifParser::GetItemUriType(heif_item_id itemId) const
+{
+    auto infe_box = GetInfeBox(itemId);
+    if (!infe_box) {
+        return "";
+    }
+    return infe_box->GetItemUriType();
+}
+
+
+heif_error HeifParser::GetAllProperties(heif_item_id itemId, std::vector<std::shared_ptr<HeifBox>> &properties) const
+{
+    if (!ipcoBox_) {
+        return heif_error_no_ipco;
+    }
+    if (!ipmaBox_) {
+        return heif_error_no_ipma;
+    }
+    return ipcoBox_->GetProperties(itemId, ipmaBox_, properties);
+}
+
+heif_error HeifParser::GetGridLength(heif_item_id itemId, size_t &length)
+{
+    if (!HasItemId(itemId)) {
+        return heif_error_item_not_found;
+    }
+    auto items = ilocBox_->GetItems();
+    const HeifIlocBox::Item *ilocItem = nullptr;
+    auto iter = std::find_if(items.begin(), items.end(), [&itemId](const auto &item) {
+        return item.itemId == itemId;
+    });
+    if (iter != items.end()) {
+        ilocItem = &*iter;
+    } else {
+        return heif_error_item_data_not_found;
+    }
+    return ilocBox_->GetIlocDataLength(*ilocItem, length);
+}
+
+heif_error HeifParser::GetItemData(heif_item_id itemId, std::vector<uint8_t> *out, heif_header_option option) const
+{
+    if (!HasItemId(itemId)) {
+        return heif_error_item_not_found;
+    }
+
+    auto infe_box = GetInfeBox(itemId);
+    if (!infe_box) {
+        return heif_error_item_not_found;
+    }
+
+    std::string item_type = infe_box->GetItemType();
+    const auto& items = ilocBox_->GetItems();
+    const HeifIlocBox::Item *ilocItem = nullptr;
+    for (const auto &item: items) {
+        if (item.itemId == itemId) {
+            ilocItem = &item;
+            break;
+        }
+    }
+    if (!ilocItem) {
+        return heif_error_item_data_not_found;
+    }
+
+    if (item_type == "hvc1") {
+        auto hvcc = GetProperty<HeifHvccBox>(itemId);
+        if (!hvcc) {
+            return heif_error_no_hvcc;
+        }
+        if (option != heif_no_header && !hvcc->GetHeaders(out)) {
+            return heif_error_item_data_not_found;
+        }
+        if (option != heif_only_header) {
+            return ilocBox_->ReadData(*ilocItem, inputStream_, idatBox_, out);
+        }
+    } else if (item_type == "av01") {
+        auto av1c = GetProperty<HeifAv1CBox>(itemId);
+        CHECK_ERROR_RETURN_RET(!av1c, heif_error_no_av1c);
+        CHECK_ERROR_RETURN_RET(!IsSupportedAvifPixel(av1c->GetAVIFPixelFormat(), av1c->GetBitDepth()),
+                               heif_error_not_support_avif);
+        return GetAVIFItemData(ilocItem, av1c, out);
+    } else {
+        return ilocBox_->ReadData(*ilocItem, inputStream_, idatBox_, out);
+    }
+
+    return heif_error_ok;
+}
+
+void HeifParser::GetTileImages(heif_item_id gridItemId, std::vector<std::shared_ptr<HeifImage>> &out)
+{
+    auto infe = GetInfeBox(gridItemId);
+    if (!infe || infe->GetItemType() != "grid") {
+        return;
+    }
+    if (!irefBox_) {
+        return;
+    }
+    auto toItemIds = irefBox_->GetReferences(gridItemId, BOX_TYPE_DIMG);
+    for (heif_item_id toItemId: toItemIds) {
+        auto tileImage = GetImage(toItemId);
+        if (tileImage) {
+            out.push_back(tileImage);
+        }
+    }
+}
+
+void HeifParser::GetIdenImage(heif_item_id itemId, std::shared_ptr<HeifImage> &out)
+{
+    auto infe = GetInfeBox(itemId);
+    if (!infe || infe->GetItemType() != "iden") {
+        return;
+    }
+    if (!irefBox_) {
+        return;
+    }
+    auto toItemIds = irefBox_->GetReferences(itemId, BOX_TYPE_DIMG);
+    for (heif_item_id toItemId: toItemIds) {
+        auto idenImage = GetImage(toItemId);
+        if (idenImage) {
+            out = idenImage;
+            return;
+        }
+    }
+}
+
+std::shared_ptr<HeifInfeBox> HeifParser::GetInfeBox(heif_item_id itemId) const
+{
+    auto iter = infeBoxes_.find(itemId);
+    if (iter == infeBoxes_.end()) {
+        return nullptr;
+    }
+    return iter->second;
+}
+
+heif_error HeifParser::AssembleImages()
+{
+    images_.clear();
+    primaryImage_.reset();
+    std::vector<heif_item_id> allItemIds;
+    GetAllItemId(allItemIds);
+    ExtractProperties(allItemIds);
+    if (!primaryImage_) {
+        return heif_error_primary_item_not_found;
+    }
+    ExtractGainmap(allItemIds);
+    ExtractDerivedImageProperties();
+    ExtractNonMasterImages();
+    ExtractMetadata(allItemIds);
+    ExtractBlobMetadata(allItemIds);
+    return heif_error_ok;
+}
+
+heif_error HeifParser::AssembleAnimationImages()
+{
+    animationImage_.reset();
+    bool isHeifs = moovBox_ && isSequenceMajorBrand();
+    if (isHeifs) {
+        std::shared_ptr<HeifImage> image = std::make_shared<HeifImage>(0);
+        if (!image) {
+            return heif_error_eof;
+        }
+        image->SetMovieImage(true);
+        ExtractMovieImageProperties(image);
+        if (!primaryImage_) {
+            image->SetPrimaryImage(true);
+            primaryImage_ = image;
+        }
+        animationImage_ = image;
+        return heif_error_ok;
+    }
+    return heif_error_not_heifs;
+}
+
+void HeifParser::ExtractProperties(const std::vector<heif_item_id> &allItemIds)
+{
+    for (heif_item_id itemId: allItemIds) {
+        // extract Image Item
+        auto infe = GetInfeBox(itemId);
+        if (!infe) {
+            continue;
+        }
+        const std::string& itemType = infe->GetItemType();
+        if (INFE_ITEM_TYPE.find(itemType) == INFE_ITEM_TYPE.end()) {
+            continue;
+        }
+        auto image = std::make_shared<HeifImage>(itemId);
+        if (itemType == "tmap") {
+            tmapImage_ = image;
+            ExtractImageProperties(tmapImage_);
+            continue;
+        }
+        images_.insert(std::make_pair(itemId, image));
+        if (!infe->IsHidden() && itemId == GetPrimaryItemId()) {
+            image->SetPrimaryImage(true);
+            primaryImage_ = image;
+        }
+        ExtractImageProperties(image);
+    }
+}
+
+void HeifParser::ExtractIT35Metadata(const heif_item_id& metadataItemId)
+{
+    if (GetItemType(metadataItemId) != "it35") {
+        return;
+    }
+    std::vector<uint8_t> extendInfo;
+    heif_error err = GetItemData(metadataItemId, &(extendInfo));
+    if (err != heif_error_ok || extendInfo.empty()) {
+        return;
+    }
+    primaryImage_->SetUWAInfo(extendInfo);
+}
+
+void HeifParser::ExtractISOMetadata(const heif_item_id& itemId)
+{
+    if (GetItemType(itemId) != "tmap") {
+        return;
+    }
+    std::vector<uint8_t> extendInfo;
+    heif_error err = GetItemData(itemId, &extendInfo);
+    if (err != heif_error_ok || extendInfo.empty()) {
+        return ;
+    }
+    primaryImage_->SetISOMetadata(extendInfo);
+}
+
+void HeifParser::ExtractFragmentMetadata(const heif_item_id& itemId)
+{
+    HeifFragmentMetadata extendInfo;
+    auto ispe = GetProperty<HeifIspeBox>(itemId);
+    if (ispe) {
+        extendInfo.width = ispe->GetWidth();
+        extendInfo.height = ispe->GetHeight();
+    }
+    auto rloc = GetProperty<HeifRlocBox>(itemId);
+    if (rloc) {
+        extendInfo.horizontalOffset = rloc->GetX();
+        extendInfo.verticalOffset = rloc->GetY();
+    }
+    primaryImage_->SetFragmentMetadata(extendInfo);
+}
+
+void HeifParser::ExtractDisplayData(std::shared_ptr<HeifImage>& image, heif_item_id& itemId)
+{
+    auto mdcv = GetProperty<HeifMdcvBox>(itemId);
+    auto clli = GetProperty<HeifClliBox>(itemId);
+    if (mdcv == nullptr && clli == nullptr) {
+        return;
+    }
+    DisplayColourVolume displayColourVolume{};
+    ContentLightLevelInfo lightInfo{};
+    uint32_t displaySize = sizeof(DisplayColourVolume);
+    std::vector<uint8_t> displayVec(displaySize);
+    if (mdcv) {
+        displayColourVolume = mdcv->GetColourVolume();
+        if (memcpy_s(displayVec.data(), displaySize, &displayColourVolume, displaySize) != EOK) {
+            displayVec.resize(0);
+        }
+    }
+
+    uint32_t lightInfoSize = sizeof(ContentLightLevelInfo);
+    std::vector<uint8_t> lightInfoVec(lightInfoSize);
+    if (clli) {
+        lightInfo = clli->GetLightLevel();
+        if (memcpy_s(lightInfoVec.data(), lightInfoSize, &lightInfo, lightInfoSize) != EOK) {
+            lightInfoVec.resize(0);
+        }
+    }
+
+    image->SetStaticMetadata(displayVec, lightInfoVec);
+}
+
+void HeifParser::ExtractGainmap(const std::vector<heif_item_id>& allItemIds)
+{
+    for (heif_item_id itemId: allItemIds) {
+        // extract Image Item
+        auto infe = GetInfeBox(itemId);
+        if (!infe) {
+            continue;
+        }
+        const std::string& itemType = infe->GetItemType();
+        if (itemType == "it35") {
+            ExtractIT35Metadata(itemId);
+        }
+        if (itemType == "tmap") {
+            ExtractISOMetadata(itemId);
+            ExtractGainmapImage(itemId);
+        }
+    }
+}
+
+HeifMetadataType HeifParser::ConvertItemNameToMetadataType(const std::string &itemName)
+{
+    for (const auto& info : HEIF_BLOB_INFOS) {
+        if (itemName == info.itemName) {
+            return info.type;
+        }
+    }
+    return HeifMetadataType::UNKNOWN;
+}
+
+void HeifParser::ExtractBlobMetadata(const std::vector<heif_item_id>& allItemIds)
+{
+    for (heif_item_id itemId: allItemIds) {
+        auto infe = GetInfeBox(itemId);
+        if (!infe) {
+            continue;
+        }
+        const std::string& itemType = infe->GetItemType();
+        if (itemType == "mime") {
+            HeifMetadataType type = ConvertItemNameToMetadataType(infe->GetItemName());
+            if (type == HeifMetadataType::UNKNOWN) {
+                continue;
+            }
+            std::vector<uint8_t> extendInfo;
+            heif_error err = GetItemData(itemId, &(extendInfo));
+            if (err != heif_error_ok || extendInfo.empty()) {
+                continue;
+            }
+            primaryImage_->SetBlobMetadata(type, extendInfo);
+        }
+    }
+}
+
+void HeifParser::ExtractMovieImageProperties(std::shared_ptr<HeifImage> &image)
+{
+    if (stsdBox_) {
+        uint32_t width = 0;
+        uint32_t height = 0;
+        stsdBox_->GetSampleEntryWidthHeight(0, width, height);
+        image->SetOriginalSize(width, height);
+        auto av1c = std::dynamic_pointer_cast<HeifAv1CBox>(stsdBox_->GetAv1cBox());
+        if (av1c) {
+            auto pixelFormat = av1c->GetAVIFPixelFormat();
+            image->SetDefaultPixelFormat(pixelFormat);
+            if (pixelFormat == HeifPixelFormat::MONOCHROME) {
+                image->SetDefaultColorFormat(HeifColorFormat::MONOCHROME);
+            } else {
+                image->SetDefaultColorFormat(HeifColorFormat::YCBCR);
+            }
+        }
+    }
+}
+
+void HeifParser::ExtractImageProperties(std::shared_ptr<HeifImage> &image)
+{
+    heif_item_id itemId = image->GetItemId();
+
+    auto ispe = GetProperty<HeifIspeBox>(itemId);
+    if (ispe) {
+        uint32_t width = ispe->GetWidth();
+        uint32_t height = ispe->GetHeight();
+        image->SetOriginalSize(width, height);
+    }
+
+    auto irot = GetProperty<HeifIrotBox>(itemId);
+    if (irot) {
+        image->SetRotateDegrees(irot->GetRotDegree());
+    }
+
+    auto imir = GetProperty<HeifImirBox>(itemId);
+    if (imir) {
+        image->SetMirrorDirection(imir->GetDirection());
+    }
+
+    auto colr = GetProperty<HeifColrBox>(itemId);
+    if (colr) {
+        auto profile = colr->GetColorProfile();
+        image->SetColorProfile(profile);
+    }
+
+    auto pixi = GetProperty<HeifPixiBox>(itemId);
+    if (pixi && pixi->GetChannelNum() == 1) {
+        image->SetDefaultColorFormat(HeifColorFormat::MONOCHROME);
+        image->SetDefaultPixelFormat(HeifPixelFormat::MONOCHROME);
+    } else {
+        image->SetDefaultColorFormat(HeifColorFormat::YCBCR);
+        image->SetDefaultPixelFormat(HeifPixelFormat::UNDEFINED);
+    }
+
+    auto hvcc = GetProperty<HeifHvccBox>(itemId);
+    if (hvcc) {
+        auto hvccConfig = hvcc->GetConfig();
+        image->SetLumaBitNum(hvccConfig.bitDepthLuma);
+        image->SetChromaBitNum(hvccConfig.bitDepthChroma);
+        image->SetDefaultPixelFormat((HeifPixelFormat) hvccConfig.chromaFormat);
+
+        auto nalArrays = hvcc->GetNalArrays();
+        hvcc->ParserHvccColorRangeFlag(nalArrays);
+        auto spsConfig = hvcc->GetSpsConfig();
+        image->SetColorRangeFlag(static_cast<int>(spsConfig.videoRangeFlag));
+    }
+
+    auto av1c = GetProperty<HeifAv1CBox>(itemId);
+    if (av1c) {
+        auto pixelFormat = av1c->GetAVIFPixelFormat();
+        image->SetDefaultPixelFormat(pixelFormat);
+        image->SetDefaultColorFormat(HeifColorFormat::YCBCR);
+    }
+    ExtractDisplayData(image, itemId);
+}
+
+void HeifParser::ExtractDerivedImageProperties()
+{
+    for (auto &pair: images_) {
+        heif_item_id itemId = pair.first;
+        auto infe = GetInfeBox(itemId);
+        if (!infe || (infe->GetItemType() != "grid" && infe->GetItemType() != "iden")) {
+            continue;
+        }
+        auto &image = pair.second;
+        if (!irefBox_) {
+            return;
+        }
+        auto tileItemIds = irefBox_->GetReferences(itemId, BOX_TYPE_DIMG);
+        if (tileItemIds.empty()) {
+            continue;
+        }
+        auto tileImage = GetImage(tileItemIds[0]);
+        if (tileImage == nullptr) {
+            continue;
+        }
+        if (image->GetLumaBitNum() < 0) {
+            image->SetLumaBitNum(tileImage->GetLumaBitNum());
+        }
+        if (image->GetChromaBitNum() < 0) {
+            image->SetChromaBitNum(tileImage->GetChromaBitNum());
+        }
+        if (image->GetDefaultPixelFormat() == HeifPixelFormat::UNDEFINED) {
+            image->SetDefaultPixelFormat(tileImage->GetDefaultPixelFormat());
+        }
+        if (image->GetDefaultColorFormat() == HeifColorFormat::UNDEDEFINED) {
+            image->SetDefaultColorFormat(tileImage->GetDefaultColorFormat());
+        }
+    }
+}
+
+void HeifParser::ExtractThumbnailImage(std::shared_ptr<HeifImage> &thumbnailImage, const HeifIrefBox::Reference &ref)
+{
+    std::vector<heif_item_id> toItemIds = ref.toItemIds;
+    if (toItemIds.empty()) {
+        return;
+    }
+    heif_item_id masterItemId = toItemIds[0];
+    if (masterItemId == thumbnailImage->GetItemId()) {
+        return;
+    }
+    auto masterImage = GetImage(masterItemId);
+    if (!masterImage) {
+        return;
+    }
+
+    thumbnailImage->SetThumbnailImage(masterItemId);
+    masterImage->AddThumbnailImage(thumbnailImage);
+}
+
+void HeifParser::ExtractAuxImage(std::shared_ptr<HeifImage> &auxImage, const HeifIrefBox::Reference &ref)
+{
+    std::vector<heif_item_id> toItemIds = ref.toItemIds;
+    if (toItemIds.empty()) {
+        return;
+    }
+    heif_item_id masterItemId = toItemIds[0];
+    heif_item_id auxItemId = auxImage->GetItemId();
+    if (masterItemId == auxItemId) {
+        return;
+    }
+    auto masterImage = GetImage(masterItemId);
+    if (!masterImage) {
+        return;
+    }
+    std::shared_ptr<HeifAuxcBox> auxc = GetProperty<HeifAuxcBox>(auxItemId);
+    if (!auxc) {
+        return;
+    }
+
+    if (auxc->GetAuxType() == HEIF_AUXTTYPE_ID_FRAGMENT_MAP) {
+        ExtractFragmentMetadata(auxItemId);
+    }
+    auxImage->SetAuxImage(masterItemId, auxc->GetAuxType());
+    masterImage->AddAuxImage(auxImage);
+}
+
+void HeifParser::ExtractGainmapImage(const heif_item_id& tmapId)
+{
+    if (!irefBox_) {
+        return;
+    }
+    std::vector<HeifIrefBox::Reference> references = irefBox_->GetReferencesFrom(tmapId);
+    for (const HeifIrefBox::Reference &ref : references) {
+        uint32_t type = ref.box.GetBoxType();
+        if (type != BOX_TYPE_DIMG) {
+            continue;
+        }
+        heif_item_id fromItemId = ref.fromItemId;
+        auto fromItemInfeBox = GetInfeBox(fromItemId);
+        if (fromItemInfeBox == nullptr) {
+            continue;
+        }
+        if (fromItemInfeBox->GetItemType() != "tmap") {
+            return;
+        }
+        std::vector<heif_item_id> toItemIds = ref.toItemIds;
+        const size_t tmapToItemSize = 2;
+        if (toItemIds.size() != tmapToItemSize) {
+            return;
+        }
+        const uint8_t baseIndex = 0;
+        const uint8_t gainmapIndex = 1;
+        heif_item_id baseId = toItemIds[baseIndex];
+        if (baseId != primaryImage_->GetItemId()) {
+            return;
+        }
+        heif_item_id gainmapId = toItemIds[gainmapIndex];
+        auto gainmapImage = GetImage(gainmapId);
+        if (gainmapImage == nullptr) {
+            return;
+        }
+        gainmapImage->SetGainmapMasterImage(baseId);
+        gainmapImage->SetTmapBoxId(tmapId);
+        primaryImage_->AddGainmapImage(gainmapImage);
+        primaryImage_->SetTmapBoxId(tmapId);
+    }
+}
+
+void HeifParser::ExtractNonMasterImages()
+{
+    if (!irefBox_) {
+        return;
+    }
+    for (auto &pair: images_) {
+        auto &image = pair.second;
+        std::vector<HeifIrefBox::Reference> references = irefBox_->GetReferencesFrom(image->GetItemId());
+        for (const HeifIrefBox::Reference &ref: references) {
+            uint32_t type = ref.box.GetBoxType();
+            if (type == BOX_TYPE_THMB) {
+                ExtractThumbnailImage(image, ref);
+            } else if (type == BOX_TYPE_AUXL) {
+                ExtractAuxImage(image, ref);
+            }
+        }
+    }
+}
+
+void HeifParser::ExtractMetadata(const std::vector<heif_item_id> &allItemIds)
+{
+    if (!irefBox_) {
+        return;
+    }
+
+    for (heif_item_id metadataItemId: allItemIds) {
+        std::vector<heif_item_id> toItemIds = irefBox_->GetReferences(metadataItemId, BOX_TYPE_CDSC);
+        if (toItemIds.empty()) {
+            continue;
+        }
+        heif_item_id masterImageId = toItemIds[0];
+        if (masterImageId == metadataItemId) {
+            continue;
+        }
+        auto masterImage = GetImage(masterImageId);
+        if (!masterImage) {
+            continue;
+        }
+
+        std::shared_ptr<HeifMetadata> metadata = std::make_shared<HeifMetadata>();
+        metadata->itemId = metadataItemId;
+        metadata->itemType = GetItemType(metadataItemId);
+        metadata->contentType = GetItemContentType(metadataItemId);
+        metadata->itemUriType = GetItemUriType(metadataItemId);
+        heif_error err = GetItemData(metadataItemId, &(metadata->mData));
+        if (err != heif_error_ok) {
+            metadata.reset();
+            continue;
+        }
+        masterImage->AddMetadata(metadata);
+    }
+}
+
+std::shared_ptr<HeifImage> HeifParser::GetImage(heif_item_id itemId)
+{
+    auto iter = images_.find(itemId);
+    if (iter == images_.end()) {
+        return nullptr;
+    }
+    return iter->second;
+}
+
+std::shared_ptr<HeifImage> HeifParser::GetPrimaryImage()
+{
+    return primaryImage_;
+}
+
+std::shared_ptr<HeifImage> HeifParser::GetGainmapImage()
+{
+    return primaryImage_ != nullptr ? primaryImage_->GetGainmapImage() : nullptr;
+}
+
+std::shared_ptr<HeifImage> HeifParser::GetAuxiliaryMapImage(const std::string type)
+{
+    if (!primaryImage_) {
+        return nullptr;
+    }
+    auto auxImages = primaryImage_->GetAuxImages();
+    for (auto image : auxImages) {
+        if (image->GetAuxImageType() == type) {
+            return image;
+        }
+    }
+    return nullptr;
+}
+
+std::shared_ptr<HeifImage> HeifParser::GetTmapImage()
+{
+    return tmapImage_;
+}
+
+std::shared_ptr<HeifImage> HeifParser::GetAnimationImage()
+{
+    return animationImage_;
+}
+
+heif_item_id HeifParser::GetNextItemId() const
+{
+    heif_item_id max_id = 0;
+    for (const auto& infe: infeBoxes_) {
+        max_id = std::max(max_id, infe.second->GetItemId());
+    }
+    return max_id + 1;
+}
+
+std::shared_ptr<HeifInfeBox> HeifParser::AddItem(const char *itemType, bool hidden)
+{
+    heif_item_id newItemId = GetNextItemId();
+    auto newInfe = std::make_shared<HeifInfeBox>(newItemId, itemType, false);
+    newInfe->SetHidden(hidden);
+    infeBoxes_[newItemId] = newInfe;
+    if (iinfBox_ == nullptr) {
+        return nullptr;
+    }
+    iinfBox_->AddChild(newInfe);
+    return newInfe;
+}
+
+void HeifParser::AddIspeProperty(heif_item_id itemId, uint32_t width, uint32_t height)
+{
+    auto ispe = std::make_shared<HeifIspeBox>();
+    ispe->SetDimension(width, height);
+    AddProperty(itemId, ispe, false);
+}
+
+heif_property_id HeifParser::AddProperty(heif_item_id itemId, const std::shared_ptr<HeifBox>& property, bool essential)
+{
+    int index = ipcoBox_->AddChild(property);
+    ipmaBox_->AddProperty(itemId, PropertyAssociation{essential, uint16_t(index + 1)});
+    return index + 1;
+}
+
+void HeifParser::AddPixiProperty(heif_item_id itemId, uint8_t c1, uint8_t c2, uint8_t c3)
+{
+    auto pixi = std::make_shared<HeifPixiBox>();
+    pixi->AddBitNum(c1);
+    pixi->AddBitNum(c2);
+    pixi->AddBitNum(c3);
+    AddProperty(itemId, pixi, false);
+}
+
+
+void HeifParser::AddHvccProperty(heif_item_id itemId)
+{
+    auto hvcC = std::make_shared<HeifHvccBox>();
+    AddProperty(itemId, hvcC, true);
+}
+
+heif_error HeifParser::AppendHvccNalData(heif_item_id itemId, const std::vector<uint8_t> &data)
+{
+    auto hvcc = GetProperty<HeifHvccBox>(itemId);
+    if (!hvcc) {
+        return heif_error_no_hvcc;
+    }
+    hvcc->AppendNalData(data);
+    return heif_error_ok;
+}
+
+heif_error HeifParser::SetHvccConfig(heif_item_id itemId, const HvccConfig &config)
+{
+    auto hvcc = GetProperty<HeifHvccBox>(itemId);
+    if (!hvcc) {
+        return heif_error_no_hvcc;
+    }
+    hvcc->SetConfig(config);
+    return heif_error_ok;
+}
+
+void HeifParser::AppendIlocData(heif_item_id itemId, const std::vector<uint8_t> &data, uint8_t construction_method)
+{
+    if (!ilocBox_) {
+        return;
+    }
+    ilocBox_->AppendData(itemId, data, construction_method);
+}
+
+void HeifParser::SetPrimaryItemId(heif_item_id itemId)
+{
+    if (!pitmBox_) {
+        return;
+    }
+    pitmBox_->SetItemId(itemId);
+}
+
+void HeifParser::AddReference(heif_item_id fromItemId, uint32_t type, const std::vector<heif_item_id> &toItemIds)
+{
+    if (!irefBox_) {
+        irefBox_ = std::make_shared<HeifIrefBox>();
+        metaBox_->AddChild(irefBox_);
+    }
+    irefBox_->AddReferences(fromItemId, type, toItemIds);
+}
+
+void HeifParser::SetAuxcProperty(heif_item_id itemId, const std::string &type)
+{
+    auto auxC = std::make_shared<HeifAuxcBox>();
+    auxC->SetAuxType(type);
+    AddProperty(itemId, auxC, true);
+}
+
+void HeifParser::SetColorProfile(heif_item_id itemId, const std::shared_ptr<const HeifColorProfile> &profile)
+{
+    auto colr = std::make_shared<HeifColrBox>();
+    colr->SetColorProfile(profile);
+    AddProperty(itemId, colr, false);
+}
+
+void HeifParser::CheckExtentData()
+{
+    const std::vector<HeifIlocBox::Item>& items = ilocBox_->GetItems();
+    for (const HeifIlocBox::Item& item: items) {
+        ilocBox_->ReadToExtentData(const_cast<HeifIlocBox::Item &>(item), inputStream_, idatBox_);
+    }
+}
+
+void HeifParser::SetPrimaryImage(const std::shared_ptr<HeifImage> &image)
+{
+    if (!image) {
+        IMAGE_LOGE("image pointer is nullptr");
+        return;
+    }
+    if (primaryImage_) {
+        if (primaryImage_->GetItemId() == image->GetItemId()) {
+            return;
+        }
+        primaryImage_->SetPrimaryImage(false);
+    }
+    primaryImage_ = image;
+    image->SetPrimaryImage(true);
+    SetPrimaryItemId(image->GetItemId());
+}
+
+uint32_t HeifParser::GetExifHeaderOffset(const uint8_t *data, uint32_t size)
+{
+    uint32_t offset = 0;
+    const int endianSize = 4;
+    while (offset + endianSize < static_cast<unsigned int>(size)) {
+        if (!memcmp(data + offset, "MM\0*", endianSize) || !memcmp(data + offset, "II*\0", endianSize)) {
+            return offset;
+        }
+        offset++;
+    }
+    return offset;
+}
+
+heif_error HeifParser::SetExifMetadata(const std::shared_ptr<HeifImage> &image, const uint8_t *data, uint32_t size)
+{
+    if (size > HEIF_MAX_EXIF_SIZE) {
+        return heif_invalid_exif_data;
+    }
+    uint32_t offset = GetExifHeaderOffset(data, size);
+    if (offset >= size) {
+        return heif_invalid_exif_data;
+    }
+
+    std::vector<uint8_t> content;
+    content.resize(size + UINT32_BYTES_NUM);
+    std::string offsetFourcc = code_to_fourcc(offset);
+    for (int index = 0; index < UINT32_BYTES_NUM; ++index) {
+        content[index] = (uint8_t)offsetFourcc[index];
+    }
+    if (memcpy_s(content.data() + UINT32_BYTES_NUM, size, data, size) != EOK) {
+        return heif_invalid_exif_data;
+    }
+    return SetMetadata(image, content, "Exif", nullptr);
+}
+
+heif_error HeifParser::UpdateExifMetadata(const std::shared_ptr<HeifImage> &master_image, const uint8_t *data,
+                                          uint32_t size, heif_item_id itemId)
+{
+    if (size > HEIF_MAX_EXIF_SIZE) {
+        return heif_invalid_exif_data;
+    }
+    uint32_t offset = GetExifHeaderOffset(data, size);
+    if (offset >= static_cast<unsigned int>(size)) {
+        return heif_invalid_exif_data;
+    }
+
+    std::vector<uint8_t> content;
+    content.resize(size + UINT32_BYTES_NUM);
+    std::string offsetFourcc = code_to_fourcc(offset);
+    for (int index = 0; index < UINT32_BYTES_NUM; ++index) {
+        content[index] = (uint8_t)offsetFourcc[index];
+    }
+
+    if (memcpy_s(content.data() + UINT32_BYTES_NUM, size, data, size) != 0) {
+        return heif_invalid_exif_data;
+    }
+
+    uint8_t construction_method = GetConstructMethod(itemId);
+
+    return ilocBox_->UpdateData(itemId, content, construction_method);
+}
+
+heif_error HeifParser::SetMetadata(const std::shared_ptr<HeifImage> &image, const std::vector<uint8_t> &data,
+                                   const char *item_type, const char *content_type)
+{
+    auto metadataInfe = AddItem(item_type, true);
+    if (metadataInfe == nullptr) {
+        return heif_invalid_exif_data;
+    }
+    if (content_type != nullptr) {
+        metadataInfe->SetContentType(content_type);
+    }
+
+    heif_item_id metadataItemId = metadataInfe->GetItemId();
+    heif_item_id imageItemId = image->GetItemId();
+    AddReference(metadataItemId, BOX_TYPE_CDSC, {imageItemId});
+
+    // store metadata in mdat
+    AppendIlocData(metadataItemId, data, 0);
+    return heif_error_ok;
+}
+
+uint8_t HeifParser::GetConstructMethod(const heif_item_id &id)
+{
+    auto items = ilocBox_->GetItems();
+    for (const auto &item: items) {
+        if (item.itemId == id) {
+            return item.constructionMethod;
+        }
+    }
+
+    // CONSTRUCTION_METHOD_FILE_OFFSET 0
+    return 0;
+}
+
+void HeifParser::SetTiffOffset()
+{
+    if (tiffOffset_ != 0) {
+        return;
+    }
+    if (GetPrimaryImage() == nullptr) {
+        return;
+    }
+    auto metadataList = GetPrimaryImage()->GetAllMetadata();
+    heif_item_id exifId = 0;
+    for (auto metadata : metadataList) {
+        if (metadata && metadata->itemType == EXIF_ID) {
+            exifId = metadata->itemId;
+            break;
+        }
+    }
+    if (exifId == 0) {
+        return;
+    }
+
+    if (!HasItemId(exifId)) {
+        return;
+    }
+
+    auto items = ilocBox_->GetItems();
+    const HeifIlocBox::Item *ilocItem = nullptr;
+    for (const auto &item: items) {
+        if (item.itemId == exifId) {
+            ilocItem = &item;
+            break;
+        }
+    }
+    if (!ilocItem) {
+        return;
+    }
+
+    tiffOffset_ = ilocItem->baseOffset;
+    if (!ilocItem->extents.empty()) {
+        tiffOffset_ += ilocItem->extents[0].offset;
+    }
+}
+
+heif_error HeifParser::AssembleMovieBoxes()
+{
+    mvhdBox_ = moovBox_->GetChild<HeifMvhdBox>(BOX_TYPE_MVHD);
+    CHECK_ERROR_RETURN_RET(!mvhdBox_, heif_error_no_mvhd);
+    trakBox_ = moovBox_->GetChild<HeifTrakBox>(BOX_TYPE_TRAK);
+    CHECK_ERROR_RETURN_RET(!trakBox_, heif_error_no_trak);
+    tkhdBox_ = trakBox_->GetChild<HeifTkhdBox>(BOX_TYPE_TKHD);
+    CHECK_ERROR_RETURN_RET(!tkhdBox_, heif_error_no_tkhd);
+    mdiaBox_ = trakBox_->GetChild<HeifMdiaBox>(BOX_TYPE_MDIA);
+    CHECK_ERROR_RETURN_RET(!mdiaBox_, heif_error_no_mdia);
+    mdhdBox_ = mdiaBox_->GetChild<HeifMdhdBox>(BOX_TYPE_MDHD);
+    CHECK_ERROR_RETURN_RET(!mdhdBox_, heif_error_no_mdhd);
+    hdlrBox_ = mdiaBox_->GetChild<HeifHdlrBox>(BOX_TYPE_HDLR);
+    CHECK_ERROR_RETURN_RET(!hdlrBox_, heif_error_no_hdlr);
+    minfBox_ = mdiaBox_->GetChild<HeifMinfBox>(BOX_TYPE_MINF);
+    CHECK_ERROR_RETURN_RET(!minfBox_, heif_error_no_minf);
+    vmhdBox_ = minfBox_->GetChild<HeifVmhdBox>(BOX_TYPE_VMHD);
+    CHECK_ERROR_RETURN_RET(!vmhdBox_, heif_error_no_vmhd);
+    dinfBox_ = minfBox_->GetChild<HeifDinfBox>(BOX_TYPE_DINF);
+    CHECK_ERROR_RETURN_RET(!dinfBox_, heif_error_no_dinf);
+    stblBox_ = minfBox_->GetChild<HeifStblBox>(BOX_TYPE_STBL);
+    CHECK_ERROR_RETURN_RET(!stblBox_, heif_error_no_stbl);
+    drefBox_ = dinfBox_->GetChild<HeifDrefBox>(BOX_TYPE_DREF);
+    CHECK_ERROR_RETURN_RET(!drefBox_, heif_error_no_dref);
+    stsdBox_ = stblBox_->GetChild<HeifStsdBox>(BOX_TYPE_STSD);
+    CHECK_ERROR_RETURN_RET(!stsdBox_, heif_error_no_stsd);
+    sttsBox_ = stblBox_->GetChild<HeifSttsBox>(BOX_TYPE_STTS);
+    CHECK_ERROR_RETURN_RET(!sttsBox_, heif_error_no_stts);
+    stscBox_ = stblBox_->GetChild<HeifStscBox>(BOX_TYPE_STSC);
+    CHECK_ERROR_RETURN_RET(!stscBox_, heif_error_no_stsc);
+    stcoBox_ = stblBox_->GetChild<HeifStcoBox>(BOX_TYPE_STCO);
+    CHECK_ERROR_RETURN_RET(!stcoBox_, heif_error_no_stco);
+    stszBox_ = stblBox_->GetChild<HeifStszBox>(BOX_TYPE_STSZ);
+    CHECK_ERROR_RETURN_RET(!stszBox_, heif_error_no_stsz);
+    stssBox_ = stblBox_->GetChild<HeifStssBox>(BOX_TYPE_STSS);
+    ParseHeifsStaticImageBox();
+    return heif_error_ok;
+}
+
+void HeifParser::ParseHeifsStaticImageBox()
+{
+    if (metaBox_) {
+        ilocBox_ = metaBox_->GetChild<HeifIlocBox>(BOX_TYPE_ILOC);
+        pitmBox_ = metaBox_->GetChild<HeifPtimBox>(BOX_TYPE_PITM);
+        iinfBox_ = metaBox_->GetChild<HeifIinfBox>(BOX_TYPE_IINF);
+        irefBox_ = metaBox_->GetChild<HeifIrefBox>(BOX_TYPE_IREF);
+        iprpBox_ = metaBox_->GetChild<HeifIprpBox>(BOX_TYPE_IPRP);
+        idatBox_ = metaBox_->GetChild<HeifIdatBox>(BOX_TYPE_IDAT);
+    }
+    if (iinfBox_) {
+        std::vector<std::shared_ptr<HeifInfeBox>> infes = iinfBox_->GetChildren<HeifInfeBox>(BOX_TYPE_INFE);
+        for (auto &infe: infes) {
+            infeBoxes_.insert(std::make_pair(infe->GetItemId(), infe));
+        }
+    }
+    if (iprpBox_) {
+        ipcoBox_ = iprpBox_->GetChild<HeifIpcoBox>(BOX_TYPE_IPCO);
+        std::vector<std::shared_ptr<HeifIpmaBox>> ipmas = iprpBox_->GetChildren<HeifIpmaBox>(BOX_TYPE_IPMA);
+        if (!ipmas.empty()) {
+            ipmaBox_ = std::make_shared<HeifIpmaBox>();
+            for (auto &ipma : ipmas) {
+                ipmaBox_->MergeImpaBoxes(*ipma);
+            }
+        }
+    }
+}
+
+heif_error HeifParser::IsHeifsImage(bool &isHeifs) const
+{
+    if (!ftypBox_ || ftypBox_->GetMajorBrand() != HEIF_BRAND_TYPE_MSF1) {
+        return heif_error_invalid_major_brand;
+    }
+    if (!hdlrBox_ || hdlrBox_->GetHandlerType() != HANDLER_TYPE_PICT) {
+        return heif_error_invalid_handler;
+    }
+    isHeifs = true;
+    return heif_error_ok;
+}
+
+heif_error HeifParser::GetHeifsFrameCount(uint32_t &sampleCount) const
+{
+    bool isHeifs = false;
+    if (IsHeifsImage(isHeifs) != heif_error_ok || !isHeifs) {
+        return heif_error_not_heifs;
+    }
+    if (!stszBox_) {
+        return heif_error_no_stsz;
+    }
+    sampleCount = stszBox_->GetSampleCount();
+    return heif_error_ok;
+}
+
+heif_error HeifParser::GetHeifsMovieFrameData(uint32_t index, std::vector<uint8_t> &dest, bool isStatic)
+{
+    if (!stsdBox_) {
+        return heif_error_no_stsd;
+    }
+    auto hvcc = std::dynamic_pointer_cast<HeifHvccBox>(stsdBox_->GetHvccBox(0));
+    if (!hvcc) {
+        return heif_error_no_hvcc;
+    }
+    if (isStatic && primaryImage_) {
+        return GetItemData(primaryImage_->GetItemId(), &dest, heif_header_option::heif_header_data);
+    }
+    if (index == 0) {
+        if (!hvcc->GetHeaders(&dest)) {
+            return heif_error_item_data_not_found;
+        }
+    }
+
+    return GetHeifsFrameData(index, dest);
+}
+
+heif_error HeifParser::GetHeifsFrameData(uint32_t index, std::vector<uint8_t> &dest)
+{
+    uint32_t chunkOffset = 0;
+    if (!stcoBox_) {
+        return heif_error_no_stco;
+    }
+    heif_error res = stcoBox_->GetChunkOffset(0, chunkOffset);
+    if (res != heif_error_ok) {
+        return res;
+    }
+    if (!stszBox_) {
+        return heif_error_no_stsz;
+    }
+    uint32_t sampleSize = 0;
+    res = stszBox_->GetSampleSize(index, sampleSize);
+    if (res != heif_error_ok) {
+        return res;
+    }
+    size_t oldSize = dest.size();
+    if (HasOverflowedSizeT(static_cast<size_t>(sampleSize), oldSize)) {
+        return heif_error_add_overflow;
+    }
+    size_t newSize = static_cast<size_t>(sampleSize) + oldSize;
+    if (newSize > HEIF_MAX_SAMPLE_SIZE) {
+        return heif_error_sample_size_too_large;
+    }
+    dest.resize(newSize);
+    uint32_t preSampleSize = 0;
+    res = GetPreSampleSize(index, preSampleSize);
+    if (res != heif_error_ok) {
+        return res;
+    }
+    if (!inputStream_) {
+        return heif_error_eof;
+    }
+    if (HasOverflowed(chunkOffset, preSampleSize) || !inputStream_->Seek(chunkOffset + preSampleSize)) {
+        return heif_error_eof;
+    }
+    if (!inputStream_->Read(reinterpret_cast<char*>(dest.data()) + oldSize, static_cast<size_t>(sampleSize))) {
+        return heif_error_eof;
+    }
+    return heif_error_ok;
+}
+
+heif_error HeifParser::GetHeifsDelayTime(uint32_t index, int32_t &value) const
+{
+    if (!sttsBox_) {
+        return heif_error_no_stts;
+    }
+    if (!mdhdBox_) {
+        return heif_error_no_mdhd;
+    }
+    uint32_t timeScale = mdhdBox_->GetTimescale();
+    uint32_t sampleDelta = 0;
+    bool cond = timeScale == 0 || sttsBox_->GetSampleDelta(index, sampleDelta) != heif_error_ok;
+    CHECK_ERROR_RETURN_RET(cond, heif_error_item_data_not_found);
+
+    cond = sampleDelta > static_cast<uint32_t>((std::numeric_limits<int32_t>::max()) / MS_PER_SECOND);
+    CHECK_ERROR_RETURN_RET(cond, heif_error_invalid_stts);
+
+    value = static_cast<int32_t>((sampleDelta * MS_PER_SECOND) / timeScale);
+    return heif_error_ok;
+}
+
+heif_error HeifParser::GetPreSampleSize(uint32_t index, uint32_t &preSampleSize)
+{
+    if (!stszBox_) {
+        return heif_error_no_stsz;
+    }
+    for (uint32_t i = 0; i < index; i++) {
+        uint32_t sampleSize = 0;
+        auto res = stszBox_->GetSampleSize(i, sampleSize);
+        if (res != heif_error_ok) {
+            return res;
+        }
+        if (HasOverflowed(preSampleSize, sampleSize)) {
+            return heif_error_add_overflow;
+        }
+        preSampleSize += sampleSize;
+    }
+    return heif_error_ok;
+}
+
+heif_error HeifParser::GetHeifsGroupFrameInfo(uint32_t index, HeifsFrameGroup &frameGroup)
+{
+    if (!stssBox_) {
+        frameGroup.beginFrameIndex = index;
+        if (HasOverflowed(index, FRAME_INDEX_DELTA)) {
+            return heif_error_add_overflow;
+        }
+        frameGroup.endFrameIndex = index + FRAME_INDEX_DELTA;
+        return heif_error_ok;
+    }
+    std::vector<uint32_t> sampleNumbers;
+    auto ret = stssBox_->GetSampleNumbers(sampleNumbers);
+    if (ret != heif_error_ok) {
+        return ret;
+    }
+    uint32_t beginFrameIndex = 0;
+    uint32_t endFrameIndex = 0;
+    uint32_t frameCount = 0;
+    bool isHeifs = false;
+    ret = IsHeifsImage(isHeifs);
+    if (ret == heif_error_ok && isHeifs) {
+        ret = GetHeifsFrameCount(frameCount);
+    } else if (IsAvisImage()) {
+        ret = GetAvisFrameCount(frameCount);
+    }
+    if (ret != heif_error_ok) {
+        return ret;
+    }
+    if (HasOverflowed(frameCount, FRAME_INDEX_DELTA)) {
+            return heif_error_add_overflow;
+    }
+    sampleNumbers.emplace_back(frameCount + FRAME_INDEX_DELTA);
+    for (size_t i = 0; i < sampleNumbers.size(); i++) {
+        if (sampleNumbers[i] < FRAME_INDEX_DELTA) {
+            return heif_error_add_overflow;
+        }
+        uint32_t keyFrameIndex = sampleNumbers[i] - FRAME_INDEX_DELTA;
+        if (index >= keyFrameIndex) {
+            beginFrameIndex = keyFrameIndex;
+        } else {
+            endFrameIndex = keyFrameIndex;
+            break;
+        }
+    }
+    frameGroup.beginFrameIndex = beginFrameIndex;
+    frameGroup.endFrameIndex = endFrameIndex;
+    return heif_error_ok;
+}
+
+bool HeifParser::IsNeedDecodeHeifsStaticImage() const
+{
+    if (!pitmBox_ || !ilocBox_ || !stcoBox_) {
+        return false;
+    }
+    uint64_t ilocOffset = 0;
+    if (ilocBox_->GetPrimaryImageFileOffset(pitmBox_->GetItemId(), ilocOffset, idatBox_) != heif_error_ok) {
+        return false;
+    }
+    uint32_t stcoOffset = 0;
+    if (stcoBox_->GetChunkOffset(0, stcoOffset) != heif_error_ok) {
+        return false;
+    }
+    return static_cast<uint64_t>(stcoOffset) != ilocOffset;
+}
+
+bool HeifParser::IsAvisImage() const
+{
+    if (!ftypBox_ || ftypBox_->GetMajorBrand() != AVIF_BRAND_TYPE_AVIS) {
+        return false;
+    }
+    if (!hdlrBox_ || hdlrBox_->GetHandlerType() != HANDLER_TYPE_PICT) {
+        return false;
+    }
+    return true;
+}
+
+bool HeifParser::IsSupportedAvifPixel(HeifPixelFormat format, AvifBitDepth bitDepth) const
+{
+    if (format == HeifPixelFormat::YUV420 && (bitDepth == AvifBitDepth::Bit_8 || bitDepth == AvifBitDepth::Bit_10)) {
+        return true;
+    }
+    return false;
+}
+
+heif_error HeifParser::GetAVIFItemData(const HeifIlocBox::Item *ilocItem, std::shared_ptr<HeifAv1CBox> av1c,
+                                       std::vector<uint8_t> *out) const
+{
+    CHECK_ERROR_RETURN_RET(!ilocBox_, heif_error_no_iloc);
+    CHECK_ERROR_RETURN_RET(!av1c, heif_error_no_av1c);
+    CHECK_ERROR_RETURN_RET(!out, heif_error_eof);
+    const auto &header = av1c->GetHeaders();
+    out->insert(out->begin(), header.begin(), header.end());
+    return ilocBox_->ReadData(*ilocItem, inputStream_, idatBox_, out);
+}
+
+AvifBitDepth HeifParser::GetAvifBitDepth(bool isAnimation) const
+{
+    std::shared_ptr<HeifAv1CBox> av1c;
+    if (isAnimation) {
+        CHECK_ERROR_RETURN_RET_LOG(!stsdBox_, AvifBitDepth::UNKNOWN, "%{public}s no stsd box", __func__);
+        av1c = std::dynamic_pointer_cast<HeifAv1CBox>(stsdBox_->GetAv1cBox());
+    } else {
+        CHECK_ERROR_RETURN_RET_LOG(!primaryImage_, AvifBitDepth::UNKNOWN, "%{public}s no primary image.", __func__);
+        av1c = GetProperty<HeifAv1CBox>(primaryImage_->GetItemId());
+    }
+    CHECK_ERROR_RETURN_RET_LOG(!av1c, AvifBitDepth::UNKNOWN, "%{public}s no av1c box", __func__);
+    return av1c->GetBitDepth();
+}
+
+heif_error HeifParser::GetAvisFrameData(uint32_t index, std::vector<uint8_t> &dest)
+{
+    if (!stsdBox_) {
+        return heif_error_no_stsd;
+    }
+    auto av1c = std::dynamic_pointer_cast<HeifAv1CBox>(stsdBox_->GetAv1cBox());
+    if (!av1c) {
+        return heif_error_no_av1c;
+    }
+    return GetHeifsFrameData(index, dest);
+}
+
+bool HeifParser::isSequenceMajorBrand() const
+{
+    if (!ftypBox_) {
+        return false;
+    }
+    uint32_t majorBrand = ftypBox_->GetMajorBrand();
+    return majorBrand == HEIF_BRAND_TYPE_MSF1 || majorBrand == AVIF_BRAND_TYPE_AVIS;
+}
+
+heif_error HeifParser::GetAvisFrameCount(uint32_t &sampleCount) const
+{
+    if (!IsAvisImage()) {
+        return heif_error_not_avis;
+    }
+    if (!stszBox_) {
+        return heif_error_no_stsz;
+    }
+    sampleCount = stszBox_->GetSampleCount();
+    return heif_error_ok;
+}
+
+uint32_t HeifParser::GetHeifsCanvasPixelWidthHeight(uint32_t index, uint32_t &width, uint32_t &height)
+{
+    if (!stsdBox_) {
+        return heif_error_no_stsd;
+    }
+    return stsdBox_->GetSampleEntryWidthHeight(index, width, height);
+}
+
+} // namespace ImagePlugin
+} // namespace OHOS

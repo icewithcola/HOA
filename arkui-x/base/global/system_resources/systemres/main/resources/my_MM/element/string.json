@@ -1,0 +1,88 @@
+{
+    "string":[
+        {
+            "name":"ohos_id_notification_increase_volume_tittle",
+            "value":"ဘေးကင်းသော အဆင့်ကို ကျော်၍ အသံပမာဏ မြှင့်မည်လား။",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_context",
+            "value":"ကျယ်လောင်သံများကို အချိန်ကြာမြင့်စွာ နားထောင်ခြင်းသည် သင့်အကြားအာရုံကို ထိခိုက်စေနိုင်သည်။",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_button",
+            "value":"အသံပမာဏကို မူလအတိုင်းပြန်ထားရန်",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_context",
+            "value":"ကျယ်လောင်သံများကို အချိန်ကြာမြင့်စွာ နားထောင်ခြင်းသည် သင့်အကြားအာရုံကို ထိခိုက်စေနိုင်သည်။",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_restore_volume_tittle",
+            "value":"အသံပမာဏကို အော်တိုလျှော့သည်",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"ohos_id_notification_increase_volume_button",
+            "value":"အသံပမာဏ မြှင့်ရန်",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_success",
+            "value":"အပ်လုဒ် အောင်မြင်ပါသည်",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_upload_fail",
+            "value":"အပ်လုဒ် မအောင်မြင်ပါ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_fail",
+            "value":"ဒေါင်းလုဒ် မအောင်မြင်ပါ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"request_agent_download_success",
+            "value":"ဒေါင်းလုဒ် အောင်မြင်ပါသည်",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name": "prev_arrow_accessibility_text",
+            "value": "ရှေ့သို့",
+            "attr": {
+                "priority": "translate"
+            }
+        },
+        {
+            "name": "next_arrow_accessibility_text",
+            "value": "နောက်သို့",
+            "attr": {
+                "priority": "translate"
+            }
+        }
+    ]
+}

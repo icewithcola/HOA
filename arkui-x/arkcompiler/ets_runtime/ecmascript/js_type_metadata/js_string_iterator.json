@@ -1,0 +1,15 @@
+{
+    "name": "JS_STRING_ITERATOR",
+    "node_name": "StringIterator",
+    "offsets": [
+        {
+            "name": "IteratedString",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 16,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

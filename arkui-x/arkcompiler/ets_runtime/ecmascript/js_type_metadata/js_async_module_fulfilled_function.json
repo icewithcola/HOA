@@ -1,0 +1,9 @@
+{
+    "name": "JS_ASYNC_MODULE_FULFILLED_FUNCTION",
+    "node_name": "AsyncModuleFulfilledFunction",
+    "offsets": [],
+    "end_offset": 0,
+    "parents": [
+        "JS_FUNCTION"
+    ]
+}

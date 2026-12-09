@@ -1,0 +1,15 @@
+{
+    "name": "JS_API_ARRAY_LIST",
+    "node_name": "ArrayList",
+    "offsets": [
+        {
+            "name": "Length",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

@@ -1,0 +1,15 @@
+{
+    "name": "JS_ASYNC_FUNC_OBJECT",
+    "node_name": "AsyncFunctionObject",
+    "offsets": [
+        {
+            "name": "Promise",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "JS_GENERATOR_OBJECT"
+    ]
+}

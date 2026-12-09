@@ -1,0 +1,123 @@
+{
+  "product_name": "arkui-x",
+  "device_company": "ohos",
+  "target_cpu": "arm64",
+  "board": "arkui-x",
+  "version": "3.0",
+  "type": "standard",
+  "support_jsapi": true,
+  "subsystems": [
+    {
+      "subsystem": "arkcompiler",
+      "components": [
+        {
+          "component": "ets_frontend",
+          "features": []
+        },
+        {
+          "component": "ets_runtime",
+          "features": []
+        }
+      ]
+    },
+    {
+      "subsystem": "arkui",
+      "components": [
+        {
+          "component": "ace_engine",
+          "features": [
+            "ace_engine_feature_enable_upgrade_skia = true"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "distributeddatamgr",
+      "components": [
+        {
+          "component": "udmf",
+          "features": [
+            "udmf_feature_upgrade_skia = true"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "graphic",
+      "components": [
+        {
+          "component": "graphic_2d",
+          "features": [
+            "graphic_2d_feature_enable_vulkan = true",
+            "graphic_2d_feature_upgrade_skia = true"
+          ]
+        },
+        {
+          "component": "graphics_effect",
+          "features": [
+            "graphics_effect_feature_upgrade_skia = true"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "multimedia",
+      "components": [
+        {
+          "component": "image_framework",
+          "features": [
+            "image_framework_feature_upgrade_skia = true"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "multimodalinput",
+      "components": [
+        {
+          "component": "input",
+          "features": [
+            "input_feature_upgrade_skia = true"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "thirdparty",
+      "components": [
+        {
+          "component": "libuv"
+        },
+        {
+          "component": "protobuf"
+        },
+        {
+          "component": "typescript"
+        },
+        {
+          "component": "skia",
+          "features": [
+            "skia_feature_use_vulkan = true",
+            "skia_feature_upgrade = true"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "developtools",
+      "components": [
+        {
+          "component": "ace_ets2bundle"
+        }
+      ]
+    },
+    {
+      "subsystem": "sdk",
+      "components": [
+        {
+          "component": "sdk"
+        }
+      ]
+    }
+  ]
+}

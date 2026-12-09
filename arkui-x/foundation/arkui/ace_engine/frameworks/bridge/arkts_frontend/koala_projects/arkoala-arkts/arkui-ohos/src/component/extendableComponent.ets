@@ -1,0 +1,442 @@
+/*
+ * Copyright (C) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { int32 } from '@koalaui/common';
+import { RecordData } from '@ohos.base';
+import { default as uiObserver } from '@ohos/arkui/observer';
+import { CustomComponentV2, CustomComponentLifecycle, CustomDelegate } from './customComponent';
+import { __CustomComponentLifecycle__Internal } from './customComponentLifecycle';
+import { InteropNativeModule, SerializerBase, DeserializerBase, KPointer } from '@koalaui/interop';
+import {
+    IProvideDecoratedVariable,
+    IProviderDecoratedVariable,
+    IVariableOwner,
+    LocalStorage,
+    StateMgmtDFX,
+    DumpInfo
+} from '@ohos.arkui.stateManagement';
+import { UIContext } from '@ohos/arkui/UIContext';
+import { PeerNode } from '../PeerNode';
+import promptAction from '@ohos/promptAction'
+import { Theme } from '@ohos/arkui/theme';
+import { DecoratedVariableBase } from '../stateManagement/decoratorImpl/decoratorBase';
+import { IDecoratorBaseRegistry } from '../stateManagement/decorator';
+import { IEnvironmentValueBase, IEnvVariable, EnvDecoratedVariable } from '../stateManagement/decoratorImpl/decoratorEnv';
+import { ActiveAndInactiveCallbackType, CustomComponentContext } from '../stateManagement/utils';
+import { CustomComponentContextImpl } from './customComponent.ets';
+import { ObserveSingleton } from '../stateManagement/base/observeSingleton';
+
+export class ExtendableComponentInternal {
+    public static fromPtr(ptr: KPointer): ExtendableComponent {
+        throw new Error("TBD");
+    }
+}
+
+export interface LifeCycle {
+    aboutToAppear(): void {}
+    aboutToDisappear(): void {}
+    onDidBuild(): void {}
+    /** @memo */
+    build(): void
+}
+
+export interface IExtendableComponent {
+    getUIContext(): UIContext;
+    getUniqueId(): int32;
+    getPeerNode(): PeerNode | undefined;
+    queryNavigationInfo(): uiObserver.NavigationInfo;
+    queryNavDestinationInfo(isInner: boolean | undefined): uiObserver.NavDestinationInfo;
+    queryNavDestinationInfo(): uiObserver.NavDestinationInfo
+    queryRouterPageInfo(): uiObserver.RouterPageInfo;
+    getDialogController(): promptAction.DialogController | undefined;
+    __removeChildWhenDispose__IExtendableComponent_Internal(): void;
+    __addMeToParent__IExtendableComponent_Internal(): void;
+    isViewActive(): boolean;
+    setActiveInternal(active: boolean, isReuse: boolean): void;
+    fireAboutToReuse(param?: RecordData): void;
+    fireAboutToRecycle(): void;
+    __getParentNode__Internal(): PeerNode | undefined;
+    getInstance(): ExtendableComponent;
+}
+
+export abstract class ExtendableComponent implements LifeCycle, IVariableOwner {
+    static current: object | undefined = undefined;
+    private activeCount_: number = 1;
+
+    // Lifecycle management
+    @JSONStringifyIgnore
+    private __lifecycle__Internal?: CustomComponentLifecycle;
+
+    @JSONStringifyIgnore
+    private __customComponentContext__Internal?: CustomComponentContext;
+
+    __getLifecycle__Internal(): CustomComponentLifecycle {
+        if (!this.__lifecycle__Internal) {
+            this.__lifecycle__Internal = new __CustomComponentLifecycle__Internal(this as Object);
+        }
+        return this.__lifecycle__Internal!;
+    }
+
+    private parent_: ExtendableComponent | undefined;
+    private providedVars_: Map<string, IProvideDecoratedVariable<object>> = new Map<string, IProvideDecoratedVariable<object>>();
+    private providedVarsV2_: Map<string, IProviderDecoratedVariable<object>> = new Map<string, IProviderDecoratedVariable<object>>();
+    private delegate_?: IExtendableComponent;
+    private localStoragebackStore_?: LocalStorage | undefined = undefined;
+    private backLocalStorage_?: LocalStorage | undefined = undefined;
+    private useSharedStorage_?: boolean | undefined = undefined;
+    private childrenWeakRefMap_: Map<int32, WeakRef<ExtendableComponent>> = new Map<int32, WeakRef<ExtendableComponent>>();
+    private activeChangeListenerForInterop_: Set<(active: boolean, isReuse: boolean) => void> = new Set<(active: boolean, isReuse: boolean) => void>();
+    private hasBeenRecycled_: boolean = false;
+    private ownedStateVariables_: Array<IDecoratorBaseRegistry> | undefined = undefined;
+    private envPropertySet: Set<IEnvVariable> = new Set<IEnvVariable>();
+    private envInstanceId: int32 | undefined;
+
+    private __activeFunc__Internal?: ActiveAndInactiveCallbackType;
+    private __inactiveFunc__Internal?: ActiveAndInactiveCallbackType;
+
+    public static finalizationRegistry_: FinalizationRegistry<Object> = new FinalizationRegistry<Object>(
+        (destroyProperty: Object) => {
+            if (destroyProperty instanceof IEnvironmentValueBase) {
+                (destroyProperty as IEnvironmentValueBase).offWatchFunc();
+                if (EnvDecoratedVariable.instanceIdSet.size > 0) {
+                    EnvDecoratedVariable.instanceIdSet.clear();
+                }
+            }
+        }
+    );
+
+    constructor(useSharedStorage?: boolean, storage?: LocalStorage) {
+        this.useSharedStorage_ = useSharedStorage;
+        this.backLocalStorage_ = storage;
+        this.parent_ = ExtendableComponent.current as (ExtendableComponent | undefined);
+    }
+
+    __registerStateVariables__Internal(stateVariable: IDecoratorBaseRegistry): void {
+        if (!this.ownedStateVariables_) {
+            this.ownedStateVariables_ = new Array<IDecoratorBaseRegistry>();
+        }
+        this.ownedStateVariables_!.push(stateVariable);
+    }
+
+    __clearStateVariables__Internal(): void {
+        if (!this.ownedStateVariables_?.length) {
+            return;
+        }
+        this.ownedStateVariables_!.forEach((state: IDecoratorBaseRegistry) => {
+            if (state instanceof DecoratedVariableBase) {
+                state.aboutToBeDeletedInternal();
+            }
+        });
+        this.ownedStateVariables_ = undefined;
+    }
+
+    __aboutToReuse_Internal(param?: RecordData): void {
+        this.delegate_!.fireAboutToReuse(param);
+        this.childrenWeakRefMap_.forEach((weak: WeakRef<ExtendableComponent>, _: int32) => {
+            const child = weak.deref();
+            child?.__checkAndCallReuse_Internal(param);
+        });
+    }
+
+    __checkAndCallReuse_Internal(param?: RecordData): void {
+        if (!this.hasBeenRecycled_) {
+            this.__aboutToReuse_Internal(param);
+        }
+    }
+
+    __switchHasBeenRecycle_Ineternal(recycle: boolean): void {
+        this.hasBeenRecycled_ = recycle;
+    }
+    __aboutToRecycle_Internal(): void {
+        this.delegate_!.fireAboutToRecycle();
+        this.childrenWeakRefMap_.forEach((weak: WeakRef<ExtendableComponent>, _: int32) => {
+            const child = weak.deref();
+            child?.__aboutToRecycle_Internal();
+        });
+    }
+
+    __addMeToParent__Internal(): void {
+        this.parent_?.__addChild__Internal(this);
+    }
+
+    __addChild__Internal(child: ExtendableComponent): void {
+        this.childrenWeakRefMap_.set(child.getUniqueId(), new WeakRef<ExtendableComponent>(child));
+    }
+
+    __setParent__Internal(parent: ExtendableComponent | undefined): void {
+        this.parent_ = parent;
+    }
+
+    __removeChildById__Internal(id: int32): void {
+        this.childrenWeakRefMap_.delete(id);
+    }
+
+    __removeMeFromParent__Internal(): void {
+        this.parent_?.__removeChildById__Internal(this.getUniqueId());
+    }
+
+    __getParentNode__Internal(): PeerNode | undefined {
+        return this.parent_?.__getPeerNode__Internal();
+    }
+
+    __removeAllChild__Internal(): void {
+        this.childrenWeakRefMap_.forEach((weak: WeakRef<ExtendableComponent>, _: int32) => {
+            const child = weak.deref();
+            child?.__setParent__Internal(undefined);
+        });
+        this.childrenWeakRefMap_.clear();
+    }
+
+    __getActive__Internal(): number {
+        return this.activeCount_;
+    }
+
+    __setActive__Internal(activeCount: number): void {
+        this.activeCount_ = activeCount;
+    }
+
+    __freezeWhenRecycle__Internal(): void {
+        this.activeCount_--;
+        if (this.activeCount_ === 0) {
+            this.__fireActiveOrInactiveFunc__Internal(false);
+        }
+    }
+
+    __unfreezeWhenReuse__Internal(): void {
+        this.activeCount_++;
+        if (this.activeCount_ === 1) {
+            this.__fireActiveOrInactiveFunc__Internal(true);
+        }
+    }
+
+    __isViewActive__Internal(): boolean {
+        return this.delegate_!.isViewActive();
+    }
+
+    __addActiveChangeListenerForInterop__Internal(listener: (active: boolean, isReuse: boolean) => void): void {
+        this.activeChangeListenerForInterop_.add(listener);
+    }
+
+    __removeActiveChangeListenerForInterop__Internal(listener: (active: boolean, isReuse: boolean) => void): void {
+        this.activeChangeListenerForInterop_.delete(listener);
+    }
+
+    __propagateToChild__Internal(active: boolean, isReuse: boolean): void {
+        if (this.childrenWeakRefMap_.size > 0) {
+            this.childrenWeakRefMap_.forEach((weak: WeakRef<ExtendableComponent>, _: int32) => {
+                const child = weak.deref();
+                child?.__setActiveInternal__Internal(active, isReuse);
+            });
+        }
+        if (this.activeChangeListenerForInterop_.size > 0) {
+            this.activeChangeListenerForInterop_.forEach((listener: (active: boolean, isReuse: boolean) => void) => {
+                listener(active, isReuse);
+            });
+        }
+    }
+
+    __setActiveInternal__Internal(active: boolean, isReuse: boolean): void {
+        this.delegate_!.setActiveInternal(active, isReuse);
+    }
+
+    __setDelegate__Internal(delegate: IExtendableComponent): void {
+        this.delegate_ = delegate;
+    }
+
+    __addProvider__Internal<T>(providedPropName: string, store: IProviderDecoratedVariable<T>): void {
+        this.providedVarsV2_.set(providedPropName, store as object as IProviderDecoratedVariable<object>);
+    }
+
+    __addProvide__Internal<T>(providedPropName: string, store: IProvideDecoratedVariable<T>, allowOverride?: boolean): void {
+        if (!allowOverride && this.__findProvide__Internal<T>(providedPropName)) {
+            throw new ReferenceError(`Duplicate @Provide property with name ${providedPropName}. Property with this name is provided by one of the ancestor Component already.`);
+        }
+        this.providedVars_.set(providedPropName, store as object as IProvideDecoratedVariable<object>);
+    }
+
+    __findProvidedVarV2__Internal<T>(providedPropName: string): IProviderDecoratedVariable<T> | undefined {
+        const result = this.providedVarsV2_.get(providedPropName);
+        if (result == undefined) {
+            return undefined;
+        }
+        return result as IProviderDecoratedVariable<T>;
+    }
+
+    __findProvider__Internal<T>(providedPropName: string): IProviderDecoratedVariable<T> | undefined {
+        let parentCom = this.parent_;
+        while (parentCom !== undefined) {
+            let provideVar = parentCom.__findProvidedVarV2__Internal<Any>(providedPropName);
+            if (provideVar !== undefined) {
+                return provideVar as object as IProviderDecoratedVariable<T>;
+            }
+            parentCom = parentCom.parent_;
+        }
+        return undefined;
+    }
+
+    __findProvide__Internal<T>(providedPropName: string): IProvideDecoratedVariable<T> | undefined {
+        const localVar = this.providedVars_.get(providedPropName);
+        if (localVar !== undefined) {
+            return localVar as object as IProvideDecoratedVariable<T>;
+        }
+        return this.parent_?.__findProvide__Internal<T>(providedPropName);
+    }
+
+    __addEnvInstance__Internal(envProperty: IEnvVariable): void {
+        this.envPropertySet.add(envProperty);
+    }
+
+    checkEnvSetSize(): boolean {
+        return this.envPropertySet.size > 0;
+    }
+
+    getEnvSet(): Set<IEnvVariable> {
+        return this.envPropertySet;
+    }
+
+    getEnvInstance(): int32 | undefined {
+        return this.envInstanceId;
+    }
+
+    setEnvInstance(newInstanceId: int32 | undefined) {
+        this.envInstanceId = newInstanceId;
+    }
+
+    __getDelegate__Internal<T extends ExtendableComponent, T_Options>(): CustomDelegate<T, T_Options> | undefined {
+        if (this.delegate_ instanceof CustomDelegate) {
+            return this.delegate_ as CustomDelegate<T, T_Options>;
+        }
+        return undefined;
+    }
+
+    getownedStateVariables(): Array<IDecoratorBaseRegistry> | undefined {
+        return this.ownedStateVariables_;
+    }
+
+    getUIContext(): UIContext {
+        return this.delegate_!.getUIContext();
+    }
+
+    getUniqueId(): int32 {
+        return this.delegate_!.getUniqueId();
+    }
+    
+    queryNavigationInfo(): uiObserver.NavigationInfo {
+        return this.delegate_!.queryNavigationInfo();
+    }
+    queryRouterPageInfo(): uiObserver.RouterPageInfo {
+        return this.delegate_!.queryRouterPageInfo();
+    }
+    queryNavDestinationInfo(isInner: boolean | undefined): uiObserver.NavDestinationInfo {
+        return this.delegate_!.queryNavDestinationInfo(isInner);
+    }
+    queryNavDestinationInfo() : uiObserver.NavDestinationInfo {
+        return this.delegate_!.queryNavDestinationInfo();
+    }
+
+    getDialogController(): promptAction.DialogController | undefined {
+        return this.delegate_!.getDialogController();
+    }
+
+    __getLocalStorage__Internal(): LocalStorage {
+        return this.__localStorage__Internal;
+    }
+
+    public get __localStorage__Internal(): LocalStorage {
+        // When the current component has no localStorage instance and has parent component.
+        if (!this.localStoragebackStore_ && this.parent_) {
+            this.localStoragebackStore_ = this.backLocalStorage_ ? this.backLocalStorage_ : this.parent_!.__localStorage__Internal;
+        }
+        // When the current component has no localStorage instance and no parent component.
+        if (!this.localStoragebackStore_) {
+            // When the useSharedStorage parameter is set to true.
+            if (this.useSharedStorage_) {
+                this.localStoragebackStore_ = this.getUIContext().getSharedLocalStorage();
+            }
+            // When the useSharedStorage parameter is set to false, or when it is set to true but the localStorage instance obtained from UIContext is undefined.
+            if (!this.localStoragebackStore_) {
+                this.localStoragebackStore_ = this.backLocalStorage_ ? this.backLocalStorage_ : new LocalStorage();
+            }
+        }
+
+        return this.localStoragebackStore_!;
+    }
+
+    public set __localStorage__Internal(instance: LocalStorage) {
+        this.localStoragebackStore_ = instance;
+    }
+    
+    __getPeerNode__Internal(): PeerNode | undefined {
+        return this.delegate_?.getPeerNode();
+    }
+
+    public __onDumpInspector__Internal(): string {
+        const dumpInfo: DumpInfo = new DumpInfo();
+        const isV2 = this instanceof CustomComponentV2;
+        dumpInfo.viewinfo = {
+            componentName: Class.of(this).getName(),
+            isV2: isV2
+        };
+        let ret: string = '';
+        try {
+            StateMgmtDFX.getDecoratedVariableInfo(this, dumpInfo, isV2);
+            ret = JSON.stringify(dumpInfo);
+        } catch (error) {
+            InteropNativeModule._NativeLog(`dump component ${ dumpInfo.viewinfo.componentName} error: ${(error as Error).message}`);
+        }
+        return ret;
+    }
+
+    onWillApplyTheme(theme: Theme) {}
+
+    __getCustomComponentContext__Internal(): CustomComponentContext {
+        if (!this.__customComponentContext__Internal) {
+            this.__customComponentContext__Internal = new CustomComponentContextImpl(this);
+        }
+        return this.__customComponentContext__Internal as CustomComponentContext;
+    }
+
+    __registerActiveAndInactiveCallback__Internal(active?: ActiveAndInactiveCallbackType, inactive?: ActiveAndInactiveCallbackType): void {
+        this.__activeFunc__Internal = active;
+        this.__inactiveFunc__Internal = inactive;
+    }
+
+    public __fireActiveOrInactiveFunc__Internal(active: boolean): void {
+        if (active) {
+            ObserveSingleton.instance.applyTaskDelayMutableStateChange(() => {
+                this.__activeFunc__Internal?.();
+            });
+        } else {
+            ObserveSingleton.instance.applyTaskDelayMutableStateChange(() => {
+                this.__inactiveFunc__Internal?.();
+            });
+        }
+    }
+}
+
+export class ExtendableComponent_serializer {
+    public static write(buffer: SerializerBase, value: ExtendableComponent): void {
+    }
+    public static read(buffer: DeserializerBase): ExtendableComponent {
+        throw new Error("TBD")
+    }
+}
+export class LifeCycle_serializer {
+    public static write(buffer: SerializerBase, value: LifeCycle): void {
+    }
+    public static read(buffer: DeserializerBase): LifeCycle {
+        throw new Error("TBD")
+    }
+}

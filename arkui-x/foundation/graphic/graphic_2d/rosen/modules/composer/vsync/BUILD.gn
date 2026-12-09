@@ -1,0 +1,168 @@
+# Copyright (c) 2021 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+
+## Build libvsync.so
+
+config("vsync_config") {
+  visibility = [ ":*" ]
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-g3",
+  ]
+
+  defines = []
+  defines += gpu_defines
+
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+    ldflags = [ "-Wl,-Bsymbolic" ]
+    if (enhanced_opt) {
+      if (graphic_2d_feature_enable_pgo &&
+          graphic_2d_feature_product == "phone") {
+        cflags += [
+          "-fprofile-use=" +
+              rebase_path("${graphic_2d_feature_pgo_path}/libvsync.profdata",
+                          root_build_dir),
+          "-Wno-error=backend-plugin",
+          "-Wno-profile-instr-out-of-date",
+          "-Wno-profile-instr-unprofiled",
+        ]
+
+        if (target_cpu == "arm64" && enable_enhanced_opt) {
+          ldflags += [ "-Wl,--aarch64-inline-plt" ]
+        }
+      }
+    }
+    if (target_cpu == "arm64" && defined(build_ext_path)) {
+      libvsync_version_script =
+          rebase_path("//foundation/graphic/graphic_2d/rosen/modules/composer/vsync/libvsync.versionscript",
+                      root_build_dir)
+      ldflags += [
+        "-Wl,--version-script=${libvsync_version_script}",
+        "-Wl,--emit-relocs",
+        "-Wl,--no-relax",
+        "-mno-fix-cortex-a53-843419",
+        "-Wl,--exclude-libs=libunwind.a",
+        "-Wl,--exclude-libs=libunwind_llvm.a",
+        "-Wl,--exclude-libs=libc++_static.a"
+      ]
+    }
+  }
+}
+
+config("vsync_public_config") {
+  include_dirs = [
+    "$graphic_2d_root/interfaces/inner_api/composer",
+    "$graphic_2d_root/rosen/include/common",
+    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$graphic_2d_root/utils/sandbox",
+    "$graphic_2d_root/utils/socketpair/export",
+    "$graphic_2d_root/utils/log",
+  ]
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.resourceschedule_resource_schedule_service)) {
+    include_dirs += [ "$graphic_2d_root/rosen/modules/ressched/include" ]
+  }
+}
+
+ohos_shared_library("libvsync") {
+  sanitize = {
+    boundary_sanitize = true
+    integer_overflow = true
+    ubsan = true
+  }
+  sources = [
+    "src/vsync_callback_listener.cpp",
+    "src/vsync_connection_proxy.cpp",
+    "src/vsync_connection_stub.cpp",
+    "src/vsync_controller.cpp",
+    "src/vsync_distributor.cpp",
+    "src/vsync_generator.cpp",
+    "src/vsync_receiver.cpp",
+    "src/vsync_sampler.cpp",
+    "src/vsync_system_ability_listener.cpp",
+    "src/dvsync_lib_manager.cpp"
+  ]
+
+  include_dirs = [
+    "$graphic_2d_root/utils/log",
+    "$graphic_2d_root/interfaces/inner_api/common",
+    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$graphic_2d_root/rosen/modules/frame_report/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+  ]
+
+  defines = []
+
+  configs = [ ":vsync_config" ]
+
+  public_configs = [ ":vsync_public_config" ]
+
+  deps = [
+    "$graphic_2d_root/utils:sandbox_utils",
+    "$graphic_2d_root/utils:scoped_bytrace",
+    "$graphic_2d_root/utils:socketpair",
+  ]
+
+  external_deps = [
+    "access_token:libaccesstoken_sdk",
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "ffrt:libffrt",
+    "hilog:libhilog",
+    "hitrace:hitrace_meter",
+    "init:libbegetutil",
+    "ipc:ipc_core",
+    "qos_manager:qos",
+    "safwk:system_ability_fwk",
+    "qos_manager:concurrent_task_client",
+  ]
+
+  public_external_deps = 
+  [ 
+    "c_utils:utils",
+    "samgr:samgr_proxy",
+  ]
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.resourceschedule_resource_schedule_service)) {
+    external_deps += [ "resource_schedule_service:ressched_client" ]
+    defines += [ "COMPOSER_SCHED_ENABLE" ]
+    sources += [
+      "$graphic_2d_root/rosen/modules/ressched/src/ressched_event_listener.cpp",
+    ]
+  }
+
+  if (is_ohos) {
+    sources += [ "$rosen_root/modules/frame_report/src/rs_frame_report.cpp" ]
+    external_deps += [ "frame_aware_sched:frame_ui_intf"]
+  } else {
+    sources += [ "$rosen_root/modules/frame_report/src/mingw/rs_frame_report.cpp" ]
+  }
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+}
+
+## Build libvsync.so
+
+group("test") {
+  testonly = true
+
+  deps = [ "test:test" ]
+}

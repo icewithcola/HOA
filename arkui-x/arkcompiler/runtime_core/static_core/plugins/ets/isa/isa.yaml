@@ -1,0 +1,321 @@
+# Copyright (c) 2021-2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+prefixes:
+  - name: ets
+    description: Extension for ETS support.
+
+namespaces:
+  - namespace: ets
+    quickening: false
+
+verification:
+  - tag: v2_obj_or_null
+    description: Second operand contains a reference to an object or null.
+
+groups:
+
+  - title: Load 'nullvalue' reference into accumulator
+    description: >
+      Load 'nullvalue' reference into accumulator.
+    verification:
+      - acc_type
+    exceptions:
+      - x_none
+    pseudo: |
+      acc = nullvalue
+    namespace: ets
+    instructions:
+      - sig: ets.ldnullvalue
+        prefix: ets
+        acc: out:ref
+        format: [pref_op_none]
+
+  - title: Move 'nullvalue' reference into a register
+    description: >
+      Move 'nullvalue' reference into a register.
+    verification:
+      - none
+    exceptions:
+      - x_none
+    pseudo: |
+      vd = nullvalue_object
+    namespace: ets
+    instructions:
+      - sig: ets.movnullvalue v:out:ref
+        prefix: ets
+        acc: none
+        format: [pref_op_v_8]
+
+  - title: Check if accumulator value is 'nullvalue'
+    description: >
+      Check if accumulator value is 'nullvalue'.
+    verification:
+      - v1_object
+      - acc_type
+    exceptions:
+      - x_none
+    pseudo: |
+      if acc == nullvalue_object then
+        acc = 1
+      else
+        acc = 0
+      end
+    namespace: ets
+    instructions:
+      - sig: ets.isnullvalue
+        prefix: ets
+        acc: inout:ref->i32
+        format: [pref_op_none]
+
+  - title: Check if two references are loosely equal
+    description: >
+      Check if two references are loosely equal.
+    verification:
+      - v1_obj_or_null
+      - v2_obj_or_null
+      - acc_type
+    exceptions:
+      - x_none
+    pseudo:
+      if v1 == v2 then
+        acc = !isnan(v1)
+      else if is_nullish(v1) or is_nullish(v2) then
+        acc = is_nullish(v1) and is_nullish(v2)
+      else
+        if is_value_typed(v1) and is_value_typed(v2) then
+          acc = value_equals(v1, v2) then
+        else
+          acc = 0
+        end
+      end
+    namespace: ets
+    instructions:
+      - sig: ets.equals v1:in:ref, v2:in:ref
+        prefix: ets
+        acc: out:i32
+        format: [pref_op_v1_4_v2_4]
+        intrinsic_name: INTRINSIC_COMPILER_ETS_EQUALS
+
+  - title: Strict check if two references are strictly equal
+    description: >
+      Check if two references are strictly equal.
+    verification:
+      - v1_obj_or_null
+      - v2_obj_or_null
+      - acc_type
+    exceptions:
+      - x_none
+    pseudo:
+      if v1 == v2 then
+        acc = !isnan(v1)
+      else if is_nullish(v1) or is_nullish(v2) then
+        acc = 0
+      else
+        if is_value_typed(v1) and is_value_typed(v2) then
+          acc = value_equals(v1, v2) then
+        else
+          acc = 0
+        end
+      end
+    namespace: ets
+    instructions:
+      - sig: ets.strictequals v1:in:ref, v2:in:ref
+        prefix: ets
+        acc: out:i32
+        format: [pref_op_v1_4_v2_4]
+        intrinsic_name: INTRINSIC_COMPILER_ETS_STRICT_EQUALS
+
+  - title: Evaluate typeof string
+    description: >
+      Evaluate typeof string
+    verification:
+      - v1_obj_or_null
+      - acc_type
+    exceptions:
+      - x_oom
+    namespace: ets
+    instructions:
+      - sig: ets.typeof v1:in:ref
+        prefix: ets
+        acc: out:ref
+        format: [pref_op_v1_8]
+        intrinsic_name: INTRINSIC_COMPILER_ETS_TYPEOF
+
+  - title: Check if value is 'true' in extended conditional semantics
+    description: >
+      Check if the value in the accumulator is considered true in ETS semantics.
+    verification:
+      - v1_obj_or_null
+      - acc_type
+    exceptions:
+      - x_none
+    namespace: ets
+    instructions:
+      - sig: ets.istrue v:in:ref
+        prefix: ets
+        acc: out:i32
+        format: [pref_op_v_8]
+        intrinsic_name: INTRINSIC_COMPILER_ETS_ISTRUE
+
+  - title: Check if the value of reference is null (ets undefined)
+    description: >
+     Throw a NullPointerError if the value in the accumulator is null
+    verification:
+      - v1_obj_or_null
+      - acc_type
+    exceptions:
+      - x_null
+    namespace: ets
+    instructions:
+      - sig: ets.nullcheck
+        prefix: ets
+        acc: in:ref
+        format: [pref_op_none]
+        intrinsic_name: INTRINSIC_COMPILER_ETS_NULLCHECK
+
+  - title: Suspend job and return to the caller
+    description: >
+      Suspend job and return to the caller
+    verification:
+      - none
+    exceptions:
+      - x_null
+    properties:
+      - suspend
+    pseudo: |
+      promise = vs
+      if promise == null then
+       throw NullPointerException
+      end
+      resume_point_id = convert_resume_point_pc_to_id(next_pc)
+      if resume_point_id == INVALID_RESUME_POINT_ID then
+        throw_ets_exception(...)
+      end
+      context = await_promise_completion(promise)
+      if context == null then
+       throw NullPointerException
+      end
+      store_resume_point_id(context, resume_point_id)
+      save_vregs_to(context)
+      acc = load_return_value(context)
+      return acc
+    namespace: ets
+    instructions:
+      - sig: ets.async.await v:in:ref
+        prefix: ets
+        acc: out:ref
+        format: [pref_op_v_8]
+
+  - title: Select a resume point and move to it
+    description: >
+      Select a resume point and move to it
+    verification:
+      - none
+    exceptions:
+      - x_none
+    properties:
+      - dispatch
+    pseudo: |
+      cur_ctx = get_current_async_ctx()
+      if cur_ctx == null then
+        no_op
+      else
+        restore_vregs_from(cur_ctx)
+        resume_point_id = load_resume_point_id(cur_ctx)
+        new_pc = convert_resume_point_id_to_pc(resume_point_id)
+        pc = new_pc
+      end
+    namespace: ets
+    instructions:
+      - sig: ets.async.dispatch
+        prefix: ets
+        acc: none
+        format: [pref_op_none]
+
+  - title: Unpack value from promise
+    description: >
+      Depending on the promise state, unpack the value from the promise
+      and set it to the acc or throw an exception
+    verification:
+      - none
+    exceptions:
+      - x_null
+    pseudo: |
+      promise = vs
+      if promise == null then
+        throw NullPointerException
+      end
+      if promise.is_pending then
+        throw_ets_exception(...)
+      end
+      if promise.is_rejected then
+        throw_ets_exception(promise.value)
+      end
+      acc = promise.value
+    namespace: ets
+    instructions:
+      - sig: ets.async.unpack v:in:ref
+        prefix: ets
+        acc: out:ref
+        format: [pref_op_v_8]
+
+  - title: Complete async function with resolved promise
+    description: >
+      Complete async function with resolved promise
+    verification:
+      - none
+    exceptions:
+      - x_oom
+    pseudo: |
+      value = vs
+      cur_ctx = get_current_async_ctx()
+      if cur_ctx == null then
+        p = Promise.resolve(value)
+        acc = p
+      else
+        p = load_return_value(cur_ctx)
+        p.resolve(value)
+        acc = p
+      end
+    namespace: ets
+    instructions:
+      - sig: ets.async.resolve v:in:ref
+        prefix: ets
+        acc: out:ref
+        format: [pref_op_v_8]
+
+  - title: Complete async function with rejected promise
+    description: >
+      Complete async function with rejected promise
+    verification:
+      - none
+    exceptions:
+      - x_oom
+    pseudo: |
+      error = vs
+      cur_ctx = get_current_async_ctx()
+      if cur_ctx == null then
+        p = Promise.reject(error)
+        acc = p
+      else
+        p = load_return_value(cur_ctx)
+        p.reject(error)
+        acc = p
+      end
+    namespace: ets
+    instructions:
+      - sig: ets.async.reject v:in:ref
+        prefix: ets
+        acc: out:ref
+        format: [pref_op_v_8]

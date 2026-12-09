@@ -1,0 +1,40 @@
+{
+    "plural": [
+        {
+            "name": "selecttitlebar_accessibility_message_desc_new",
+            "value": [
+                {
+                    "quantity": "other",
+                    "value":"བརྡ་འཕྲིན་གསར་པ་ %d",
+                    "attr":{
+                        "priority":"translate"
+                    }
+                }
+            ]
+        },
+        {
+            "name":"textfield_counter_content_part_one",
+            "value":[
+                {
+                    "quantity":"other",
+                    "value":"ཡིག་རྟགས་ %d བཅུག་ཟིན།",
+                    "attr":{
+                        "priority":"translate"
+                    }
+                }
+            ]
+        },
+        {
+            "name":"textfield_counter_content_part_two",
+            "value":[
+                {
+                    "quantity":"other",
+                    "value":"མང་ཤོས་ལ་ཡིག་རྟགས་ %d ནང་འཇུག་བྱ་ཆོག",
+                    "attr":{
+                        "priority":"translate"
+                    }
+                }
+            ]
+        }
+    ]
+}

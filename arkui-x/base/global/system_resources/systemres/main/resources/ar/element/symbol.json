@@ -1,0 +1,2548 @@
+{
+    "symbol":[
+        {
+            "name": "folder_badge_plus",
+            "value": "0xF0A1D"
+        },
+        {
+            "name": "pin",
+            "value": "0xF0ACC"
+        },
+        {
+            "name": "share",
+            "value": "0xF0AD5"
+        },
+        {
+            "name": "speaker_minus",
+            "value": "0xF0A10"
+        },
+        {
+            "name": "speaker_plus",
+            "value": "0xF0A0F"
+        },
+        {
+            "name": "speaker_slash",
+            "value": "0xF0A11"
+        },
+        {
+            "name": "speaker",
+            "value": "0xF0A0E"
+        },
+        {
+            "name": "speaker_wave_3",
+            "value": "0xF0A12"
+        },
+        {
+            "name": "square_grid_2x2_checkmark_topleft_filled",
+            "value": "0xF0AEF"
+        },
+        {
+            "name": "ai_edit",
+            "value": "0xF0A23"
+        },
+        {
+            "name": "eraser_line",
+            "value": "0xF0A3F"
+        },
+        {
+            "name": "list_bullet",
+            "value": "0xF0A91"
+        },
+        {
+            "name": "paintbrush_pointed",
+            "value": "0xF0AAB"
+        },
+        {
+            "name": "pencil_waveform",
+            "value": "0xF0A08"
+        },
+        {
+            "name": "square_and_pencil",
+            "value": "0xF0ADA"
+        },
+        {
+            "name": "square_and_pencil_fill",
+            "value": "0xF0AD9"
+        },
+        {
+            "name": "text_and_arrow_down",
+            "value": "0xF0ADF"
+        },
+        {
+            "name": "text_and_arrow_up",
+            "value": "0xF0AE0"
+        },
+        {
+            "name": "dot_video_fill",
+            "value": "0xF0AF3"
+        },
+        {
+            "name": "ellipsis_message_fill",
+            "value": "0xF0A0B"
+        },
+        {
+            "name": "ellipsis_message",
+            "value": "0xF0A0C"
+        },
+        {
+            "name": "envelope_badge_arrow_left",
+            "value": "0xF0A03"
+        },
+        {
+            "name": "envelope_badge_arrow_right",
+            "value": "0xF0A04"
+        },
+        {
+            "name": "message_on_message_fill",
+            "value": "0xF0A9F"
+        },
+        {
+            "name": "message_on_message",
+            "value": "0xF0AA0"
+        },
+        {
+            "name": "message",
+            "value": "0xF0A9E"
+        },
+        {
+            "name": "phone_arrow_down_left_fill",
+            "value": "0xF0AB1"
+        },
+        {
+            "name": "phone_arrow_up_right_fill",
+            "value": "0xF0AB2"
+        },
+        {
+            "name": "phone_badge_1",
+            "value": "0xF0AB4"
+        },
+        {
+            "name": "phone_badge_1_fill",
+            "value": "0xF0AB3"
+        },
+        {
+            "name": "phone_badge_ai_fill",
+            "value": "0xF0AB7"
+        },
+        {
+            "name": "phone_badge_ai",
+            "value": "0xF0AB8"
+        },
+        {
+            "name": "phone_badge_nosign",
+            "value": "0xF0AB9"
+        },
+        {
+            "name": "phone_badge_video_fill",
+            "value": "0xF0ABD"
+        },
+        {
+            "name": "phone_missed",
+            "value": "0xF0AFD"
+        },
+        {
+            "name": "phone_list",
+            "value": "0xF0AC8"
+        },
+        {
+            "name": "phone_list_fill",
+            "value": "0xF0AC7"
+        },
+        {
+            "name": "phone_fill",
+            "value": "0xF0AC5"
+        },
+        {
+            "name": "rcs_below_arrow_down_left",
+            "value": "0xF0ACF"
+        },
+        {
+            "name": "rcs_below_missed",
+            "value": "0xF0AD1"
+        },
+        {
+            "name": "video_fill",
+            "value": "0xF0AFC"
+        },
+        {
+            "name": "order_play",
+            "value": "0xF0AA5"
+        },
+        {
+            "name": "shuffle",
+            "value": "0xF0AD6"
+        },
+        {
+            "name": "arrow_right_folder_circle",
+            "value": "0xF0A27"
+        },
+        {
+            "name": "arrow_right_folder_fill",
+            "value": "0xF0A28"
+        },
+        {
+            "name": "doc_text",
+            "value": "0xF0A3B"
+        },
+        {
+            "name": "doc",
+            "value": "0xF0A2F"
+        },
+        {
+            "name": "doc_text_fill",
+            "value": "0xF0A3A"
+        },
+        {
+            "name": "doc_plaintext",
+            "value": "0xF0A34"
+        },
+        {
+            "name": "doc_plaintext_fill",
+            "value": "0xF0A33"
+        },
+        {
+            "name": "doc_text_badge_checkmark",
+            "value": "0xF0A37"
+        },
+        {
+            "name": "folder",
+            "value": "0xF0A1F"
+        },
+        {
+            "name": "folder_fill",
+            "value": "0xF0A1E"
+        },
+        {
+            "name": "rectangle_and_arrowshape_turn_up_right",
+            "value": "0xF0AD2"
+        },
+        {
+            "name": "hobbyhorse_fill",
+            "value": "0xF0A8C"
+        },
+        {
+            "name": "questionmark_circle",
+            "value": "0xF0ACD"
+        },
+        {
+            "name": "airplane_fill",
+            "value": "0xF0A02"
+        },
+        {
+            "name": "battery",
+            "value": "0xF0A15"
+        },
+        {
+            "name": "list_checkmask",
+            "value": "0xF0A93"
+        },
+        {
+            "name": "list_number",
+            "value": "0xF0A95"
+        },
+        {
+            "name": "list_letter",
+            "value": "0xF0A94"
+        },
+        {
+            "name": "list_square",
+            "value": "0xF0A97"
+        },
+        {
+            "name": "paintbrush_pointed_arrow_right",
+            "value": "0xF0AA8"
+        },
+        {
+            "name": "paintbrush_pointed_circle",
+            "value": "0xF0AA9"
+        },
+        {
+            "name": "paintbrush_pointed_line",
+            "value": "0xF0AAA"
+        },
+        {
+            "name": "paintbrush_pointed_square",
+            "value": "0xF0AAC"
+        },
+        {
+            "name": "paintbrush_pointed_waveform",
+            "value": "0xF0AAD"
+        },
+        {
+            "name": "text_and_plus",
+            "value": "0xF0AE1"
+        },
+        {
+            "name": "list_bullet_circle",
+            "value": "0xF0AFF"
+        },
+        {
+            "name": "list_bullet_square_fill",
+            "value": "0xF0A92"
+        },
+        {
+            "name": "rcs_below_arrow_up_right",
+            "value": "0xF0AD0"
+        },
+        {
+            "name": "book_badge_speaker",
+            "value": "0xF0B00"
+        },
+        {
+            "name": "bookmark_book_closed",
+            "value": "0xF0A17"
+        },
+        {
+            "name": "bookmark_notepad_fill",
+            "value": "0xF0A18"
+        },
+        {
+            "name": "bookmark_notepad",
+            "value": "0xF0A19"
+        },
+        {
+            "name": "notepad_badge_heart",
+            "value": "0xF0AA1"
+        },
+        {
+            "name": "notepad_badge_plus",
+            "value": "0xF0AA2"
+        },
+        {
+            "name": "doc_text_badge_local",
+            "value": "0xF0A38"
+        },
+        {
+            "name": "figure_walk",
+            "value": "0xF0A88"
+        },
+        {
+            "name": "flag",
+            "value": "0xF0A8A"
+        },
+        {
+            "name": "character_arrow_clockwise",
+            "value": "0xF0AF2"
+        },
+        {
+            "name": "textstyle",
+            "value": "0xF0AFB"
+        },
+        {
+            "name": "checkmark_cart",
+            "value": "0xF0A09"
+        },
+        {
+            "name": "cart",
+            "value": "0xF0A2A"
+        },
+        {
+            "name": "fish_fill",
+            "value": "0xF0A0D"
+        },
+        {
+            "name": "wind_sand",
+            "value": "0xF0AEC"
+        },
+        {
+            "name": "wind",
+            "value": "0xF0AEB"
+        },
+        {
+            "name": "arrow_down_left_video_fill",
+            "value": "0xF0A26"
+        },
+        {
+            "name": "arrow_up_right_video_fill",
+            "value": "0xF0A29"
+        },
+        {
+            "name": "video_badge_adiowaves_fill",
+            "value": "0xF0AE3"
+        },
+        {
+            "name": "video_badge_adiowaves",
+            "value": "0xF0AE4"
+        },
+        {
+            "name": "video_missed",
+            "value": "0xF0AE5"
+        },
+        {
+            "name": "waveform_left_speaker_waveform_right",
+            "value": "0xF0AE8"
+        },
+        {
+            "name": "xmark_video",
+            "value": "0xF0AED"
+        },
+        {
+            "name": "envelope_on_envelope_badge_arrow_left",
+            "value": "0xF0A05"
+        },
+        {
+            "name": "person_plus_wave_2",
+            "value": "0xF0AAF"
+        },
+        {
+            "name": "phone_transmission_phone",
+            "value": "0xF0ACB"
+        },
+        {
+            "name": "skip_silence",
+            "value": "0xF0AF6"
+        },
+        {
+            "name": "list_xmark",
+            "value": "0xF0A98"
+        },
+        {
+            "name": "questionmark_cloud_fill",
+            "value": "0xF0ACE"
+        },
+        {
+            "name": "reverse_order",
+            "value": "0xF0AD3"
+        },
+        {
+            "name": "brightness",
+            "value": "0xF0B01"
+        },
+        {
+            "name": "airplane_1",
+            "value": "0xF0A01"
+        },
+        {
+            "name": "dot_2_message",
+            "value": "0xF0A3C"
+        },
+        {
+            "name": "ellipsis_bubble",
+            "value": "0xF0A0A"
+        },
+        {
+            "name": "key_horizontal",
+            "value": "0xF0A16"
+        },
+        {
+            "name": "reverse_order_square",
+            "value": "0xF0AD4"
+        },
+        {
+            "name": "line_message",
+            "value": "0xF0A90"
+        },
+        {
+            "name": "phone_badge_waveform_1",
+            "value": "0xF0ABF"
+        },
+        {
+            "name": "phone_badge_waveform_2_fill",
+            "value": "0xF0AC0"
+        },
+        {
+            "name": "phone_badge_waveform_2",
+            "value": "0xF0AC1"
+        },
+        {
+            "name": "phone_badge_waveform_3",
+            "value": "0xF0AC2"
+        },
+        {
+            "name": "play_video",
+            "value": "0xF0AF5"
+        },
+        {
+            "name": "text_bubble_left_2",
+            "value": "0xF0AE2"
+        },
+        {
+            "name": "message_badge_checkmark_fill",
+            "value": "0xF0A9B"
+        },
+        {
+            "name": "emergency_shelter",
+            "value": "0xF0A3E"
+        },
+        {
+            "name": "line_message_fill",
+            "value": "0xF0A8F"
+        },
+        {
+            "name": "message_badge_plus_fill",
+            "value": "0xF0A9D"
+        },
+        {
+            "name": "phone_badge_video",
+            "value": "0xF0ABE"
+        },
+        {
+            "name": "sort",
+            "value": "0xF0AF9"
+        },
+        {
+            "name": "snapshot_fill",
+            "value": "0xF0AF7"
+        },
+        {
+            "name": "snapshot",
+            "value": "0xF0AF8"
+        },
+        {
+            "name": "speaker_wave_3_slash",
+            "value": "0xF0AF0"
+        },
+        {
+            "name": "text_and_t",
+            "value": "0xF0AFA"
+        },
+        {
+            "name": "telescope_fill",
+            "value": "0xF0A1A"
+        },
+        {
+            "name": "wechat",
+            "value": "0xF0AE9"
+        },
+        {
+            "name": "phone_badge_2_fill",
+            "value": "0xF0AB5"
+        },
+        {
+            "name": "phone_badge_2",
+            "value": "0xF0AB6"
+        },
+        {
+            "name": "phone_badge_shield_checkered_fill",
+            "value": "0xF0ABB"
+        },
+        {
+            "name": "phone_badge_shield_checkered",
+            "value": "0xF0ABC"
+        },
+        {
+            "name": "phone_doc",
+            "value": "0xF0AC4"
+        },
+        {
+            "name": "phone_shield_fill",
+            "value": "0xF0AC9"
+        },
+        {
+            "name": "phone_shield",
+            "value": "0xF0ACA"
+        },
+        {
+            "name": "calendar_and_pencil",
+            "value": "0xF0ADC"
+        },
+        {
+            "name": "doc_plaintext_and_checkmark",
+            "value": "0xF0A30"
+        },
+        {
+            "name": "doc_plaintext_and_pencil",
+            "value": "0xF0A32"
+        },
+        {
+            "name": "doc_text_badge_arrow_up",
+            "value": "0xF0A36"
+        },
+        {
+            "name": "doc_text_badge_magnifyingglass",
+            "value": "0xF0A39"
+        },
+        {
+            "name": "folder_badge_eye",
+            "value": "0xF0A1C"
+        },
+        {
+            "name": "list_square_bill",
+            "value": "0xF0A96"
+        },
+        {
+            "name": "pencil_rectangle_portrait_on_text",
+            "value": "0xF0A2B"
+        },
+        {
+            "name": "waveform_folder_fill",
+            "value": "0xF0AE7"
+        },
+        {
+            "name": "figure_run_viewfinder",
+            "value": "0xF0A71"
+        },
+        {
+            "name": "local_and_figure_run_leave",
+            "value": "0xF0A99"
+        },
+        {
+            "name": "local_and_figure_run",
+            "value": "0xF0A9A"
+        },
+        {
+            "name": "eraser_scribble",
+            "value": "0xF0A40"
+        },
+        {
+            "name": "eyedropper",
+            "value": "0xF0A41"
+        },
+        {
+            "name": "pencil_line_1",
+            "value": "0xF0A06"
+        },
+        {
+            "name": "pencil_waveform_fill",
+            "value": "0xF0A07"
+        },
+        {
+            "name": "smearing_fill",
+            "value": "0xF0AD7"
+        },
+        {
+            "name": "smearing",
+            "value": "0xF0AD8"
+        },
+        {
+            "name": "adapt_window_width",
+            "value": "0xF0A22"
+        },
+        {
+            "name": "battery_75percent",
+            "value": "0xF0A13"
+        },
+        {
+            "name": "continuous_rolling",
+            "value": "0xF0A2C"
+        },
+        {
+            "name": "course_badge_minus",
+            "value": "0xF0A2D"
+        },
+        {
+            "name": "course",
+            "value": "0xF0A2E"
+        },
+        {
+            "name": "doc_plaintext_and_pencil_fill",
+            "value": "0xF0A31"
+        },
+        {
+            "name": "doc_text_2",
+            "value": "0xF0A35"
+        },
+        {
+            "name": "figure_leave",
+            "value": "0xF0A5F"
+        },
+        {
+            "name": "infotainment_fold_fill",
+            "value": "0xF0A8D"
+        },
+        {
+            "name": "infotainment",
+            "value": "0xF0A8E"
+        },
+        {
+            "name": "notepad_fill",
+            "value": "0xF0AA3"
+        },
+        {
+            "name": "notepad",
+            "value": "0xF0AA4"
+        },
+        {
+            "name": "pdf_doc",
+            "value": "0xF0AAE"
+        },
+        {
+            "name": "adapt_window_height",
+            "value": "0xF0AF1"
+        },
+        {
+            "name": "arrow_down_left_video_badge_phone_fill",
+            "value": "0xF0A24"
+        },
+        {
+            "name": "arrow_down_left_video_badge_phone_filled",
+            "value": "0xF0A25"
+        },
+        {
+            "name": "figure_archery",
+            "value": "0xF0A42"
+        },
+        {
+            "name": "figure_baseball",
+            "value": "0xF0A43"
+        },
+        {
+            "name": "figure_beach_soccer",
+            "value": "0xF0A44"
+        },
+        {
+            "name": "figure_beach_volleyball",
+            "value": "0xF0A45"
+        },
+        {
+            "name": "figure_bicycle_motocross",
+            "value": "0xF0A46"
+        },
+        {
+            "name": "figure_boxing",
+            "value": "0xF0A47"
+        },
+        {
+            "name": "figure_canoeing",
+            "value": "0xF0A48"
+        },
+        {
+            "name": "figure_climbing",
+            "value": "0xF0A49"
+        },
+        {
+            "name": "figure_cricket",
+            "value": "0xF0A4A"
+        },
+        {
+            "name": "figure_curling",
+            "value": "0xF0A4B"
+        },
+        {
+            "name": "figure_dance",
+            "value": "0xF0A4C"
+        },
+        {
+            "name": "figure_disc_sports",
+            "value": "0xF0A4D"
+        },
+        {
+            "name": "figure_dragon_boat",
+            "value": "0xF0A4E"
+        },
+        {
+            "name": "figure_drifting",
+            "value": "0xF0A4F"
+        },
+        {
+            "name": "figure_ellipticals",
+            "value": "0xF0A50"
+        },
+        {
+            "name": "figure_equestrian_sports",
+            "value": "0xF0A51"
+        },
+        {
+            "name": "figure_fencing",
+            "value": "0xF0A52"
+        },
+        {
+            "name": "figure_fishing",
+            "value": "0xF0A53"
+        },
+        {
+            "name": "figure_free_diving",
+            "value": "0xF0A54"
+        },
+        {
+            "name": "figure_goalball",
+            "value": "0xF0A55"
+        },
+        {
+            "name": "figure_handball",
+            "value": "0xF0A56"
+        },
+        {
+            "name": "figure_highintensity_intervaltraining",
+            "value": "0xF0A57"
+        },
+        {
+            "name": "figure_hiking",
+            "value": "0xF0A58"
+        },
+        {
+            "name": "figure_hockey",
+            "value": "0xF0A59"
+        },
+        {
+            "name": "figure_hunting",
+            "value": "0xF0A5A"
+        },
+        {
+            "name": "figure_ice_hockey",
+            "value": "0xF0A5B"
+        },
+        {
+            "name": "figure_indoor_bicycle",
+            "value": "0xF0A5C"
+        },
+        {
+            "name": "figure_jumprope",
+            "value": "0xF0A5D"
+        },
+        {
+            "name": "figure_kendo",
+            "value": "0xF0A5E"
+        },
+        {
+            "name": "figure_martial_arts",
+            "value": "0xF0A60"
+        },
+        {
+            "name": "figure_motorboat",
+            "value": "0xF0A61"
+        },
+        {
+            "name": "figure_mountaineering",
+            "value": "0xF0A62"
+        },
+        {
+            "name": "figure_open_water_swim",
+            "value": "0xF0A63"
+        },
+        {
+            "name": "figure_outdoor_cycle",
+            "value": "0xF0A64"
+        },
+        {
+            "name": "figure_paddle_surfing",
+            "value": "0xF0A65"
+        },
+        {
+            "name": "figure_parachute",
+            "value": "0xF0A66"
+        },
+        {
+            "name": "figure_pilates",
+            "value": "0xF0A67"
+        },
+        {
+            "name": "figure_pool_swim",
+            "value": "0xF0A68"
+        },
+        {
+            "name": "figure_pulley",
+            "value": "0xF0A69"
+        },
+        {
+            "name": "figure_recreational_diving",
+            "value": "0xF0A6A"
+        },
+        {
+            "name": "figure_rolling",
+            "value": "0xF0A6B"
+        },
+        {
+            "name": "figure_rowing",
+            "value": "0xF0A6C"
+        },
+        {
+            "name": "figure_rugby",
+            "value": "0xF0A6D"
+        },
+        {
+            "name": "figure_run_crosscountry",
+            "value": "0xF0A6E"
+        },
+        {
+            "name": "figure_run_treadmill",
+            "value": "0xF0A70"
+        },
+        {
+            "name": "figure_run",
+            "value": "0xF0A6F"
+        },
+        {
+            "name": "figure_sailboat",
+            "value": "0xF0A73"
+        },
+        {
+            "name": "figure_sepaktakraw",
+            "value": "0xF0A74"
+        },
+        {
+            "name": "figure_shuttlecock",
+            "value": "0xF0A75"
+        },
+        {
+            "name": "figure_skating",
+            "value": "0xF0A76"
+        },
+        {
+            "name": "figure_skiing_crosscountry",
+            "value": "0xF0A77"
+        },
+        {
+            "name": "figure_skiing_downhill",
+            "value": "0xF0A78"
+        },
+        {
+            "name": "figure_skiing",
+            "value": "0xF0A79"
+        },
+        {
+            "name": "figure_slalom",
+            "value": "0xF0A7A"
+        },
+        {
+            "name": "figure_sled",
+            "value": "0xF0A7B"
+        },
+        {
+            "name": "figure_sleidge",
+            "value": "0xF0A7C"
+        },
+        {
+            "name": "figure_snowboarding",
+            "value": "0xF0A7D"
+        },
+        {
+            "name": "figure_softball",
+            "value": "0xF0A7E"
+        },
+        {
+            "name": "figure_stair",
+            "value": "0xF0A7F"
+        },
+        {
+            "name": "figure_stepper",
+            "value": "0xF0A80"
+        },
+        {
+            "name": "figure_surfing",
+            "value": "0xF0A81"
+        },
+        {
+            "name": "figure_swing",
+            "value": "0xF0A82"
+        },
+        {
+            "name": "figure_table_tennis",
+            "value": "0xF0A83"
+        },
+        {
+            "name": "figure_technical_diving",
+            "value": "0xF0A84"
+        },
+        {
+            "name": "figure_tennis",
+            "value": "0xF0A85"
+        },
+        {
+            "name": "figure_tugofwar",
+            "value": "0xF0A86"
+        },
+        {
+            "name": "figure_volleyball",
+            "value": "0xF0A87"
+        },
+        {
+            "name": "figure_winter_biathlon",
+            "value": "0xF0A89"
+        },
+        {
+            "name": "golfclub_ball",
+            "value": "0xF0A8B"
+        },
+        {
+            "name": "message_badge_gearshape_1",
+            "value": "0xF0A9C"
+        },
+        {
+            "name": "phone_arrow_down_left_circle_fill",
+            "value": "0xF0AB0"
+        },
+        {
+            "name": "phone_badge_plus",
+            "value": "0xF0ABA"
+        },
+        {
+            "name": "phone_badge_wifi",
+            "value": "0xF0AC3"
+        },
+        {
+            "name": "phone_filled_badge_hd",
+            "value": "0xF0AC6"
+        },
+        {
+            "name": "staircase",
+            "value": "0xF0ADB"
+        },
+        {
+            "name": "sun_figure_walk",
+            "value": "0xF0A00"
+        },
+        {
+            "name": "vpn_key",
+            "value": "0xF0AE6"
+        },
+        {
+            "name": "whistle",
+            "value": "0xF0AEA"
+        },
+        {
+            "name": "AI_phone",
+            "value": "0xF0A20"
+        },
+        {
+            "name": "battery_bolt",
+            "value": "0xF0A14"
+        },
+        {
+            "name": "book_1",
+            "value": "0xF0A1B"
+        },
+        {
+            "name": "figure_running",
+            "value": "0xF0A72"
+        },
+        {
+            "name": "paintbrush_fill",
+            "value": "0xF0AA6"
+        },
+        {
+            "name": "paintbrush",
+            "value": "0xF0AA7"
+        },
+        {
+            "name": "Synchronics",
+            "value": "0xF0A21"
+        },
+        {
+            "name": "video_slasj_fill",
+            "value": "0xF0ADE"
+        },
+        {
+            "name": "dynamic_bicycles",
+            "value": "0xF0A3D"
+        },
+        {
+            "name": "play_video_fill",
+            "value": "0xF0AF4"
+        },
+        {
+            "name": "arrowshape_turn_up_right_fill",
+            "value": "0xF0AEE"
+        },
+        {
+            "name": "arrowshape_turn_up_left",
+            "value": "0xF0B02"
+        },
+        {
+            "name": "airplane_shield",
+            "value": "0xF0B03"
+        },
+        {
+            "name": "checkmark_message_fill",
+            "value": "0xF0B05"
+        },
+        {
+            "name": "pencil_crcle_fill",
+            "value": "0xF0B06"
+        },
+        {
+            "name": "speaker_wave_3_circle_fill",
+            "value": "0xF0B07"
+        },
+        {
+            "name": "arrow_left",
+            "value": "0xF0231"
+        },
+        {
+            "name": "chevron_right",
+            "value": "0xF00DA"
+        },
+        {
+            "name": "chevron_left",
+            "value": "0xF00D9"
+        },
+        {
+            "name": "arrow_right",
+            "value": "0xF00CA"
+        },
+        {
+            "name": "arrow_left_circle",
+            "value": "0xF06A0"
+        },
+        {
+            "name": "arrow_right_circle",
+            "value": "0xF069F"
+        },
+        {
+            "name": "chevron_left_circle",
+            "value": "0xF06C4"
+        },
+        {
+            "name": "chevron_right_circle",
+            "value": "0xF06C3"
+        },
+        {
+            "name": "chevron_forward",
+            "value": "0xF08D2"
+        },
+        {
+            "name": "chevron_backward",
+            "value": "0xF08D1"
+        },
+        {
+            "name": "arrowshape_turn_up_right",
+            "value": "0xF00D1"
+        },
+        {
+            "name": "speaker_fill",
+            "value": "0xF0B2F"
+        },
+        {
+            "name": "speaker_slash_fill",
+            "value": "0xF0B30"
+        },
+        {
+            "name": "speaker_wave_1_fill",
+            "value": "0xF0B32"
+        },
+        {
+            "name": "speaker_wave_1",
+            "value": "0xF0B31"
+        },
+        {
+            "name": "speaker_wave_2_fill",
+            "value": "0xF0B34"
+        },
+        {
+            "name": "speaker_wave_2",
+            "value": "0xF0B33"
+        },
+        {
+            "name": "speaker_wave_3_fill",
+            "value": "0xF0B35"
+        },
+        {
+            "name": "dot_video",
+            "value": "0xF0B18"
+        },
+        {
+            "name": "message_fill",
+            "value": "0xF0B25"
+        },
+        {
+            "name": "phone",
+            "value": "0xF0B2A"
+        },
+        {
+            "name": "video",
+            "value": "0xF0B38"
+        },
+        {
+            "name": "doc_text_badge_nosign",
+            "value": "0xF0B17"
+        },
+        {
+            "name": "questionmark_circle_fill",
+            "value": "0xF0B2B"
+        },
+        {
+            "name": "battery_fill",
+            "value": "0xF0B0B"
+        },
+        {
+            "name": "speaker_badge_exclamationmark_fill",
+            "value": "0xF0B2E"
+        },
+        {
+            "name": "indent_right",
+            "value": "0xF0B20"
+        },
+        {
+            "name": "indentation_left",
+            "value": "0xF0B21"
+        },
+        {
+            "name": "figure_ride",
+            "value": "0xF0B1C"
+        },
+        {
+            "name": "fast",
+            "value": "0xF0B1A"
+        },
+        {
+            "name": "fast_fill",
+            "value": "0xF0B1B"
+        },
+        {
+            "name": "undo",
+            "value": "0xF01F4"
+        },
+        {
+            "name": "redo",
+            "value": "0xF01F3"
+        },
+        {
+            "name": "calendar_badge_clock",
+            "value": "0xF0B0E"
+        },
+        {
+            "name": "calendar_fill",
+            "value": "0xF0B10"
+        },
+        {
+            "name": "calendar",
+            "value": "0xF0B0D"
+        },
+        {
+            "name": "airplane_fill_1",
+            "value": "0xF0B08"
+        },
+        {
+            "name": "shield_badge_magnifyingglass",
+            "value": "0xF0B2C"
+        },
+        {
+            "name": "star_message",
+            "value": "0xF0B36"
+        },
+        {
+            "name": "waveform_bubble",
+            "value": "0xF0B3A"
+        },
+        {
+            "name": "wave_3_left",
+            "value": "0xF0B39"
+        },
+        {
+            "name": "folder_badge_arrow_left",
+            "value": "0xF0B1D"
+        },
+        {
+            "name": "directional_offroad",
+            "value": "0xF0B14"
+        },
+        {
+            "name": "workout_swolf",
+            "value": "0xF0B3C"
+        },
+        {
+            "name": "magnifyingglass_car",
+            "value": "0xF0B23"
+        },
+        {
+            "name": "arrowshape_turn_up_left_2",
+            "value": "0xF0B0A"
+        },
+        {
+            "name": "envelope_badge_arrowshape_turn_up_right",
+            "value": "0xF0B19"
+        },
+        {
+            "name": "paperclip_badge_arrowshape_turn_up_left_2",
+            "value": "0xF0B29"
+        },
+        {
+            "name": "paperclip_badge_arrowshape_turn_up_left",
+            "value": "0xF0B28"
+        },
+        {
+            "name": "small_triangle_arrow_down_right_fill",
+            "value": "0xF0B2D"
+        },
+        {
+            "name": "folder_badge_ellipsis",
+            "value": "0xF0B1E"
+        },
+        {
+            "name": "battery_leaf_fill",
+            "value": "0xF0B0C"
+        },
+        {
+            "name": "arrow_right_and_square",
+            "value": "0xF0B09"
+        },
+        {
+            "name": "doc_text_badge_clock_fill",
+            "value": "0xF0B16"
+        },
+        {
+            "name": "hobbyhorse",
+            "value": "0xF0B1F"
+        },
+        {
+            "name": "notice_fill",
+            "value": "0xF0B26"
+        },
+        {
+            "name": "calendar_badge_clock_fill",
+            "value": "0xF0B0F"
+        },
+        {
+            "name": "doc_text_badge_arrow_right",
+            "value": "0xF0B15"
+        },
+        {
+            "name": "dot_radiowaves_message",
+            "value": "0xF0B3D"
+        },
+        {
+            "name": "dot_radiowaves_message_fill",
+            "value": "0xF0B3E"
+        },
+        {
+            "name": "figure_run_1",
+            "value": "0xF0B3F"
+        },
+        {
+            "name": "arrowshape_turn_up_left_fill",
+            "value": "0xF08C2"
+        },
+        {
+            "name": "notice",
+            "value": "0xF0B27"
+        },
+        {
+            "name": "text_badge_questionmark",
+            "value": "0xF0B37"
+        },
+        {
+            "name": "topic_message_fill",
+            "value": "0xF0B40"
+        },
+        {
+            "name": "circle_lefthalf_inset_filled",
+            "value": "0xF0B42"
+        },
+        {
+            "name": "circle_righthalf_inset_filled",
+            "value": "0xF0B43"
+        },
+        {
+            "name": "star_line_doc",
+            "value": "0xF0B44"
+        },
+        {
+            "name": "envelope_badge_dot",
+            "value": "0xF0B45"
+        },
+        {
+            "name": "phone_badge_satellite_fill",
+            "value": "0xF0B47"
+        },
+        {
+            "name": "smal_window_playback",
+            "value": "0xF0B48"
+        },
+        {
+            "name": "AI_subtitles",
+            "value": "0xF0B49"
+        },
+        {
+            "name": "chevron_left_2",
+            "value": "0xF0B4A"
+        },
+        {
+            "name": "functional_training",
+            "value": "0xF0B4B"
+        },
+        {
+            "name": "ground_air_ratio",
+            "value": "0xF0B4C"
+        },
+        {
+            "name": "ground_contact_peak",
+            "value": "0xF0B4D"
+        },
+        {
+            "name": "input_source",
+            "value": "0xF0B4E"
+        },
+        {
+            "name": "landing_impact",
+            "value": "0xF0B4F"
+        },
+        {
+            "name": "soaring_time",
+            "value": "0xF0B50"
+        },
+        {
+            "name": "steps_fill",
+            "value": "0xF0B51"
+        },
+        {
+            "name": "steps",
+            "value": "0xF0B52"
+        },
+        {
+            "name": "streak_jump",
+            "value": "0xF0B53"
+        },
+        {
+            "name": "swinging_angle",
+            "value": "0xF0B54"
+        },
+        {
+            "name": "touchdown_time",
+            "value": "0xF0B55"
+        },
+        {
+            "name": "vertical_amplitude_ratio",
+            "value": "0xF0B56"
+        },
+        {
+            "name": "vertical_amplitude",
+            "value": "0xF0B57"
+        },
+        {
+            "name": "workout_swim_frequency",
+            "value": "0xF0B58"
+        },
+        {
+            "name": "AI_phone_doc",
+            "value": "0xF0B59"
+        },
+        {
+            "name": "strong_convection",
+            "value": "0xF0B5A"
+        },
+        {
+            "name": "infotainment_fill",
+            "value": "0xF0B5B"
+        },
+        {
+            "name": "quick_help",
+            "value": "0xF0B5C"
+        },
+        {
+            "name": "training_index",
+            "value": "0xF0B5D"
+        },
+        {
+            "name": "battery_bolt_fill",
+            "value": "0xF0B5E"
+        },
+        {
+            "name": "truck_box_fill",
+            "value": "0xF0B5F"
+        },
+        {
+            "name": "silent_writing_practice",
+            "value": "0xF0B61"
+        },
+        {
+            "name": "figure_rowing_machine",
+            "value": "0xF0B62"
+        },
+        {
+            "name": "paperplane_right_fill",
+            "value": "0xF0B63"
+        },
+        {
+            "name": "elevation_gain",
+            "value": "0xF0B64"
+        },
+        {
+            "name": "financial_management",
+            "value": "0xF0B65"
+        },
+        {
+            "name": "Investment_stable_value_add",
+            "value": "0xF0B66"
+        },
+        {
+            "name": "total_descent",
+            "value": "0xF0B67"
+        },
+        {
+            "name": "unknown_device_fill",
+            "value": "0xF0B68"
+        },
+        {
+            "name": "unknown_device",
+            "value": "0xF0B69"
+        },
+        {
+            "name": "getup_night_light",
+            "value": "0xF0B6A"
+        },
+        {
+            "name": "sleep_light",
+            "value": "0xF0B6B"
+        },
+        {
+            "name": "input_set",
+            "value": "0xF0B6C"
+        },
+        {
+            "name": "phone_fill_slash",
+            "value": "0xF0B6D"
+        },
+        {
+            "name": "envelope_badge_dot_fill",
+            "value": "0xF0B6E"
+        },
+        {
+            "name": "law",
+            "value": "0xF0B6F"
+        },
+        {
+            "name": "notice_1",
+            "value": "0xF0B74"
+        },
+        {
+            "name": "doc_plaintext_doc_plaintext_and_checkmark",
+            "value": "0xF0B71"
+        },
+        {
+            "name": "exclamationmark_message_middle_bottom",
+            "value": "0xF0B72"
+        },
+        {
+            "name": "list_bullet_square",
+            "value": "0xF0B73"
+        },
+        {
+            "name": "cart_fill",
+            "value": "0xF0B70"
+        },
+        {
+            "name": "abilityform",
+            "value": "0xF0B75"
+        },
+        {
+            "name": "AI_doc_plaintext",
+            "value": "0xF0B76"
+        },
+        {
+            "name": "AI_phone_fill",
+            "value": "0xF0B77"
+        },
+        {
+            "name": "battery_100percent",
+            "value": "0xF0B78"
+        },
+        {
+            "name": "battery_10percent",
+            "value": "0xF0B79"
+        },
+        {
+            "name": "battery_15percent",
+            "value": "0xF0B7A"
+        },
+        {
+            "name": "battery_20percent",
+            "value": "0xF0B7B"
+        },
+        {
+            "name": "battery_30percent",
+            "value": "0xF0B7C"
+        },
+        {
+            "name": "battery_40percent",
+            "value": "0xF0B7D"
+        },
+        {
+            "name": "battery_50percent",
+            "value": "0xF0B7E"
+        },
+        {
+            "name": "battery_5percent",
+            "value": "0xF0B7F"
+        },
+        {
+            "name": "battery_60percent",
+            "value": "0xF0B80"
+        },
+        {
+            "name": "battery_70percent",
+            "value": "0xF0B81"
+        },
+        {
+            "name": "battery_80percent",
+            "value": "0xF0B82"
+        },
+        {
+            "name": "battery_90percent",
+            "value": "0xF0B83"
+        },
+        {
+            "name": "battery_95percent",
+            "value": "0xF0B84"
+        },
+        {
+            "name": "battery_bolt_arrow_2_circlepath",
+            "value": "0xF0B85"
+        },
+        {
+            "name": "bed_and_figure_walk",
+            "value": "0xF0B86"
+        },
+        {
+            "name": "cutlery_notepad",
+            "value": "0xF0B87"
+        },
+        {
+            "name": "doc_plaintext_and_compass",
+            "value": "0xF0B88"
+        },
+        {
+            "name": "elevation_gain_fill",
+            "value": "0xF0B89"
+        },
+        {
+            "name": "figure_walk_arrival",
+            "value": "0xF0B8A"
+        },
+        {
+            "name": "figure_walk_badge_arrow_right",
+            "value": "0xF0B8B"
+        },
+        {
+            "name": "figure_walk_badge_clock",
+            "value": "0xF0B8C"
+        },
+        {
+            "name": "figure_walk_badge_exclamationmark",
+            "value": "0xF0B8D"
+        },
+        {
+            "name": "gif_video",
+            "value": "0xF0B8E"
+        },
+        {
+            "name": "ground_air_ratio_fill",
+            "value": "0xF0B8F"
+        },
+        {
+            "name": "ground_contact_peak_fill",
+            "value": "0xF0B90"
+        },
+        {
+            "name": "highlighter_fill",
+            "value": "0xF0B91"
+        },
+        {
+            "name": "key_horizontal_fill",
+            "value": "0xF0B92"
+        },
+        {
+            "name": "landing_mode_fill",
+            "value": "0xF0B93"
+        },
+        {
+            "name": "menu_TV",
+            "value": "0xF0B94"
+        },
+        {
+            "name": "person_badge_phone_fill",
+            "value": "0xF0B95"
+        },
+        {
+            "name": "phone_and_chevron_forward",
+            "value": "0xF0B96"
+        },
+        {
+            "name": "service_card",
+            "value": "0xF0B97"
+        },
+        {
+            "name": "service_card_badge_plus",
+            "value": "0xF0B98"
+        },
+        {
+            "name": "service_card_fill",
+            "value": "0xF0B99"
+        },
+        {
+            "name": "shock_load_rate_fill",
+            "value": "0xF0B9A"
+        },
+        {
+            "name": "soaring_time_fill",
+            "value": "0xF0B9B"
+        },
+        {
+            "name": "swinging_angle_fill",
+            "value": "0xF0B9C"
+        },
+        {
+            "name": "text_and_arrow_up_and_down",
+            "value": "0xF0B9D"
+        },
+        {
+            "name": "total_descent_fill",
+            "value": "0xF0B9E"
+        },
+        {
+            "name": "touchdown_time_fill",
+            "value": "0xF0B9F"
+        },
+        {
+            "name": "transfer",
+            "value": "0xF0F00"
+        },
+        {
+            "name": "video_star",
+            "value": "0xF0F01"
+        },
+        {
+            "name": "video_star_fill",
+            "value": "0xF0F02"
+        },
+        {
+            "name": "edit_badge_star",
+            "value": "0xF0F03"
+        },
+        {
+            "name": "list_bullet_square_fill_1",
+            "value": "0xF0F04"
+        },
+        {
+            "name": "thumbnails",
+            "value": "0xF0C7B"
+        },
+        {
+            "name": "thumbnails_1",
+            "value": "0xF0597"
+        },
+        {
+            "name": "flag_checkered",
+            "value": "0xF0F05"
+        },
+        {
+            "name": "music_note_list_square",
+            "value": "0xF0F06"
+        },
+        {
+            "name": "square_dashed_and_arrow_turn_up_right",
+            "value": "0xF0F07"
+        },
+        {
+            "name": "dot_video_slash",
+            "value": "0xF0F08"
+        },
+        {
+            "name": "exclamationmark_video",
+            "value": "0xF0F09"
+        },
+        {
+            "name": "wave_video",
+            "value": "0xF0F0A"
+        },
+        {
+            "name": "doc_text_badge_arrow_up_fill",
+            "value": "0xF0F0B"
+        },
+        {
+            "name": "doc_text_badge_checkmark_fill",
+            "value": "0xF0F0C"
+        },
+        {
+            "name": "star_message_fill",
+            "value": "0xF0F0D"
+        },
+        {
+            "name": "doc_text_badge_nosign_fill",
+            "value": "0xF0F0E"
+        },
+        {
+            "name": "exclamationmark_doc_fill",
+            "value": "0xF0F0F"
+        },
+        {
+            "name": "HMS_cloud",
+            "value": "0xF0F10"
+        },
+        {
+            "name": "message_gap",
+            "value": "0xF0F11"
+        },
+        {
+            "name": "message_badge_plus",
+            "value": "0xF0F12"
+        },
+        {
+            "name": "doc_text_badge_local_fill",
+            "value": "0xF0F13"
+        },
+        {
+            "name": "textstyle_square_fill",
+            "value": "0xF0F14"
+        },
+        {
+            "name": "doc_plaintext_and_envelope_open",
+            "value": "0xF0F15"
+        },
+        {
+            "name": "yuansign_circle_arrow_left",
+            "value": "0xF0F16"
+        },
+        {
+            "name": "electric_car",
+            "value": "0xF0F17"
+        },
+        {
+            "name": "phone_badge_wi_fi",
+            "value": "0xF0F18"
+        },
+        {
+            "name": "max_slope",
+            "value": "0xF0F19"
+        },
+        {
+            "name": "swim_strokes",
+            "value": "0xF0F1A"
+        },
+        {
+            "name": "swim_badge_chart",
+            "value": "0xF0F1B"
+        },
+        {
+            "name": "location_north_up_right_fill",
+            "value": "0xF0F1C"
+        },
+        {
+            "name": "location_north_up_right_and_circle_dotted_fill",
+            "value": "0xF0F1D"
+        },
+        {
+            "name": "text_square_grid_1x2",
+            "value": "0xF0F1E"
+        },
+        {
+            "name": "file_preview",
+            "value": "0xF0F1F"
+        },
+        {
+            "name": "line_below_highlighter",
+            "value": "0xF0F20"
+        },
+        {
+            "name": "person_massage",
+            "value": "0xF0F21"
+        },
+        {
+            "name": "AI_pencil",
+            "value": "0xF0F22"
+        },
+        {
+            "name": "AI_help_write",
+            "value": "0xF0F23"
+        },
+        {
+            "name": "location_north_up_right_and_circle_dotted",
+            "value": "0xF0F65"
+        },
+        {
+            "name": "location_north_up_right",
+            "value": "0xF0F63"
+        },
+        {
+            "name": "contacts_book_fill",
+            "value": "0xF0F62"
+        },
+        {
+            "name": "location_north_up_right_circle_fill",
+            "value": "0xF0F64"
+        },
+        {
+            "name": "close_sidebar",
+            "value": "0xF0F60"
+        },
+        {
+            "name": "open_sidebar",
+            "value": "0xF0F61"
+        },
+        {
+            "name": "ellipsis_message_badge_circle_fill",
+            "value": "0xF0F5D"
+        },
+        {
+            "name": "ellipsis_message_slash",
+            "value": "0xF0F5E"
+        },
+        {
+            "name": "xmark_message_fill",
+            "value": "0xF0F5F"
+        },
+        {
+            "name": "calendar_badge_play",
+            "value": "0xF0F27"
+        },
+        {
+            "name": "dot_video_badge_xmark",
+            "value": "0xF0F24"
+        },
+        {
+            "name": "contacts_book",
+            "value": "0xF0F25"
+        },
+        {
+            "name": "topic_message",
+            "value": "0xF0F26"
+        },
+        {
+            "name": "battery_leaf",
+            "value": "0xF0F28"
+        },
+        {
+            "name": "battery_bolt_2",
+            "value": "0xF0F29"
+        },
+        {
+            "name": "battery_bolt_3",
+            "value": "0xF0F2A"
+        },
+        {
+            "name": "figure_walk_wifi",
+            "value": "0xF0F2D"
+        },
+        {
+            "name": "phone_sos",
+            "value": "0xF0F30"
+        },
+        {
+            "name": "horn_fill",
+            "value": "0xF0F31"
+        },
+        {
+            "name": "phone_filled_badge_plus_waveform_2",
+            "value": "0xF0F32"
+        },
+        {
+            "name": "stair",
+            "value": "0xF0F34"
+        },
+        {
+            "name": "airplane_arrival",
+            "value": "0xF0F3C"
+        },
+        {
+            "name": "airplane_departure",
+            "value": "0xF0F3D"
+        },
+        {
+            "name": "doc_plaintext_2",
+            "value": "0xF0F3E"
+        },
+        {
+            "name": "move_install",
+            "value": "0xF0F3F"
+        },
+        {
+            "name": "doc_text_badge_park",
+            "value": "0xF0F44"
+        },
+        {
+            "name": "doc_text_badge_bolt",
+            "value": "0xF0F45"
+        },
+        {
+            "name": "doc_text__badge_bolt_house",
+            "value": "0xF0F46"
+        },
+        {
+            "name": "doc_text_badge_yuan",
+            "value": "0xF0F47"
+        },
+        {
+            "name": "ranking_badge_bolt",
+            "value": "0xF0F48"
+        },
+        {
+            "name": "person_wave_3",
+            "value": "0xF0F4F"
+        },
+        {
+            "name": "person_line_2",
+            "value": "0xF0F50"
+        },
+        {
+            "name": "person_xmark",
+            "value": "0xF0F51"
+        },
+        {
+            "name": "pin_slash",
+            "value": "0xF0F52"
+        },
+        {
+            "name": "bicycle",
+            "value": "0xF0F53"
+        },
+        {
+            "name": "figure_roll",
+            "value": "0xF0F59"
+        },
+        {
+            "name": "calendar_badge_checkmark",
+            "value": "0xF0F2B"
+        },
+        {
+            "name": "rectangle_on_rectangle_fill_badge_arrow_right",
+            "value": "0xF0F66"
+        },
+        {
+            "name": "text_character_square",
+            "value": "0xF0F67"
+        },
+        {
+            "name": "quote",
+            "value": "0xF0F69"
+        },
+        {
+            "name": "figure_walk_zebra_stripes",
+            "value": "0xF0F2E"
+        },
+        {
+            "name": "star_folder",
+            "value": "0xF0F2F"
+        },
+        {
+            "name": "star_folder_fill",
+            "value": "0xF0F33"
+        },
+        {
+            "name": "stylus_and_scribble",
+            "value": "0xF0F35"
+        },
+        {
+            "name": "stylus_and_rectangle",
+            "value": "0xF0F36"
+        },
+        {
+            "name": "stylus_line",
+            "value": "0xF0F37"
+        },
+        {
+            "name": "stylus_wave_2_diagonal",
+            "value": "0xF0F38"
+        },
+        {
+            "name": "stylus_wave_2",
+            "value": "0xF0F39"
+        },
+        {
+            "name": "stylus",
+            "value": "0xF0F3A"
+        },
+        {
+            "name": "eraser_line_fill",
+            "value": "0xF0F40"
+        },
+        {
+            "name": "paintbrush_pointed_drop_fill",
+            "value": "0xF0F41"
+        },
+        {
+            "name": "paintbrush_pointed_drop",
+            "value": "0xF0F42"
+        },
+        {
+            "name": "paintbrush_doc",
+            "value": "0xF0F43"
+        },
+        {
+            "name": "psd_doc",
+            "value": "0xF0F49"
+        },
+        {
+            "name": "video_doc",
+            "value": "0xF0F4A"
+        },
+        {
+            "name": "gif_doc",
+            "value": "0xF0F4B"
+        },
+        {
+            "name": "skip_silence_fill",
+            "value": "0xF0F4C"
+        },
+        {
+            "name": "person_plus_wave_2_fill",
+            "value": "0xF0F4D"
+        },
+        {
+            "name": "list_badge_play",
+            "value": "0xF0F4E"
+        },
+        {
+            "name": "book_badge_play",
+            "value": "0xF0F54"
+        },
+        {
+            "name": "envelope_badge_arrowshape_turn_up_right_fill",
+            "value": "0xF0F55"
+        },
+        {
+            "name": "AI_message",
+            "value": "0xF0F56"
+        },
+        {
+            "name": "double_signals",
+            "value": "0xF0F57"
+        },
+        {
+            "name": "list_checkmark",
+            "value": "0xF0F58"
+        },
+        {
+            "name": "square_grid_2x2_checkmark_topleft_fill",
+            "value": "0xF0F5A"
+        },
+        {
+            "name": "staircase_badge_clock_fill",
+            "value": "0xF0F5B"
+        },
+        {
+            "name": "phone_badge_plus_fill",
+            "value": "0xF0F5C"
+        },
+        {
+            "name": "star_line_doc_fill",
+            "value": "0xF0F68"
+        },
+        {
+            "name": "wave_bubble_badge_plus",
+            "value": "0xF0F80"
+        },
+        {
+            "name": "wave_bubble_fill",
+            "value": "0xF0F81"
+        },
+        {
+            "name": "phone_badge_Hyacinth_satellite_fill",
+            "value": "0xF0F76"
+        },
+        {
+            "name": "text_boundless",
+            "value": "0xF0F7D"
+        },
+        {
+            "name": "phone_badge_e_fill",
+            "value": "0xF0F74"
+        },
+        {
+            "name": "phone_badge_e",
+            "value": "0xF0F73"
+        },
+        {
+            "name": "e_video_fill",
+            "value": "0xF0F6D"
+        },
+        {
+            "name": "video_1_fill",
+            "value": "0xF0F7E"
+        },
+        {
+            "name": "video_2_fill",
+            "value": "0xF0F7F"
+        },
+        {
+            "name": "family_phone_wave_2_fill",
+            "value": "0xF0F6F"
+        },
+        {
+            "name": "checkmark_message",
+            "value": "0xF0F6A"
+        },
+        {
+            "name": "ellipsis_message_badge_circle",
+            "value": "0xF0F6E"
+        },
+        {
+            "name": "text_book_5",
+            "value": "0xF0F7C"
+        },
+        {
+            "name": "list_book",
+            "value": "0xF0F71"
+        },
+        {
+            "name": "list_book_fill",
+            "value": "0xF0F72"
+        },
+        {
+            "name": "doc_text_badge_leaf",
+            "value": "0xF0F6B"
+        },
+        {
+            "name": "snapshot_slash",
+            "value": "0xF0F7B"
+        },
+        {
+            "name": "phone_badge_waveform_1_fill",
+            "value": "0xF0F77"
+        },
+        {
+            "name": "phone_badge_waveform_3_fill",
+            "value": "0xF0F78"
+        },
+        {
+            "name": "phone_badge_gearshape_fill",
+            "value": "0xF0F75"
+        },
+        {
+            "name": "dynamic_shake_shot",
+            "value": "0xF0F6C"
+        },
+        {
+            "name": "rectangle_uphalf_inset_filled_arrowtriangle_left",
+            "value": "0xF0F79"
+        },
+        {
+            "name": "rectangle_uphalf_inset_filled_arrowtriangle_right",
+            "value": "0xF0F7A"
+        },
+        {
+            "name": "wind_arrow_down",
+            "value": "0xF0F82"
+        },
+        {
+            "name": "figure_outdoor_cycle_circle",
+            "value": "0xF0F70"
+        },
+        {
+            "name": "pencil_circle_fill",
+            "value": "0xF0B06"
+        },
+        {
+            "name": "statusbar_hotspot_badge_1",
+            "value": "0xF11E1"
+        },
+        {
+            "name": "statusbar_hotspot_badge_2",
+            "value": "0xF11E2"
+        },
+        {
+            "name": "statusbar_hotspot_badge_3",
+            "value": "0xF11E3"
+        },
+        {
+            "name": "statusbar_hotspot_badge_4",
+            "value": "0xF11E4"
+        },
+        {
+            "name": "statusbar_hotspot_badge_5",
+            "value": "0xF11E5"
+        },
+        {
+            "name": "statusbar_hotspot_badge_6",
+            "value": "0xF11E6"
+        },
+        {
+            "name": "statusbar_hotspot_badge_7",
+            "value": "0xF11E7"
+        },
+        {
+            "name": "statusbar_hotspot_badge_8",
+            "value": "0xF11E8"
+        },
+        {
+            "name": "statusbar_signal_short",
+            "value": "0xF0F83"
+        },
+        {
+            "name": "statusbar_signal_short_badge_R",
+            "value": "0xF0F84"
+        },
+        {
+            "name": "statusbar_signal_lang",
+            "value": "0xF0F85"
+        },
+        {
+            "name": "statusbar_signal_lang_badge_R",
+            "value": "0xF0F86"
+        },
+        {
+            "name": "statusbar_signal_lang_badge_skystone",
+            "value": "0xF0F87"
+        },
+        {
+            "name": "statusbar_signal_short_4G_plus",
+            "value": "0xF11DD"
+        },
+        {
+            "name": "statusbar_signal_short_badge_R_4G_plus",
+            "value": "0xF11DE"
+        },
+        {
+            "name": "statusbar_signal_lang_badge_skystone_4G_plus",
+            "value": "0xF11DF"
+        },
+        {
+            "name": "statusbar_signal_lang_left_bottom_data_4G_plus",
+            "value": "0xF11E0"
+        },
+        {
+            "name": "statusbar_signal_lang_left_bottom_data",
+            "value": "0xF0F88"
+        },
+        {
+            "name": "statusbar_signal_left_top_4G_plus",
+            "value": "0xF0F89"
+        },
+        {
+            "name": "statusbar_signal_left_top_5A",
+            "value": "0xF0F8A"
+        },
+        {
+            "name": "statusbar_signal_left_top_5G",
+            "value": "0xF0F8B"
+        },
+        {
+            "name": "statusbar_signal_left_top_4G",
+            "value": "0xF0F9C"
+        },
+        {
+            "name": "statusbar_signal_left_top_3G",
+            "value": "0xF0F9D"
+        },
+        {
+            "name": "statusbar_signal_left_top_2G",
+            "value": "0xF0F9E"
+        },
+        {
+            "name": "statusbar_signal_left_top_H",
+            "value": "0xF0F9F"
+        },
+        {
+            "name": "statusbar_signal_left_top_H_plus",
+            "value": "0xF0FA0"
+        },
+        {
+            "name": "statusbar_signal_left_top_X",
+            "value": "0xF0FA1"
+        },
+        {
+            "name": "statusbar_signal_stack_top",
+            "value": "0xF11C5"
+        },
+        {
+            "name": "statusbar_signal_stack_top_badge_R",
+            "value": "0xF11C6"
+        },
+        {
+            "name": "statusbar_signal_stack_bottom",
+            "value": "0xF11C7"
+        },
+        {
+            "name": "statusbar_signal_stack_bottom_badge_R",
+            "value": "0xF11C8"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_medium_5A",
+            "value": "0xF11C9"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_medium_5G",
+            "value": "0xF11CA"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_medium_4G",
+            "value": "0xF11CB"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_large_4G_plus",
+            "value": "0xF11CC"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_medium_2G",
+            "value": "0xF11CD"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_medium_3G",
+            "value": "0xF11CE"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_data",
+            "value": "0xF11CF"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_data",
+            "value": "0xF11D0"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_large_4G_plus",
+            "value": "0xF11D1"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_medium_5A",
+            "value": "0xF11D2"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_medium_5G",
+            "value": "0xF11D3"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_medium_4G",
+            "value": "0xF11D4"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_medium_3G",
+            "value": "0xF11D5"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_medium_2G",
+            "value": "0xF11D6"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_medium_2_H_plus",
+            "value": "0xF11D7"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_medium_2_H_plus",
+            "value": "0xF11D8"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_small_H",
+            "value": "0xF11D9"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_small_H",
+            "value": "0xF11DA"
+        },
+        {
+            "name": "statusbar_signal_stack_left_top_small_X",
+            "value": "0xF11DB"
+        },
+        {
+            "name": "statusbar_signal_stack_left_bottom_small_X",
+            "value": "0xF11DC"
+        },
+        {
+            "name": "statusbar_airplane_fill",
+            "value": "0xF0F8C"
+        },
+        {
+            "name": "statusbar_phone_badge_waveform_3_fill",
+            "value": "0xF0F8D"
+        },
+        {
+            "name": "statusbar_phone_fill_slash",
+            "value": "0xF0F8E"
+        },
+        {
+            "name": "statusbar_battery",
+            "value": "0xF0F8F"
+        },
+        {
+            "name": "statusbar_battery_100percent",
+            "value": "0xF0F90"
+        },
+        {
+            "name": "statusbar_battery_95percent",
+            "value": "0xF0F91"
+        },
+        {
+            "name": "statusbar_battery_90percent",
+            "value": "0xF0F92"
+        },
+        {
+            "name": "statusbar_battery_80percent",
+            "value": "0xF0F93"
+        },
+        {
+            "name": "statusbar_battery_70percent",
+            "value": "0xF0F94"
+        },
+        {
+            "name": "statusbar_battery_60percent",
+            "value": "0xF0F95"
+        },
+        {
+            "name": "statusbar_battery_50percent",
+            "value": "0xF0F96"
+        },
+        {
+            "name": "statusbar_battery_40percent",
+            "value": "0xF0F97"
+        },
+        {
+            "name": "statusbar_battery_30percent",
+            "value": "0xF0F98"
+        },
+        {
+            "name": "statusbar_battery_20percent",
+            "value": "0xF0F99"
+        },
+        {
+            "name": "statusbar_battery_10percent",
+            "value": "0xF0F9A"
+        },
+        {
+            "name": "statusbar_battery_5percent",
+            "value": "0xF0F9B"
+        },
+        {
+            "name": "desktop_badge_arrowshape_turn_up_right",
+            "value": "0xF125C"
+        },
+        {
+            "name": "square_text_grid_1x2",
+            "value": "0xF125B"
+        },
+        {
+            "name": "phone_badge_wifi_fill",
+            "value": "0xF125D"
+        },
+        {
+            "name": "picture_and_pencil",
+            "value": "0xF125E"
+        },
+        {
+            "name": "iso_doc",
+            "value": "0xF126C"
+        },
+        {
+            "name": "figure_wheelchair_roll_time",
+            "value": "0xF125F"
+        },
+        {
+            "name": "figure_wheelchair_roll_frequency",
+            "value": "0xF1260"
+        },
+        {
+            "name": "figure_wheelchair_roll_number",
+            "value": "0xF1261"
+        },
+        {
+            "name": "text_and_magnifyingglass",
+            "value": "0xF1262"
+        },
+        {
+            "name": "text_book_AI",
+            "value": "0xF1263"
+        },
+        {
+            "name": "message_badge_checkmark",
+            "value": "0xF1264"
+        },
+        {
+            "name": "statusbar_battery_bolt_2_horizontal_fill",
+            "value": "0xF1265"
+        },
+        {
+            "name": "statusbar_battery_bolt_1_horizontal_fill",
+            "value": "0xF1266"
+        },
+        {
+            "name": "statusbar_battery_bolt_3_horizontal_fill",
+            "value": "0xF1267"
+        },
+        {
+            "name": "statusbar_battery_leaf_horizontal_fill",
+            "value": "0xF1268"
+        },
+        {
+            "name": "statusbar_battery__bolt_1_wave_horizontal_fill",
+            "value": "0xF1269"
+        },
+        {
+            "name": "statusbar_battery__bolt_2_wave_horizontal_fill",
+            "value": "0xF126A"
+        },
+        {
+            "name": "statusbar_battery__bolt_3_wave_horizontal_fill",
+            "value": "0xF126B"
+        },
+        {
+            "name": "statusbar_signal_badge_skystone",
+            "value": "0xF126D"
+        }
+    ]
+}

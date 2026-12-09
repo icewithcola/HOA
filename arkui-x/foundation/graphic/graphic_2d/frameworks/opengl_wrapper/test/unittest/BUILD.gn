@@ -1,0 +1,74 @@
+# Copyright (c) 2021 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+
+module_out_path = "graphic_2d/graphic_2d/opengl_wrapper"
+
+group("unittest") {
+  testonly = true
+
+  deps = [ ":opengl_wrapper_unit_test" ]
+}
+
+ohos_unittest("opengl_wrapper_unit_test") {
+  module_out_path = module_out_path
+
+  public_configs = [ ":opengl_wrapper_public_config" ]
+
+  sources = [
+    "egl_blob_test.cpp",
+    "egl_blobfile_test.cpp",
+    "egl_bundle_mgr_helper_test.cpp",
+    "egl_core_test.cpp",
+    "egl_system_layers_manager_test.cpp",
+    "egl_wrapper_context_test.cpp",
+    "egl_wrapper_display_test.cpp",
+    "egl_wrapper_entry_test.cpp",
+    "egl_wrapper_layer_test.cpp",
+    "egl_wrapper_loader_test.cpp",
+    "thread_private_data_ctl_test.cpp",
+  ]
+
+  deps = [
+    "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+  ]
+
+  external_deps = [
+    "bundle_framework:appexecfwk_base",
+    "bundle_framework:appexecfwk_core",
+    "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
+    "hilog:libhilog",
+    "init:libbeget_proxy",
+    "init:libbegetutil",
+    "graphic_surface:surface",
+  ]
+}
+
+config("opengl_wrapper_public_config") {
+  include_dirs = [
+    "$graphic_2d_root/frameworks/opengl_wrapper/src",
+    "$graphic_2d_root/frameworks/opengl_wrapper/src/EGL",
+  ]
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-g3",
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+}

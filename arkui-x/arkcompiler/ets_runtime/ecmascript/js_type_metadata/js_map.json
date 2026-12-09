@@ -1,0 +1,15 @@
+{
+    "name": "JS_MAP",
+    "node_name": "Map",
+    "offsets": [
+        {
+            "name": "LinkedMap",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 8,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}

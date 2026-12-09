@@ -1,0 +1,20 @@
+{
+    "name": "ASYNC_ITERATOR_RECORD",
+    "node_name": "AsyncIteratorRecord",
+    "offsets": [
+        {
+            "name": "Iterator",
+            "offset": 0,
+            "size": 8
+        },
+        {
+            "name": "NextMethod",
+            "offset": 8,
+            "size": 8
+        }
+    ],
+    "end_offset": 24,
+    "parents": [
+        "RECORD"
+    ]
+}

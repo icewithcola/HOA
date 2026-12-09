@@ -1,0 +1,15 @@
+{
+    "name": "SLICED_STRING",
+    "node_name": "BaseString",
+    "offsets": [
+        {
+            "name": "Parent",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 16,
+    "parents": [
+        "ECMA_STRING"
+    ]
+}

@@ -1,0 +1,28 @@
+{
+    "string": [
+        {
+            "name": "sheet_type",
+            "value": "$string:ohos_id_sheet_type"
+        },
+        {
+            "name": "dialog_title_font_weight",
+            "value": "Bold"
+        },
+        {
+            "name": "dialog_content_font_weight",
+            "value": "Medium"
+        },
+        {
+            "name": "dialog_check_tips_font_weight",
+            "value": "Medium"
+        },
+        {
+            "name": "menu_haptic_feedback",
+            "value": "haptic.long_press_medium"
+        },
+        {
+            "name": "app_theme_click_distancethreshold",
+            "value": "infinity"
+        }
+    ]
+}

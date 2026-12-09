@@ -1,0 +1,15 @@
+{
+    "name": "JS_API_BITVECTOR_ITERATOR",
+    "node_name": "BitVectorIterator",
+    "offsets": [
+        {
+            "name": "IteratedBitVector",
+            "offset": 0,
+            "size": 8
+        }
+    ],
+    "end_offset": 16,
+    "parents": [
+        "JS_OBJECT"
+    ]
+}
