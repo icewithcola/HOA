@@ -28,6 +28,8 @@ import app.hackeris.hoa.hap.HapInstaller
 import app.hackeris.hoa.hap.InstalledHap
 import app.hackeris.hoa.hdc.DEFAULT_PORT
 import app.hackeris.hoa.hdc.HdcService
+import app.hackeris.hoa.sensor.DEFAULT_SENSOR_PORT
+import app.hackeris.hoa.sensor.SensorControlService
 
 enum class SortMode {
     NAME, TIME_DESC, TIME_ASC
@@ -180,6 +182,13 @@ class MainActivity : AppCompatActivity() {
         val hdcItem = menu.findItem(R.id.action_hdc)
         hdcItem.setTitle(if (isHdcRunning()) R.string.menu_hdc_stop else R.string.menu_hdc_start)
 
+        // Set initial Sensor Control toggle title
+        val sensorItem = menu.findItem(R.id.action_sensor_control)
+        sensorItem.setTitle(
+            if (isSensorControlRunning()) R.string.menu_sensor_control_stop
+            else R.string.menu_sensor_control_start
+        )
+
         return true
     }
 
@@ -204,6 +213,10 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.action_hdc -> {
                 toggleHdc(item)
+                return true
+            }
+            R.id.action_sensor_control -> {
+                toggleSensorControl(item)
                 return true
             }
             else -> return super.onOptionsItemSelected(item)
@@ -631,24 +644,61 @@ class MainActivity : AppCompatActivity() {
             item.setTitle(R.string.menu_hdc_start)
             Toast.makeText(this, R.string.toast_hdc_stopped, Toast.LENGTH_SHORT).show()
         } else {
-            showHdcPortDialog { port ->
-                val prefs = getSharedPreferences("hoa_prefs", MODE_PRIVATE)
-                prefs.edit().putInt(HdcService.KEY_PORT, port).apply()
-                val intent = Intent(this, HdcService::class.java)
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    startForegroundService(intent)
-                } else {
-                    startService(intent)
-                }
+            showPortDialog(
+                prefKey = HdcService.KEY_PORT,
+                defaultPort = DEFAULT_PORT,
+                titleRes = R.string.dialog_hdc_port_title,
+                messageRes = R.string.dialog_hdc_port_msg,
+                invalidRes = R.string.toast_hdc_invalid_port
+            ) { port ->
+                startCompatForegroundService(Intent(this, HdcService::class.java))
                 item.setTitle(R.string.menu_hdc_stop)
                 Toast.makeText(this, getString(R.string.toast_hdc_started, port), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private fun showHdcPortDialog(onStart: (Int) -> Unit) {
+    private fun toggleSensorControl(item: android.view.MenuItem) {
+        if (isSensorControlRunning()) {
+            stopService(Intent(this, SensorControlService::class.java))
+            item.setTitle(R.string.menu_sensor_control_start)
+            Toast.makeText(this, R.string.toast_sensor_stopped, Toast.LENGTH_SHORT).show()
+        } else {
+            showPortDialog(
+                prefKey = SensorControlService.KEY_PORT,
+                defaultPort = DEFAULT_SENSOR_PORT,
+                titleRes = R.string.dialog_sensor_port_title,
+                messageRes = R.string.dialog_sensor_port_msg,
+                invalidRes = R.string.toast_sensor_invalid_port
+            ) { port ->
+                val svcIntent = Intent(this, SensorControlService::class.java).apply {
+                    putExtra(SensorControlService.EXTRA_PORT, port)
+                }
+                startCompatForegroundService(svcIntent)
+                item.setTitle(R.string.menu_sensor_control_stop)
+                Toast.makeText(this, getString(R.string.toast_sensor_started, port), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun startCompatForegroundService(intent: Intent) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
+    private fun showPortDialog(
+        prefKey: String,
+        defaultPort: Int,
+        titleRes: Int,
+        messageRes: Int,
+        invalidRes: Int,
+        onStart: (Int) -> Unit
+    ) {
         val prefs = getSharedPreferences("hoa_prefs", MODE_PRIVATE)
-        val currentPort = prefs.getInt(HdcService.KEY_PORT, DEFAULT_PORT)
+        val currentPort = prefs.getInt(prefKey, defaultPort)
         val input = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setText(currentPort.toString())
@@ -660,25 +710,31 @@ class MainActivity : AppCompatActivity() {
             addView(input)
         }
         AlertDialog.Builder(this)
-            .setTitle(R.string.dialog_hdc_port_title)
-            .setMessage(R.string.dialog_hdc_port_msg)
+            .setTitle(titleRes)
+            .setMessage(messageRes)
             .setView(container)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val port = input.text.toString().toIntOrNull()
                 if (port != null && port in 1024..65535) {
+                    prefs.edit().putInt(prefKey, port).apply()
                     onStart(port)
                 } else {
-                    Toast.makeText(this, R.string.toast_hdc_invalid_port, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, invalidRes, Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun isHdcRunning(): Boolean {
+    private fun isHdcRunning(): Boolean = isServiceRunning(HdcService::class.java.name)
+
+    private fun isSensorControlRunning(): Boolean = isServiceRunning(SensorControlService::class.java.name)
+
+    private fun isServiceRunning(className: String): Boolean {
         val manager = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+        @Suppress("DEPRECATION")
         for (service in manager.getRunningServices(Int.MAX_VALUE)) {
-            if (HdcService::class.java.name == service.service.className) {
+            if (className == service.service.className) {
                 return true
             }
         }
