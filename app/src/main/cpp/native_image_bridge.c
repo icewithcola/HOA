@@ -206,7 +206,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
     jclass global_cls = (jclass)(*env)->NewGlobalRef(env, local_cls);
     (*env)->DeleteLocalRef(env, local_cls);
 
-    jmethodID ctor = (*env)->GetMethodID(env, global_cls, "<init>", "(IJ)V");
+    jmethodID ctor = (*env)->GetMethodID(env, global_cls, "<init>", "(IJJ)V");
     jfieldID st_fid = (*env)->GetFieldID(env, global_cls, "surfaceTexture", "Landroid/graphics/SurfaceTexture;");
     jmethodID set_size_mid = (*env)->GetMethodID(env, global_cls, "setDefaultBufferSize", "(II)V");
     jmethodID release_mid = (*env)->GetMethodID(env, global_cls, "release", "()V");
@@ -249,7 +249,7 @@ static void init_android_surface_texture(struct OH_NativeImage *img, uint32_t te
     }
 
     jobject holder = (*env)->NewObject(
-        env, cls, ctor, (jint)texture_id, (jlong)(uintptr_t)img);
+        env, cls, ctor, (jint)texture_id, (jlong)(uintptr_t)img, (jlong)img->surface_id);
     if ((*env)->ExceptionCheck(env) || holder == NULL) {
         if ((*env)->ExceptionCheck(env)) {
             (*env)->ExceptionClear(env);

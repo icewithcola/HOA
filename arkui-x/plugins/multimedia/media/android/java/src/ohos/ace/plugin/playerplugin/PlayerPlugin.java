@@ -21,6 +21,7 @@ import android.media.MediaFormat;
 import android.media.MediaPlayer;
 import android.media.PlaybackParams;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.Surface;
 
 import java.io.File;
@@ -31,6 +32,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import ohos.ace.adapter.ALog;
 
@@ -155,7 +157,7 @@ public class PlayerPlugin {
             ALog.e(LOG_TAG, "context is null");
             return;
         }
-        mediaPlayerMap = new HashMap<Long, MediaPlayer>();
+        mediaPlayerMap = new ConcurrentHashMap<Long, MediaPlayer>();
         mediaDataSourceMap = new HashMap<Long, MediaDataSourceImpl>();
         runTimeUpdate();
         nativeInit();
@@ -340,13 +342,13 @@ public class PlayerPlugin {
     }
 
     private void runTimeUpdate() {
-        Handler handler = new Handler();
+        Handler handler = new Handler(Looper.getMainLooper());
         Runnable runnable = new Runnable() {
             @Override
             public void run() {
                 for (long key : mediaPlayerMap.keySet()) {
                     MediaPlayer mp = mediaPlayerMap.get(key);
-                    if (mp.isPlaying()) {
+                    if (mp != null && mp.isPlaying()) {
                         notifyInfo(key, PLAYER_INFO_TYPE_POSITION_UPDATE, mp.getCurrentPosition());
                     }
                 }
@@ -685,8 +687,14 @@ public class PlayerPlugin {
 
         Class<?>[] classes = {int.class, long.class};
         Object result = invoke("ohos.ace.adapter.AceSurfaceHolder", "getSurface", classes, instanceId, surfaceID);
+        if (!(result instanceof Surface)) {
+            Class<?>[] hoaClasses = {long.class};
+            result = invoke("app.hackeris.hoa.graphics.HoaSurfaceTextureHolder", "getSurface", hoaClasses, surfaceID);
+        }
         if (result instanceof Surface) {
             mp.setSurface((Surface) result);
+        } else {
+            ALog.w(LOG_TAG, "setSurface: surface not found for instanceId=" + instanceId + ", surfaceID=" + surfaceID);
         }
     }
 

@@ -114,7 +114,8 @@ typedef struct {
 } SurfaceSlot;
 
 static pthread_mutex_t g_registry_lock = PTHREAD_MUTEX_INITIALIZER;
-static atomic_uint_fast64_t g_next_surface_id = 1;
+/* Start above small 32-bit IDs used by AceSurfaceView / AceSurfaceTexture. */
+static atomic_uint_fast64_t g_next_surface_id = 0x100000000ULL;
 static SurfaceSlot g_surface_slots[HOA_MAX_SURFACE_SLOTS];
 
 uint64_t hoa_native_window_alloc_surface_id(void)
