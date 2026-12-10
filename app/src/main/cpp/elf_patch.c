@@ -305,3 +305,78 @@ int elf_load_with_deps(const char *path)
                         "dlopen(%s) OK", path);
     return 0;
 }
+
+/*
+ * Patch DT_SONAME and DT_NEEDED entries matching "libc++_shared.so" (15 chars)
+ * to "libcpp_n1_oh.so" (15 chars) in-place so that a HAP's OHOS libc++_shared.so
+ * (std::__n1) can be loaded alongside Android NDK's libc++_shared.so (std::__ndk1)
+ * without colliding on SONAME in clns-9.
+ *
+ * Returns 0 if patched or already patched, -1 if not found or on error.
+ */
+int elf_patch_libcxx(const char *path)
+{
+    int fd = open(path, O_RDWR);
+    if (fd < 0) return -1;
+
+    struct stat st;
+    if (fstat(fd, &st) < 0) { close(fd); return -1; }
+
+    void *map = mmap(NULL, st.st_size, PROT_READ | PROT_WRITE,
+                     MAP_SHARED, fd, 0);
+    close(fd);
+    if (map == MAP_FAILED) return -1;
+
+    if (st.st_size < (off_t)sizeof(Elf64_Ehdr)) goto fail3;
+    Elf64_Ehdr *ehdr = (Elf64_Ehdr *)map;
+    if (memcmp(ehdr->e_ident, ELFMAG, SELFMAG) != 0) goto fail3;
+    if (ehdr->e_ident[EI_CLASS] != ELFCLASS64) goto fail3;
+
+    Elf64_Phdr *phdr = (Elf64_Phdr *)((char *)map + ehdr->e_phoff);
+    Elf64_Off dyn_offset = 0;
+    for (int i = 0; i < ehdr->e_phnum; i++) {
+        if (phdr[i].p_type == PT_DYNAMIC) {
+            dyn_offset = phdr[i].p_offset;
+            break;
+        }
+    }
+    if (dyn_offset == 0) goto fail3;
+
+    Elf64_Dyn *dyn = (Elf64_Dyn *)((char *)map + dyn_offset);
+    const char *dynstr = NULL;
+    for (Elf64_Dyn *d = dyn; d->d_tag != DT_NULL; d++) {
+        if (d->d_tag == DT_STRTAB) {
+            for (int i = 0; i < ehdr->e_phnum; i++) {
+                if (phdr[i].p_type == PT_LOAD &&
+                    d->d_un.d_val >= phdr[i].p_vaddr &&
+                    d->d_un.d_val < phdr[i].p_vaddr + phdr[i].p_filesz) {
+                    dynstr = (const char *)map + phdr[i].p_offset
+                             + (d->d_un.d_val - phdr[i].p_vaddr);
+                    break;
+                }
+            }
+            break;
+        }
+    }
+    if (dynstr == NULL) goto fail3;
+
+    int found = 0;
+    for (Elf64_Dyn *d = dyn; d->d_tag != DT_NULL; d++) {
+        if (d->d_tag == DT_NEEDED || d->d_tag == DT_SONAME) {
+            const char *name = dynstr + d->d_un.d_val;
+            if (strcmp(name, "libc++_shared.so") == 0) {
+                memcpy((char *)dynstr + d->d_un.d_val, "libcpp_n1_oh.so", 16);
+                found = 1;
+            } else if (strcmp(name, "libcpp_n1_oh.so") == 0) {
+                found = 1;
+            }
+        }
+    }
+
+    munmap(map, st.st_size);
+    return found ? 0 : -1;
+
+fail3:
+    munmap(map, st.st_size);
+    return -1;
+}
