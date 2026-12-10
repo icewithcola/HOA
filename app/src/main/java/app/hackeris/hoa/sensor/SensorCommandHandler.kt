@@ -1,8 +1,10 @@
 package app.hackeris.hoa.sensor
 
+import app.hackeris.hoa.logging.PrivateLogSettings
 import app.hackeris.hoa.vibrator.VibratorStateStore
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLDecoder
 
 data class CommandResult(
@@ -23,7 +25,8 @@ data class HttpResponse(
 class SensorCommandHandler(
     private val store: SensorStateStore,
     private val vibratorStore: VibratorStateStore? = null,
-    private val onVibratorSettingChanged: ((Boolean) -> Unit)? = null
+    private val onVibratorSettingChanged: ((Boolean) -> Unit)? = null,
+    private val privateLogSettings: PrivateLogSettings? = null
 ) {
 
     fun handleLine(rawLine: String): CommandResult {
@@ -136,35 +139,8 @@ class SensorCommandHandler(
                     CommandResult(okJson("vibrator_setting", vibratorSettingJson(status.passthroughEnabled)).toString())
                 }
             }
-            "setting_get" -> {
-                val vStore = vibratorStore
-                    ?: return CommandResult(errorJson("vibrator store not available").toString())
-                val key = obj.optString("key", "all").trim()
-                if (key.isEmpty() || key.equals("all", ignoreCase = true) || isVibratorSettingKey(key)) {
-                    val enabled = vStore.isPassthroughEnabled()
-                    CommandResult(okJson("setting_get", JSONObject().put("vibratorPassthrough", enabled)).toString())
-                } else {
-                    CommandResult(errorJson("unknown setting key: $key").toString())
-                }
-            }
-            "setting_set" -> {
-                val vStore = vibratorStore
-                    ?: return CommandResult(errorJson("vibrator store not available").toString())
-                val key = obj.optString("key", "").trim()
-                if (!isVibratorSettingKey(key)) {
-                    return CommandResult(errorJson("unknown setting key: $key").toString())
-                }
-                if (!obj.has("value")) {
-                    return CommandResult(errorJson("missing setting value").toString())
-                }
-                val parsed = parseBooleanValue(obj.opt("value"))
-                    ?: return CommandResult(errorJson("invalid boolean value").toString())
-                val status = vStore.setPassthroughEnabled(parsed)
-                onVibratorSettingChanged?.invoke(status.passthroughEnabled)
-                CommandResult(
-                    okJson("setting_set", JSONObject().put("vibratorPassthrough", status.passthroughEnabled)).toString()
-                )
-            }
+            "setting_get" -> CommandResult(getSetting(obj.optString("key", "all").trim(), cmd).jsonBody)
+            "setting_set" -> CommandResult(setSetting(obj.optString("key", "").trim(), obj.opt("value"), cmd).jsonBody)
             "quit", "exit" -> CommandResult(okJson("quit", null).toString(), closeConnection = true)
             else -> CommandResult(errorJson("unknown cmd: $cmd").toString())
         }
@@ -229,8 +205,8 @@ class SensorCommandHandler(
                                 "vibrator clear|reset",
                                 "vibrator setting [on|off]",
                                 "vibrator on|off",
-                                "setting get [vibrator_passthrough|all]",
-                                "setting set vibrator_passthrough <on|off>",
+                                "setting get [vibrator_passthrough|show_private_logs|all]",
+                                "setting set <vibrator_passthrough|show_private_logs> <on|off>",
                                 "list",
                                 "ping",
                                 "quit"
@@ -477,19 +453,10 @@ class SensorCommandHandler(
         }
 
         if (m == "GET" && path == "/settings") {
-            val vStore = vibratorStore
-                ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
-            val enabled = vStore.isPassthroughEnabled()
-            return HttpResponse(
-                200,
-                "OK",
-                okJson("settings", JSONObject().put("vibratorPassthrough", enabled)).toString()
-            )
+            return getSetting("all", "settings")
         }
 
         if ((m == "POST" || m == "PUT") && path == "/settings") {
-            val vStore = vibratorStore
-                ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
             val obj = if (body.isNotBlank()) {
                 try {
                     JSONObject(body)
@@ -508,15 +475,15 @@ class SensorCommandHandler(
                 query.containsKey("passthroughEnabled") -> query["passthroughEnabled"]
                 else -> null
             }
-            val parsed = parseBooleanValue(rawValue)
-                ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid vibratorPassthrough boolean").toString())
-            val status = vStore.setPassthroughEnabled(parsed)
-            onVibratorSettingChanged?.invoke(status.passthroughEnabled)
-            return HttpResponse(
-                200,
-                "OK",
-                okJson("settings", JSONObject().put("vibratorPassthrough", status.passthroughEnabled)).toString()
-            )
+            val showPrivateLogs = if (obj.has("showPrivateLogs")) obj.opt("showPrivateLogs") else query["showPrivateLogs"]
+            if (showPrivateLogs != null && rawValue != null) {
+                return HttpResponse(400, "Bad Request", errorJson("update one setting per request").toString())
+            }
+            return if (showPrivateLogs != null) {
+                setSetting("show_private_logs", showPrivateLogs, "settings")
+            } else {
+                setSetting("vibrator_passthrough", rawValue, "settings")
+            }
         }
 
         return HttpResponse(404, "Not Found", errorJson("unknown endpoint: $m $path").toString())
@@ -680,37 +647,80 @@ class SensorCommandHandler(
     }
 
     private fun handleSettingTextLine(parts: List<String>): CommandResult {
-        val vStore = vibratorStore
-            ?: return CommandResult(errorJson("vibrator store not available").toString())
         val sub = parts.getOrNull(1)?.lowercase() ?: "get"
         return when (sub) {
-            "get" -> {
-                val key = parts.getOrNull(2) ?: "all"
-                if (key.equals("all", ignoreCase = true) || isVibratorSettingKey(key)) {
-                    val enabled = vStore.isPassthroughEnabled()
-                    CommandResult(okJson("setting_get", JSONObject().put("vibratorPassthrough", enabled)).toString())
-                } else {
-                    CommandResult(errorJson("unknown setting key: $key").toString())
-                }
-            }
+            "get" -> CommandResult(getSetting(parts.getOrNull(2) ?: "all", "setting_get").jsonBody)
             "set" -> {
                 if (parts.size < 4) {
-                    return CommandResult(errorJson("usage: setting set vibrator_passthrough <on|off>").toString())
+                    return CommandResult(
+                        errorJson("usage: setting set <vibrator_passthrough|show_private_logs> <on|off>").toString()
+                    )
                 }
-                val key = parts[2]
-                if (!isVibratorSettingKey(key)) {
-                    return CommandResult(errorJson("unknown setting key: $key").toString())
-                }
-                val parsed = parseBooleanValue(parts[3])
-                    ?: return CommandResult(errorJson("invalid boolean: ${parts[3]}").toString())
-                val status = vStore.setPassthroughEnabled(parsed)
-                onVibratorSettingChanged?.invoke(status.passthroughEnabled)
-                CommandResult(
-                    okJson("setting_set", JSONObject().put("vibratorPassthrough", status.passthroughEnabled)).toString()
-                )
+                CommandResult(setSetting(parts[2], parts[3], "setting_set").jsonBody)
             }
             else -> CommandResult(errorJson("unknown setting command: $sub").toString())
         }
+    }
+
+    private fun getSetting(key: String, cmd: String): HttpResponse {
+        val data = JSONObject()
+        when {
+            key.isEmpty() || key.equals("all", ignoreCase = true) -> {
+                vibratorStore?.let { data.put("vibratorPassthrough", it.isPassthroughEnabled()) }
+                privateLogSettings?.let { data.put("showPrivateLogs", it.isEnabled()) }
+                if (data.length() == 0) {
+                    return HttpResponse(503, "Service Unavailable", errorJson("settings not available").toString())
+                }
+            }
+            isVibratorSettingKey(key) -> {
+                val settings = vibratorStore
+                    ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
+                data.put("vibratorPassthrough", settings.isPassthroughEnabled())
+            }
+            isPrivateLogSettingKey(key) -> {
+                val settings = privateLogSettings
+                    ?: return HttpResponse(503, "Service Unavailable", errorJson("HiLog setting not available").toString())
+                data.put("showPrivateLogs", settings.isEnabled())
+            }
+            else -> return HttpResponse(400, "Bad Request", errorJson("unknown setting key: $key").toString())
+        }
+        return HttpResponse(200, "OK", okJson(cmd, data).toString())
+    }
+
+    private fun setSetting(key: String, value: Any?, cmd: String): HttpResponse {
+        val data = JSONObject()
+        when {
+            isVibratorSettingKey(key) -> {
+                val settings = vibratorStore
+                    ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
+                val enabled = parseBooleanValue(value)
+                    ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid vibratorPassthrough boolean").toString())
+                val status = settings.setPassthroughEnabled(enabled)
+                onVibratorSettingChanged?.invoke(status.passthroughEnabled)
+                data.put("vibratorPassthrough", status.passthroughEnabled)
+            }
+            isPrivateLogSettingKey(key) -> {
+                val settings = privateLogSettings
+                    ?: return HttpResponse(503, "Service Unavailable", errorJson("HiLog setting not available").toString())
+                val enabled = if (value is Boolean || value is String) parseBooleanValue(value) else null
+                if (enabled == null) {
+                    return HttpResponse(400, "Bad Request", errorJson("missing or invalid showPrivateLogs boolean").toString())
+                }
+                try {
+                    settings.setEnabled(enabled)
+                } catch (_: IOException) {
+                    return HttpResponse(500, "Internal Server Error", errorJson("could not save HiLog setting").toString())
+                }
+                data.put("showPrivateLogs", enabled)
+            }
+            else -> return HttpResponse(400, "Bad Request", errorJson("unknown setting key: $key").toString())
+        }
+        return HttpResponse(200, "OK", okJson(cmd, data).toString())
+    }
+
+    private fun isPrivateLogSettingKey(key: String): Boolean = when (key.lowercase()) {
+        "show_private_logs", "showprivatelogs" -> true
+        else -> false
     }
 
     private fun vibratorSettingJson(enabled: Boolean): JSONObject =

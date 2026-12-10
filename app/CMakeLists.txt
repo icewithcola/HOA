@@ -17,16 +17,35 @@ target_link_directories(ace_napi_z PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/
 target_link_libraries(ace_napi_z PRIVATE arkui_android)
 
 # libhilog_ndk.z.so — OHOS hilog NDK stub
-# Forwards OH_LOG_Print to Android's __android_log_print.
+# Formats HiLog privacy specifiers before forwarding to Android logcat.
 # SONAME must be "libhilog_ndk.z.so" to match OHOS HAP DT_NEEDED.
-add_library(hilog_ndk_z SHARED src/main/cpp/hilog_stub.c)
+set(HILOG_ROOT ${CMAKE_SOURCE_DIR}/../arkui-x/base/hiviewdfx/hilog)
+set(HILOG_SECUREC ${CMAKE_SOURCE_DIR}/../arkui-x/third_party/bounds_checking_function)
+add_library(hilog_securec STATIC
+    ${HILOG_SECUREC}/src/memcpy_s.c
+    ${HILOG_SECUREC}/src/secureprintoutput_a.c
+    ${HILOG_SECUREC}/src/vsprintf_s.c
+)
+target_include_directories(hilog_securec PUBLIC ${HILOG_SECUREC}/include)
+set_target_properties(hilog_securec PROPERTIES C_VISIBILITY_PRESET hidden POSITION_INDEPENDENT_CODE ON)
+
+add_library(hilog_ndk_z SHARED
+    src/main/cpp/hilog_stub.c
+    ${HILOG_ROOT}/frameworks/libhilog/vsnprintf/vsnprintf_s_p.c
+)
+
+target_include_directories(hilog_ndk_z PRIVATE
+    ${HILOG_ROOT}/frameworks/libhilog/vsnprintf/include
+    ${HILOG_ROOT}/frameworks/libhilog/include
+    ${HILOG_ROOT}/platform
+)
 
 set_target_properties(hilog_ndk_z PROPERTIES
     OUTPUT_NAME "hilog_ndk.z"
     LINK_FLAGS "-Wl,-soname,libhilog_ndk.z.so -nostartfiles"
 )
 
-target_link_libraries(hilog_ndk_z PRIVATE log)
+target_link_libraries(hilog_ndk_z PRIVATE log hilog_securec)
 
 # libohaudio.so — OHOS OHAudio C NDK bridge backed by miniaudio (AAudio + OpenSL ES)
 # Implements OH_AudioStreamBuilder_* / OH_AudioRenderer_* / OH_AudioCapturer_*

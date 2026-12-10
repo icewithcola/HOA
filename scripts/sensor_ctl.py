@@ -19,6 +19,7 @@ Usage examples:
   python3 scripts/sensor_ctl.py vibrator events --since-seq 0
   python3 scripts/sensor_ctl.py vibrator clear
   python3 scripts/sensor_ctl.py vibrator setting off
+  python3 scripts/sensor_ctl.py private-logs on
 """
 
 import argparse
@@ -51,7 +52,7 @@ def connect(host: str, port: int) -> socket.socket:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Control HOA virtual sensors")
+    parser = argparse.ArgumentParser(description="Control HOA virtual sensors and settings")
     parser.add_argument("--host", default="127.0.0.1", help="Target host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8711, help="Target port (default: 8711)")
 
@@ -59,6 +60,8 @@ def main() -> int:
 
     sub.add_parser("ping", help="Check server connectivity")
     sub.add_parser("list", help="List all supported sensors and current values")
+    p_private_logs = sub.add_parser("private-logs", help="Get or set private HiLog visibility")
+    p_private_logs.add_argument("state", nargs="?", choices=["on", "off"], help="Omit to read the current setting")
 
     p_get = sub.add_parser("get", help="Get one or all sensors")
     p_get.add_argument("sensor", nargs="?", default="all", help="Sensor name/id or 'all'")
@@ -112,6 +115,12 @@ def main() -> int:
                 print(json.dumps(resp, indent=2))
             elif args.command == "list":
                 resp = send_command(sock, {"cmd": "list"})
+                print(json.dumps(resp, indent=2))
+            elif args.command == "private-logs":
+                payload = {"cmd": "setting_get", "key": "show_private_logs"}
+                if args.state is not None:
+                    payload.update(cmd="setting_set", value=args.state == "on")
+                resp = send_command(sock, payload)
                 print(json.dumps(resp, indent=2))
             elif args.command == "get":
                 resp = send_command(sock, {"cmd": "get", "sensor": args.sensor})

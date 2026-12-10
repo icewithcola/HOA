@@ -11,6 +11,7 @@ import android.os.IBinder
 import android.util.Log
 import app.hackeris.hoa.MainActivity
 import app.hackeris.hoa.R
+import app.hackeris.hoa.logging.PrivateLogSettings
 import app.hackeris.hoa.vibrator.ACTION_VIBRATOR_SETTING_CHANGED
 import app.hackeris.hoa.vibrator.EXTRA_VIBRATOR_PASSTHROUGH_ENABLED
 import app.hackeris.hoa.vibrator.HoaVibratorBridge
@@ -80,7 +81,8 @@ class SensorControlService : Service() {
                         .setPackage(packageName)
                         .putExtra(EXTRA_VIBRATOR_PASSTHROUGH_ENABLED, enabled)
                     sendBroadcast(broadcast)
-                }
+                },
+                privateLogSettings = PrivateLogSettings.from(applicationContext)
             ).also {
                 try {
                     it.start()

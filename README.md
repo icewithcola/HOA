@@ -96,6 +96,21 @@ export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 
 要求：Android 11+，arm64-v8a 设备。
 
+### HiLog 隐私内容
+
+在 HOA 设置中切换「显示 HiLog 隐私内容」。默认关闭，设置会保存，切换后立即应用到运行中的 HAP 新日志。开启后，ArkTS HiLog 和原生 `OH_LOG_Print` 输出到 Logcat 的隐私参数会以原值显示。
+
+Agent 可在启动「传感器控制」并转发默认端口后查询或修改同一开关。
+
+```bash
+adb forward tcp:8711 tcp:8711
+python3 scripts/sensor_ctl.py private-logs
+python3 scripts/sensor_ctl.py private-logs on
+python3 scripts/sensor_ctl.py private-logs off
+```
+
+HTTP 客户端可用 `GET /settings` 读取 `data.showPrivateLogs`，并用 `POST /settings` 提交 `{"showPrivateLogs":true}` 或 `{"showPrivateLogs":false}`。
+
 ## 社区
 
 - **获取 HAP**：可前往 [sydxky.cn](https://sydxky.cn/) 下载 HAP 应用包。由于 HOA 尚在开发中，大部分 HAP 暂无法正常运行，仅建议用于测试。

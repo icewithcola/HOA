@@ -133,6 +133,9 @@
     <string name="settings_vibrator_status_off">Status: Passthrough OFF (events recorded only, physical phone silent)</string>
     <string name="settings_vibrator_hw_available">Hardware vibrator: Available</string>
     <string name="settings_vibrator_hw_unavailable">Hardware vibrator: Not available on this device (events still recorded)</string>
+    <string name="settings_private_logs_title">Show private HiLog values</string>
+    <string name="settings_private_logs_desc">Show original values in place of &lt;private&gt; in new HAP logs written to Logcat.</string>
+    <string name="settings_private_logs_save_failed">Could not save the HiLog privacy setting.</string>
 
     <!-- Log export -->
     <string name="toast_logs_exporting">Preparing log archive…</string>

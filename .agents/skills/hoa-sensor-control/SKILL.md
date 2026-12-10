@@ -1,11 +1,10 @@
 ---
 name: hoa-sensor-control
 description: >-
-  Controls, injects, simulates, and reads OpenHarmony virtual/hardware sensors
-  (Accelerometer and Gyroscope) in HOA over TCP/HTTP (default port 8711).
-  Use this skill whenever an AI agent needs to feed synthetic accelerometer or
-  gyroscope data into a running HarmonyOS HAP on HOA, test sensor-driven apps,
-  switch between mock and hardware sensor modes, or reset sensor overrides.
+  Controls HOA accelerometer and gyroscope simulation, vibrator passthrough,
+  and HiLog private argument visibility over TCP/HTTP (default port 8711).
+  Use for sensor-driven HAP testing, vibration events, or reading and changing
+  whether new HAP logs show original values for private HiLog arguments.
 ---
 
 # HOA Sensor Control
@@ -147,7 +146,19 @@ curl -s -X POST http://127.0.0.1:8711/settings \
   -d '{"vibratorPassthrough": true}'
 ```
 
-## 5. Verification & Cleanup
+## 5. HiLog Private Arguments
+
+The HOA Settings switch **Show private HiLog values** is off by default. Toggling it affects new ArkTS HiLog and native `OH_LOG_Print` output in Logcat, including in HAPs already running. The setting persists after HOA restarts.
+
+```bash
+python3 scripts/sensor_ctl.py private-logs
+python3 scripts/sensor_ctl.py private-logs on
+python3 scripts/sensor_ctl.py private-logs off
+```
+
+Check `data.showPrivateLogs` in the response. See [protocol.md](./references/protocol.md) for HTTP and TCP commands.
+
+## 6. Verification & Cleanup
 
 1. **Verify injection**: Every `set` or `batch` response returns JSON with `"ok": true`. Confirm `"mode": "mock"`, expected `"values"` (`[x, y, z]`), and an incremented `"updateCount"`.
 2. **Verify HAP delivery**: Check logcat if debugging HAP callbacks:
