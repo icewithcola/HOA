@@ -183,7 +183,8 @@ MUSL_NETWORK_C := \
     $(MUSL)/src/network/listen.c \
     $(MUSL)/src/network/accept.c \
     $(MUSL)/src/network/send.c \
-    $(MUSL)/src/network/recv.c
+    $(MUSL)/src/network/recv.c \
+    $(MUSL)/src/network/h_errno.c
 
 MUSL_SELECT_C := \
     $(MUSL)/src/select/poll.c \
@@ -207,6 +208,7 @@ BRIDGE_SRCS := \
     $(SRCDIR)/signal_bridge.c \
     $(SRCDIR)/got_patch.c \
     $(SRCDIR)/popen_bridge.c \
+    $(SRCDIR)/netconn_bridge.c \
 
 # ── Object files ──────────────────────────────────────────────────────
 

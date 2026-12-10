@@ -102,3 +102,37 @@ int bcmp(const void *s1, const void *s2, size_t n)
     return memcmp(s1, s2, n);
 }
 
+// ── __fd_chk ────────────────────────────────────────────────────────
+//
+// musl fortify check for FD_SET / FD_CLR (FD_SETSIZE = 1024).
+
+void __fd_chk(int fd)
+{
+    if (fd < 0 || fd >= 1024) {
+        __android_log_print(ANDROID_LOG_FATAL, "HOA-BRIDGE",
+            "__fd_chk: invalid file descriptor %d (FD_SETSIZE=1024)", fd);
+        abort();
+    }
+}
+
+// ── atexit ──────────────────────────────────────────────────────────
+//
+// On Android bionic, atexit() is a static wrapper in crtbegin_so.o
+// rather than a dynamic export in libc.so.  OHOS musl-linked .so
+// files import atexit dynamically from libc.so (-> libb.so).
+
+extern int __cxa_atexit(void (*func)(void *), void *arg, void *dso);
+
+static void __atexit_trampoline(void *p)
+{
+    ((void (*)(void))(uintptr_t)p)();
+}
+
+int atexit(void (*func)(void))
+{
+    if (!func) {
+        return -1;
+    }
+    return __cxa_atexit(__atexit_trampoline, (void *)(uintptr_t)func, NULL);
+}
+
