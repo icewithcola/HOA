@@ -36,4 +36,14 @@ object ElfPatcher {
      */
     @JvmStatic
     external fun patchLibcxx(path: String): Boolean
+
+    /**
+     * Rewrite UND signal symbol names (sigaction, sigprocmask, signal) in
+     * .dynstr to libb.so aliases (hoa_sigac, hoa_sigmask, hoa_sg) on disk
+     * before dlopen(), so constructors (.init/.init_array) resolve directly
+     * to libb.so's musl ABI bridge instead of libsigchain.so/bionic.
+     * Returns the number of symbols patched, or -1 on error.
+     */
+    @JvmStatic
+    external fun patchSignals(path: String): Int
 }

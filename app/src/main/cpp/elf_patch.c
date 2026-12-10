@@ -380,3 +380,131 @@ fail3:
     munmap(map, st.st_size);
     return -1;
 }
+
+/*
+ * Rewrite undefined ("UND") dynamic symbol references for signal functions
+ * ("sigaction", "sigprocmask", "signal") in .dynstr to exact-length aliases
+ * ("hoa_sigac", "hoa_sigmask", "hoa_sg") exported by libb.so.
+ *
+ * This runs on disk before dlopen() so that constructors (.init / .init_array)
+ * resolve directly to libb.so's musl ABI bridge instead of app_process64's
+ * libsigchain.so / bionic libc.so (which expect bionic's struct sigaction).
+ *
+ * Returns number of symbols patched (>= 0), or -1 on error.
+ */
+int elf_patch_signals(const char *path)
+{
+    int fd = open(path, O_RDWR);
+    if (fd < 0) return -1;
+
+    struct stat st;
+    if (fstat(fd, &st) < 0) { close(fd); return -1; }
+    if (st.st_size < (off_t)sizeof(Elf64_Ehdr)) { close(fd); return -1; }
+
+    void *map = mmap(NULL, st.st_size, PROT_READ | PROT_WRITE,
+                     MAP_SHARED, fd, 0);
+    close(fd);
+    if (map == MAP_FAILED) return -1;
+
+    Elf64_Ehdr *ehdr = (Elf64_Ehdr *)map;
+    if (memcmp(ehdr->e_ident, ELFMAG, SELFMAG) != 0) goto fail4;
+    if (ehdr->e_ident[EI_CLASS] != ELFCLASS64) goto fail4;
+    if (ehdr->e_phoff == 0 || ehdr->e_phnum == 0 ||
+        ehdr->e_phoff + (size_t)ehdr->e_phnum * sizeof(Elf64_Phdr) > (size_t)st.st_size) {
+        goto fail4;
+    }
+
+    Elf64_Phdr *phdr = (Elf64_Phdr *)((char *)map + ehdr->e_phoff);
+    Elf64_Off dyn_offset = 0;
+    for (int i = 0; i < ehdr->e_phnum; i++) {
+        if (phdr[i].p_type == PT_DYNAMIC) {
+            dyn_offset = phdr[i].p_offset;
+            break;
+        }
+    }
+    if (dyn_offset == 0 || dyn_offset >= (Elf64_Off)st.st_size) goto fail4;
+
+    Elf64_Dyn *dyn = (Elf64_Dyn *)((char *)map + dyn_offset);
+    Elf64_Addr strtab_va = 0, symtab_va = 0, hash_va = 0;
+    Elf64_Xword strsz = 0;
+    for (Elf64_Dyn *d = dyn; d->d_tag != DT_NULL; d++) {
+        if (d->d_tag == DT_STRTAB) strtab_va = d->d_un.d_val;
+        else if (d->d_tag == DT_STRSZ) strsz = d->d_un.d_val;
+        else if (d->d_tag == DT_SYMTAB) symtab_va = d->d_un.d_val;
+        else if (d->d_tag == DT_HASH) hash_va = d->d_un.d_val;
+    }
+    if (strtab_va == 0 || strsz == 0 || symtab_va == 0) goto fail4;
+
+    char *dynstr = NULL;
+    const Elf64_Sym *dynsym = NULL;
+    size_t symtab_max_bytes = 0;
+    const uint32_t *sysv_hash = NULL;
+    for (int i = 0; i < ehdr->e_phnum; i++) {
+        if (phdr[i].p_type != PT_LOAD) continue;
+        Elf64_Addr seg_start = phdr[i].p_vaddr;
+        Elf64_Addr seg_end = seg_start + phdr[i].p_filesz;
+        if (phdr[i].p_offset + phdr[i].p_filesz > (Elf64_Xword)st.st_size) continue;
+
+        if (strtab_va >= seg_start && strtab_va + strsz <= seg_end) {
+            dynstr = (char *)map + phdr[i].p_offset + (strtab_va - seg_start);
+        }
+        if (symtab_va >= seg_start && symtab_va < seg_end) {
+            dynsym = (const Elf64_Sym *)((char *)map + phdr[i].p_offset + (symtab_va - seg_start));
+            symtab_max_bytes = seg_end - symtab_va;
+        }
+        if (hash_va != 0 && hash_va >= seg_start && hash_va + 8 <= seg_end) {
+            sysv_hash = (const uint32_t *)((char *)map + phdr[i].p_offset + (hash_va - seg_start));
+        }
+    }
+    if (dynstr == NULL || dynsym == NULL) goto fail4;
+
+    /* Determine symbol count: prefer SHT_DYNSYM, fall back to DT_HASH nchain. */
+    size_t nsyms = 0;
+    if (ehdr->e_shoff != 0 && ehdr->e_shnum > 0 &&
+        ehdr->e_shentsize == sizeof(Elf64_Shdr) &&
+        ehdr->e_shoff + (size_t)ehdr->e_shnum * sizeof(Elf64_Shdr) <= (size_t)st.st_size) {
+        const Elf64_Shdr *shdr = (const Elf64_Shdr *)((char *)map + ehdr->e_shoff);
+        for (int i = 0; i < ehdr->e_shnum; i++) {
+            if (shdr[i].sh_type == SHT_DYNSYM) {
+                if (shdr[i].sh_offset + shdr[i].sh_size <= (Elf64_Xword)st.st_size) {
+                    nsyms = shdr[i].sh_size / sizeof(Elf64_Sym);
+                }
+                break;
+            }
+        }
+    }
+    if (nsyms == 0 && sysv_hash != NULL) {
+        nsyms = sysv_hash[1];
+    }
+    if (nsyms == 0 || nsyms * sizeof(Elf64_Sym) > symtab_max_bytes) {
+        goto fail4;
+    }
+
+    int patched = 0;
+    for (size_t i = 0; i < nsyms; i++) {
+        if (dynsym[i].st_shndx != SHN_UNDEF) continue;
+        Elf64_Word off = dynsym[i].st_name;
+        if (off >= strsz) continue;
+        size_t max_len = (size_t)(strsz - off);
+        char *name = dynstr + off;
+        if (strnlen(name, max_len) >= max_len) continue;
+
+        if (strcmp(name, "sigaction") == 0) {
+            memcpy(name, "hoa_sigac", 10);
+            patched++;
+        } else if (strcmp(name, "sigprocmask") == 0) {
+            memcpy(name, "hoa_sigmask", 12);
+            patched++;
+        } else if (strcmp(name, "signal") == 0) {
+            memcpy(name, "hoa_sg", 7);
+            patched++;
+        }
+    }
+
+    munmap(map, st.st_size);
+    return patched;
+
+fail4:
+    munmap(map, st.st_size);
+    return -1;
+}

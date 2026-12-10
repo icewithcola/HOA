@@ -373,13 +373,17 @@ open class HoaAbilityActivity : StageActivity() {
             }
         }
 
-        // Patch every .so's RUNPATH to "$ORIGIN" as a best-effort fix.
-        // HAPs built without RUNPATH (CMAKE_SKIP_RPATH TRUE) have none;
-        // topological dependency loading in nativeLoad handles those.
+        // Patch every .so's RUNPATH to "$ORIGIN" as a best-effort fix, and
+        // rewrite UND signal symbols to libb.so aliases before dlopen() so
+        // constructors (.init/.init_array) bypass libsigchain.so/bionic.
         for (soFile in soFiles) {
             val patched = app.hackeris.hoa.hap.ElfPatcher.patchRunpath(soFile.absolutePath)
             if (patched) {
                 Log.e(TAG, "preloadNativeDeps: RUNPATH→\$ORIGIN ${soFile.name}")
+            }
+            val sigPatched = app.hackeris.hoa.hap.ElfPatcher.patchSignals(soFile.absolutePath)
+            if (sigPatched > 0) {
+                Log.e(TAG, "preloadNativeDeps: patched $sigPatched signal symbol(s) in ${soFile.name}")
             }
         }
 

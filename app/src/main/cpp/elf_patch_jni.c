@@ -16,6 +16,7 @@ int elf_patch_got_signal(const char *so_basename,
 int elf_patch_runpath_to_origin(const char *path);
 int elf_load_with_deps(const char *path);
 int elf_patch_libcxx(const char *path);
+int elf_patch_signals(const char *path);
 
 JNIEXPORT jboolean JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_patchSo(JNIEnv *env, jclass cls, jstring path)
@@ -128,4 +129,17 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchLibcxx(JNIEnv *env, jclass cls, jstrin
 
     (*env)->ReleaseStringUTFChars(env, path, cpath);
     return (ret == 0) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jint JNICALL
+Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals(JNIEnv *env, jclass cls, jstring path)
+{
+    (void)cls;
+    const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
+    if (cpath == NULL) return -1;
+
+    int ret = elf_patch_signals(cpath);
+
+    (*env)->ReleaseStringUTFChars(env, path, cpath);
+    return ret;
 }
