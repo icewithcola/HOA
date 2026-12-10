@@ -143,3 +143,19 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals(JNIEnv *env, jclass cls, jstri
     (*env)->ReleaseStringUTFChars(env, path, cpath);
     return ret;
 }
+
+JNIEXPORT jboolean JNICALL
+Java_app_hackeris_hoa_hap_ElfPatcher_loadGlobal(JNIEnv *env, jclass cls, jstring name)
+{
+    (void)cls;
+    const char *cname = (*env)->GetStringUTFChars(env, name, NULL);
+    if (cname == NULL) return JNI_FALSE;
+
+    void *h = dlopen(cname, RTLD_NOW | RTLD_GLOBAL);
+    if (h == NULL) {
+        __android_log_print(ANDROID_LOG_WARN, "BRIDGE-LOAD",
+                            "loadGlobal(%s) failed: %s", cname, dlerror());
+    }
+    (*env)->ReleaseStringUTFChars(env, name, cname);
+    return (h != NULL) ? JNI_TRUE : JNI_FALSE;
+}

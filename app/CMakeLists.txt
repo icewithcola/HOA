@@ -14,7 +14,7 @@ set_target_properties(ace_napi_z PROPERTIES
 # Link against libarkui_android.so to validate symbols at link time.
 # At runtime, the dynamic linker resolves them transitively through the APK.
 target_link_directories(ace_napi_z PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
-target_link_libraries(ace_napi_z PRIVATE arkui_android)
+target_link_libraries(ace_napi_z PRIVATE arkui_android ohos_compat)
 
 # libhilog_ndk.z.so — OHOS hilog NDK stub
 # Formats HiLog privacy specifiers before forwarding to Android logcat.
@@ -164,7 +164,7 @@ set_target_properties(ace_ndk_z PROPERTIES
 )
 
 target_link_directories(ace_ndk_z PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
-target_link_libraries(ace_ndk_z PRIVATE arkui_android)
+target_link_libraries(ace_ndk_z PRIVATE arkui_android ohos_compat)
 
 # libdeviceinfo_ndk.z.so — OHOS DeviceInfo C NDK + SHM/JNI bridge
 # Reads SHM overrides with Android system property / OHOS default fallbacks.
@@ -396,3 +396,41 @@ set_target_properties(image_source_ndk_z PROPERTIES
 )
 
 target_link_libraries(image_source_ndk_z PRIVATE log)
+
+# libohos_compat.so — Centralized OHOS NDK compat stubs + real Android bridges
+add_library(ohos_compat SHARED
+    src/main/cpp/ohos_compat.c
+    src/main/cpp/ohos_compat_impl.c
+)
+set_target_properties(ohos_compat PROPERTIES
+    OUTPUT_NAME "ohos_compat"
+    LINK_FLAGS "-Wl,-soname,libohos_compat.so"
+)
+target_link_libraries(ohos_compat PRIVATE android log)
+
+# 16 empty SONAME stubs resolving symbols via DT_NEEDED libohos_compat.so
+function(add_ohos_compat_stub target_name out_name soname src_file)
+    add_library(${target_name} SHARED src/main/cpp/${src_file})
+    set_target_properties(${target_name} PROPERTIES
+        OUTPUT_NAME "${out_name}"
+        LINK_FLAGS "-Wl,-soname,${soname} -nostartfiles -nostdlib"
+    )
+    target_link_libraries(${target_name} PRIVATE ohos_compat)
+endfunction()
+
+add_ohos_compat_stub(qos                   "qos"                   "libqos.so"                   "qos_stub.c")
+add_ohos_compat_stub(hitrace_ndk_z         "hitrace_ndk.z"         "libhitrace_ndk.z.so"         "hitrace_ndk_z_stub.c")
+add_ohos_compat_stub(native_window_manager "native_window_manager" "libnative_window_manager.so" "native_window_manager_stub.c")
+add_ohos_compat_stub(ability_runtime       "ability_runtime"       "libability_runtime.so"       "ability_runtime_stub.c")
+add_ohos_compat_stub(ohfileuri             "ohfileuri"             "libohfileuri.so"             "ohfileuri_stub.c")
+add_ohos_compat_stub(image_source          "image_source"          "libimage_source.so"          "image_source_stub.c")
+add_ohos_compat_stub(pixelmap              "pixelmap"              "libpixelmap.so"              "pixelmap_stub.c")
+add_ohos_compat_stub(image_packer_ndk_z    "image_packer_ndk.z"    "libimage_packer_ndk.z.so"    "image_packer_ndk_z_stub.c")
+add_ohos_compat_stub(rcp_c                 "rcp_c"                 "librcp_c.so"                 "rcp_c_stub.c")
+add_ohos_compat_stub(ohresmgr              "ohresmgr"              "libohresmgr.so"              "ohresmgr_stub.c")
+add_ohos_compat_stub(native_vsync          "native_vsync"          "libnative_vsync.so"          "native_vsync_stub.c")
+add_ohos_compat_stub(ohhidebug             "ohhidebug"             "libohhidebug.so"             "ohhidebug_stub.c")
+add_ohos_compat_stub(native_media_core     "native_media_core"     "libnative_media_core.so"     "native_media_core_stub.c")
+add_ohos_compat_stub(native_media_acodec   "native_media_acodec"   "libnative_media_acodec.so"   "native_media_acodec_stub.c")
+add_ohos_compat_stub(native_media_vdec     "native_media_vdec"     "libnative_media_vdec.so"     "native_media_vdec_stub.c")
+add_ohos_compat_stub(native_display_soloist "native_display_soloist" "libnative_display_soloist.so" "native_display_soloist_stub.c")

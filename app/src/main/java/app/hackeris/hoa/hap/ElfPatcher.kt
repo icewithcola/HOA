@@ -46,4 +46,12 @@ object ElfPatcher {
      */
     @JvmStatic
     external fun patchSignals(path: String): Int
+
+    /**
+     * Load or promote a shared library in the caller's linker namespace
+     * (clns) with RTLD_GLOBAL so its symbols are visible to subsequent
+     * dlopen() calls without explicit DT_NEEDED entries.
+     */
+    @JvmStatic
+    external fun loadGlobal(name: String): Boolean
 }

@@ -10,6 +10,8 @@
     global:
         /* pthread */
         pthread_*;
+        _pthread_cleanup_push;
+        _pthread_cleanup_pop;
         thrd_*;
         mtx_*;
         cnd_*;
@@ -119,6 +121,7 @@
         Java_app_hackeris_hoa_hap_ElfPatcher_patchRunpath;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchLibcxx;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals;
+        Java_app_hackeris_hoa_hap_ElfPatcher_loadGlobal;
 
         /* signal — must come from musl to chain through pthread_* */
         getitimer;
@@ -172,6 +175,14 @@
         bcmp;
         __fd_chk;
         __open_chk;
+        __send_chk;
+        __recv_chk;
+        __read_chk;
+        __write_chk;
+        __fread_chk;
+        __fwrite_chk;
+        __memcpy_chk;
+        __vsnprintf_chk;
         atexit;
         __h_errno_location;
         h_errno;
