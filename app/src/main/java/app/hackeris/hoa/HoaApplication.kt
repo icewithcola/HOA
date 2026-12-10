@@ -226,6 +226,40 @@ class HoaApplication : StageApplication() {
                 LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — FAILED", e)
             }
         }
+
+        // Promote APK system/compat libraries and link Android system graphics/audio
+        // libraries into clns-9 with RTLD_GLOBAL so business .so files (e.g.
+        // libumbrella.so) can resolve symbols even without explicit DT_NEEDED.
+        val globalLibs = listOf(
+            "libohos_compat.so",
+            "libdeviceinfo_ndk.z.so",
+            "libohvibrator.z.so",
+            "libnative_display_manager.so",
+            "libnative_drawing.so",
+            "libffrt.z.so",
+            "libuv.so",
+            "libohaudio.so",
+            "libhilog_ndk.z.so",
+            "libace_ndk.z.so",
+            "libace_napi.z.so",
+            "libnative_window.so",
+            "libnative_image.so",
+            "libavplayer.so",
+            "libpixelmap_ndk.z.so",
+            "libohcrypto.so",
+            "libnative_media_codecbase.so",
+            "libimage_source_ndk.z.so",
+            "librawfile.z.so",
+            "libbundle_ndk.z.so",
+            "libohsensor.so",
+            "libEGL.so",
+            "libGLESv3.so",
+            "libOpenSLES.so"
+        )
+        for (soName in globalLibs) {
+            val ok = app.hackeris.hoa.hap.ElfPatcher.loadGlobal(soName)
+            LogWriter.e(TAG, "loadGlobal(\"$soName\") — ${if (ok) "SUCCESS" else "FAILED"}")
+        }
         app.hackeris.hoa.display.HoaDisplayBridge.init(this)
 
         // ——— HOA: redirect storage (Preferences/RDB/KV Store) to per-HAP dir ———

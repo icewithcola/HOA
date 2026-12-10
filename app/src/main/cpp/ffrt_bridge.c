@@ -209,6 +209,7 @@ void ffrt_queue_attr_set_callback(ffrt_queue_attr_t *attr, ffrt_function_header_
 ffrt_function_header_t *ffrt_queue_attr_get_callback(const ffrt_queue_attr_t *attr) { (void)attr; return NULL; }
 void ffrt_queue_attr_set_max_concurrency(ffrt_queue_attr_t *attr, const int max_concurrency) { (void)attr; (void)max_concurrency; }
 int ffrt_queue_attr_get_max_concurrency(const ffrt_queue_attr_t *attr) { (void)attr; return 1; }
+void ffrt_queue_attr_set_thread_mode(ffrt_queue_attr_t *attr, bool mode) { (void)attr; (void)mode; }
 
 ffrt_queue_t ffrt_queue_create(int type, const char *name, const ffrt_queue_attr_t *attr)
 {

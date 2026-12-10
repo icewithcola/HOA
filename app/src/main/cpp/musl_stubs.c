@@ -7,6 +7,8 @@
 #include <pthread.h>
 #include <stdbool.h>
 #include <fcntl.h>
+#include <sys/socket.h>
+#include <stdarg.h>
 
 // ── __libc_malloc / __libc_calloc / __libc_realloc ──────────────────
 //
@@ -126,6 +128,57 @@ void __fd_chk(int fd)
 int __open_chk(const char *pathname, int flags)
 {
     return open(pathname, flags, 0);
+}
+
+// ── Fortify *_chk stubs for musl-linked .so files ───────────────────
+
+ssize_t __send_chk(int socket, const void *buf, size_t len, size_t buf_size, int flags)
+{
+    if (len > buf_size) abort();
+    return send(socket, buf, len, flags);
+}
+
+ssize_t __recv_chk(int socket, void *buf, size_t len, size_t buf_size, int flags)
+{
+    if (len > buf_size) abort();
+    return recv(socket, buf, len, flags);
+}
+
+ssize_t __read_chk(int fd, void *buf, size_t count, size_t buf_size)
+{
+    if (count > buf_size) abort();
+    return read(fd, buf, count);
+}
+
+ssize_t __write_chk(int fd, const void *buf, size_t count, size_t buf_size)
+{
+    if (count > buf_size) abort();
+    return write(fd, buf, count);
+}
+
+size_t __fread_chk(void *buf, size_t size, size_t count, FILE *stream, size_t buf_size)
+{
+    if (size != 0 && count > buf_size / size) abort();
+    return fread(buf, size, count, stream);
+}
+
+size_t __fwrite_chk(const void *buf, size_t size, size_t count, FILE *stream, size_t buf_size)
+{
+    if (size != 0 && count > buf_size / size) abort();
+    return fwrite(buf, size, count, stream);
+}
+
+void *__memcpy_chk(void *dest, const void *src, size_t count, size_t dst_len)
+{
+    if (count > dst_len) abort();
+    return memcpy(dest, src, count);
+}
+
+int __vsnprintf_chk(char *dest, size_t supplied_size, int flags, size_t dst_len, const char *format, va_list va)
+{
+    (void)flags;
+    if (supplied_size > dst_len) abort();
+    return vsnprintf(dest, supplied_size, format, va);
 }
 
 // ── atexit ──────────────────────────────────────────────────────────
