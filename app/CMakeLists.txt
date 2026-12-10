@@ -401,6 +401,7 @@ target_link_libraries(image_source_ndk_z PRIVATE log)
 add_library(ohos_compat SHARED
     src/main/cpp/ohos_compat.c
     src/main/cpp/ohos_compat_impl.c
+    src/main/cpp/ohos_media_core_impl.c
 )
 set_target_properties(ohos_compat PROPERTIES
     OUTPUT_NAME "ohos_compat"

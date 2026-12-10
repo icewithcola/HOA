@@ -29,39 +29,6 @@ STUB_FN(HMS_Rcp_GetHeaders)
 STUB_FN(HMS_Rcp_GetSession)
 STUB_FN(HMS_Rcp_SetHeaderValue)
 STUB_FN(HMS_Rcp_SetHeaders)
-STUB_FN(OH_AVBuffer_Create)
-STUB_FN(OH_AVBuffer_Destroy)
-STUB_FN(OH_AVBuffer_GetAddr)
-STUB_FN(OH_AVBuffer_GetBufferAttr)
-STUB_FN(OH_AVBuffer_GetCapacity)
-STUB_FN(OH_AVBuffer_GetNativeBuffer)
-STUB_FN(OH_AVBuffer_GetParameter)
-STUB_FN(OH_AVBuffer_SetBufferAttr)
-STUB_FN(OH_AVBuffer_SetParameter)
-STUB_FN(OH_AVFormat_Copy)
-STUB_FN(OH_AVFormat_Create)
-STUB_FN(OH_AVFormat_CreateAudioFormat)
-STUB_FN(OH_AVFormat_CreateVideoFormat)
-STUB_FN(OH_AVFormat_Destroy)
-STUB_FN(OH_AVFormat_DumpInfo)
-STUB_FN(OH_AVFormat_GetBuffer)
-STUB_FN(OH_AVFormat_GetDoubleValue)
-STUB_FN(OH_AVFormat_GetFloatValue)
-STUB_FN(OH_AVFormat_GetIntBuffer)
-STUB_FN(OH_AVFormat_GetIntValue)
-STUB_FN(OH_AVFormat_GetLongValue)
-STUB_FN(OH_AVFormat_GetStringValue)
-STUB_FN(OH_AVFormat_SetBuffer)
-STUB_FN(OH_AVFormat_SetDoubleValue)
-STUB_FN(OH_AVFormat_SetFloatValue)
-STUB_FN(OH_AVFormat_SetIntBuffer)
-STUB_FN(OH_AVFormat_SetIntValue)
-STUB_FN(OH_AVFormat_SetLongValue)
-STUB_FN(OH_AVFormat_SetStringValue)
-STUB_FN(OH_AVMemory_Create)
-STUB_FN(OH_AVMemory_Destroy)
-STUB_FN(OH_AVMemory_GetAddr)
-STUB_FN(OH_AVMemory_GetSize)
 STUB_FN(OH_ArkUI_AccessibilityElementInfoSetAccessibilityDescription)
 STUB_FN(OH_ArkUI_AccessibilityElementInfoSetAccessibilityFocused)
 STUB_FN(OH_ArkUI_AccessibilityElementInfoSetAccessibilityGroup)
@@ -1876,117 +1843,117 @@ STUB_FN(OH_VideoDecoder_Stop)
 STUB_FN(OH_WindowManager_SetWindowKeepScreenOn)
 
 /* ── Data symbols (OH_MD_KEY_*) ───────────────────────────────────────── */
-STUB_PTR(OH_MD_KEY_AAC_IS_ADTS)
-STUB_PTR(OH_MD_KEY_ALBUM)
-STUB_PTR(OH_MD_KEY_ALBUM_ARTIST)
-STUB_PTR(OH_MD_KEY_ALTITUDE)
-STUB_PTR(OH_MD_KEY_ARTIST)
-STUB_PTR(OH_MD_KEY_AUDIO_COMPRESSION_LEVEL)
-STUB_PTR(OH_MD_KEY_AUDIO_OBJECT_BITRATE)
-STUB_PTR(OH_MD_KEY_AUDIO_OBJECT_NUMBER)
-STUB_PTR(OH_MD_KEY_AUDIO_SAMPLE_FORMAT)
-STUB_PTR(OH_MD_KEY_AUDIO_SOUNDBED_BITRATE)
-STUB_PTR(OH_MD_KEY_AUDIO_SOUNDBED_LAYOUT)
-STUB_PTR(OH_MD_KEY_AUDIO_VIVID_METADATA)
-STUB_PTR(OH_MD_KEY_AUDIO_VIVID_SIGNAL_FORMAT)
-STUB_PTR(OH_MD_KEY_AUD_CHANNEL_COUNT)
-STUB_PTR(OH_MD_KEY_AUD_SAMPLE_RATE)
-STUB_PTR(OH_MD_KEY_BITRATE)
-STUB_PTR(OH_MD_KEY_BITS_PER_CODED_SAMPLE)
-STUB_PTR(OH_MD_KEY_BLOCK_ALIGN)
-STUB_PTR(OH_MD_KEY_BUFFER_DURATION)
-STUB_PTR(OH_MD_KEY_BUFFER_SKIP_SAMPLES_INFO)
-STUB_PTR(OH_MD_KEY_CHANNEL_LAYOUT)
-STUB_PTR(OH_MD_KEY_CODEC_CONFIG)
-STUB_PTR(OH_MD_KEY_CODEC_MIME)
-STUB_PTR(OH_MD_KEY_COLOR_PRIMARIES)
-STUB_PTR(OH_MD_KEY_COMMENT)
-STUB_PTR(OH_MD_KEY_COMPLIANCE_LEVEL)
-STUB_PTR(OH_MD_KEY_COPYRIGHT)
-STUB_PTR(OH_MD_KEY_CREATION_TIME)
-STUB_PTR(OH_MD_KEY_DATE)
-STUB_PTR(OH_MD_KEY_DECODING_TIMESTAMP)
-STUB_PTR(OH_MD_KEY_DESCRIPTION)
-STUB_PTR(OH_MD_KEY_DURATION)
-STUB_PTR(OH_MD_KEY_ENABLE_BUFFER_SKIP_SAMPLES)
-STUB_PTR(OH_MD_KEY_ENABLE_MOOV_FRONT)
-STUB_PTR(OH_MD_KEY_ENABLE_SYNC_MODE)
-STUB_PTR(OH_MD_KEY_FRAME_RATE)
-STUB_PTR(OH_MD_KEY_GENRE)
-STUB_PTR(OH_MD_KEY_HDR_TYPE)
-STUB_PTR(OH_MD_KEY_HEIGHT)
-STUB_PTR(OH_MD_KEY_IDENTIFICATION_HEADER)
-STUB_PTR(OH_MD_KEY_I_FRAME_INTERVAL)
-STUB_PTR(OH_MD_KEY_LANGUAGE)
-STUB_PTR(OH_MD_KEY_LATITUDE)
-STUB_PTR(OH_MD_KEY_LONGITUDE)
-STUB_PTR(OH_MD_KEY_LYRICS)
-STUB_PTR(OH_MD_KEY_MATRIX_COEFFICIENTS)
-STUB_PTR(OH_MD_KEY_MAX_BITRATE)
-STUB_PTR(OH_MD_KEY_MAX_INPUT_SIZE)
-STUB_PTR(OH_MD_KEY_PIXEL_FORMAT)
-STUB_PTR(OH_MD_KEY_PROFILE)
-STUB_PTR(OH_MD_KEY_QUALITY)
-STUB_PTR(OH_MD_KEY_RANGE_FLAG)
-STUB_PTR(OH_MD_KEY_REFERENCE_TRACK_IDS)
-STUB_PTR(OH_MD_KEY_REQUEST_I_FRAME)
-STUB_PTR(OH_MD_KEY_ROTATION)
-STUB_PTR(OH_MD_KEY_SBR)
-STUB_PTR(OH_MD_KEY_SCALING_MODE)
-STUB_PTR(OH_MD_KEY_SETUP_HEADER)
-STUB_PTR(OH_MD_KEY_SQR_FACTOR)
-STUB_PTR(OH_MD_KEY_START_TIME)
-STUB_PTR(OH_MD_KEY_TITLE)
-STUB_PTR(OH_MD_KEY_TRACK_COUNT)
-STUB_PTR(OH_MD_KEY_TRACK_DESCRIPTION)
-STUB_PTR(OH_MD_KEY_TRACK_REFERENCE_TYPE)
-STUB_PTR(OH_MD_KEY_TRACK_START_TIME)
-STUB_PTR(OH_MD_KEY_TRACK_TYPE)
-STUB_PTR(OH_MD_KEY_TRANSFER_CHARACTERISTICS)
-STUB_PTR(OH_MD_KEY_VIDEO_CROP_BOTTOM)
-STUB_PTR(OH_MD_KEY_VIDEO_CROP_LEFT)
-STUB_PTR(OH_MD_KEY_VIDEO_CROP_RIGHT)
-STUB_PTR(OH_MD_KEY_VIDEO_CROP_TOP)
-STUB_PTR(OH_MD_KEY_VIDEO_DECODER_BLANK_FRAME_ON_SHUTDOWN)
-STUB_PTR(OH_MD_KEY_VIDEO_DECODER_FRAME_RETENTION_MODE)
-STUB_PTR(OH_MD_KEY_VIDEO_DECODER_FRAME_RETENTION_RATIO)
-STUB_PTR(OH_MD_KEY_VIDEO_DECODER_OUTPUT_COLOR_SPACE)
-STUB_PTR(OH_MD_KEY_VIDEO_DECODER_OUTPUT_ENABLE_VRR)
-STUB_PTR(OH_MD_KEY_VIDEO_DECODER_SPEED)
-STUB_PTR(OH_MD_KEY_VIDEO_ENABLE_LOW_LATENCY)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_ENABLE_B_FRAME)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_ENABLE_PTS_BASED_RATECONTROL)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_ENABLE_TEMPORAL_SCALABILITY)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_LTR_FRAME_COUNT)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_MAX_B_FRAMES)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_MSE)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PER_FRAME_MARK_LTR)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PER_FRAME_USE_LTR)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_BOTTOM)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_LEFT)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_RIGHT)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_TOP)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PREPROC_DOWNSAMPLING_HEIGHT)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PREPROC_DOWNSAMPLING_WIDTH)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_PREPROC_DROP_TO_FRAME_RATE)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_QP_AVERAGE)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_QP_MAX)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_QP_MIN)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_REPEAT_PREVIOUS_FRAME_AFTER)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_REPEAT_PREVIOUS_MAX_COUNT)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_ROI_PARAMS)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_GOP_REFERENCE_MODE)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_GOP_SIZE)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_LAYER_ID)
-STUB_PTR(OH_MD_KEY_VIDEO_ENCODE_BITRATE_MODE)
-STUB_PTR(OH_MD_KEY_VIDEO_IS_HDR_VIVID)
-STUB_PTR(OH_MD_KEY_VIDEO_NATIVE_BUFFER_FORMAT)
-STUB_PTR(OH_MD_KEY_VIDEO_PER_FRAME_IS_LTR)
-STUB_PTR(OH_MD_KEY_VIDEO_PER_FRAME_POC)
-STUB_PTR(OH_MD_KEY_VIDEO_PIC_HEIGHT)
-STUB_PTR(OH_MD_KEY_VIDEO_PIC_WIDTH)
-STUB_PTR(OH_MD_KEY_VIDEO_SAR)
-STUB_PTR(OH_MD_KEY_VIDEO_SLICE_HEIGHT)
-STUB_PTR(OH_MD_KEY_VIDEO_STRIDE)
-STUB_PTR(OH_MD_KEY_VIDEO_TRANSFORM_TYPE)
-STUB_PTR(OH_MD_KEY_WIDTH)
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AAC_IS_ADTS = "OH_MD_KEY_AAC_IS_ADTS";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ALBUM = "OH_MD_KEY_ALBUM";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ALBUM_ARTIST = "OH_MD_KEY_ALBUM_ARTIST";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ALTITUDE = "OH_MD_KEY_ALTITUDE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ARTIST = "OH_MD_KEY_ARTIST";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_COMPRESSION_LEVEL = "OH_MD_KEY_AUDIO_COMPRESSION_LEVEL";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_OBJECT_BITRATE = "OH_MD_KEY_AUDIO_OBJECT_BITRATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_OBJECT_NUMBER = "OH_MD_KEY_AUDIO_OBJECT_NUMBER";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_SAMPLE_FORMAT = "OH_MD_KEY_AUDIO_SAMPLE_FORMAT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_SOUNDBED_BITRATE = "OH_MD_KEY_AUDIO_SOUNDBED_BITRATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_SOUNDBED_LAYOUT = "OH_MD_KEY_AUDIO_SOUNDBED_LAYOUT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_VIVID_METADATA = "OH_MD_KEY_AUDIO_VIVID_METADATA";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUDIO_VIVID_SIGNAL_FORMAT = "OH_MD_KEY_AUDIO_VIVID_SIGNAL_FORMAT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUD_CHANNEL_COUNT = "OH_MD_KEY_AUD_CHANNEL_COUNT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_AUD_SAMPLE_RATE = "OH_MD_KEY_AUD_SAMPLE_RATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_BITRATE = "OH_MD_KEY_BITRATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_BITS_PER_CODED_SAMPLE = "OH_MD_KEY_BITS_PER_CODED_SAMPLE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_BLOCK_ALIGN = "OH_MD_KEY_BLOCK_ALIGN";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_BUFFER_DURATION = "OH_MD_KEY_BUFFER_DURATION";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_BUFFER_SKIP_SAMPLES_INFO = "OH_MD_KEY_BUFFER_SKIP_SAMPLES_INFO";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_CHANNEL_LAYOUT = "OH_MD_KEY_CHANNEL_LAYOUT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_CODEC_CONFIG = "OH_MD_KEY_CODEC_CONFIG";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_CODEC_MIME = "OH_MD_KEY_CODEC_MIME";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_COLOR_PRIMARIES = "OH_MD_KEY_COLOR_PRIMARIES";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_COMMENT = "OH_MD_KEY_COMMENT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_COMPLIANCE_LEVEL = "OH_MD_KEY_COMPLIANCE_LEVEL";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_COPYRIGHT = "OH_MD_KEY_COPYRIGHT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_CREATION_TIME = "OH_MD_KEY_CREATION_TIME";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_DATE = "OH_MD_KEY_DATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_DECODING_TIMESTAMP = "OH_MD_KEY_DECODING_TIMESTAMP";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_DESCRIPTION = "OH_MD_KEY_DESCRIPTION";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_DURATION = "OH_MD_KEY_DURATION";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ENABLE_BUFFER_SKIP_SAMPLES = "OH_MD_KEY_ENABLE_BUFFER_SKIP_SAMPLES";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ENABLE_MOOV_FRONT = "OH_MD_KEY_ENABLE_MOOV_FRONT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ENABLE_SYNC_MODE = "OH_MD_KEY_ENABLE_SYNC_MODE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_FRAME_RATE = "OH_MD_KEY_FRAME_RATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_GENRE = "OH_MD_KEY_GENRE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_HDR_TYPE = "OH_MD_KEY_HDR_TYPE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_HEIGHT = "OH_MD_KEY_HEIGHT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_IDENTIFICATION_HEADER = "OH_MD_KEY_IDENTIFICATION_HEADER";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_I_FRAME_INTERVAL = "OH_MD_KEY_I_FRAME_INTERVAL";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_LANGUAGE = "OH_MD_KEY_LANGUAGE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_LATITUDE = "OH_MD_KEY_LATITUDE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_LONGITUDE = "OH_MD_KEY_LONGITUDE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_LYRICS = "OH_MD_KEY_LYRICS";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_MATRIX_COEFFICIENTS = "OH_MD_KEY_MATRIX_COEFFICIENTS";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_MAX_BITRATE = "OH_MD_KEY_MAX_BITRATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_MAX_INPUT_SIZE = "OH_MD_KEY_MAX_INPUT_SIZE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_PIXEL_FORMAT = "OH_MD_KEY_PIXEL_FORMAT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_PROFILE = "OH_MD_KEY_PROFILE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_QUALITY = "OH_MD_KEY_QUALITY";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_RANGE_FLAG = "OH_MD_KEY_RANGE_FLAG";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_REFERENCE_TRACK_IDS = "OH_MD_KEY_REFERENCE_TRACK_IDS";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_REQUEST_I_FRAME = "OH_MD_KEY_REQUEST_I_FRAME";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_ROTATION = "OH_MD_KEY_ROTATION";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_SBR = "OH_MD_KEY_SBR";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_SCALING_MODE = "OH_MD_KEY_SCALING_MODE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_SETUP_HEADER = "OH_MD_KEY_SETUP_HEADER";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_SQR_FACTOR = "OH_MD_KEY_SQR_FACTOR";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_START_TIME = "OH_MD_KEY_START_TIME";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_TITLE = "OH_MD_KEY_TITLE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_TRACK_COUNT = "OH_MD_KEY_TRACK_COUNT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_TRACK_DESCRIPTION = "OH_MD_KEY_TRACK_DESCRIPTION";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_TRACK_REFERENCE_TYPE = "OH_MD_KEY_TRACK_REFERENCE_TYPE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_TRACK_START_TIME = "OH_MD_KEY_TRACK_START_TIME";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_TRACK_TYPE = "OH_MD_KEY_TRACK_TYPE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_TRANSFER_CHARACTERISTICS = "OH_MD_KEY_TRANSFER_CHARACTERISTICS";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_CROP_BOTTOM = "OH_MD_KEY_VIDEO_CROP_BOTTOM";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_CROP_LEFT = "OH_MD_KEY_VIDEO_CROP_LEFT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_CROP_RIGHT = "OH_MD_KEY_VIDEO_CROP_RIGHT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_CROP_TOP = "OH_MD_KEY_VIDEO_CROP_TOP";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_DECODER_BLANK_FRAME_ON_SHUTDOWN = "OH_MD_KEY_VIDEO_DECODER_BLANK_FRAME_ON_SHUTDOWN";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_DECODER_FRAME_RETENTION_MODE = "OH_MD_KEY_VIDEO_DECODER_FRAME_RETENTION_MODE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_DECODER_FRAME_RETENTION_RATIO = "OH_MD_KEY_VIDEO_DECODER_FRAME_RETENTION_RATIO";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_DECODER_OUTPUT_COLOR_SPACE = "OH_MD_KEY_VIDEO_DECODER_OUTPUT_COLOR_SPACE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_DECODER_OUTPUT_ENABLE_VRR = "OH_MD_KEY_VIDEO_DECODER_OUTPUT_ENABLE_VRR";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_DECODER_SPEED = "OH_MD_KEY_VIDEO_DECODER_SPEED";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENABLE_LOW_LATENCY = "OH_MD_KEY_VIDEO_ENABLE_LOW_LATENCY";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_ENABLE_B_FRAME = "OH_MD_KEY_VIDEO_ENCODER_ENABLE_B_FRAME";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_ENABLE_PTS_BASED_RATECONTROL = "OH_MD_KEY_VIDEO_ENCODER_ENABLE_PTS_BASED_RATECONTROL";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_ENABLE_TEMPORAL_SCALABILITY = "OH_MD_KEY_VIDEO_ENCODER_ENABLE_TEMPORAL_SCALABILITY";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_LTR_FRAME_COUNT = "OH_MD_KEY_VIDEO_ENCODER_LTR_FRAME_COUNT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_MAX_B_FRAMES = "OH_MD_KEY_VIDEO_ENCODER_MAX_B_FRAMES";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_MSE = "OH_MD_KEY_VIDEO_ENCODER_MSE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PER_FRAME_MARK_LTR = "OH_MD_KEY_VIDEO_ENCODER_PER_FRAME_MARK_LTR";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PER_FRAME_USE_LTR = "OH_MD_KEY_VIDEO_ENCODER_PER_FRAME_USE_LTR";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_BOTTOM = "OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_BOTTOM";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_LEFT = "OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_LEFT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_RIGHT = "OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_RIGHT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_TOP = "OH_MD_KEY_VIDEO_ENCODER_PREPROC_CROP_TOP";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PREPROC_DOWNSAMPLING_HEIGHT = "OH_MD_KEY_VIDEO_ENCODER_PREPROC_DOWNSAMPLING_HEIGHT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PREPROC_DOWNSAMPLING_WIDTH = "OH_MD_KEY_VIDEO_ENCODER_PREPROC_DOWNSAMPLING_WIDTH";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_PREPROC_DROP_TO_FRAME_RATE = "OH_MD_KEY_VIDEO_ENCODER_PREPROC_DROP_TO_FRAME_RATE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_QP_AVERAGE = "OH_MD_KEY_VIDEO_ENCODER_QP_AVERAGE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_QP_MAX = "OH_MD_KEY_VIDEO_ENCODER_QP_MAX";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_QP_MIN = "OH_MD_KEY_VIDEO_ENCODER_QP_MIN";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_REPEAT_PREVIOUS_FRAME_AFTER = "OH_MD_KEY_VIDEO_ENCODER_REPEAT_PREVIOUS_FRAME_AFTER";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_REPEAT_PREVIOUS_MAX_COUNT = "OH_MD_KEY_VIDEO_ENCODER_REPEAT_PREVIOUS_MAX_COUNT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_ROI_PARAMS = "OH_MD_KEY_VIDEO_ENCODER_ROI_PARAMS";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_GOP_REFERENCE_MODE = "OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_GOP_REFERENCE_MODE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_GOP_SIZE = "OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_GOP_SIZE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_LAYER_ID = "OH_MD_KEY_VIDEO_ENCODER_TEMPORAL_LAYER_ID";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_ENCODE_BITRATE_MODE = "OH_MD_KEY_VIDEO_ENCODE_BITRATE_MODE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_IS_HDR_VIVID = "OH_MD_KEY_VIDEO_IS_HDR_VIVID";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_NATIVE_BUFFER_FORMAT = "OH_MD_KEY_VIDEO_NATIVE_BUFFER_FORMAT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_PER_FRAME_IS_LTR = "OH_MD_KEY_VIDEO_PER_FRAME_IS_LTR";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_PER_FRAME_POC = "OH_MD_KEY_VIDEO_PER_FRAME_POC";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_PIC_HEIGHT = "OH_MD_KEY_VIDEO_PIC_HEIGHT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_PIC_WIDTH = "OH_MD_KEY_VIDEO_PIC_WIDTH";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_SAR = "OH_MD_KEY_VIDEO_SAR";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_SLICE_HEIGHT = "OH_MD_KEY_VIDEO_SLICE_HEIGHT";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_STRIDE = "OH_MD_KEY_VIDEO_STRIDE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_VIDEO_TRANSFORM_TYPE = "OH_MD_KEY_VIDEO_TRANSFORM_TYPE";
+__attribute__((visibility("default"))) const char *OH_MD_KEY_WIDTH = "OH_MD_KEY_WIDTH";
