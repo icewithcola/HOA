@@ -165,6 +165,24 @@
         /* musl libc ABI symbols not in bionic */
         __assert_fail;
         bcmp;
+        __fd_chk;
+        atexit;
+        __h_errno_location;
+        h_errno;
+
+        /* OHOS NetConn compat symbols */
+        Java_app_hackeris_hoa_net_HoaNetConnBridge_nativeInit;
+        OH_NetConn_HasDefaultNet;
+        OH_NetConn_GetDefaultNet;
+        OH_NetConn_IsDefaultNetMetered;
+        OH_NetConn_GetConnectionProperties;
+        OH_NetConn_GetNetCapabilities;
+        OH_NetConn_GetDefaultHttpProxy;
+        OH_NetConn_GetAllNets;
+        OH_NetConn_BindSocket;
+        OH_NetConn_RegisterDefaultNetConnCallback;
+        OH_NetConn_RegisterNetConnCallback;
+        OH_NetConn_UnregisterNetConnCallback;
 
     local:
         *;
