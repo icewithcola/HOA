@@ -32,6 +32,9 @@
 #endif
 #endif
 #include "pixel_map.h"
+#if defined(ANDROID_PLATFORM) && defined(RENDER_EXTRACT_SUPPORTED)
+#include <android/native_window.h>
+#endif
 
 namespace OHOS::Ace::NG {
 RenderTextureImpl::~RenderTextureImpl()
@@ -76,19 +79,27 @@ void RenderTextureImpl::InitSurface()
         CHECK_NULL_VOID(callback);
         callback->ProcessTextureRefresh(instanceId, textureId);
     });
-    extTexture_->SetCreateCallback([weak = WeakClaim(this)]() {
-        auto surfaceImpl = weak.Upgrade();
-        CHECK_NULL_VOID(surfaceImpl);
-        auto callback = surfaceImpl->extSurfaceCallback_;
-        CHECK_NULL_VOID(callback);
-        callback->ProcessSurfaceCreate();
+    extTexture_->SetCreateCallback([weak = WeakClaim(this), uiTaskExecutor]() {
+        uiTaskExecutor.PostTask(
+            [weak]() {
+                auto surfaceImpl = weak.Upgrade();
+                CHECK_NULL_VOID(surfaceImpl);
+                auto callback = surfaceImpl->extSurfaceCallback_;
+                CHECK_NULL_VOID(callback);
+                callback->ProcessSurfaceCreate();
+            },
+            "ArkUITextureSurfaceCreate");
     });
-    extTexture_->SetSurfaceChanged([weak = WeakClaim(this)](int32_t width, int32_t height) {
-        auto surfaceImpl = weak.Upgrade();
-        CHECK_NULL_VOID(surfaceImpl);
-        auto callback = surfaceImpl->extSurfaceCallback_;
-        CHECK_NULL_VOID(callback);
-        callback->ProcessSurfaceChange(width, height);
+    extTexture_->SetSurfaceChanged([weak = WeakClaim(this), uiTaskExecutor](int32_t width, int32_t height) {
+        uiTaskExecutor.PostTask(
+            [weak, width, height]() {
+                auto surfaceImpl = weak.Upgrade();
+                CHECK_NULL_VOID(surfaceImpl);
+                auto callback = surfaceImpl->extSurfaceCallback_;
+                CHECK_NULL_VOID(callback);
+                callback->ProcessSurfaceChange(width, height);
+            },
+            "ArkUITextureSurfaceChange");
     });
 }
 
@@ -127,7 +138,15 @@ void RenderTextureImpl::CreateNativeWindow()
 #endif
 }
 
-void RenderTextureImpl::AdjustNativeWindowSize(uint32_t width, uint32_t height) {}
+void RenderTextureImpl::AdjustNativeWindowSize(uint32_t width, uint32_t height)
+{
+#if defined(ANDROID_PLATFORM) && defined(RENDER_EXTRACT_SUPPORTED)
+    if (nativeWindow_ != nullptr && width > 0 && height > 0) {
+        ANativeWindow_setBuffersGeometry(static_cast<ANativeWindow*>(nativeWindow_),
+            static_cast<int32_t>(width), static_cast<int32_t>(height), WINDOW_FORMAT_RGBA_8888);
+    }
+#endif
+}
 
 std::string RenderTextureImpl::GetUniqueId() const
 {

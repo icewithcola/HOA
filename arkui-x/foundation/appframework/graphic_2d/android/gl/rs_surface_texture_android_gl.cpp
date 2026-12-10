@@ -112,6 +112,9 @@ bool AndroidSurfaceTextureGL::OnCreateTextureImage(RSPaintFilterCanvas& canvas)
 void AndroidSurfaceTextureGL::ApplyClipRectScale(RSPaintFilterCanvas& canvas, const Drawing::Rect& clipRect)
 {
     if (transform_.IsIdentity()) {
+        canvas.Save();
+        canvas.Translate(clipRect.GetLeft(), clipRect.GetTop());
+        canvas.Scale(clipRect.GetWidth(), clipRect.GetHeight());
         canvas.DrawImage(*cachedImage_, 0, 0, Drawing::SamplingOptions()); // 0:scalX, 0:scalY
         return;
     }

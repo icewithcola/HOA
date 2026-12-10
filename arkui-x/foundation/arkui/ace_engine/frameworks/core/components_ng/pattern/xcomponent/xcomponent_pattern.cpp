@@ -196,6 +196,39 @@ void XComponentPattern::InitSurface()
     renderSurface_->SetBufferUsage(BUFFER_USAGE_XCOMPONENT);
     std::string xComponentType = GetType() == XComponentType::SURFACE ? "s" : "t";
     renderSurface_->SetBufferTypeLeak(BUFFER_USAGE_XCOMPONENT + "-" + xComponentType + "-" + GetId());
+#ifdef RENDER_EXTRACT_SUPPORTED
+    if (ShouldUseTextureSurface()) {
+        RegisterRenderContextCallBack();
+#ifdef IOS_PLATFORM
+        renderSurface_->SetPatternType(TEXTURETYPE_XCOMPONENT);
+#endif
+        if (type_ == XComponentType::SURFACE) {
+            auto pipelineContext = host->GetContextRefPtr();
+            CHECK_NULL_VOID(pipelineContext);
+            pipelineContext->AddOnAreaChangeNode(host->GetId());
+        }
+        renderSurface_->SetRenderContext(renderContext);
+        renderSurface_->SetIsTexture(true);
+        renderContext->OnNodeNameUpdate(GetId());
+    } else if (type_ == XComponentType::SURFACE) {
+        InitializeRenderContext();
+        if (!SystemProperties::GetExtSurfaceEnabled()) {
+            renderSurface_->SetRenderContext(renderContextForSurface_);
+        } else {
+            auto pipelineContext = host->GetContextRefPtr();
+            CHECK_NULL_VOID(pipelineContext);
+            pipelineContext->AddOnAreaChangeNode(host->GetId());
+            extSurfaceClient_ = MakeRefPtr<XComponentExtSurfaceCallbackClient>(WeakClaim(this));
+            renderSurface_->SetExtSurfaceCallback(extSurfaceClient_);
+        }
+        handlingSurfaceRenderContext_ = renderContextForSurface_;
+    }
+    renderSurface_->InitSurface();
+    renderSurface_->UpdateSurfaceConfig();
+    if (ShouldUseTextureSurface()) {
+        renderSurface_->RegisterBufferCallback();
+    }
+#else
     if (type_ == XComponentType::SURFACE) {
         InitializeRenderContext();
         if (!SystemProperties::GetExtSurfaceEnabled()) {
@@ -209,12 +242,6 @@ void XComponentPattern::InitSurface()
         }
         handlingSurfaceRenderContext_ = renderContextForSurface_;
     } else if (type_ == XComponentType::TEXTURE) {
-#ifdef RENDER_EXTRACT_SUPPORTED
-        RegisterRenderContextCallBack();
-#ifdef IOS_PLATFORM
-        renderSurface_->SetPatternType(TEXTURETYPE_XCOMPONENT);
-#endif
-#endif
         renderSurface_->SetRenderContext(renderContext);
         renderSurface_->SetIsTexture(true);
         renderContext->OnNodeNameUpdate(GetId());
@@ -224,6 +251,7 @@ void XComponentPattern::InitSurface()
     if (type_ == XComponentType::TEXTURE) {
         renderSurface_->RegisterBufferCallback();
     }
+#endif
     if (isTypedNode_ || isCNode_) {
         InitNativeWindow(initSize_.Width(), initSize_.Height());
     }
@@ -466,8 +494,8 @@ void XComponentPattern::InitializeRenderContext(bool isThreadSafeNode)
     ACE_UINODE_TRACE(GetHost());
     renderContextForSurface_ = RenderContext::Create();
 #ifdef RENDER_EXTRACT_SUPPORTED
-    auto contextType = type_ == XComponentType::TEXTURE ? RenderContext::ContextType::HARDWARE_TEXTURE
-                                                        : RenderContext::ContextType::HARDWARE_SURFACE;
+    auto contextType = ShouldUseTextureSurface() ? RenderContext::ContextType::HARDWARE_TEXTURE
+                                                 : RenderContext::ContextType::HARDWARE_SURFACE;
     RenderContext::ContextParam param = { contextType, "xcomponentSurface", RenderContext::PatternType::XCOM };
 #else
     RenderContext::ContextParam param = { RenderContext::ContextType::HARDWARE_SURFACE,
@@ -487,11 +515,24 @@ void XComponentPattern::InitializeRenderContext(bool isThreadSafeNode)
 }
 
 #ifdef RENDER_EXTRACT_SUPPORTED
+bool XComponentPattern::ShouldUseTextureSurface() const
+{
+#if defined(ANDROID_PLATFORM)
+    return type_ == XComponentType::TEXTURE || type_ == XComponentType::SURFACE;
+#else
+    return type_ == XComponentType::TEXTURE;
+#endif
+}
+
 RenderSurface::RenderSurfaceType XComponentPattern::CovertToRenderSurfaceType(const XComponentType& hostType)
 {
     switch (hostType) {
         case XComponentType::SURFACE:
+#if defined(ANDROID_PLATFORM)
+            return RenderSurface::RenderSurfaceType::TEXTURE;
+#else
             return RenderSurface::RenderSurfaceType::SURFACE;
+#endif
         case XComponentType::TEXTURE:
             return RenderSurface::RenderSurfaceType::TEXTURE;
         default:
@@ -918,15 +959,17 @@ void XComponentPattern::BeforeSyncGeometryProperties(const DirtySwapConfig& conf
     }
     HandleSurfaceChangeEvent(false, offsetChanged, sizeChanged, needFireNativeEvent, config.frameOffsetChange);
 #else
-    if (type_ == XComponentType::TEXTURE) {
+    if (ShouldUseTextureSurface()) {
         auto transformRelativeOffset = host->GetTransformRelativeOffset();
         renderSurface_->SetExtSurfaceBounds(
             static_cast<int32_t>(transformRelativeOffset.GetX() + localPosition_.GetX()),
             static_cast<int32_t>(transformRelativeOffset.GetY() + localPosition_.GetY()),
             static_cast<int32_t>(drawSize_.Width()), static_cast<int32_t>(drawSize_.Height()));
 #if defined(ANDROID_PLATFORM)
-        if (OHOS::Rosen::RSSystemProperties::IsUseVulkan() &&
-            !nativeWindow_ && drawSize_.IsPositive() && !isXComponentSizeInit_) {
+        if ((OHOS::Rosen::RSSystemProperties::IsUseVulkan() &&
+            !nativeWindow_ && drawSize_.IsPositive() && !isXComponentSizeInit_) ||
+            (hasPendingSurfaceCreate_ && drawSize_.IsPositive() && !nativeWindow_)) {
+            hasPendingSurfaceCreate_ = false;
             XComponentSizeInit();
         }
 #endif
@@ -1041,6 +1084,12 @@ void XComponentPattern::InitNativeWindow(float textureWidth, float textureHeight
 void XComponentPattern::XComponentSizeInit()
 {
     CHECK_RUN_ON(UI);
+#if defined(ANDROID_PLATFORM) && defined(RENDER_EXTRACT_SUPPORTED)
+    if (ShouldUseTextureSurface() && !drawSize_.IsPositive()) {
+        hasPendingSurfaceCreate_ = true;
+        return;
+    }
+#endif
     auto host = GetHost();
     CHECK_NULL_VOID(host);
     if (!isCNode_) {
@@ -2081,6 +2130,11 @@ void XComponentPattern::OnSurfaceChanged(const RectF& surfaceRect, bool needResi
     if (type_ == XComponentType::TEXTURE && OHOS::Rosen::RSSystemProperties::IsUseVulkan() && !nativeWindow_) {
         InitNativeWindow(width, height);
     }
+#ifdef RENDER_EXTRACT_SUPPORTED
+    if (ShouldUseTextureSurface() && !OHOS::Rosen::RSSystemProperties::IsUseVulkan() && !nativeWindow_) {
+        return;
+    }
+#endif
 #endif
     if (needResizeNativeWindow) {
         AdjustNativeWindowSize(width, height);

@@ -513,6 +513,7 @@ private:
 
 #ifdef RENDER_EXTRACT_SUPPORTED
     RenderSurface::RenderSurfaceType CovertToRenderSurfaceType(const XComponentType& hostType);
+    bool ShouldUseTextureSurface() const;
     void RegisterRenderContextCallBack();
     void RequestFocus();
 #endif
@@ -534,6 +535,7 @@ private:
 
     bool hasXComponentInit_ = false;
     bool isXComponentSizeInit_ = false;
+    bool hasPendingSurfaceCreate_ = false;
 
     RefPtr<TouchEventImpl> touchEvent_;
     OH_NativeXComponent_TouchEvent touchEventPoint_ = {};
