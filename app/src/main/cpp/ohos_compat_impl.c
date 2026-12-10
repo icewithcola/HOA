@@ -536,3 +536,151 @@ EXPORT int OH_NativeVSync_SetExpectedFrameRateRange(
     (void)range;
     return 0;
 }
+
+/* ── 7. libimage_source (OH_DecodingOptions_*) ──────────────────────────── */
+
+typedef struct {
+    uint32_t width;
+    uint32_t height;
+} Image_Size;
+
+typedef struct {
+    uint32_t x;
+    uint32_t y;
+    uint32_t width;
+    uint32_t height;
+} Image_Region;
+
+typedef struct OH_DecodingOptions {
+    int32_t pixelFormat;
+    int32_t cropAndScaleStrategy;
+    uint32_t index;
+    float rotate;
+    Image_Size desiredSize;
+    Image_Region desiredRegion;
+    int32_t desiredDynamicRange;
+    Image_Region cropRegion;
+    int32_t desiredColorSpace;
+} OH_DecodingOptions;
+
+EXPORT int32_t OH_DecodingOptions_Create(OH_DecodingOptions **options) {
+    if (!options) return 401;
+    OH_DecodingOptions *opt = (OH_DecodingOptions *)calloc(1, sizeof(OH_DecodingOptions));
+    if (!opt) return 62980104;
+    *options = opt;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_Release(OH_DecodingOptions *options) {
+    if (!options) return 401;
+    free(options);
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetPixelFormat(OH_DecodingOptions *options, int32_t *pixelFormat) {
+    if (!options || !pixelFormat) return 401;
+    *pixelFormat = options->pixelFormat;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetPixelFormat(OH_DecodingOptions *options, int32_t pixelFormat) {
+    if (!options) return 401;
+    options->pixelFormat = pixelFormat;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetCropAndScaleStrategy(OH_DecodingOptions *options, int32_t *strategy) {
+    if (!options || !strategy) return 401;
+    *strategy = options->cropAndScaleStrategy;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetCropAndScaleStrategy(OH_DecodingOptions *options, int32_t strategy) {
+    if (!options) return 401;
+    options->cropAndScaleStrategy = strategy;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetIndex(OH_DecodingOptions *options, uint32_t *index) {
+    if (!options || !index) return 401;
+    *index = options->index;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetIndex(OH_DecodingOptions *options, uint32_t index) {
+    if (!options) return 401;
+    options->index = index;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetRotate(OH_DecodingOptions *options, float *rotate) {
+    if (!options || !rotate) return 401;
+    *rotate = options->rotate;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetRotate(OH_DecodingOptions *options, float rotate) {
+    if (!options) return 401;
+    options->rotate = rotate;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetDesiredSize(OH_DecodingOptions *options, Image_Size *desiredSize) {
+    if (!options || !desiredSize) return 401;
+    *desiredSize = options->desiredSize;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetDesiredSize(OH_DecodingOptions *options, Image_Size *desiredSize) {
+    if (!options || !desiredSize) return 401;
+    options->desiredSize = *desiredSize;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetDesiredRegion(OH_DecodingOptions *options, Image_Region *desiredRegion) {
+    if (!options || !desiredRegion) return 401;
+    *desiredRegion = options->desiredRegion;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetDesiredRegion(OH_DecodingOptions *options, Image_Region *desiredRegion) {
+    if (!options || !desiredRegion) return 401;
+    options->desiredRegion = *desiredRegion;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetDesiredDynamicRange(OH_DecodingOptions *options, int32_t *desiredDynamicRange) {
+    if (!options || !desiredDynamicRange) return 401;
+    *desiredDynamicRange = options->desiredDynamicRange;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetDesiredDynamicRange(OH_DecodingOptions *options, int32_t desiredDynamicRange) {
+    if (!options) return 401;
+    options->desiredDynamicRange = desiredDynamicRange;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetCropRegion(OH_DecodingOptions *options, Image_Region *cropRegion) {
+    if (!options || !cropRegion) return 401;
+    *cropRegion = options->cropRegion;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetCropRegion(OH_DecodingOptions *options, Image_Region *cropRegion) {
+    if (!options || !cropRegion) return 401;
+    options->cropRegion = *cropRegion;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_GetDesiredColorSpace(OH_DecodingOptions *options, int32_t *colorSpace) {
+    if (!options || !colorSpace) return 401;
+    *colorSpace = options->desiredColorSpace;
+    return 0;
+}
+
+EXPORT int32_t OH_DecodingOptions_SetDesiredColorSpace(OH_DecodingOptions *options, int32_t colorSpace) {
+    if (!options) return 401;
+    options->desiredColorSpace = colorSpace;
+    return 0;
+}
