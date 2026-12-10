@@ -49,11 +49,26 @@ NAPI_EXPORT void PrintLog(LogLevel level, const char* fmt, ...);
 #define HILOG_ERROR(fmt, ...) HILOG_PRINT(Error, fmt, ##__VA_ARGS__)
 #define HILOG_WARN(fmt, ...) HILOG_PRINT(Warn, fmt, ##__VA_ARGS__)
 #define HILOG_INFO(fmt, ...) HILOG_PRINT(Info, fmt, ##__VA_ARGS__)
-#define HILOG_DEBUG(fmt, ...) HILOG_PRINT(Debug, fmt, ##__VA_ARGS__)
 #define MODULEMNG_HILOG_ERROR(fmt, ...) HILOG_PRINT(Error, fmt, ##__VA_ARGS__)
 #define MODULEMNG_HILOG_WARN(fmt, ...) HILOG_PRINT(Warn, fmt, ##__VA_ARGS__)
 #define MODULEMNG_HILOG_INFO(fmt, ...) HILOG_PRINT(Info, fmt, ##__VA_ARGS__)
+#ifdef NAPI_DEBUG_LOG
+#define HILOG_DEBUG(fmt, ...) HILOG_PRINT(Debug, fmt, ##__VA_ARGS__)
 #define MODULEMNG_HILOG_DEBUG(fmt, ...) HILOG_PRINT(Debug, fmt, ##__VA_ARGS__)
+#else
+#define HILOG_DEBUG(fmt, ...)                      \
+    do {                                           \
+        if (false) {                               \
+            HILOG_PRINT(Debug, fmt, ##__VA_ARGS__); \
+        }                                          \
+    } while (0)
+#define MODULEMNG_HILOG_DEBUG(fmt, ...)            \
+    do {                                           \
+        if (false) {                               \
+            HILOG_PRINT(Debug, fmt, ##__VA_ARGS__); \
+        }                                          \
+    } while (0)
+#endif
 
 #else
 
