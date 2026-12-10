@@ -7,8 +7,10 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import app.hackeris.hoa.logging.PrivateLogSettings
 import app.hackeris.hoa.vibrator.ACTION_VIBRATOR_SETTING_CHANGED
 import app.hackeris.hoa.vibrator.EXTRA_VIBRATOR_PASSTHROUGH_ENABLED
 import app.hackeris.hoa.vibrator.HoaVibratorBridge
@@ -17,10 +19,13 @@ import app.hackeris.hoa.vibrator.VIBRATOR_STATE_FILE_NAME
 import app.hackeris.hoa.vibrator.VibratorStateStore
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.io.File
+import java.io.IOException
 
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var store: VibratorStateStore
+    private lateinit var privateLogSettings: PrivateLogSettings
+    private lateinit var switchPrivateLogs: SwitchMaterial
     private lateinit var switchPassthrough: SwitchMaterial
     private lateinit var textStatus: TextView
     private lateinit var textHardware: TextView
@@ -28,6 +33,10 @@ class SettingsActivity : AppCompatActivity() {
 
     private val settingReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == PrivateLogSettings.ACTION_CHANGED) {
+                applyPrivateLogState()
+                return
+            }
             val enabled = intent?.getBooleanExtra(
                 EXTRA_VIBRATOR_PASSTHROUGH_ENABLED,
                 store.isPassthroughEnabled()
@@ -43,6 +52,18 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         store = VibratorStateStore(File(filesDir, VIBRATOR_STATE_FILE_NAME))
+        privateLogSettings = PrivateLogSettings.from(this)
+        switchPrivateLogs = findViewById(R.id.switch_show_private_logs)
+        switchPrivateLogs.isChecked = privateLogSettings.isEnabled()
+        switchPrivateLogs.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
+            try {
+                privateLogSettings.setEnabled(enabled)
+            } catch (_: IOException) {
+                applyPrivateLogState()
+                Toast.makeText(this, R.string.settings_private_logs_save_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
         switchPassthrough = findViewById(R.id.switch_vibrator_passthrough)
         textStatus = findViewById(R.id.text_vibrator_status)
         textHardware = findViewById(R.id.text_vibrator_hardware)
@@ -73,7 +94,9 @@ class SettingsActivity : AppCompatActivity() {
         ContextCompat.registerReceiver(
             this,
             settingReceiver,
-            IntentFilter(ACTION_VIBRATOR_SETTING_CHANGED),
+            IntentFilter(ACTION_VIBRATOR_SETTING_CHANGED).apply {
+                addAction(PrivateLogSettings.ACTION_CHANGED)
+            },
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
     }
@@ -81,6 +104,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyUiState(store.isPassthroughEnabled())
+        applyPrivateLogState()
     }
 
     override fun onStop() {
@@ -106,6 +130,15 @@ class SettingsActivity : AppCompatActivity() {
             HoaVibratorBridge.cancelHardwareOnly(this)
         }
         applyUiState(enabled)
+    }
+
+    private fun applyPrivateLogState() {
+        updatingUi = true
+        try {
+            switchPrivateLogs.isChecked = privateLogSettings.isEnabled()
+        } finally {
+            updatingUi = false
+        }
     }
 
     private fun applyUiState(enabled: Boolean) {

@@ -1,5 +1,6 @@
 package app.hackeris.hoa.sensor
 
+import app.hackeris.hoa.logging.PrivateLogSettings
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -153,6 +154,34 @@ class SensorControlTest {
 
         val notFound = handler.handleHttp("GET", "/sensor/barometer", "")
         assertEquals(404, notFound.statusCode)
+    }
+
+    @Test
+    fun privateLogSetting_isSharedAcrossHttpAndTcp() {
+        val flagFile = File(tempDir, "show_private_logs")
+        var changes = 0
+        val settings = PrivateLogSettings(flagFile) { changes++ }
+        val handler = SensorCommandHandler(store, privateLogSettings = settings)
+
+        val initial = handler.handleHttp("GET", "/settings", "")
+        assertEquals(200, initial.statusCode)
+        assertFalse(JSONObject(initial.jsonBody).getJSONObject("data").getBoolean("showPrivateLogs"))
+
+        val invalid = handler.handleHttp("POST", "/settings", """{"showPrivateLogs":null}""")
+        assertEquals(400, invalid.statusCode)
+        assertFalse(settings.isEnabled())
+        assertEquals(0, changes)
+
+        val enabled = handler.handleHttp("POST", "/settings", """{"showPrivateLogs":true}""")
+        assertEquals(200, enabled.statusCode)
+        assertTrue(PrivateLogSettings(flagFile).isEnabled())
+        val tcp = JSONObject(handler.handleLine("setting get show_private_logs").response)
+        assertTrue(tcp.getJSONObject("data").getBoolean("showPrivateLogs"))
+
+        val disabled = handler.handleLine("""{"cmd":"setting_set","key":"show_private_logs","value":false}""")
+        assertFalse(JSONObject(disabled.response).getJSONObject("data").getBoolean("showPrivateLogs"))
+        assertFalse(settings.isEnabled())
+        assertEquals(2, changes)
     }
 
     @Test

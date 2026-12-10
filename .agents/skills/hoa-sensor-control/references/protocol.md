@@ -41,8 +41,8 @@ Send one command per line (`\n` or `\r\n`). Every command returns one single-lin
 | `vibrator clear` | Clear recorded vibrator events | `vibrator clear` |
 | `vibrator setting [on\|off]` | Get or set Settings passthrough switch | `vibrator setting off` |
 | `vibrator on` / `vibrator off` | Turn Settings passthrough on/off | `vibrator off` |
-| `setting get [key]` | Read Settings (`vibrator_passthrough`) | `setting get` |
-| `setting set <key> <on\|off>` | Update Settings (`vibrator_passthrough`) | `setting set vibrator_passthrough off` |
+| `setting get [key]` | Read `vibrator_passthrough`, `show_private_logs`, or both | `setting get show_private_logs` |
+| `setting set <key> <on\|off>` | Update `vibrator_passthrough` or `show_private_logs` | `setting set show_private_logs on` |
 | `help` | List supported text commands | `help` |
 | `quit` / `exit` | Close persistent TCP connection cleanly | `quit` |
 
@@ -81,8 +81,13 @@ Send one compact JSON object per line (`\n`).
   {"cmd":"vibrator_clear"}
   {"cmd":"vibrator_setting"}
   {"cmd":"vibrator_setting","enabled":false}
+  ```
+- **Settings**:
+  ```json
   {"cmd":"setting_get","key":"vibrator_passthrough"}
   {"cmd":"setting_set","key":"vibrator_passthrough","value":true}
+  {"cmd":"setting_get","key":"show_private_logs"}
+  {"cmd":"setting_set","key":"show_private_logs","value":false}
   ```
 
 ---
@@ -106,8 +111,8 @@ All endpoints return `Content-Type: application/json; charset=utf-8` with `Acces
 | `POST /vibrator/clear` (or `/vibrator/reset`, `DELETE /vibrator/events`) | Clear recorded vibrator events | — |
 | `GET /vibrator/setting` (or `GET /settings/vibrator`) | Get vibrator passthrough switch | — |
 | `POST` or `PUT /vibrator/setting` (or `/settings/vibrator`) | Set vibrator passthrough switch | JSON `{"enabled":true\|false}` or `{"passthroughEnabled":...}` or query `?enabled=...` |
-| `GET /settings` | Get exposed HOA settings (`vibratorPassthrough`) | — |
-| `POST` or `PUT /settings` | Update HOA settings | JSON `{"vibratorPassthrough":true\|false}` (aliases: `vibratorEnabled`, `passthroughEnabled`) |
+| `GET /settings` | Read `data.vibratorPassthrough` and `data.showPrivateLogs` | — |
+| `POST` or `PUT /settings` | Update one HOA setting | JSON `{"showPrivateLogs":true\|false}` or `{"vibratorPassthrough":true\|false}` (aliases: `vibratorEnabled`, `passthroughEnabled`) |
 
 ---
 

@@ -2,6 +2,7 @@ package app.hackeris.hoa
 
 import android.webkit.WebView
 import app.hackeris.hoa.logging.LogWriter
+import app.hackeris.hoa.logging.PrivateLogSettings
 import ohos.stage.ability.adapter.StageApplication
 import ohos.stage.ability.adapter.StageApplicationDelegate
 import java.io.File
@@ -27,6 +28,7 @@ class HoaApplication : StageApplication() {
         // MainActivity and does not need the native engine at all.
         // This shaves ~1-2 s off the cold-start time of the launcher activity.
         if (isHapProcess()) {
+            PrivateLogSettings.initNative(this)
             LogWriter.e(TAG, "HAP process detected — initializing ArkUI-X runtime")
             initArkUIX()
         } else {

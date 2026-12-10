@@ -2,38 +2,20 @@
  * libhilog_ndk.z.so stub for HOA.
  *
  * OHOS HAP native .so files link against libhilog_ndk.z.so via DT_NEEDED.
- * This stub implements OH_LOG_Print by forwarding to Android's
- * __android_log_print.  OHOS privacy specifiers ({public}/{private})
- * are stripped from the format string since Android's printf does not
- * understand them.
+ * Format OHOS privacy specifiers before writing to Android logcat.
  */
 #include <android/log.h>
 #include <stdarg.h>
-#include <stdlib.h>
-#include <string.h>
 
-static char *strip_privacy(const char *fmt)
+#include "hoa_log_privacy.h"
+#include "vsnprintf_s_p.h"
+
+static int print_log(int level, const char *tag, const char *fmt, va_list ap)
 {
-    size_t len = strlen(fmt);
-    char *out = (char *)malloc(len + 1);
-    if (!out) return NULL;
-    const char *p = fmt;
-    char *q = out;
-    while (*p) {
-        if (*p == '%' && p[1] == '{') {
-            *q++ = *p++;  // copy %
-            if (strncmp(p, "{public}", 8) == 0)
-                p += 8;
-            else if (strncmp(p, "{private}", 9) == 0)
-                p += 9;
-            else
-                *q++ = *p++;  // unknown, copy {
-        } else {
-            *q++ = *p++;
-        }
-    }
-    *q = '\0';
-    return out;
+    // Android logcat accepts a payload of about 4 KiB.
+    char message[4096];
+    vsnprintfp_s(message, sizeof(message), sizeof(message) - 1, !HoaShowPrivateLogs(), fmt, ap);
+    return __android_log_write(level, tag ? tag : "HOA", message);
 }
 
 int OH_LOG_Print(int type, int level, unsigned int domain, const char *tag,
@@ -41,13 +23,10 @@ int OH_LOG_Print(int type, int level, unsigned int domain, const char *tag,
 {
     (void)type;
     (void)domain;
-    char *clean = strip_privacy(fmt);
     va_list ap;
     va_start(ap, fmt);
-    int ret = __android_log_vprint(level, tag ? tag : "HOA",
-                                   clean ? clean : fmt, ap);
+    int ret = print_log(level, tag, fmt, ap);
     va_end(ap);
-    free(clean);
     return ret;
 }
 
@@ -84,11 +63,7 @@ int OH_LOG_VPrint(int type, int level, unsigned int domain, const char *tag,
 {
     (void)type;
     (void)domain;
-    char *clean = strip_privacy(fmt);
-    int ret = __android_log_vprint(level, tag ? tag : "HOA",
-                                   clean ? clean : fmt, ap);
-    free(clean);
-    return ret;
+    return print_log(level, tag, fmt, ap);
 }
 
 void OH_LOG_SetCallback(void (*callback)(int, int, unsigned int,

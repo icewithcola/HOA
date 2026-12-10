@@ -14,6 +14,9 @@
  */
 
 #include "properties.h"
+#ifdef ANDROID_PLATFORM
+#include "hoa_log_privacy.h"
+#endif
 
 namespace OHOS::HiviewDFX {
 bool IsDebugOn()
@@ -23,6 +26,10 @@ bool IsDebugOn()
 
 bool IsPrivateModeEnable()
 {
+#ifdef ANDROID_PLATFORM
+    return !HoaShowPrivateLogs();
+#else
     return true;
+#endif
 }
 } // namespace OHOS::HiviewDFX
