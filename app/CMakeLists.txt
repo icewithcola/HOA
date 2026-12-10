@@ -206,3 +206,144 @@ target_include_directories(native_image PRIVATE
 )
 
 target_link_libraries(native_image PRIVATE native_window android log)
+
+# libuv.so — Full libuv built from arkui-x/third_party/libuv
+# Exports all uv_* symbols directly with SONAME "libuv.so".
+set(LIBUV_DIR ${CMAKE_SOURCE_DIR}/../arkui-x/third_party/libuv)
+add_library(uv SHARED
+    ${LIBUV_DIR}/src/fs-poll.c
+    ${LIBUV_DIR}/src/idna.c
+    ${LIBUV_DIR}/src/inet.c
+    ${LIBUV_DIR}/src/random.c
+    ${LIBUV_DIR}/src/strscpy.c
+    ${LIBUV_DIR}/src/strtok.c
+    ${LIBUV_DIR}/src/thread-common.c
+    ${LIBUV_DIR}/src/threadpool.c
+    ${LIBUV_DIR}/src/timer.c
+    ${LIBUV_DIR}/src/uv-common.c
+    ${LIBUV_DIR}/src/uv-data-getter-setters.c
+    ${LIBUV_DIR}/src/version.c
+    ${LIBUV_DIR}/src/unix/async.c
+    ${LIBUV_DIR}/src/unix/core.c
+    ${LIBUV_DIR}/src/unix/dl.c
+    ${LIBUV_DIR}/src/unix/fs.c
+    ${LIBUV_DIR}/src/unix/getaddrinfo.c
+    ${LIBUV_DIR}/src/unix/getnameinfo.c
+    ${LIBUV_DIR}/src/unix/linux.c
+    ${LIBUV_DIR}/src/unix/loop-watcher.c
+    ${LIBUV_DIR}/src/unix/loop.c
+    ${LIBUV_DIR}/src/unix/pipe.c
+    ${LIBUV_DIR}/src/unix/poll.c
+    ${LIBUV_DIR}/src/unix/process.c
+    ${LIBUV_DIR}/src/unix/procfs-exepath.c
+    ${LIBUV_DIR}/src/unix/proctitle.c
+    ${LIBUV_DIR}/src/unix/random-devurandom.c
+    ${LIBUV_DIR}/src/unix/random-getentropy.c
+    ${LIBUV_DIR}/src/unix/random-getrandom.c
+    ${LIBUV_DIR}/src/unix/random-sysctl-linux.c
+    ${LIBUV_DIR}/src/unix/signal.c
+    ${LIBUV_DIR}/src/unix/stream.c
+    ${LIBUV_DIR}/src/unix/tcp.c
+    ${LIBUV_DIR}/src/unix/thread.c
+    ${LIBUV_DIR}/src/unix/tty.c
+    ${LIBUV_DIR}/src/unix/udp.c
+    src/main/cpp/uv_android_compat.c
+)
+
+set_target_properties(uv PROPERTIES
+    OUTPUT_NAME "uv"
+    LINK_FLAGS "-Wl,-soname,libuv.so"
+)
+
+target_include_directories(uv PRIVATE
+    ${LIBUV_DIR}/include
+    ${LIBUV_DIR}/src
+    ${LIBUV_DIR}/src/unix
+)
+
+target_compile_definitions(uv PRIVATE _GNU_SOURCE _POSIX_C_SOURCE=200112)
+target_compile_options(uv PRIVATE -Wno-unused-parameter -Wno-incompatible-pointer-types)
+target_link_libraries(uv PRIVATE dl)
+
+# libglobal_resmgr.so — OHOS global.resmgr NAPI + resmgr.abc module
+# Fixes RequireNapi("global.resmgr") failure from jsPreload.js.
+add_library(global_resmgr SHARED src/main/cpp/global_resmgr_stub.cpp)
+
+set_target_properties(global_resmgr PROPERTIES
+    OUTPUT_NAME "global_resmgr"
+    LINK_FLAGS "-Wl,-soname,libglobal_resmgr.so"
+)
+
+target_include_directories(global_resmgr PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+
+target_link_directories(global_resmgr PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(global_resmgr PRIVATE arkui_android log)
+
+# libavplayer.so — OHOS AVPlayer C NDK stub
+add_library(avplayer SHARED src/main/cpp/avplayer_stub.c)
+
+set_target_properties(avplayer PROPERTIES
+    OUTPUT_NAME "avplayer"
+    LINK_FLAGS "-Wl,-soname,libavplayer.so"
+)
+
+target_link_libraries(avplayer PRIVATE log)
+
+# libnative_drawing.so — OHOS 2D Drawing C NDK bridge + stubs
+add_library(native_drawing SHARED
+    src/main/cpp/native_drawing_bridge.c
+    src/main/cpp/native_drawing_stubs.c
+)
+
+set_target_properties(native_drawing PROPERTIES
+    OUTPUT_NAME "native_drawing"
+    LINK_FLAGS "-Wl,-soname,libnative_drawing.so"
+)
+
+target_link_libraries(native_drawing PRIVATE log m)
+
+# libnative_display_manager.so — OHOS DisplayManager C NDK + Android DisplayMetrics JNI bridge
+add_library(native_display_manager SHARED src/main/cpp/native_display_manager_bridge.c)
+
+set_target_properties(native_display_manager PROPERTIES
+    OUTPUT_NAME "native_display_manager"
+    LINK_FLAGS "-Wl,-soname,libnative_display_manager.so"
+)
+
+target_link_libraries(native_display_manager PRIVATE log)
+
+# libpixelmap_ndk.z.so — OHOS Pixelmap C NDK bridge
+add_library(pixelmap_ndk_z SHARED src/main/cpp/pixelmap_ndk_bridge.c)
+
+set_target_properties(pixelmap_ndk_z PROPERTIES
+    OUTPUT_NAME "pixelmap_ndk.z"
+    LINK_FLAGS "-Wl,-soname,libpixelmap_ndk.z.so"
+)
+
+target_link_libraries(pixelmap_ndk_z PRIVATE log)
+
+# libohcrypto.so — OHOS Crypto Framework C NDK bridge backed by libcrypto_openssl.so
+add_library(ohcrypto SHARED src/main/cpp/ohcrypto_bridge.c)
+
+set_target_properties(ohcrypto PROPERTIES
+    OUTPUT_NAME "ohcrypto"
+    LINK_FLAGS "-Wl,-soname,libohcrypto.so"
+)
+
+target_include_directories(ohcrypto PRIVATE
+    ${CMAKE_SOURCE_DIR}/../arkui-x/base/security/crypto_framework/interfaces/kits/native/include
+)
+
+target_link_libraries(ohcrypto PRIVATE log dl)
+
+# libffrt.z.so — OHOS FFRT C NDK bridge backed by pthreads
+add_library(ffrt_z SHARED src/main/cpp/ffrt_bridge.c)
+
+set_target_properties(ffrt_z PROPERTIES
+    OUTPUT_NAME "ffrt.z"
+    LINK_FLAGS "-Wl,-soname,libffrt.z.so"
+)
+
+target_link_libraries(ffrt_z PRIVATE log)

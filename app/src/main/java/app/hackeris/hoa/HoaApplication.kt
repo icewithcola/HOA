@@ -200,6 +200,32 @@ class HoaApplication : StageApplication() {
             LogWriter.e(TAG, "System.loadLibrary(\"deviceinfo_ndk.z\") — FAILED", e)
         }
 
+        // Wire OH_NetConn_HasDefaultNet in libb.so to Android ConnectivityManager.
+        app.hackeris.hoa.net.HoaNetConnBridge.init(this)
+
+        // Preload OHOS system NDK shims & global.resmgr into clns-9 before any
+        // business HAP .so files are dlopen'd.
+        val sysLibs = listOf(
+            "uv",
+            "global_resmgr",
+            "avplayer",
+            "native_drawing",
+            "native_display_manager",
+            "pixelmap_ndk.z",
+            "crypto_openssl",
+            "ohcrypto",
+            "ffrt.z"
+        )
+        for (lib in sysLibs) {
+            try {
+                System.loadLibrary(lib)
+                LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — SUCCESS")
+            } catch (e: UnsatisfiedLinkError) {
+                LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — FAILED", e)
+            }
+        }
+        app.hackeris.hoa.display.HoaDisplayBridge.init(this)
+
         // ——— HOA: redirect storage (Preferences/RDB/KV Store) to per-HAP dir ———
         // By default ArkUI-X sets filesDir to the app-level path so all HAPs
         // share files/preference/, files/database/, etc.  We override with the
