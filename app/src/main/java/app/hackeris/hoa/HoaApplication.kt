@@ -49,6 +49,32 @@ class HoaApplication : StageApplication() {
         LogWriter.e(TAG, "========== HOA Application onCreate END ==========")
     }
 
+    /**
+     * dlopen the library RTLD_GLOBAL before System.loadLibrary. bionic does
+     * not promote a library that was first opened RTLD_LOCAL, so the global
+     * open has to be the first one.
+     */
+    private fun loadLibraryGlobalFirst(shortName: String): Boolean {
+        val soName = "lib$shortName.so"
+        val globalOk = try {
+            app.hackeris.hoa.hap.ElfPatcher.loadGlobal(soName)
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "loadGlobal(\"$soName\") — FAILED", e)
+            false
+        }
+        LogWriter.e(TAG, "loadGlobal(\"$soName\") — ${if (globalOk) "SUCCESS" else "FAILED"}")
+        return try {
+            System.loadLibrary(shortName)
+            LogWriter.e(TAG, "System.loadLibrary(\"$shortName\") — SUCCESS")
+            true
+        } catch (e: UnsatisfiedLinkError) {
+            if (!globalOk) {
+                LogWriter.e(TAG, "System.loadLibrary(\"$shortName\") — FAILED", e)
+            }
+            globalOk
+        }
+    }
+
     private fun initArkUIX() {
         // Android 10+ requires setDataDirectorySuffix for WebView multi-process.
         // Without this, the second HAP process that creates a WebView gets a
@@ -154,12 +180,8 @@ class HoaApplication : StageApplication() {
         }
 
         // Sensor C NDK + SHM/JNI bridge (libohsensor.so) and @ohos.sensor NAPI module (libsensor_napi.so).
-        try {
-            System.loadLibrary("ohsensor")
-            LogWriter.e(TAG, "System.loadLibrary(\"ohsensor\") — SUCCESS")
+        if (loadLibraryGlobalFirst("ohsensor")) {
             app.hackeris.hoa.sensor.HoaSensorBridge.init(this)
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"ohsensor\") — FAILED", e)
         }
 
         try {
@@ -171,35 +193,17 @@ class HoaApplication : StageApplication() {
 
         // Vibrator C NDK + JNI bridge (libohvibrator.z.so) and unified bridge state init.
         app.hackeris.hoa.vibrator.HoaVibratorBridge.init(this)
-        try {
-            System.loadLibrary("ohvibrator.z")
-            LogWriter.e(TAG, "System.loadLibrary(\"ohvibrator.z\") — SUCCESS")
+        if (loadLibraryGlobalFirst("ohvibrator.z")) {
             app.hackeris.hoa.vibrator.HoaVibratorBridge.bindNative()
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"ohvibrator.z\") — FAILED", e)
         }
 
         // NativeWindow & NativeImage C NDK + SurfaceTexture JNI bridges.
-        try {
-            System.loadLibrary("native_window")
-            LogWriter.e(TAG, "System.loadLibrary(\"native_window\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"native_window\") — FAILED", e)
-        }
-        try {
-            System.loadLibrary("native_image")
-            LogWriter.e(TAG, "System.loadLibrary(\"native_image\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"native_image\") — FAILED", e)
-        }
+        loadLibraryGlobalFirst("native_window")
+        loadLibraryGlobalFirst("native_image")
 
         // DeviceInfo C NDK + SHM/JNI bridge (libdeviceinfo_ndk.z.so).
-        try {
-            System.loadLibrary("deviceinfo_ndk.z")
-            LogWriter.e(TAG, "System.loadLibrary(\"deviceinfo_ndk.z\") — SUCCESS")
+        if (loadLibraryGlobalFirst("deviceinfo_ndk.z")) {
             app.hackeris.hoa.deviceinfo.HoaDeviceInfoBridge.init(this)
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"deviceinfo_ndk.z\") — FAILED", e)
         }
 
         // Wire OH_NetConn_HasDefaultNet in libb.so to Android ConnectivityManager.
@@ -219,12 +223,26 @@ class HoaApplication : StageApplication() {
             "ohcrypto",
             "ffrt.z"
         )
+        val globalFirstLibs = setOf(
+            "ohos_compat",
+            "uv",
+            "avplayer",
+            "native_drawing",
+            "native_display_manager",
+            "pixelmap_ndk.z",
+            "ohcrypto",
+            "ffrt.z"
+        )
         for (lib in sysLibs) {
-            try {
-                System.loadLibrary(lib)
-                LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — SUCCESS")
-            } catch (e: UnsatisfiedLinkError) {
-                LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — FAILED", e)
+            if (lib in globalFirstLibs) {
+                loadLibraryGlobalFirst(lib)
+            } else {
+                try {
+                    System.loadLibrary(lib)
+                    LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — SUCCESS")
+                } catch (e: UnsatisfiedLinkError) {
+                    LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — FAILED", e)
+                }
             }
         }
 

@@ -735,3 +735,250 @@ EXPORT int32_t OH_WindowManager_SetWindowKeepScreenOn(int32_t windowId, bool isK
     }
     return 0;
 }
+
+/* ── 9. libimage_packer_ndk.z API-11 MDK (OH_ImagePacker_*) ─────────────── */
+
+#define HOA_IMAGE_RESULT_SUCCESS 0
+#define HOA_IMAGE_RESULT_BAD_PARAMETER (-1)
+
+typedef struct ImagePacker_Native_ {
+    int reserved;
+} ImagePacker_Native;
+
+typedef struct ImagePacker_Opts_ {
+    const char *format;
+    int quality;
+} ImagePacker_Opts;
+
+EXPORT int32_t OH_ImagePacker_Create(void *env, void **res)
+{
+    (void)env;
+    if (res) {
+        *res = NULL;
+    }
+    return HOA_IMAGE_RESULT_BAD_PARAMETER;
+}
+
+EXPORT ImagePacker_Native *OH_ImagePacker_InitNative(void *env, void *packer)
+{
+    (void)env;
+    (void)packer;
+    return NULL;
+}
+
+EXPORT int32_t OH_ImagePacker_PackToData(ImagePacker_Native *native, void *source,
+    ImagePacker_Opts *opts, uint8_t *outData, size_t *size)
+{
+    (void)native;
+    (void)source;
+    (void)opts;
+    (void)outData;
+    if (size) {
+        *size = 0;
+    }
+    return HOA_IMAGE_RESULT_BAD_PARAMETER;
+}
+
+EXPORT int32_t OH_ImagePacker_PackToFile(ImagePacker_Native *native, void *source,
+    ImagePacker_Opts *opts, int fd)
+{
+    (void)native;
+    (void)source;
+    (void)opts;
+    (void)fd;
+    return HOA_IMAGE_RESULT_BAD_PARAMETER;
+}
+
+EXPORT int32_t OH_ImagePacker_Release(ImagePacker_Native *native)
+{
+    (void)native;
+    return HOA_IMAGE_RESULT_SUCCESS;
+}
+
+/* ── 10. OH_ImageSourceInfo_* ───────────────────────────────────────────── */
+
+typedef struct OH_ImageSource_Info {
+    uint32_t width;
+    uint32_t height;
+    bool isHdr;
+} OH_ImageSource_Info;
+
+EXPORT int32_t OH_ImageSourceInfo_Create(OH_ImageSource_Info **info)
+{
+    if (!info) {
+        return 401;
+    }
+    OH_ImageSource_Info *created = (OH_ImageSource_Info *)calloc(1, sizeof(*created));
+    if (!created) {
+        return 62980104;
+    }
+    *info = created;
+    return 0;
+}
+
+EXPORT int32_t OH_ImageSourceInfo_GetWidth(OH_ImageSource_Info *info, uint32_t *width)
+{
+    if (!info || !width) {
+        return 401;
+    }
+    *width = info->width;
+    return 0;
+}
+
+EXPORT int32_t OH_ImageSourceInfo_GetHeight(OH_ImageSource_Info *info, uint32_t *height)
+{
+    if (!info || !height) {
+        return 401;
+    }
+    *height = info->height;
+    return 0;
+}
+
+EXPORT int32_t OH_ImageSourceInfo_GetDynamicRange(OH_ImageSource_Info *info, bool *isHdr)
+{
+    if (!info || !isHdr) {
+        return 401;
+    }
+    *isHdr = info->isHdr;
+    return 0;
+}
+
+EXPORT int32_t OH_ImageSourceInfo_Release(OH_ImageSource_Info *info)
+{
+    if (!info) {
+        return 401;
+    }
+    free(info);
+    return 0;
+}
+
+/* ── 11. OH_DisplaySoloist_* backed by OH_NativeVSync_* ─────────────────── */
+
+typedef void (*OH_DisplaySoloist_FrameCallback)(long long timestamp, long long targetTimestamp, void *data);
+
+typedef struct {
+    int32_t min;
+    int32_t max;
+    int32_t expected;
+} DisplaySoloist_ExpectedRateRange;
+
+typedef struct OH_DisplaySoloist OH_DisplaySoloist;
+
+struct OH_DisplaySoloist {
+    OH_NativeVSync *vsync;
+    pthread_mutex_t mu;
+    OH_DisplaySoloist_FrameCallback cb;
+    void *data;
+    bool running;
+    DisplaySoloist_ExpectedRateRange range;
+};
+
+static void soloist_on_vsync(long long timestamp, void *data)
+{
+    struct OH_DisplaySoloist *soloist = (struct OH_DisplaySoloist *)data;
+    OH_DisplaySoloist_FrameCallback cb = NULL;
+    void *user = NULL;
+    bool again = false;
+
+    if (!soloist) {
+        return;
+    }
+    pthread_mutex_lock(&soloist->mu);
+    if (soloist->running && soloist->cb) {
+        cb = soloist->cb;
+        user = soloist->data;
+        again = true;
+    }
+    pthread_mutex_unlock(&soloist->mu);
+
+    if (cb) {
+        cb(timestamp, timestamp + 16666667LL, user);
+    }
+    if (again) {
+        pthread_mutex_lock(&soloist->mu);
+        again = soloist->running && soloist->vsync != NULL;
+        pthread_mutex_unlock(&soloist->mu);
+        if (again) {
+            OH_NativeVSync_RequestFrame(soloist->vsync, soloist_on_vsync, soloist);
+        }
+    }
+}
+
+EXPORT OH_DisplaySoloist *OH_DisplaySoloist_Create(bool useExclusiveThread)
+{
+    (void)useExclusiveThread;
+    struct OH_DisplaySoloist *soloist = (struct OH_DisplaySoloist *)calloc(1, sizeof(*soloist));
+    if (!soloist) {
+        return NULL;
+    }
+    pthread_mutex_init(&soloist->mu, NULL);
+    soloist->vsync = OH_NativeVSync_Create("displaySoloist", 14);
+    soloist->range.expected = 60;
+    soloist->range.max = 120;
+    if (!soloist->vsync) {
+        pthread_mutex_destroy(&soloist->mu);
+        free(soloist);
+        return NULL;
+    }
+    return soloist;
+}
+
+EXPORT int32_t OH_DisplaySoloist_Destroy(OH_DisplaySoloist *displaySoloist)
+{
+    if (!displaySoloist) {
+        return -1;
+    }
+    pthread_mutex_lock(&displaySoloist->mu);
+    displaySoloist->running = false;
+    displaySoloist->cb = NULL;
+    OH_NativeVSync *vsync = displaySoloist->vsync;
+    displaySoloist->vsync = NULL;
+    pthread_mutex_unlock(&displaySoloist->mu);
+    if (vsync) {
+        OH_NativeVSync_Destroy(vsync);
+    }
+    pthread_mutex_destroy(&displaySoloist->mu);
+    free(displaySoloist);
+    return 0;
+}
+
+EXPORT int32_t OH_DisplaySoloist_Start(OH_DisplaySoloist *displaySoloist,
+    OH_DisplaySoloist_FrameCallback callback, void *data)
+{
+    if (!displaySoloist || !callback || !displaySoloist->vsync) {
+        return -1;
+    }
+    pthread_mutex_lock(&displaySoloist->mu);
+    displaySoloist->cb = callback;
+    displaySoloist->data = data;
+    bool need_post = !displaySoloist->running;
+    displaySoloist->running = true;
+    pthread_mutex_unlock(&displaySoloist->mu);
+    if (need_post) {
+        return OH_NativeVSync_RequestFrame(displaySoloist->vsync, soloist_on_vsync, displaySoloist);
+    }
+    return 0;
+}
+
+EXPORT int32_t OH_DisplaySoloist_Stop(OH_DisplaySoloist *displaySoloist)
+{
+    if (!displaySoloist) {
+        return -1;
+    }
+    pthread_mutex_lock(&displaySoloist->mu);
+    displaySoloist->running = false;
+    pthread_mutex_unlock(&displaySoloist->mu);
+    return 0;
+}
+
+EXPORT int32_t OH_DisplaySoloist_SetExpectedFrameRateRange(OH_DisplaySoloist *displaySoloist,
+    DisplaySoloist_ExpectedRateRange *range)
+{
+    if (!displaySoloist || !range) {
+        return -1;
+    }
+    pthread_mutex_lock(&displaySoloist->mu);
+    displaySoloist->range = *range;
+    pthread_mutex_unlock(&displaySoloist->mu);
+    return 0;
+}

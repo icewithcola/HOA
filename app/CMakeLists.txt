@@ -185,14 +185,16 @@ target_include_directories(deviceinfo_ndk_z PRIVATE
 
 target_link_libraries(deviceinfo_ndk_z PRIVATE log)
 
-# libnative_buffer.so — OHOS NativeBuffer SONAME stub
+# libnative_buffer.so — in-memory OH_NativeBuffer used by libpag.so.
 # SONAME must be "libnative_buffer.so" to match OHOS HAP DT_NEEDED.
 add_library(native_buffer SHARED src/main/cpp/native_buffer_stub.c)
 
 set_target_properties(native_buffer PROPERTIES
     OUTPUT_NAME "native_buffer"
-    LINK_FLAGS "-Wl,-soname,libnative_buffer.so -nostartfiles -nostdlib"
+    LINK_FLAGS "-Wl,-soname,libnative_buffer.so"
 )
+
+target_link_libraries(native_buffer PRIVATE log)
 
 # libnative_window.so — OHOS NativeWindow C NDK bridge
 # Wraps Android ANativeWindow* with metadata fallback and surfaceId registry.
@@ -208,7 +210,7 @@ target_include_directories(native_window PRIVATE
     ${CMAKE_SOURCE_DIR}/src/main/cpp
 )
 
-target_link_libraries(native_window PRIVATE android nativewindow log)
+target_link_libraries(native_window PRIVATE android nativewindow log native_buffer)
 
 # libnative_image.so — OHOS NativeImage C NDK + SurfaceTexture JNI bridge
 # Backed by Android SurfaceTexture + NDK ASurfaceTexture (libandroid.so).
@@ -405,9 +407,20 @@ add_library(ohos_compat SHARED
 )
 set_target_properties(ohos_compat PROPERTIES
     OUTPUT_NAME "ohos_compat"
-    LINK_FLAGS "-Wl,-soname,libohos_compat.so"
+    LINK_FLAGS "-Wl,-soname,libohos_compat.so -Wl,--no-as-needed"
 )
-target_link_libraries(ohos_compat PRIVATE android log)
+# libumbrella.so reaches deviceinfo / display / vibrator / pixelmap NDK
+# symbols only through libqos.so and libhitrace_ndk.z.so, both of which
+# DT_NEEDED libohos_compat.so. Keep those edges even when this .so does
+# not call the symbols directly.
+target_link_libraries(ohos_compat PRIVATE
+    android
+    log
+    pixelmap_ndk_z
+    deviceinfo_ndk_z
+    native_display_manager
+    ohvibrator_z
+)
 
 # 16 empty SONAME stubs resolving symbols via DT_NEEDED libohos_compat.so
 function(add_ohos_compat_stub target_name out_name soname src_file)
@@ -425,8 +438,17 @@ add_ohos_compat_stub(native_window_manager "native_window_manager" "libnative_wi
 add_ohos_compat_stub(ability_runtime       "ability_runtime"       "libability_runtime.so"       "ability_runtime_stub.c")
 add_ohos_compat_stub(ohfileuri             "ohfileuri"             "libohfileuri.so"             "ohfileuri_stub.c")
 add_ohos_compat_stub(image_source          "image_source"          "libimage_source.so"          "image_source_stub.c")
-add_ohos_compat_stub(pixelmap              "pixelmap"              "libpixelmap.so"              "pixelmap_stub.c")
 add_ohos_compat_stub(image_packer_ndk_z    "image_packer_ndk.z"    "libimage_packer_ndk.z.so"    "image_packer_ndk_z_stub.c")
+
+# libpixelmap.so is the SONAME libThumbPlayer.so DT_NEEDs for
+# OH_PixelmapImageInfo_*. The implementation lives in libpixelmap_ndk.z.so,
+# so this stub must record that dependency ahead of libohos_compat.so.
+add_library(pixelmap SHARED src/main/cpp/pixelmap_stub.c)
+set_target_properties(pixelmap PROPERTIES
+    OUTPUT_NAME "pixelmap"
+    LINK_FLAGS "-Wl,-soname,libpixelmap.so -nostartfiles -Wl,--no-as-needed"
+)
+target_link_libraries(pixelmap PRIVATE pixelmap_ndk_z ohos_compat)
 add_ohos_compat_stub(rcp_c                 "rcp_c"                 "librcp_c.so"                 "rcp_c_stub.c")
 add_ohos_compat_stub(ohresmgr              "ohresmgr"              "libohresmgr.so"              "ohresmgr_stub.c")
 add_ohos_compat_stub(native_vsync          "native_vsync"          "libnative_vsync.so"          "native_vsync_stub.c")

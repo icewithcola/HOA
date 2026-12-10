@@ -6,6 +6,7 @@
 #include <dlfcn.h>
 #include <link.h>
 #include <elf.h>
+#include <android/log.h>
 #include <sys/syscall.h>
 #include <linux/futex.h>
 
@@ -199,15 +200,19 @@ struct pthread *__musl_bridge_self(void)
 // ── errno delegation to bionic ──────────────────────────────────────
 //
 // musl's opendir (etc.) calls open() which resolves to bionic's open().
-// Bionic sets errno via its own __errno_location() TLS slot, while musl
+// Bionic sets errno via its own __errno() TLS slot, while musl
 // code reads errno via the bridge pthread errno_val field.  These are
 // different memory locations → errno mismatch → musl code sees errno=0
 // after a bionic failure.
 //
 // Eagerly resolved in __musl_bridge_init (main thread, before any musl
-// threads exist).  dlsym(RTLD_NEXT) inside a musl thread segfaults because
-// the dynamic linker tries to access bionic per-thread state that doesn't
+// threads exist).  dlsym() inside a musl thread segfaults because the
+// dynamic linker tries to access bionic per-thread state that doesn't
 // exist for musl-created threads.
+//
+// RTLD_NEXT cannot see libc.so: the linker is mapped before libb.so, so
+// dlsym(RTLD_NEXT, "__errno_location") returns NULL. Callers then read
+// musl's errno (always 0) after a bionic stat/mkdir failure and throw.
 static int *(*bionic_errno_loc)(void);
 
 // Recursion guard: dlsym() on some custom ROMs may internally call
@@ -215,19 +220,50 @@ static int *(*bionic_errno_loc)(void);
 // function pointer is stored → infinite recursion → stack overflow.
 static volatile int errno_loc_resolving = 0;
 
+static int find_bionic_libc(struct dl_phdr_info *info, size_t size, void *data)
+{
+    (void)size;
+    const char **out = data;
+    if (info->dlpi_name && strstr(info->dlpi_name, "bionic/libc.so")) {
+        *out = info->dlpi_name;
+        return 1;
+    }
+    return 0;
+}
+
+static void resolve_bionic_errno(void)
+{
+    if (bionic_errno_loc)
+        return;
+    if (__atomic_load_n(&errno_loc_resolving, __ATOMIC_ACQUIRE))
+        return;
+    __atomic_store_n(&errno_loc_resolving, 1, __ATOMIC_RELEASE);
+    const char *libc_path = NULL;
+    dl_iterate_phdr(find_bionic_libc, &libc_path);
+    void *libc = NULL;
+    if (libc_path)
+        libc = dlopen(libc_path, RTLD_NOW | RTLD_NOLOAD);
+    if (!libc)
+        libc = dlopen("libc.so", RTLD_NOW | RTLD_NOLOAD);
+    // Android libc exports __errno, not glibc/musl's __errno_location.
+    if (libc)
+        bionic_errno_loc = (int *(*)(void))dlsym(libc, "__errno");
+    if (!bionic_errno_loc && libc)
+        bionic_errno_loc = (int *(*)(void))dlsym(libc, "__errno_location");
+    if (!bionic_errno_loc) {
+        __android_log_print(ANDROID_LOG_ERROR, "HOA.errno",
+                            "bionic errno unavailable path=%s handle=%p %s",
+                            libc_path ? libc_path : "(null)", libc, dlerror());
+    }
+    __atomic_store_n(&errno_loc_resolving, 0, __ATOMIC_RELEASE);
+}
+
 int *__errno_location(void)
 {
     if (!bionic_errno_loc) {
-        // Fallback: lazy init (only reached if constructor was skipped)
-        if (__atomic_load_n(&errno_loc_resolving, __ATOMIC_ACQUIRE)) {
+        resolve_bionic_errno();
+        if (!bionic_errno_loc)
             return &__musl_bridge_self()->errno_val;
-        }
-        __atomic_store_n(&errno_loc_resolving, 1, __ATOMIC_RELEASE);
-        bionic_errno_loc = (int *(*)(void))dlsym(RTLD_NEXT, "__errno_location");
-        __atomic_store_n(&errno_loc_resolving, 0, __ATOMIC_RELEASE);
-        if (!bionic_errno_loc) {
-            return &__musl_bridge_self()->errno_val;
-        }
     }
     return bionic_errno_loc();
 }
@@ -330,7 +366,6 @@ static void __musl_bridge_init(void)
 
     // Resolve bionic's __errno_location eagerly in the main thread.
     // Lazy resolution (first call to __errno_location) can happen in a
-    // musl-created thread where dlsym(RTLD_NEXT) chokes on TLS setup →
-    // SIGSEGV.  Doing it here avoids the race entirely.
-    bionic_errno_loc = (int *(*)(void))dlsym(RTLD_NEXT, "__errno_location");
+    // musl-created thread where dlsym() chokes on TLS setup → SIGSEGV.
+    resolve_bionic_errno();
 }

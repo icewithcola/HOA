@@ -313,3 +313,29 @@ bool _ZNSt4__n15mutex8try_lockEv(void *m)
     return m ? (pthread_mutex_trylock((pthread_mutex_t *)m) == 0) : false;
 }
 
+// ── CRT startup symbols referenced by Kotlin/Native shared objects ──
+//
+// libumbrella.so is a KN binary packaged as a .so. Its dynamic symbol
+// table still has undefined references to main and __libc_start_main
+// even though nothing calls them. RTLD_NOW fails the whole dlopen
+// unless some already-loaded library exports them. These weak
+// definitions satisfy that lookup. A real main in another global
+// object still wins.
+
+__attribute__((weak))
+int main(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    return 0;
+}
+
+__attribute__((weak))
+int __libc_start_main(int (*main_fn)(int, char **, char **), int argc, char **argv)
+{
+    (void)main_fn;
+    (void)argc;
+    (void)argv;
+    return 0;
+}
+

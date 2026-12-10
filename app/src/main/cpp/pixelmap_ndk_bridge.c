@@ -630,6 +630,15 @@ int32_t OH_PixelMap_CreatePixelMap(void *env, OhosPixelMapCreateOps info, void *
     return 0;
 }
 
+int32_t OH_PixelMap_CreatePixelMapWithStride(void *env, OhosPixelMapCreateOps info,
+    void *buf, size_t len, int32_t rowStride, void **res)
+{
+    (void)env; (void)buf; (void)len; (void)res;
+    LOGW("OH_PixelMap_CreatePixelMapWithStride: legacy stub (%ux%u stride=%d)",
+         info.width, info.height, rowStride);
+    return 0;
+}
+
 int32_t OH_PixelMap_CreateAlphaPixelMap(void *env, void *source, void **alpha)
 {
     (void)env; (void)source; (void)alpha;
