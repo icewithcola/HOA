@@ -184,6 +184,13 @@
         OH_NetConn_RegisterNetConnCallback;
         OH_NetConn_UnregisterNetConnCallback;
 
+        # OHOS libc++ (std::__n1) fallback symbols
+        _ZNSt4__n112__next_primeEm;
+        _ZNSt4__n15mutexD1Ev;
+        _ZNSt4__n15mutex4lockEv;
+        _ZNSt4__n15mutex6unlockEv;
+        _ZNSt4__n15mutex8try_lockEv;
+
     local:
         *;
 };

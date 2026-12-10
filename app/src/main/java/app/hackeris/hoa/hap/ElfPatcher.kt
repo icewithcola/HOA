@@ -28,4 +28,12 @@ object ElfPatcher {
      */
     @JvmStatic
     external fun patchRunpath(path: String): Boolean
+
+    /**
+     * Patch DT_SONAME and DT_NEEDED matching "libc++_shared.so" to
+     * "libcpp_n1_oh.so" so OHOS std::__n1 libc++ does not collide with
+     * Android NDK's libc++_shared.so (std::__ndk1).
+     */
+    @JvmStatic
+    external fun patchLibcxx(path: String): Boolean
 }

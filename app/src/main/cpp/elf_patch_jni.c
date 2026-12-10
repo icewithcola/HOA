@@ -15,6 +15,7 @@ int elf_patch_got_signal(const char *so_basename,
                           const struct got_target *targets, int ntargets);
 int elf_patch_runpath_to_origin(const char *path);
 int elf_load_with_deps(const char *path);
+int elf_patch_libcxx(const char *path);
 
 JNIEXPORT jboolean JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_patchSo(JNIEnv *env, jclass cls, jstring path)
@@ -111,6 +112,19 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchRunpath(JNIEnv *env, jclass cls, jstri
     __android_log_print(ANDROID_LOG_INFO, "BRIDGE-RPATH",
                         "patchRunpath(%s): %s",
                         cpath, ret == 0 ? "patched" : "no runpath or error");
+
+    (*env)->ReleaseStringUTFChars(env, path, cpath);
+    return (ret == 0) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_app_hackeris_hoa_hap_ElfPatcher_patchLibcxx(JNIEnv *env, jclass cls, jstring path)
+{
+    (void)cls;
+    const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
+    if (cpath == NULL) return JNI_FALSE;
+
+    int ret = elf_patch_libcxx(cpath);
 
     (*env)->ReleaseStringUTFChars(env, path, cpath);
     return (ret == 0) ? JNI_TRUE : JNI_FALSE;

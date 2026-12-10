@@ -340,13 +340,37 @@ open class HoaAbilityActivity : StageActivity() {
         }
 
         val nativeAbi = android.os.Build.SUPPORTED_ABIS[0]
-        val soFiles = libsDir.walkTopDown()
+        val rawSoFiles = libsDir.walkTopDown()
             .filter { it.isFile && it.extension == "so" && it.parentFile?.name == nativeAbi }
             .toList()
 
-        if (soFiles.isEmpty()) {
+        if (rawSoFiles.isEmpty()) {
             Log.e(TAG, "preloadNativeDeps: no .so files found")
             return
+        }
+
+        // Isolate HAP's OHOS libc++_shared.so (std::__n1) from Android NDK's
+        // libc++_shared.so (std::__ndk1) already loaded in clns-9.
+        val soFiles = rawSoFiles.map { soFile ->
+            if (soFile.name == "libc++_shared.so") {
+                val isolated = File(soFile.parentFile, "libcpp_n1_oh.so")
+                if (!isolated.exists() || soFile.length() != isolated.length()) {
+                    soFile.copyTo(isolated, overwrite = true)
+                    app.hackeris.hoa.hap.ElfPatcher.patchSo(isolated.absolutePath)
+                }
+                isolated
+            } else {
+                soFile
+            }
+        }.distinctBy { it.absolutePath }
+
+        val hasIsolatedLibcxx = soFiles.any { it.name == "libcpp_n1_oh.so" }
+        if (hasIsolatedLibcxx) {
+            for (soFile in soFiles) {
+                if (app.hackeris.hoa.hap.ElfPatcher.patchLibcxx(soFile.absolutePath)) {
+                    Log.e(TAG, "preloadNativeDeps: libc++_shared.so→libcpp_n1_oh.so ${soFile.name}")
+                }
+            }
         }
 
         // Patch every .so's RUNPATH to "$ORIGIN" as a best-effort fix.
