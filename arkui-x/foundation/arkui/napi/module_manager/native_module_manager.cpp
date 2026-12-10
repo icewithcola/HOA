@@ -1036,14 +1036,19 @@ bool NativeModuleManager::GetNativeModulePath(const char* moduleName, const char
     // calls us with "bundleName/entryPath" (e.g. "app.x/ets").  Try exact
     // match first, then fall back to a same-bundle key.
     appLibPathMapMutex_.lock();
-    prefix = appLibPathMap_[path];
-    if (prefix == nullptr && path != nullptr) {
-        std::string pathStr(path);
-        std::string bundlePrefix = pathStr.substr(0, pathStr.find('/')) + "/";
-        for (const auto& entry : appLibPathMap_) {
-            if (entry.first.find(bundlePrefix) == 0) {
-                prefix = entry.second;
-                break;
+    if (path != nullptr) {
+        auto it = appLibPathMap_.find(path);
+        if (it != appLibPathMap_.end()) {
+            prefix = it->second;
+        }
+        if (prefix == nullptr) {
+            std::string pathStr(path);
+            std::string bundlePrefix = pathStr.substr(0, pathStr.find('/')) + "/";
+            for (const auto& entry : appLibPathMap_) {
+                if (entry.first.find(bundlePrefix) == 0 && entry.second != nullptr) {
+                    prefix = entry.second;
+                    break;
+                }
             }
         }
     }

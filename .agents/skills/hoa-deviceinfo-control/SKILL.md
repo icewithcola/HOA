@@ -1,0 +1,121 @@
+---
+name: hoa-deviceinfo-control
+description: >-
+  Inspects, overrides, and resets OpenHarmony DeviceInfo fields (brand,
+  productModel, deviceType, osFullName, sdkApiVersion, etc.) in HOA over
+  HTTP/TCP (default port 8713). Use this skill whenever an AI agent needs to
+  spoof or customize device identity, OS version, or API level for a running
+  HarmonyOS HAP on HOA without restarting the HAP process.
+---
+
+# HOA DeviceInfo Control
+
+HOA exposes a dual-protocol HTTP/TCP server (`DeviceInfoControlServer`, default port `8713`) in the main process that writes DeviceInfo overrides into a shared-memory file (`filesDir/hoa_deviceinfo_state.shm`). Running HAP worker processes (`:hap0`–`:hap9`) read these overrides immediately in `libdeviceinfo_ndk.z.so` (`OH_Get*` APIs) without restarting the HAP, falling back to Android system properties / OpenHarmony defaults when a field is not overridden.
+
+## 1. Prerequisites & Startup
+
+`DeviceInfoControlServer` is started automatically by `HoaApplication` in the main process on `0.0.0.0:8713`. Forward the port over ADB and verify connectivity:
+
+```bash
+# Forward device port to host
+adb forward tcp:8713 tcp:8713
+
+# Verify connectivity
+python3 scripts/deviceinfo_ctl.py ping
+```
+
+> **Note**: If the device and host are on the same network, target the device IP directly with `--host <device-ip>` instead of `adb forward`.
+
+## 2. Supported Fields (31 Canonical Names)
+
+| Type | Count | Canonical JSON Field Names |
+| :--- | :--- | :--- |
+| **String** | 24 | `deviceType`, `manufacture`, `brand`, `marketName`, `productSeries`, `productModel`, `softwareModel`, `hardwareModel`, `bootloaderVersion`, `abiList`, `securityPatchTag`, `displayVersion`, `incrementalVersion`, `osReleaseType`, `osFullName`, `versionId`, `buildType`, `buildUser`, `buildHost`, `buildTime`, `buildRootHash`, `distributionOSName`, `distributionOSVersion`, `distributionOSReleaseType` |
+| **Int** | 7 | `majorVersion`, `seniorVersion`, `featureVersion`, `buildVersion`, `sdkApiVersion`, `firstApiVersion`, `distributionOSApiVersion` |
+
+Run `python3 scripts/deviceinfo_ctl.py fields` to print the full list in JSON.
+
+> **Defaults**: When not overridden, `manufacture` (`OH_GetManufacture`) and `brand` (`OH_GetBrand`) default to `"Kagura"`, while other fields fall back to Android system properties / OpenHarmony defaults.
+
+## 3. Controlling DeviceInfo Overrides
+
+### Option A: Python CLI (`scripts/deviceinfo_ctl.py`)
+
+```bash
+# Check connectivity and inspect all 31 fields
+python3 scripts/deviceinfo_ctl.py ping
+python3 scripts/deviceinfo_ctl.py status
+python3 scripts/deviceinfo_ctl.py get brand
+
+# Override a single field (string or integer)
+python3 scripts/deviceinfo_ctl.py set brand HUAWEI
+python3 scripts/deviceinfo_ctl.py set sdkApiVersion 14
+
+# Clear a single field override by passing 'null' or using reset
+python3 scripts/deviceinfo_ctl.py set brand null
+python3 scripts/deviceinfo_ctl.py reset brand
+
+# Override multiple fields at once (KEY=VALUE pairs or JSON)
+python3 scripts/deviceinfo_ctl.py override \
+  brand=HUAWEI \
+  marketName="HUAWEI Mate 60 Pro" \
+  productModel=ALN-AL00 \
+  sdkApiVersion=14
+
+python3 scripts/deviceinfo_ctl.py override --json '{"deviceType":"tablet","sdkApiVersion":14}'
+
+# Apply a built-in device profile preset (huawei-phone | tablet | wearable)
+python3 scripts/deviceinfo_ctl.py preset huawei-phone
+
+# Reset specific fields or all overrides back to system defaults
+python3 scripts/deviceinfo_ctl.py reset brand productModel
+python3 scripts/deviceinfo_ctl.py reset all
+```
+
+### Option B: HTTP REST (`curl`)
+
+```bash
+# Health check
+curl -s http://127.0.0.1:8713/ping
+
+# Inspect all fields / single field
+curl -s http://127.0.0.1:8713/status
+curl -s http://127.0.0.1:8713/deviceinfo/brand
+
+# Override multiple fields (POST or PUT to /override or /set; null clears a field)
+curl -s -X POST http://127.0.0.1:8713/override \
+  -H 'Content-Type: application/json' \
+  -d '{"brand": "HUAWEI", "productModel": "ALN-AL00", "sdkApiVersion": 14}'
+
+# Override a single field (POST or PUT to /deviceinfo/<field>)
+curl -s -X POST http://127.0.0.1:8713/deviceinfo/brand \
+  -H 'Content-Type: application/json' \
+  -d '{"value": "HUAWEI"}'
+
+# Reset specific fields or all fields
+curl -s -X POST http://127.0.0.1:8713/reset \
+  -H 'Content-Type: application/json' \
+  -d '{"field": "brand"}'
+curl -s -X POST http://127.0.0.1:8713/reset \
+  -H 'Content-Type: application/json' \
+  -d '{"all": true}'
+curl -s -X DELETE http://127.0.0.1:8713/deviceinfo/brand
+```
+
+### Option C: Persistent TCP Line / JSON Stream
+
+Port `8713` also accepts newline-delimited TCP commands:
+- Plain text: `ping`, `status`, `get [field]`, `set <field> <value>`, `reset [field|all]`, `quit`
+- JSON-lines: `{"cmd": "ping" | "status" | "get" | "set" | "override" | "reset", ...}`
+
+## 4. Verification & Cleanup
+
+1. **Verify override**: Every `set`, `override`, or `reset` response returns JSON with `"ok": true`. Confirm `"overridden": true`, the expected `"value"`, and an incremented `"globalSeq"` / `"updateCount"` in `GET /status` or `GET /deviceinfo/<field>`.
+2. **Cleanup after testing**: Reset all overrides so subsequent tests see the default Android-backed device properties:
+   ```bash
+   python3 scripts/deviceinfo_ctl.py reset all
+   ```
+
+## Further Reference
+
+- CLI tool source: [deviceinfo_ctl.py](../../../scripts/deviceinfo_ctl.py)

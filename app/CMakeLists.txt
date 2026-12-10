@@ -133,3 +133,76 @@ target_include_directories(ohvibrator_z PRIVATE
 )
 
 target_link_libraries(ohvibrator_z PRIVATE log)
+
+# libace_ndk.z.so — OHOS NativeXComponent NDK stub
+# Re-exports OH_NativeXComponent_* symbols from libarkui_android.so at runtime.
+# SONAME must be "libace_ndk.z.so" to match OHOS HAP DT_NEEDED.
+add_library(ace_ndk_z SHARED src/main/cpp/ace_ndk_z_stub.c)
+
+set_target_properties(ace_ndk_z PROPERTIES
+    OUTPUT_NAME "ace_ndk.z"
+    LINK_FLAGS "-Wl,-soname,libace_ndk.z.so -nostartfiles -nostdlib"
+)
+
+target_link_directories(ace_ndk_z PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(ace_ndk_z PRIVATE arkui_android)
+
+# libdeviceinfo_ndk.z.so — OHOS DeviceInfo C NDK + SHM/JNI bridge
+# Reads SHM overrides with Android system property / OHOS default fallbacks.
+# SONAME must be "libdeviceinfo_ndk.z.so" to match OHOS HAP DT_NEEDED.
+add_library(deviceinfo_ndk_z SHARED
+    src/main/cpp/deviceinfo_ndk_stub.c
+    src/main/cpp/deviceinfo_jni.c
+)
+
+set_target_properties(deviceinfo_ndk_z PROPERTIES
+    OUTPUT_NAME "deviceinfo_ndk.z"
+    LINK_FLAGS "-Wl,-soname,libdeviceinfo_ndk.z.so"
+)
+
+target_include_directories(deviceinfo_ndk_z PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+
+target_link_libraries(deviceinfo_ndk_z PRIVATE log)
+
+# libnative_buffer.so — OHOS NativeBuffer SONAME stub
+# SONAME must be "libnative_buffer.so" to match OHOS HAP DT_NEEDED.
+add_library(native_buffer SHARED src/main/cpp/native_buffer_stub.c)
+
+set_target_properties(native_buffer PROPERTIES
+    OUTPUT_NAME "native_buffer"
+    LINK_FLAGS "-Wl,-soname,libnative_buffer.so -nostartfiles -nostdlib"
+)
+
+# libnative_window.so — OHOS NativeWindow C NDK bridge
+# Wraps Android ANativeWindow* with metadata fallback and surfaceId registry.
+# SONAME must be "libnative_window.so" to match OHOS HAP DT_NEEDED.
+add_library(native_window SHARED src/main/cpp/native_window_bridge.c)
+
+set_target_properties(native_window PROPERTIES
+    OUTPUT_NAME "native_window"
+    LINK_FLAGS "-Wl,-soname,libnative_window.so"
+)
+
+target_include_directories(native_window PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+
+target_link_libraries(native_window PRIVATE android nativewindow log)
+
+# libnative_image.so — OHOS NativeImage C NDK + SurfaceTexture JNI bridge
+# Backed by Android SurfaceTexture + NDK ASurfaceTexture (libandroid.so).
+# SONAME must be "libnative_image.so" to match OHOS HAP DT_NEEDED.
+add_library(native_image SHARED src/main/cpp/native_image_bridge.c)
+
+set_target_properties(native_image PROPERTIES
+    OUTPUT_NAME "native_image"
+    LINK_FLAGS "-Wl,-soname,libnative_image.so"
+)
+
+target_include_directories(native_image PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+
+target_link_libraries(native_image PRIVATE native_window android log)

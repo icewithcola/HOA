@@ -119,6 +119,8 @@ malloc/free 入口
 
 ## Build
 
+> **Docker 构建工作流**: 使用 `hoa-builder:ubuntu22` 镜像的完整增量构建、签名 (`app/hoa.jks`)、单测与安装指南见 [`docs/docker-build.md`](docs/docker-build.md)。
+
 ### 环境变量
 
 `ANDROID_NDK_HOME` 必须设置；`ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在 monorepo 中默认指向 `arkui-x/`：
@@ -272,6 +274,7 @@ HOA 实现了 OHOS HDC daemon（TCP 8710 端口），使 DevEco Studio 可将 HO
 
 - `README.md` — 项目概述、支持能力、已知限制
 - `docs/BUILD.md` — 完整构建文档 (前提条件、分步构建、常见工作流)
+- `docs/docker-build.md` — Docker 构建工作流 (`hoa-builder:ubuntu22` 增量编译、签名、单测与安装)
 - `docs/ARKUI-X_PATCHES.md` — ArkUI-X 源码修改说明
 - `agents/PROGRESS.md` — 项目进展 (已验证能力清单)
 - `agents/PLAN.md` — 技术方案
