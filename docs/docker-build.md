@@ -8,19 +8,18 @@
 
 ### 镜像与 Dockerfile
 
-- **Docker 镜像**: `hoa-builder:ubuntu22`（基于 `ubuntu:22.04`，Dockerfile 位于 `/home/kagura/hoa-build/Dockerfile`）
+- **Docker 镜像**: `hoa-builder:ubuntu22`（基于 `ubuntu:22.04`，Dockerfile 位于 `hoa-build/Dockerfile`）
 - **内置工具**: `openjdk-17-jdk`、`ninja-build`、`python3`、`build-essential`、`ccache`、`git`、`git-lfs`、`repo` 等
 
 ### 宿主机目录挂载
 
-容器内外使用**完全相同的绝对路径**挂载，以保持 `out/arkui-x/args.gn` 与 `local.properties` 中的路径一致：
+在仓库根目录执行 Docker 命令，将当前目录挂载到容器内相同路径（`"$PWD:$PWD"`），以兼容 `out/arkui-x/` 中 GN/Ninja 生成的绝对路径：
 
 | 宿主机路径 | 容器内路径 | 用途 |
 |---|---|---|
-| `/home/kagura/hoa-build` | `/home/kagura/hoa-build` | 构建环境根目录（SDK、Gradle 缓存、ArkUI-X 构建树、HOME） |
-| `/home/kagura/repo/HOA` | `/home/kagura/repo/HOA` | HOA 仓库根目录 |
+| `"$PWD"`（仓库根目录） | `"$PWD"` | HOA 仓库根目录（含 `hoa-build/`） |
 
-`/home/kagura/hoa-build/` 子目录说明：
+`hoa-build/` 子目录说明：
 
 | 目录 | 说明 |
 |---|---|
@@ -32,20 +31,21 @@
 HOA 仓库根目录 `local.properties` 已配置：
 
 ```properties
-sdk.dir=/home/kagura/hoa-build/android-sdk
+sdk.dir=hoa-build/android-sdk
 ```
 
 ### 通用 Docker 运行模板
 
+在仓库根目录运行：
+
 ```bash
 docker run --rm \
-  -v /home/kagura/hoa-build:/home/kagura/hoa-build \
-  -v /home/kagura/repo/HOA:/home/kagura/repo/HOA \
-  -w /home/kagura/repo/HOA \
-  -e HOME=/home/kagura/hoa-build/home \
-  -e GRADLE_USER_HOME=/home/kagura/hoa-build/gradle-home \
-  -e ANDROID_HOME=/home/kagura/hoa-build/android-sdk \
-  -e ANDROID_NDK_HOME=/home/kagura/hoa-build/android-sdk/ndk/28.2.13676358 \
+  -v "$PWD:$PWD" \
+  -w "$PWD" \
+  -e HOME="$PWD/hoa-build/home" \
+  -e GRADLE_USER_HOME="$PWD/hoa-build/gradle-home" \
+  -e ANDROID_HOME="$PWD/hoa-build/android-sdk" \
+  -e ANDROID_NDK_HOME="$PWD/hoa-build/android-sdk/ndk/28.2.13676358" \
   hoa-builder:ubuntu22 \
   bash -c '<command>'
 ```
@@ -55,25 +55,24 @@ docker run --rm \
 如需重建镜像：
 
 ```bash
-docker build -t hoa-builder:ubuntu22 /home/kagura/hoa-build
+docker build -t hoa-builder:ubuntu22 hoa-build
 ```
 
 ---
 
 ## 2. ArkUI-X C++ 增量编译与同步
 
-修改 `/home/kagura/hoa-build/arkui-x-hoa` 中的 ArkUI-X C++ 代码后，直接用 `ninja` 增量编译并同步 `.so` 到 HOA：
+修改 `hoa-build/arkui-x-hoa` 中的 ArkUI-X C++ 代码后，直接用 `ninja` 增量编译并同步 `.so` 到 HOA：
 
 ```bash
 docker run --rm \
-  -v /home/kagura/hoa-build:/home/kagura/hoa-build \
-  -v /home/kagura/repo/HOA:/home/kagura/repo/HOA \
-  -w /home/kagura/repo/HOA \
-  -e HOME=/home/kagura/hoa-build/home \
+  -v "$PWD:$PWD" \
+  -w "$PWD" \
+  -e HOME="$PWD/hoa-build/home" \
   hoa-builder:ubuntu22 \
   bash -c '
-    ninja -C /home/kagura/hoa-build/arkui-x-hoa/out/arkui-x && \
-    ARKUI_BUILD=/home/kagura/hoa-build/arkui-x-hoa/out/arkui-x/aosp_clang_arm64_release \
+    ninja -C hoa-build/arkui-x-hoa/out/arkui-x && \
+    ARKUI_BUILD=hoa-build/arkui-x-hoa/out/arkui-x/aosp_clang_arm64_release \
       ./scripts/sync_arkui_x.sh --so-only
   '
 ```
@@ -88,18 +87,17 @@ docker run --rm \
 
 ```bash
 docker run --rm \
-  -v /home/kagura/hoa-build:/home/kagura/hoa-build \
-  -v /home/kagura/repo/HOA:/home/kagura/repo/HOA \
-  -w /home/kagura/repo/HOA/app/src/main/cpp \
-  -e ANDROID_NDK_HOME=/home/kagura/hoa-build/android-sdk/ndk/28.2.13676358 \
-  -e MUSL=/home/kagura/hoa-build/arkui-x-hoa/third_party/musl \
+  -v "$PWD:$PWD" \
+  -w "$PWD/app/src/main/cpp" \
+  -e ANDROID_NDK_HOME="$PWD/hoa-build/android-sdk/ndk/28.2.13676358" \
+  -e MUSL="$PWD/hoa-build/arkui-x-hoa/third_party/musl" \
   hoa-builder:ubuntu22 \
   bash build_musl_bridge.sh
 ```
 
 产物输出到 `app/src/main/jniLibs/arm64-v8a/libb.so`。
 
-> 如需使用仓库内置的 `arkui-x/third_party/musl`，将 `MUSL` 改为 `/home/kagura/repo/HOA/arkui-x/third_party/musl` 即可。
+> 如需使用仓库内置的 `arkui-x/third_party/musl`，将 `MUSL` 改为 `"$PWD/arkui-x/third_party/musl"` 即可。
 
 ---
 
@@ -123,12 +121,11 @@ docker run --rm \
 
 ```bash
 docker run --rm \
-  -v /home/kagura/hoa-build:/home/kagura/hoa-build \
-  -v /home/kagura/repo/HOA:/home/kagura/repo/HOA \
-  -w /home/kagura/repo/HOA \
-  -e HOME=/home/kagura/hoa-build/home \
-  -e GRADLE_USER_HOME=/home/kagura/hoa-build/gradle-home \
-  -e ANDROID_HOME=/home/kagura/hoa-build/android-sdk \
+  -v "$PWD:$PWD" \
+  -w "$PWD" \
+  -e HOME="$PWD/hoa-build/home" \
+  -e GRADLE_USER_HOME="$PWD/hoa-build/gradle-home" \
+  -e ANDROID_HOME="$PWD/hoa-build/android-sdk" \
   hoa-builder:ubuntu22 \
   ./gradlew assembleDebug --no-daemon
 ```
@@ -139,12 +136,11 @@ docker run --rm \
 
 ```bash
 docker run --rm \
-  -v /home/kagura/hoa-build:/home/kagura/hoa-build \
-  -v /home/kagura/repo/HOA:/home/kagura/repo/HOA \
-  -w /home/kagura/repo/HOA \
-  -e HOME=/home/kagura/hoa-build/home \
-  -e GRADLE_USER_HOME=/home/kagura/hoa-build/gradle-home \
-  -e ANDROID_HOME=/home/kagura/hoa-build/android-sdk \
+  -v "$PWD:$PWD" \
+  -w "$PWD" \
+  -e HOME="$PWD/hoa-build/home" \
+  -e GRADLE_USER_HOME="$PWD/hoa-build/gradle-home" \
+  -e ANDROID_HOME="$PWD/hoa-build/android-sdk" \
   hoa-builder:ubuntu22 \
   ./gradlew assembleRelease --no-daemon
 ```
@@ -155,13 +151,13 @@ docker run --rm \
 
 ```bash
 # 验证 APK 签名与证书指纹
-/home/kagura/hoa-build/android-sdk/build-tools/34.0.0/apksigner verify \
+hoa-build/android-sdk/build-tools/34.0.0/apksigner verify \
   --print-certs \
-  /home/kagura/repo/HOA/app/build/outputs/apk/release/app-release.apk
+  app/build/outputs/apk/release/app-release.apk
 
 # 如需手动对未签名/修改后的 APK 签名
-/home/kagura/hoa-build/android-sdk/build-tools/34.0.0/apksigner sign \
-  --ks /home/kagura/repo/HOA/app/hoa.jks \
+hoa-build/android-sdk/build-tools/34.0.0/apksigner sign \
+  --ks app/hoa.jks \
   --ks-key-alias hoa \
   --ks-pass pass:hoa123456 \
   --key-pass pass:hoa123456 \
@@ -174,12 +170,11 @@ docker run --rm \
 
 ```bash
 docker run --rm \
-  -v /home/kagura/hoa-build:/home/kagura/hoa-build \
-  -v /home/kagura/repo/HOA:/home/kagura/repo/HOA \
-  -w /home/kagura/repo/HOA \
-  -e HOME=/home/kagura/hoa-build/home \
-  -e GRADLE_USER_HOME=/home/kagura/hoa-build/gradle-home \
-  -e ANDROID_HOME=/home/kagura/hoa-build/android-sdk \
+  -v "$PWD:$PWD" \
+  -w "$PWD" \
+  -e HOME="$PWD/hoa-build/home" \
+  -e GRADLE_USER_HOME="$PWD/hoa-build/gradle-home" \
+  -e ANDROID_HOME="$PWD/hoa-build/android-sdk" \
   hoa-builder:ubuntu22 \
   ./gradlew testDebugUnitTest --no-daemon
 ```
@@ -194,14 +189,14 @@ docker run --rm \
 
 ## 6. 安装到设备
 
-在宿主机直接使用 `adb`（或使用 `/home/kagura/hoa-build/android-sdk/platform-tools/adb`）覆盖安装：
+在宿主机直接使用 `adb`（或使用 `hoa-build/android-sdk/platform-tools/adb`）覆盖安装：
 
 ```bash
 # 安装 Debug APK
-/home/kagura/hoa-build/android-sdk/platform-tools/adb install -r \
-  /home/kagura/repo/HOA/app/build/outputs/apk/debug/app-debug.apk
+hoa-build/android-sdk/platform-tools/adb install -r \
+  app/build/outputs/apk/debug/app-debug.apk
 
 # 安装 Release APK
-/home/kagura/hoa-build/android-sdk/platform-tools/adb install -r \
-  /home/kagura/repo/HOA/app/build/outputs/apk/release/app-release.apk
+hoa-build/android-sdk/platform-tools/adb install -r \
+  app/build/outputs/apk/release/app-release.apk
 ```

@@ -44,3 +44,4 @@ arkui-x/developtools/packing_tool/jar/*.jar
 arkui-x/developtools/packing_tool/jar/packing_temp_*
 arkui-x/**/__pycache__/
 arkui-x/**/*.pyc
+hoa-build/
