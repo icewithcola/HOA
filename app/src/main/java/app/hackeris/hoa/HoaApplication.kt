@@ -14,6 +14,9 @@ class HoaApplication : StageApplication() {
     var initError: Throwable? = null
         private set
 
+    private var deviceInfoStore: app.hackeris.hoa.deviceinfo.DeviceInfoStateStore? = null
+    private var deviceInfoServer: app.hackeris.hoa.deviceinfo.DeviceInfoControlServer? = null
+
     override fun onCreate() {
         LogWriter.init(getExternalFilesDir(null) ?: filesDir)
         LogWriter.e(TAG, "========== HOA Application onCreate START ==========")
@@ -37,6 +40,7 @@ class HoaApplication : StageApplication() {
             } catch (e: UnsatisfiedLinkError) {
                 LogWriter.e(TAG, "System.loadLibrary(\"b\") — FAILED (main process)", e)
             }
+            startDeviceInfoControlServer()
             initSuccess = true   // main process is always "ready"
         }
 
@@ -173,6 +177,29 @@ class HoaApplication : StageApplication() {
             LogWriter.e(TAG, "System.loadLibrary(\"ohvibrator.z\") — FAILED", e)
         }
 
+        // NativeWindow & NativeImage C NDK + SurfaceTexture JNI bridges.
+        try {
+            System.loadLibrary("native_window")
+            LogWriter.e(TAG, "System.loadLibrary(\"native_window\") — SUCCESS")
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "System.loadLibrary(\"native_window\") — FAILED", e)
+        }
+        try {
+            System.loadLibrary("native_image")
+            LogWriter.e(TAG, "System.loadLibrary(\"native_image\") — SUCCESS")
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "System.loadLibrary(\"native_image\") — FAILED", e)
+        }
+
+        // DeviceInfo C NDK + SHM/JNI bridge (libdeviceinfo_ndk.z.so).
+        try {
+            System.loadLibrary("deviceinfo_ndk.z")
+            LogWriter.e(TAG, "System.loadLibrary(\"deviceinfo_ndk.z\") — SUCCESS")
+            app.hackeris.hoa.deviceinfo.HoaDeviceInfoBridge.init(this)
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "System.loadLibrary(\"deviceinfo_ndk.z\") — FAILED", e)
+        }
+
         // ——— HOA: redirect storage (Preferences/RDB/KV Store) to per-HAP dir ———
         // By default ArkUI-X sets filesDir to the app-level path so all HAPs
         // share files/preference/, files/database/, etc.  We override with the
@@ -199,6 +226,24 @@ class HoaApplication : StageApplication() {
             LogWriter.e(TAG, "setOhosHapMode(true) OK")
         } catch (e: UnsatisfiedLinkError) {
             LogWriter.e(TAG, "setOhosHapMode not available in current .so — patches inactive", e)
+        }
+    }
+
+    private fun startDeviceInfoControlServer() {
+        try {
+            val store = app.hackeris.hoa.deviceinfo.DeviceInfoStateStore(
+                File(filesDir, app.hackeris.hoa.deviceinfo.SHM_FILE_NAME)
+            )
+            val server = app.hackeris.hoa.deviceinfo.DeviceInfoControlServer(
+                store = store,
+                port = app.hackeris.hoa.deviceinfo.DEFAULT_DEVICEINFO_PORT,
+                logger = { msg -> LogWriter.i(TAG, msg) }
+            )
+            server.start()
+            deviceInfoStore = store
+            deviceInfoServer = server
+        } catch (e: Exception) {
+            LogWriter.e(TAG, "Failed to start DeviceInfoControlServer", e)
         }
     }
 
