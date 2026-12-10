@@ -36,7 +36,7 @@ CString GetOutEntryPoint(EcmaVM *vm, const CString &inputFileName)
                     moduleSegment = vm->GetModuleName();
                 }
                 result = moduleSegment + "/src/main" + result.substr(etsPos);
-            } else if (StringHelper::StringStartWith(result, "ets/") && !vm->GetModuleName().empty()) {
+            } else if (StringHelper::StringStartWith(result, CString("ets/")) && !vm->GetModuleName().empty()) {
                 result = vm->GetModuleName() + "/src/main/" + result;
             }
             size_t abcPos = result.rfind(".abc");
