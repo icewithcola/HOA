@@ -25,7 +25,7 @@ static void unlock_table(void)
 }
 
 // ── Global table: gettid() → struct pthread * ───────────────────────
-#define MAX_SELF_ENTRIES 128
+#define MAX_SELF_ENTRIES 1024
 
 static struct {
     pid_t tid;

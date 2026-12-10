@@ -26,6 +26,8 @@ weak_alias(dummy_0, __do_orphaned_stdio_locks);
 weak_alias(dummy_0, __dl_thread_cleanup);
 weak_alias(dummy_0, __membarrier_init);
 
+extern _Noreturn void __musl_bridge_exit(void);
+
 static int tl_lock_count;
 static int tl_lock_waiters;
 
@@ -159,26 +161,29 @@ _Noreturn void __pthread_exit(void *result)
 	self->prev = self->next = self;
 
 	if (state==DT_DETACHED && self->map_base) {
-		/* Detached threads must block even implementation-internal
-		 * signals, since they will not have a stack in their last
-		 * moments of existence. */
-		__block_all_sigs(&set);
-
 		/* Robust list will no longer be valid, and was already
 		 * processed above, so unregister it with the kernel. */
 		if (self->robust_list.off)
 			__syscall(SYS_set_robust_list, 0, 3*sizeof(long));
 
-		/* The following call unmaps the thread's stack mapping
-		 * and then exits without touching the stack. */
-		__unmapself(self->map_base, self->map_size);
+		/* Safe to munmap directly because the thread runs on bionic's
+		 * stack, not on self->map_base. */
+		__munmap(self->map_base, self->map_size);
 	}
 
-	/* Wake any joiner. */
-	a_store(&self->detach_state, DT_EXITED);
-	__wake(&self->detach_state, 1, 1);
+	/* Release thread list lock before waking joiners or calling bionic's
+	 * pthread_exit, since bionic's clone uses its own ctid rather than
+	 * &__thread_list_lock. */
+	__tl_unlock();
 
-	for (;;) __syscall(SYS_exit, 0);
+	/* Wake any joiner (must not touch self after munmap for detached). */
+	if (state != DT_DETACHED) {
+		a_store(&self->detach_state, DT_EXITED);
+		__wake(&self->detach_state, 1, 1);
+	}
+
+	__restore_sigs(&set);
+	__musl_bridge_exit();
 }
 
 void __do_cleanup_push(struct __ptcb *cb)
