@@ -347,3 +347,33 @@ set_target_properties(ffrt_z PROPERTIES
 )
 
 target_link_libraries(ffrt_z PRIVATE log)
+
+# libjsvm.so — OHOS JSVM C NDK stub
+add_library(jsvm SHARED src/main/cpp/jsvm_stub.c)
+
+set_target_properties(jsvm PROPERTIES
+    OUTPUT_NAME "jsvm"
+    LINK_FLAGS "-Wl,-soname,libjsvm.so"
+)
+
+target_link_libraries(jsvm PRIVATE log)
+
+# libnative_media_codecbase.so — OHOS AVCodec Base & Capability C NDK stub
+add_library(native_media_codecbase SHARED src/main/cpp/native_media_codecbase_stub.c)
+
+set_target_properties(native_media_codecbase PROPERTIES
+    OUTPUT_NAME "native_media_codecbase"
+    LINK_FLAGS "-Wl,-soname,libnative_media_codecbase.so"
+)
+
+target_link_libraries(native_media_codecbase PRIVATE log)
+
+# libimage_source_ndk.z.so — OHOS ImageSource MDK stub
+add_library(image_source_ndk_z SHARED src/main/cpp/image_source_ndk_stub.c)
+
+set_target_properties(image_source_ndk_z PROPERTIES
+    OUTPUT_NAME "image_source_ndk.z"
+    LINK_FLAGS "-Wl,-soname,libimage_source_ndk.z.so"
+)
+
+target_link_libraries(image_source_ndk_z PRIVATE log)
