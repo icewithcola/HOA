@@ -457,3 +457,42 @@ add_ohos_compat_stub(native_media_core     "native_media_core"     "libnative_me
 add_ohos_compat_stub(native_media_acodec   "native_media_acodec"   "libnative_media_acodec.so"   "native_media_acodec_stub.c")
 add_ohos_compat_stub(native_media_vdec     "native_media_vdec"     "libnative_media_vdec.so"     "native_media_vdec_stub.c")
 add_ohos_compat_stub(native_display_soloist "native_display_soloist" "libnative_display_soloist.so" "native_display_soloist_stub.c")
+
+# @ohos / @hms NAPI shims. Each library registers its module name from a
+# constructor so NativeModuleManager can dlopen it by the conventional
+# lib<flattened-module>.so path.
+function(add_hoa_napi_shim target_name output_name src_file mod_define)
+    add_library(${target_name} SHARED ${src_file})
+    target_compile_definitions(${target_name} PRIVATE ${mod_define}=1)
+    set_target_properties(${target_name} PROPERTIES
+        OUTPUT_NAME "${output_name}"
+        LINK_FLAGS "-Wl,-soname,lib${output_name}.so"
+    )
+    target_include_directories(${target_name} PRIVATE ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims)
+    target_link_directories(${target_name} PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+    if("${output_name}" STREQUAL "graphics_displaysync")
+        target_link_libraries(${target_name} PRIVATE arkui_android ohos_compat log)
+    else()
+        target_link_libraries(${target_name} PRIVATE arkui_android log)
+    endif()
+endfunction()
+
+add_hoa_napi_shim(multimodalinput_inputdevice multimodalinput_inputdevice src/main/cpp/napi_shims/napi_input_device.c HOA_MOD_INPUT_DEVICE)
+add_hoa_napi_shim(batteryinfo batteryinfo src/main/cpp/napi_shims/napi_battery_info.c HOA_MOD_BATTERY)
+add_hoa_napi_shim(graphics_displaysync graphics_displaysync src/main/cpp/napi_shims/napi_display_sync.c HOA_MOD_DISPLAY_SYNC)
+add_hoa_napi_shim(app_ability_wantconstant app_ability_wantconstant src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_WANTCONSTANT)
+add_hoa_napi_shim(app_ability_appmanager app_ability_appmanager src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_APPMANAGER)
+add_hoa_napi_shim(app_ability_sendablecontextmanager app_ability_sendablecontextmanager src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_SENDABLE_CONTEXT)
+add_hoa_napi_shim(app_ability_wantagent app_ability_wantagent src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_WANTAGENT)
+add_hoa_napi_shim(hidebug hidebug src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HIDEBUG)
+add_hoa_napi_shim(identifier_oaid identifier_oaid src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_OAID)
+add_hoa_napi_shim(request_cachedownload request_cachedownload src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_CACHE_DOWNLOAD)
+add_hoa_napi_shim(telephony_radio telephony_radio src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_TELEPHONY_RADIO)
+add_hoa_napi_shim(telephony_sim telephony_sim src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_TELEPHONY_SIM)
+add_hoa_napi_shim(telephony_data telephony_data src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_TELEPHONY_DATA)
+add_hoa_napi_shim(network network src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_NETWORK)
+add_hoa_napi_shim(multimedia_drm multimedia_drm src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_DRM)
+add_hoa_napi_shim(multimedia_camera multimedia_camera src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_CAMERA)
+add_hoa_napi_shim(multimedia_camerapicker multimedia_camerapicker src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_CAMERA_PICKER)
+add_hoa_napi_shim(networkboost_handover networkboost_handover src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HANDOVER)
+add_hoa_napi_shim(core_appgalleryservice_updatemanager core_appgalleryservice_updatemanager src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_UPDATE_MANAGER)
