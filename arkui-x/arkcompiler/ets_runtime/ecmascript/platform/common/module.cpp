@@ -24,23 +24,20 @@ CString GetOutEntryPoint(EcmaVM *vm, const CString &inputFileName)
     // inputFileName: moduleName/ets/xxx/xxx.abc
     if (vm->IsOhosHapMode()) {
         if (vm->IsNormalizedOhmUrlPack() && !vm->IsOhosSdk6Format()) {
-            // OHOS HAP SDK 5.0: ABC record names use &pkgname/src/main/ets/...&
-            // where pkgname comes from pkgContextInfo.json via GetPkgName.
-            // The first path component of inputFileName is the module directory
-            // name (e.g. "entry") which may differ from pkgname (e.g. "shining").
+            // OHOS HAP SDK 5.0: ABC record names use &<moduleName>/src/main/ets/...&
+            // The module segment must come from the request path's first segment
+            // (or vm->GetModuleName() when the path has no module prefix), never
+            // from a dependency package name in pkgNameList.
             CString result = inputFileName;
             size_t etsPos = result.find("/ets/");
             if (etsPos != CString::npos) {
-                CString moduleName = vm->GetModuleName();
-                CString pkgname = vm->GetPkgName(moduleName);
-                // If GetPkgName returns moduleName unchanged, the pkgNameList
-                // hasn't been populated — fall back to the old first-component
-                // prefix behaviour.
-                if (pkgname != moduleName) {
-                    result = pkgname + "/src/main" + result.substr(etsPos);
-                } else {
-                    result = result.substr(0, etsPos) + "/src/main" + result.substr(etsPos);
+                CString moduleSegment = result.substr(0, etsPos);
+                if (moduleSegment.empty()) {
+                    moduleSegment = vm->GetModuleName();
                 }
+                result = moduleSegment + "/src/main" + result.substr(etsPos);
+            } else if (StringHelper::StringStartWith(result, "ets/") && !vm->GetModuleName().empty()) {
+                result = vm->GetModuleName() + "/src/main/" + result;
             }
             size_t abcPos = result.rfind(".abc");
             CString core = (abcPos != CString::npos) ? result.substr(0, abcPos) : result;

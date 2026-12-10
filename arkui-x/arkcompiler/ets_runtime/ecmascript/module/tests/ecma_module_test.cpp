@@ -1165,6 +1165,63 @@ HWTEST_F_L0(EcmaModuleTest, ParseAbcPathAndOhmUrl)
     EXPECT_EQ(outFileName, outRes3);
 }
 
+HWTEST_F_L0(EcmaModuleTest, ParseAbcPathAndOhmUrlOhosSdk5IgnoresDependencyPkgName)
+{
+    instance->SetIsOhosHapMode(true);
+    instance->SetIsNormalizedOhmUrlPack(true);
+    instance->SetIsOhosSdk6Format(false);
+    instance->SetBundleName("com.example.app");
+    instance->SetModuleName("mymodule");
+
+    CMap<CString, CString> pkgNameList;
+    pkgNameList["mymodule"] = "dep_har_pkg";
+    instance->SetPkgNameList(pkgNameList);
+
+    CMap<CString, CMap<CString, CVector<CString>>> pkgList;
+    CMap<CString, CVector<CString>> modulePkgList;
+    modulePkgList["dep_har_pkg"] = {
+        "packageName", "dep_har_pkg",
+        "bundleName", "",
+        "moduleName", "mymodule",
+        "version", "1.0.0",
+        "entryPath", "Index.ets",
+        "isSO", "false"
+    };
+    modulePkgList["mymodule"] = {
+        "packageName", "mymodule",
+        "bundleName", "",
+        "moduleName", "mymodule",
+        "version", "",
+        "entryPath", "src/main/",
+        "isSO", "false"
+    };
+    pkgList["mymodule"] = modulePkgList;
+    instance->SetpkgContextInfoList(pkgList);
+
+    CString outFileName = "";
+    CString entryPoint = "";
+
+    ModulePathHelper::ParseAbcPathAndOhmUrl(
+        instance, "mymodule/ets/entryability/EntryAbility.abc", outFileName, entryPoint);
+    EXPECT_EQ(entryPoint, "&mymodule/src/main/ets/entryability/EntryAbility&");
+
+    ModulePathHelper::ParseAbcPathAndOhmUrl(
+        instance, "mymodule/ets/pages/Index.abc", outFileName, entryPoint);
+    EXPECT_EQ(entryPoint, "&mymodule/src/main/ets/pages/Index&");
+
+    ModulePathHelper::ParseAbcPathAndOhmUrl(
+        instance, "feature/ets/workers/Worker.abc", outFileName, entryPoint);
+    EXPECT_EQ(entryPoint, "&feature/src/main/ets/workers/Worker&");
+
+    ModulePathHelper::ParseAbcPathAndOhmUrl(
+        instance, "ets/pages/Fallback.abc", outFileName, entryPoint);
+    EXPECT_EQ(entryPoint, "&mymodule/src/main/ets/pages/Fallback&");
+
+    instance->SetIsOhosHapMode(false);
+    instance->SetIsNormalizedOhmUrlPack(false);
+    instance->SetIsOhosSdk6Format(false);
+}
+
 HWTEST_F_L0(EcmaModuleTest, CheckNativeModule)
 {
     // load file

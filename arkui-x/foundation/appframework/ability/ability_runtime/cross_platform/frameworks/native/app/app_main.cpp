@@ -235,7 +235,9 @@ bool AppMain::CreateRuntime(const std::string& bundleName, bool isBundle)
                     std::string pkgName = it.key();
                     if (pkgName.empty() || pkgName[0] == '@') continue;
                     auto item = it.value();
-                    if (item.is_object() && item.value("moduleName", "") == moduleName) {
+                    if (item.is_object() &&
+                        item.value("moduleName", "") == moduleName &&
+                        item.value("entryPath", "") == "src/main/") {
                         options.packageNameList[moduleName] = pkgName;
                         break;
                     }
