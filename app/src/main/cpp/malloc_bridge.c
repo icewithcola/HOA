@@ -358,35 +358,11 @@ static inline size_t malloc_pad(size_t n) { return n > SIZE_MAX - MALLOC_PADDING
 static inline size_t malloc_pad(size_t n) { return n; }
 #endif
 
-#define BIONIC_TLS_SIZE 64
-#define MAX_TLS_ENTRIES 128
-
-static uintptr_t main_bionic_tp;
-
-static struct {
-    pid_t tid;
-    uintptr_t tp;
-} tls_table[MAX_TLS_ENTRIES];
-static volatile int tls_count = 0;
-
 // Forward declarations for functions defined later in this file.
+// Every thread (including musl-created threads via clone_bridge.c) now has
+// its own genuine bionic tpidr_el0, so enter/leave_bionic_alloc are no-ops.
 void enter_bionic_alloc(uintptr_t *saved);
 void leave_bionic_alloc(uintptr_t saved);
-
-// Futex-based spinlock (same pattern as pthread_bridge.c)
-static int tls_lock = 0;
-
-static void tls_lock_table(void)
-{
-    while (__atomic_exchange_n(&tls_lock, 1, __ATOMIC_ACQUIRE))
-        syscall(SYS_futex, &tls_lock, FUTEX_WAIT_PRIVATE, 1, 0, 0, 0);
-}
-
-static void tls_unlock_table(void)
-{
-    __atomic_store_n(&tls_lock, 0, __ATOMIC_RELEASE);
-    syscall(SYS_futex, &tls_lock, FUTEX_WAKE_PRIVATE, 1, 0, 0, 0);
-}
 
 // ── strdup ──────────────────────────────────────────────────────────────
 // Must be exported so musl-compiled .so files resolve it against libb.so
@@ -606,9 +582,6 @@ int posix_memalign(void **memptr, size_t alignment, size_t size)
 __attribute__((constructor))
 static void __malloc_bridge_init(void)
 {
-    __asm__ ("mrs %0, tpidr_el0" : "=r"(main_bionic_tp));
-    __android_log_print(ANDROID_LOG_ERROR, "malloc_bridge", "INIT: main_bionic_tp=0x%lx", (unsigned long)main_bionic_tp);
-
     // Resolve bionic's real allocator functions once.
     // RTLD_NEXT skips libb.so itself, so these always go to bionic.
     real_malloc  = (void *(*)(size_t))dlsym(RTLD_NEXT, "malloc");
@@ -647,105 +620,14 @@ static void __malloc_bridge_init(void)
         dlsym(RTLD_NEXT, "iconv");
 }
 
-// Tracks per-tid malloc call count for logging (first N calls only).
-// Written under bionic TP; read under lock_file_key.
-static struct {
-    pid_t tid;
-    int call_count;
-} tid_call_log[32];
-static volatile int tid_call_log_count = 0;
-
-// Look up or allocate the per-thread bionic TLS block for the calling thread.
-static uintptr_t get_bionic_tp(void)
-{
-    pid_t tid = (pid_t)syscall(SYS_gettid);
-
-    // Fast path: lock-free scan (table is append-only, count is monotonic)
-    int n = __atomic_load_n(&tls_count, __ATOMIC_ACQUIRE);
-    for (int i = n - 1; i >= 0; i--) {
-        if (tls_table[i].tid == tid)
-            return tls_table[i].tp;
-    }
-
-    // Slow path: allocate and register under lock
-    tls_lock_table();
-
-    // Double-check: another thread may have registered while we waited
-    n = __atomic_load_n(&tls_count, __ATOMIC_ACQUIRE);
-    for (int i = n - 1; i >= 0; i--) {
-        if (tls_table[i].tid == tid) {
-            uintptr_t tp = tls_table[i].tp;
-            BRIDGE_LOG("SLOW-HIT: tid=%d reusing TLS[%d] (other thread registered it)", tid, i);
-            tls_unlock_table();
-            return tp;
-        }
-    }
-
-    // Allocate using main_bionic_tp as bootstrap.  We hold the lock so
-    // no other thread can concurrently use main_bionic_tp with scudo.
-    uintptr_t saved, block;
-    __asm__ volatile ("mrs %0, tpidr_el0" : "=r"(saved));
-    __asm__ volatile ("msr tpidr_el0, %0" :: "r"(main_bionic_tp));
-
-    int total = tls_count;
-    BRIDGE_LOG("NEW-TLS: tid=%d allocating TLS block (total=%d -> %d, saved_tp=0x%lx main_tp=0x%lx)",
-               tid, total, total + 1, (unsigned long)saved, (unsigned long)main_bionic_tp);
-
-    block = (uintptr_t)real_calloc(1, BIONIC_TLS_SIZE);
-    __asm__ volatile ("msr tpidr_el0, %0" :: "r"(saved));
-
-    if (block && tls_count < MAX_TLS_ENTRIES) {
-        tls_table[tls_count].tid = tid;
-        tls_table[tls_count].tp = block;
-        __atomic_fetch_add(&tls_count, 1, __ATOMIC_RELEASE);
-    }
-
-    tls_unlock_table();
-    return block ? block : main_bionic_tp;
-}
-
 void enter_bionic_alloc(uintptr_t *saved)
 {
-    uintptr_t tp;
-    __asm__ volatile ("mrs %0, tpidr_el0" : "=r"(tp));
-    if (tp == main_bionic_tp) {
-        *saved = 0;
-        return;
-    }
-    *saved = tp;
-    uintptr_t bionic_tp = get_bionic_tp();
-    __asm__ volatile ("msr tpidr_el0, %0" :: "r"(bionic_tp));
-
-    // Log first few malloc calls from each musl tid (safe: on bionic TP)
-    pid_t tid = (pid_t)syscall(SYS_gettid);
-    int cnt = __atomic_load_n(&tid_call_log_count, __ATOMIC_ACQUIRE);
-    int found = 0;
-    for (int i = 0; i < cnt && i < 32; i++) {
-        if (tid_call_log[i].tid == tid) {
-            found = 1;
-            if (tid_call_log[i].call_count < 5) {
-                tid_call_log[i].call_count++;
-                BRIDGE_LOG("MALLOC: tid=%d call#%d (musl thread, tp=0x%lx bionic_tp=0x%lx)",
-                           tid, tid_call_log[i].call_count, (unsigned long)tp, (unsigned long)bionic_tp);
-            }
-            return;
-        }
-    }
-    if (!found && cnt < 32) {
-        int slot = __atomic_fetch_add(&tid_call_log_count, 1, __ATOMIC_RELAXED);
-        if (slot < 32) {
-            tid_call_log[slot].tid = tid;
-            tid_call_log[slot].call_count = 1;
-            BRIDGE_LOG("MALLOC: tid=%d FIRST-CALL (musl thread, tp=0x%lx bionic_tp=0x%lx)",
-                       tid, (unsigned long)tp, (unsigned long)bionic_tp);
-        }
-    }
+    *saved = 0;
 }
 
 void leave_bionic_alloc(uintptr_t saved)
 {
-    if (saved)
-        __asm__ volatile ("msr tpidr_el0, %0" :: "r"(saved));
+    (void)saved;
 }
 
 // ── Bridge entry points called by musl's internal allocator ──────────────
