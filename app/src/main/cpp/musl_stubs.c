@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <stdint.h>
+#include <fcntl.h>
 
 // ── __libc_malloc / __libc_calloc / __libc_realloc ──────────────────
 //
@@ -113,6 +114,16 @@ void __fd_chk(int fd)
             "__fd_chk: invalid file descriptor %d (FD_SETSIZE=1024)", fd);
         abort();
     }
+}
+
+// ── __open_chk ──────────────────────────────────────────────────────
+//
+// musl fortify check for 2-argument open(pathname, flags).
+// Delegates directly to bionic's open(pathname, flags, 0).
+
+int __open_chk(const char *pathname, int flags)
+{
+    return open(pathname, flags, 0);
 }
 
 // ── atexit ──────────────────────────────────────────────────────────

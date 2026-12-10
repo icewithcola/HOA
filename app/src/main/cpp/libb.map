@@ -166,6 +166,7 @@
         __assert_fail;
         bcmp;
         __fd_chk;
+        __open_chk;
         atexit;
         __h_errno_location;
         h_errno;
