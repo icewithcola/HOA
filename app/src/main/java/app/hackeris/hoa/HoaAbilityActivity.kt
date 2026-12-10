@@ -10,6 +10,7 @@ import java.io.File
 open class HoaAbilityActivity : StageActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        activeActivityRef = java.lang.ref.WeakReference(this)
         val bundleName = intent.getStringExtra("BUNDLE_NAME") ?: "app.hackeris.harmonyexample"
         val moduleName = intent.getStringExtra("MODULE_NAME") ?: "entry"
         val abilityName = intent.getStringExtra("ABILITY_NAME") ?: "EntryAbility"
@@ -82,6 +83,7 @@ open class HoaAbilityActivity : StageActivity() {
     }
 
     override fun onResume() {
+        activeActivityRef = java.lang.ref.WeakReference(this)
         Log.e(TAG, "onResume — UIAbility.onForeground() should fire")
         super.onResume()
     }
@@ -432,5 +434,18 @@ open class HoaAbilityActivity : StageActivity() {
 
     companion object {
         private const val TAG = "HOA.Ability"
+        private var activeActivityRef: java.lang.ref.WeakReference<android.app.Activity>? = null
+
+        @JvmStatic
+        fun setKeepScreenOn(on: Boolean) {
+            val act = activeActivityRef?.get() ?: return
+            act.runOnUiThread {
+                if (on) {
+                    act.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    act.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        }
     }
 }

@@ -208,6 +208,7 @@ class HoaApplication : StageApplication() {
         // Preload OHOS system NDK shims & global.resmgr into clns-9 before any
         // business HAP .so files are dlopen'd.
         val sysLibs = listOf(
+            "ohos_compat",
             "uv",
             "global_resmgr",
             "avplayer",
