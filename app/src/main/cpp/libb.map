@@ -118,6 +118,7 @@
         Java_app_hackeris_hoa_hap_ElfPatcher_nativeLoad;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchRunpath;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchLibcxx;
+        Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals;
 
         /* signal — must come from musl to chain through pthread_* */
         getitimer;
@@ -155,6 +156,9 @@
         __libc_sigaction;
         __libc_current_sigrtmax;
         __libc_current_sigrtmin;
+        hoa_sigac;
+        hoa_sigmask;
+        hoa_sg;
 
         /* sigsetjmp — musl jmp_buf layout differs from bionic */
         sigsetjmp;

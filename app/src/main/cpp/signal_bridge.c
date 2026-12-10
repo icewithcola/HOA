@@ -118,3 +118,21 @@ int __sigaction(int sig, const struct sigaction *restrict act, struct sigaction 
     __attribute__((alias("sigaction")));
 int __libc_sigaction(int sig, const struct sigaction *restrict act, struct sigaction *restrict old)
     __attribute__((alias("sigaction")));
+
+/* Exact-length aliases for pre-load .dynstr patching (elf_patch_signals) so
+ * dlopen() resolves sigaction/sigprocmask/signal directly to libb.so during
+ * .init/.init_array, bypassing libsigchain.so in app_process64's global group. */
+int hoa_sigac(int sig, const struct sigaction *restrict act, struct sigaction *restrict old)
+    __attribute__((alias("sigaction")));
+
+extern int sigprocmask(int how, const void *set, void *old);
+int hoa_sigmask(int how, const void *set, void *old)
+{
+    return sigprocmask(how, set, old);
+}
+
+extern void (*signal(int sig, void (*func)(int)))(int);
+void (*hoa_sg(int sig, void (*func)(int)))(int)
+{
+    return signal(sig, func);
+}
