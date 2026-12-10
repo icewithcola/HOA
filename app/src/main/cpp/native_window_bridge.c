@@ -100,11 +100,27 @@ struct NativeWindow {
     int32_t scaling_mode;
 };
 
+typedef struct OH_NativeBuffer OH_NativeBuffer;
+
+typedef struct {
+    int32_t width;
+    int32_t height;
+    int32_t format;
+    int32_t usage;
+    int32_t stride;
+} OH_NativeBuffer_Config;
+
+int32_t OH_NativeBuffer_Reference(OH_NativeBuffer *buffer);
+int32_t OH_NativeBuffer_Unreference(OH_NativeBuffer *buffer);
+void OH_NativeBuffer_GetConfig(OH_NativeBuffer *buffer, OH_NativeBuffer_Config *config);
+int32_t OH_NativeBuffer_Map(OH_NativeBuffer *buffer, void **virAddr);
+
 typedef struct NativeWindowBuffer {
     int32_t magic;
     atomic_int_fast32_t ref_count;
     ANativeWindow_Buffer anw_buf;
     bool locked;
+    OH_NativeBuffer *native_buffer;
 } OHNativeWindowBuffer;
 
 typedef struct {
@@ -318,6 +334,10 @@ int32_t OH_NativeWindow_NativeObjectUnreference(void *obj)
     if (magic == HOA_NATIVE_OBJECT_MAGIC_WINDOW_BUFFER) {
         OHNativeWindowBuffer *buf = (OHNativeWindowBuffer *)obj;
         if (atomic_fetch_sub(&buf->ref_count, 1) == 1) {
+            if (buf->native_buffer != NULL) {
+                OH_NativeBuffer_Unreference(buf->native_buffer);
+                buf->native_buffer = NULL;
+            }
             buf->magic = 0;
             free(buf);
         }
@@ -626,6 +646,46 @@ int32_t OH_NativeWindow_CleanCache(OHNativeWindow *window)
         return HOA_SURFACE_ERROR_INVALID_PARAM;
     }
     return HOA_GSERROR_OK;
+}
+
+OHNativeWindowBuffer *OH_NativeWindow_CreateNativeWindowBufferFromNativeBuffer(OH_NativeBuffer *nativeBuffer)
+{
+    if (nativeBuffer == NULL) {
+        return NULL;
+    }
+    if (OH_NativeBuffer_Reference(nativeBuffer) != HOA_GSERROR_OK) {
+        return NULL;
+    }
+    OHNativeWindowBuffer *buf = (OHNativeWindowBuffer *)calloc(1, sizeof(*buf));
+    if (buf == NULL) {
+        OH_NativeBuffer_Unreference(nativeBuffer);
+        return NULL;
+    }
+    buf->magic = HOA_NATIVE_OBJECT_MAGIC_WINDOW_BUFFER;
+    atomic_init(&buf->ref_count, 1);
+    buf->native_buffer = nativeBuffer;
+
+    OH_NativeBuffer_Config config;
+    memset(&config, 0, sizeof(config));
+    OH_NativeBuffer_GetConfig(nativeBuffer, &config);
+    buf->anw_buf.width = config.width;
+    buf->anw_buf.height = config.height;
+    buf->anw_buf.stride = config.stride;
+    buf->anw_buf.format = config.format;
+
+    void *bits = NULL;
+    if (OH_NativeBuffer_Map(nativeBuffer, &bits) == HOA_GSERROR_OK) {
+        buf->anw_buf.bits = bits;
+    }
+    return buf;
+}
+
+void OH_NativeWindow_DestroyNativeWindowBuffer(OHNativeWindowBuffer *buffer)
+{
+    if (buffer == NULL || buffer->magic != HOA_NATIVE_OBJECT_MAGIC_WINDOW_BUFFER) {
+        return;
+    }
+    OH_NativeWindow_NativeObjectUnreference(buffer);
 }
 
 int32_t OH_NativeWindow_PreAllocBuffers(OHNativeWindow *window, uint32_t allocBufferCnt)

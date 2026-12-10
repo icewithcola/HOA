@@ -201,6 +201,10 @@
         OH_NetConn_RegisterNetConnCallback;
         OH_NetConn_UnregisterNetConnCallback;
 
+        # Kotlin/Native shared objects keep unused CRT references.
+        main;
+        __libc_start_main;
+
         # OHOS libc++ (std::__n1) fallback symbols
         _ZNSt4__n112__next_primeEm;
         _ZNSt4__n15mutexD1Ev;
