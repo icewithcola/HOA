@@ -1820,7 +1820,6 @@ STUB_FN(OH_VideoDecoder_SetParameter)
 STUB_FN(OH_VideoDecoder_SetSurface)
 STUB_FN(OH_VideoDecoder_Start)
 STUB_FN(OH_VideoDecoder_Stop)
-STUB_FN(OH_WindowManager_SetWindowKeepScreenOn)
 
 /* ── Data symbols (OH_MD_KEY_*) ───────────────────────────────────────── */
 __attribute__((visibility("default"))) const char *OH_MD_KEY_AAC_IS_ADTS = "OH_MD_KEY_AAC_IS_ADTS";

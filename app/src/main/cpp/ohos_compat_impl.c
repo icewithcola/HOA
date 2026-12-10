@@ -16,6 +16,7 @@
 #include <android/trace.h>
 #include <dirent.h>
 #include <errno.h>
+#include <jni.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -682,5 +683,55 @@ EXPORT int32_t OH_DecodingOptions_GetDesiredColorSpace(OH_DecodingOptions *optio
 EXPORT int32_t OH_DecodingOptions_SetDesiredColorSpace(OH_DecodingOptions *options, int32_t colorSpace) {
     if (!options) return 401;
     options->desiredColorSpace = colorSpace;
+    return 0;
+}
+
+/* ── 8. libnative_window_manager (KeepScreenOn via JNI) ─────────────────── */
+
+static JavaVM *g_compat_jvm = NULL;
+static jclass g_activity_cls = NULL;
+static jmethodID g_keep_screen_mid = NULL;
+
+EXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
+    (void)reserved;
+    g_compat_jvm = vm;
+    JNIEnv *env = NULL;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) == JNI_OK && env) {
+        jclass cls = (*env)->FindClass(env, "app/hackeris/hoa/HoaAbilityActivity");
+        if (cls) {
+            g_activity_cls = (jclass)(*env)->NewGlobalRef(env, cls);
+            g_keep_screen_mid = (*env)->GetStaticMethodID(env, g_activity_cls, "setKeepScreenOn", "(Z)V");
+            (*env)->DeleteLocalRef(env, cls);
+        }
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+        }
+    }
+    return JNI_VERSION_1_6;
+}
+
+EXPORT int32_t OH_WindowManager_SetWindowKeepScreenOn(int32_t windowId, bool isKeepScreenOn) {
+    (void)windowId;
+    if (!g_compat_jvm || !g_activity_cls || !g_keep_screen_mid) return 0;
+
+    JNIEnv *env = NULL;
+    int attached = 0;
+    jint res = (*g_compat_jvm)->GetEnv(g_compat_jvm, (void **)&env, JNI_VERSION_1_6);
+    if (res == JNI_EDETACHED) {
+        if ((*g_compat_jvm)->AttachCurrentThread(g_compat_jvm, &env, NULL) != JNI_OK) {
+            return 0;
+        }
+        attached = 1;
+    } else if (res != JNI_OK || !env) {
+        return 0;
+    }
+
+    (*env)->CallStaticVoidMethod(env, g_activity_cls, g_keep_screen_mid, (jboolean)isKeepScreenOn);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+    }
+    if (attached) {
+        (*g_compat_jvm)->DetachCurrentThread(g_compat_jvm);
+    }
     return 0;
 }
