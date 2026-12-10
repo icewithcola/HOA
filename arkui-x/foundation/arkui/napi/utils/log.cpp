@@ -33,6 +33,11 @@ constexpr int LOG_LEVEL[] = { ANDROID_LOG_DEBUG, ANDROID_LOG_INFO, ANDROID_LOG_W
 
 NAPI_EXPORT void PrintLog(LogLevel level, const char* fmt, ...)
 {
+#ifndef NAPI_DEBUG_LOG
+    if (level == LogLevel::Debug) {
+        return;
+    }
+#endif
     std::string newFmt(fmt);
     StripFormatString("{public}", newFmt);
     StripFormatString("{private}", newFmt);
@@ -50,6 +55,11 @@ constexpr uint32_t MAX_BUFFER_SIZE = 4096;
 
 NAPI_EXPORT void PrintLog(LogLevel level, const char* fmt, ...)
 {
+#ifndef NAPI_DEBUG_LOG
+    if (level == LogLevel::Debug) {
+        return;
+    }
+#endif
     std::string newFmt(fmt);
     StripFormatString("{public}", newFmt);
     StripFormatString("{private}", newFmt);
