@@ -209,6 +209,7 @@ BRIDGE_SRCS := \
     $(SRCDIR)/got_patch.c \
     $(SRCDIR)/popen_bridge.c \
     $(SRCDIR)/netconn_bridge.c \
+    $(SRCDIR)/abort_bridge.c \
 
 # ── Object files ──────────────────────────────────────────────────────
 
@@ -227,10 +228,10 @@ GENERATED := \
     $(GENHDIR)/info/fatal_message.h
 
 # ── Stub headers for OHOS-specific includes ──────────────────────────
-# param_check.h includes <info/fatal_message.h> which is OHOS-only.
-# We provide a stub so PARAM_CHECK (NULL-check + abort) compiles.
-$(GENHDIR)/info/fatal_message.h: | $(GENHDIR)/info
-	echo 'static inline void set_fatal_message(const char *msg) { (void)msg; }' > $@
+# param_check.h / abort.c include <info/fatal_message.h> which is OHOS-only.
+# Declare set_fatal_message so musl and HAP .so callers resolve to libb.so.
+$(GENHDIR)/info/fatal_message.h: $(SRCDIR)/Makefile.musl_bridge | $(GENHDIR)/info
+	echo 'void set_fatal_message(const char *msg);' > $@
 
 $(GENHDIR) $(GENHDIR)/bits $(GENHDIR)/info $(OBJDIR) $(OUTDIR):
 	mkdir -p $@

@@ -2,6 +2,7 @@
 #include <android/log.h>
 #include <dlfcn.h>
 #include <signal.h>
+#include <stdlib.h>
 #include <string.h>
 
 struct got_target {
@@ -57,6 +58,7 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
      */
     struct got_target targets[] = {
         { "sigaction", (void *)&sigaction },
+        { "abort",     (void *)&abort },
     };
 
     int n = elf_patch_got_signal(basename, targets,
