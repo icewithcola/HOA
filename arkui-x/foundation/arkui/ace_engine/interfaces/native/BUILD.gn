@@ -179,6 +179,19 @@ if (is_arkui_x) {
       "$ace_root/frameworks",
       "$ace_root/interfaces/native",
       "$ace_root/interfaces/inner_api/ace_kit/include",
+      "$ace_root/interfaces/inner_api/drawable_descriptor",
+      "//base/global/resource_management/interfaces/inner_api/include",
+      "//foundation/arkui/napi/interfaces/inner_api",
+      "//foundation/arkui/napi/interfaces/kits",
+      "//foundation/graphic/graphic_2d/frameworks/text/interface/export/ndk_include",
+      "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/drawing_ndk/include",
+      "//foundation/graphic/graphic_2d/utils/color_manager/export",
+      "//foundation/multimedia/image_framework/frameworks/kits/js/common/ndk/include",
+      "//foundation/multimedia/image_framework/interfaces/innerkits/include",
+      "//foundation/graphic/graphic_2d/rosen/modules/platform/ipc_core",
+      "//commonlibrary/c_utils/base/include",
+      "//third_party/node/src",
+      "//third_party/skia/m133",
     ]
 
     sources = [
@@ -192,6 +205,7 @@ if (is_arkui_x) {
       # into libace_static_android are not repeated here. ANI and UDMF drag
       # entry points stay out: arkui-x Android has neither runtime.
       sources += [
+        "android_ndk_stubs.cpp",
         "build_check_for_c.c",
         "build_check_for_cpp.cpp",
         "event/key_event_impl.cpp",
@@ -246,6 +260,7 @@ if (is_arkui_x) {
     }
 
     cflags_cc = [ "-Wno-missing-braces" ]
+    defines = [ "USE_M133_SKIA" ]
 
     print("ace_static_ndk build.")
     subsystem_name = ace_engine_subsystem
