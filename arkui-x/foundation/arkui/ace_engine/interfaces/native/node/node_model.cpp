@@ -15,6 +15,7 @@
 
 #include "node_model.h"
 
+#include <cstring>
 #include <memory>
 #include "event_converter.h"
 #include "interfaces/native/event/ui_input_event_impl.h"
@@ -49,6 +50,31 @@ void* FindModule()
 void* FindFunction(void* library, const char* name)
 {
     return (void*)GetProcAddress(reinterpret_cast<HMODULE>(library), name);
+}
+#elif defined(ANDROID_PLATFORM) || defined(__ANDROID__)
+// libace_compatible.z.so does not exist in HOA. The node implementation and
+// GetArkUIAnyFullNodeAPI are linked into libarkui_android.so together with
+// this file, but a version script hides that entry point from dlsym.
+extern "C" ArkUIAnyAPI* GetArkUIAnyFullNodeAPI(int version);
+
+void* FindModule()
+{
+    return reinterpret_cast<void*>(static_cast<uintptr_t>(1));
+}
+
+void* FindFunction(void* library, const char* name)
+{
+    (void)library;
+    if (name == nullptr) {
+        return nullptr;
+    }
+    if (std::strcmp(name, "GetArkUIAnyFullNodeAPI") == 0) {
+        return reinterpret_cast<void*>(GetArkUIAnyFullNodeAPI);
+    }
+    if (std::strcmp(name, DRAWABLE_FUNC_NAME) == 0) {
+        return reinterpret_cast<void*>(GetArkUIDrawableDescriptor);
+    }
+    return nullptr;
 }
 #else
 #include <dlfcn.h>

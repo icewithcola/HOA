@@ -147,7 +147,32 @@ ohos_shared_library("ace_ndk") {
   part_name = ace_engine_part
 }
 
+config("ace_static_ndk_export") {
+  visibility = [ ":*" ]
+  # libarkui_android.map ends with `local: *`. Export the C API anyway so
+  # libace_ndk.z.so's DT_NEEDED lookup can see OH_ArkUI_* from Kuikly.
+  ldflags = [
+    "-Wl,--export-dynamic-symbol,OH_ArkUI_*",
+    "-Wl,--export-dynamic-symbol,GetArkUIAnyFullNodeAPI",
+    "-Wl,--export-dynamic-symbol,GetArkUIDrawableDescriptor",
+  ]
+}
+
 if (is_arkui_x) {
+  if (target_os == "android") {
+    action("patch_android_capi_map") {
+      script = "patch_android_capi_map.py"
+      inputs = [ "$ace_root/adapter/android/build/libarkui_android.map" ]
+      outputs = [ "$root_gen_dir/ace_engine/patch_android_capi_map.stamp" ]
+      args = [
+        rebase_path("$ace_root/adapter/android/build/libarkui_android.map",
+                    root_build_dir),
+        rebase_path("$root_gen_dir/ace_engine/patch_android_capi_map.stamp",
+                    root_build_dir),
+      ]
+    }
+  }
+
   ohos_source_set("ace_static_ndk") {
     include_dirs = [
       "$ace_root",
@@ -161,7 +186,64 @@ if (is_arkui_x) {
       "native_interface_xcomponent.cpp",
     ]
 
-    deps = [ "//third_party/bounds_checking_function:libsec_static" ]
+    if (target_os == "android") {
+      # Full ArkUI C API used by Kuikly (ArkUI_NativeNodeAPI_1, NodeContent,
+      # gesture, animate, styled string). Framework .cpp files already linked
+      # into libace_static_android are not repeated here. ANI and UDMF drag
+      # entry points stay out: arkui-x Android has neither runtime.
+      sources += [
+        "build_check_for_c.c",
+        "build_check_for_cpp.cpp",
+        "event/key_event_impl.cpp",
+        "event/ui_input_event.cpp",
+        "native_interface_accessibility.cpp",
+        "native_styled_string_descriptor.cpp",
+        "native_error_message_wrapper.cpp",
+        "node/animate_impl.cpp",
+        "node/container_picker_option.cpp",
+        "node/dialog_model.cpp",
+        "node/dialog_option.cpp",
+        "node/drawable_descriptor.cpp",
+        "node/embeddedComponent_option.cpp",
+        "node/event_converter.cpp",
+        "node/frame_information.cpp",
+        "node/gesture_impl.cpp",
+        "node/grid_layout_option.cpp",
+        "node/list_option.cpp",
+        "node/native_drawable_descriptor.cpp",
+        "node/native_impl.cpp",
+        "node/native_interface_focus.cpp",
+        "node/native_node_extented.cpp",
+        "node/native_node_napi.cpp",
+        "node/node_adapter_impl.cpp",
+        "node/node_animate.cpp",
+        "node/node_component_snapshot.cpp",
+        "node/node_extened.cpp",
+        "node/node_model.cpp",
+        "node/node_model_safely.cpp",
+        "node/node_node_relative_container.cpp",
+        "node/node_transition.cpp",
+        "node/node_transition_imp.cpp",
+        "node/node_utils.cpp",
+        "node/node_visual_effect.cpp",
+        "node/progress_option.cpp",
+        "node/render_node.cpp",
+        "node/style_modifier.cpp",
+        "node/swiper_option.cpp",
+        "node/textpicker_option.cpp",
+        "node/waterflow_section_option.cpp",
+        "node/text_native_impl.cpp",
+        "node/rich_editor_native_impl.cpp",
+        "node/span_style_native_impl.cpp",
+      ]
+      public_configs = [ ":ace_static_ndk_export" ]
+      deps = [
+        ":patch_android_capi_map",
+        "//third_party/bounds_checking_function:libsec_static",
+      ]
+    } else {
+      deps = [ "//third_party/bounds_checking_function:libsec_static" ]
+    }
 
     cflags_cc = [ "-Wno-missing-braces" ]
 
