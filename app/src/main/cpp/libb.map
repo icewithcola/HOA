@@ -187,6 +187,10 @@
         __h_errno_location;
         h_errno;
 
+        /* fatal_message & abort bridge */
+        set_fatal_message;
+        abort;
+
         /* OHOS NetConn compat symbols */
         Java_app_hackeris_hoa_net_HoaNetConnBridge_nativeInit;
         OH_NetConn_HasDefaultNet;
