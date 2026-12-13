@@ -230,7 +230,8 @@ class ElfPatchCacheTest {
 
         val report = ElfPatchCache.prepareAndLoad(File(moduleDir, "libs"), "arm64-v8a", ops)
         // libc++_shared.so was isolated to libcpp_n1_oh.so
-        assertTrue(File(abiDir, "libcpp_n1_oh.so").exists())
+        val isolated = File(abiDir, "libcpp_n1_oh.so")
+        assertTrue(isolated.exists())
         assertTrue(report.loaded.any { it.name == "libcpp_n1_oh.so" })
         assertEquals(1, report.failed.size)
         val fail = report.failed.first()
@@ -240,6 +241,24 @@ class ElfPatchCacheTest {
         val diag = fail.formatDiagnostic()
         assertTrue(diag.contains("libbroken.so"))
         assertTrue(diag.contains("DT_NEEDED=[libcpp_n1_oh.so, libmissing.so]"))
+
+        // Same-size libc++_shared.so upgrade (different bytes, same length, newer mtime)
+        // must invalidate cache AND refresh libcpp_n1_oh.so instead of leaving it stale.
+        val origLibcxx = File(abiDir, "libc++_shared.so")
+        val updatedBytes = origLibcxx.readBytes()
+        updatedBytes[updatedBytes.lastIndex] = (updatedBytes[updatedBytes.lastIndex].toInt() xor 0x5A).toByte()
+        val prevLen = origLibcxx.length()
+        val prevMtime = origLibcxx.lastModified()
+        origLibcxx.writeBytes(updatedBytes)
+        origLibcxx.setLastModified(prevMtime + 5000L)
+        assertEquals(prevLen, origLibcxx.length())
+
+        ops.resetCounts()
+        val upgraded = ElfPatchCache.prepareAndLoad(File(moduleDir, "libs"), "arm64-v8a", ops)
+        assertFalse(upgraded.cacheHit)
+        assertTrue(updatedBytes.contentEquals(isolated.readBytes()))
+        // Each effective .so (libcpp_n1_oh.so + libbroken.so) patched exactly once (no redundant patchSo)
+        assertEquals(2, ops.patchSoCalls)
     }
 
     private class FakeElfNativeOps : ElfNativeOps {

@@ -528,7 +528,10 @@ object BootProfiler {
     }
 
     private fun writeAtomic(target: File, content: String) {
-        val tmp = File(target.parentFile, "${target.name}.tmp.${Thread.currentThread().id}")
+        val tmp = File(
+            target.parentFile,
+            "${target.name}.tmp.${System.nanoTime()}.${java.util.UUID.randomUUID()}"
+        )
         tmp.writeText(content)
         if (!tmp.renameTo(target)) {
             target.writeText(content)

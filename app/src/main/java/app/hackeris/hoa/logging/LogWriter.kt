@@ -323,10 +323,20 @@ object LogWriter {
                 append(fullMsg)
                 append('\n')
             }
-            // Non-blocking enqueue; if queue is saturated, drop oldest disk write rather than stalling UI
-            if (!writeQueue.offer(WriteTask.Line(today, line))) {
-                writeQueue.poll()
-                writeQueue.offer(WriteTask.Line(today, line))
+            // Non-blocking enqueue; if queue is saturated, drop an older disk write
+            // rather than stalling UI, while never stranding a Flush waiter latch.
+            val task = WriteTask.Line(today, line)
+            if (!writeQueue.offer(task)) {
+                val dropped = writeQueue.poll()
+                if (dropped is WriteTask.Flush) {
+                    val second = writeQueue.poll()
+                    if (second is WriteTask.Flush) second.latch.countDown()
+                    if (!writeQueue.offer(dropped)) {
+                        dropped.latch.countDown()
+                    }
+                } else {
+                    writeQueue.offer(task)
+                }
             }
         }
     }
