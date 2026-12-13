@@ -36,6 +36,7 @@
 #include <android/native_window.h>
 #include <android/surface_texture.h>
 #include <android/surface_texture_jni.h>
+#include <dlfcn.h>
 #include <jni.h>
 #define LOG_TAG "HOA.NativeImage"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
@@ -84,6 +85,7 @@ struct OH_NativeImage {
     OH_OnFrameAvailableListener listener;
     bool has_listener;
     bool attached_to_gl;
+    void *attached_egl_context;
     bool single_buffer_mode;
     bool drop_buffer_mode;
     bool is_released;
@@ -108,6 +110,25 @@ struct OH_NativeImage {
  * ------------------------------------------------------------------------- */
 
 #ifdef __ANDROID__
+typedef void *(*pfn_egl_get_current_context)(void);
+static pthread_once_t g_egl_once = PTHREAD_ONCE_INIT;
+static pfn_egl_get_current_context g_egl_get_current_context = NULL;
+
+static void init_egl_syms_once(void)
+{
+    void *h = dlopen("libEGL.so", RTLD_NOW | RTLD_LOCAL);
+    if (!h) {
+        h = RTLD_DEFAULT;
+    }
+    g_egl_get_current_context = (pfn_egl_get_current_context)dlsym(h, "eglGetCurrentContext");
+}
+
+static inline void *get_current_egl_context(void)
+{
+    pthread_once(&g_egl_once, init_egl_syms_once);
+    return g_egl_get_current_context ? g_egl_get_current_context() : NULL;
+}
+
 static inline void st_release(ASurfaceTexture *st) { ASurfaceTexture_release(st); }
 static inline ANativeWindow *st_acquire_anw(ASurfaceTexture *st)
 {
@@ -142,9 +163,15 @@ typedef struct HoaSurfaceTextureOps {
     int (*updateTexImage)(ASurfaceTexture *st);
     int64_t (*getTimestamp)(ASurfaceTexture *st);
     void (*getTransformMatrix)(ASurfaceTexture *st, float mtx[16]);
+    void *(*getCurrentEGLContext)(void);
 } HoaSurfaceTextureOps;
 
 static HoaSurfaceTextureOps g_st_ops = {0};
+
+static inline void *get_current_egl_context(void)
+{
+    return g_st_ops.getCurrentEGLContext ? g_st_ops.getCurrentEGLContext() : NULL;
+}
 
 void hoa_native_image_set_st_ops(const HoaSurfaceTextureOps *ops)
 {
@@ -418,8 +445,12 @@ static void init_android_surface_texture(
         (*env)->DeleteLocalRef(env, st_obj);
         if (img->surface_texture != NULL) {
             img->anw = st_acquire_anw(img->surface_texture);
-            /* SurfaceTexture(texName, singleBufferMode) starts attached only when texName != 0. */
-            img->attached_to_gl = (texture_id != 0);
+            /* SurfaceTexture(texName, singleBufferMode) starts attached only when texName != 0
+             * and an EGL context is current; record the exact EGLContext so multi-context
+             * AttachContext calls are never mistakenly skipped. */
+            void *cur_ctx = get_current_egl_context();
+            img->attached_to_gl = (texture_id != 0 && cur_ctx != NULL);
+            img->attached_egl_context = img->attached_to_gl ? cur_ctx : NULL;
         }
     }
 
@@ -654,19 +685,23 @@ int32_t OH_NativeImage_AttachContext(struct OH_NativeImage *image, uint32_t text
     if (image == NULL) {
         return HOA_SURFACE_ERROR_INVALID_PARAM;
     }
+    void *cur_ctx = get_current_egl_context();
+
     pthread_mutex_lock(&image->lock);
     ASurfaceTexture *st = image->surface_texture;
     bool was_attached = image->attached_to_gl;
     uint32_t prev_tex = image->texture_id;
+    void *prev_ctx = image->attached_egl_context;
     pthread_mutex_unlock(&image->lock);
 
     if (st != NULL) {
-        /* Fast path: already attached to the same texture ID — avoid GL context churn. */
-        if (was_attached && prev_tex == textureId && textureId != 0) {
+        /* Fast path only when attached to the exact same texture ID AND non-NULL EGLContext. */
+        if (was_attached && prev_tex == textureId && textureId != 0 &&
+            cur_ctx != NULL && cur_ctx == prev_ctx) {
             return HOA_SURFACE_ERROR_OK;
         }
-        /* Switching texture ID while attached: detach first so attachToGLContext succeeds. */
-        if (was_attached) {
+        /* Switching texture ID within the same context: detach first so attachToGLContext succeeds. */
+        if (was_attached && (cur_ctx == NULL || cur_ctx == prev_ctx)) {
             int drc = st_detach(st);
             if (drc != 0) {
                 LOGW("ASurfaceTexture_detachFromGLContext before re-attach returned %d", drc);
@@ -677,6 +712,7 @@ int32_t OH_NativeImage_AttachContext(struct OH_NativeImage *image, uint32_t text
             LOGW("ASurfaceTexture_attachToGLContext(%u) returned %d", textureId, rc);
             pthread_mutex_lock(&image->lock);
             image->attached_to_gl = false;
+            image->attached_egl_context = NULL;
             pthread_mutex_unlock(&image->lock);
             return HOA_SURFACE_ERROR_ERROR;
         }
@@ -685,6 +721,7 @@ int32_t OH_NativeImage_AttachContext(struct OH_NativeImage *image, uint32_t text
     pthread_mutex_lock(&image->lock);
     image->texture_id = textureId;
     image->attached_to_gl = true;
+    image->attached_egl_context = cur_ctx;
     pthread_mutex_unlock(&image->lock);
     return HOA_SURFACE_ERROR_OK;
 }
@@ -709,6 +746,7 @@ int32_t OH_NativeImage_DetachContext(struct OH_NativeImage *image)
 
     pthread_mutex_lock(&image->lock);
     image->attached_to_gl = false;
+    image->attached_egl_context = NULL;
     image->texture_id = 0;
     pthread_mutex_unlock(&image->lock);
     return HOA_SURFACE_ERROR_OK;

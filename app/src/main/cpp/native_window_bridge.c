@@ -211,6 +211,7 @@ static inline void anw_try_allocate(ANativeWindow *w)
 struct NativeWindowBuffer {
     int32_t magic;
     atomic_int_fast32_t ref_count;
+    pthread_mutex_t lock;
     ANativeWindow_Buffer anw_buf;
     BufferHandle handle;
     bool locked;
@@ -227,6 +228,7 @@ struct NativeWindow {
     pthread_mutex_t lock;
     ANativeWindow *anw;
     uint64_t surface_id;
+    bool owns_surface_slot;
 
     int32_t width;
     int32_t height;
@@ -290,10 +292,8 @@ static OH_NativeBuffer *resolve_window_buffer_to_native_buffer(void *nwb_ptr)
     if (buf->magic != HOA_NATIVE_OBJECT_MAGIC_WINDOW_BUFFER) {
         return NULL;
     }
-    if (buf->native_buffer != NULL) {
-        return buf->native_buffer;
-    }
-    if (buf->anw_buf.width > 0 && buf->anw_buf.height > 0) {
+    pthread_mutex_lock(&buf->lock);
+    if (buf->native_buffer == NULL && buf->anw_buf.width > 0 && buf->anw_buf.height > 0) {
         int32_t fmt = (buf->ohos_format > 0)
             ? buf->ohos_format
             : hoa_native_buffer_android_format_to_ohos(buf->anw_buf.format);
@@ -305,7 +305,9 @@ static OH_NativeBuffer *resolve_window_buffer_to_native_buffer(void *nwb_ptr)
             buf->anw_buf.bits, buf->anw_buf.width, buf->anw_buf.height,
             stride_bytes, fmt, (int32_t)(buf->usage & 0x7FFFFFFFULL));
     }
-    return buf->native_buffer;
+    OH_NativeBuffer *result = buf->native_buffer;
+    pthread_mutex_unlock(&buf->lock);
+    return result;
 }
 
 static pthread_once_t g_resolver_once = PTHREAD_ONCE_INIT;
@@ -437,6 +439,7 @@ static void destroy_window_buffer_now(OHNativeWindowBuffer *buf)
         buf->native_buffer = NULL;
     }
     buf->magic = 0;
+    pthread_mutex_destroy(&buf->lock);
     free(buf);
 }
 
@@ -698,6 +701,10 @@ static void destroy_native_window_now(OHNativeWindow *win)
     if (win == NULL) {
         return;
     }
+    if (win->owns_surface_slot && win->surface_id != 0) {
+        hoa_native_window_unregister_surface(win->surface_id);
+        win->owns_surface_slot = false;
+    }
     if (win->last_flushed != NULL) {
         OH_NativeWindow_NativeObjectUnreference(win->last_flushed);
         win->last_flushed = NULL;
@@ -728,6 +735,7 @@ OHNativeWindow *OH_NativeWindow_CreateNativeWindow(void *pSurface)
     OHNativeWindow *win = hoa_native_window_create_with_id(anw, sid);
     if (win != NULL) {
         hoa_native_window_register_surface(sid, anw);
+        win->owns_surface_slot = true;
     }
     return win;
 }
@@ -819,13 +827,14 @@ int32_t OH_NativeWindow_NativeWindowHandleOpt(OHNativeWindow *window, int code, 
                     window->applied_width != width ||
                     window->applied_height != height ||
                     (android_fmt != 0 && window->applied_android_format != android_fmt)) {
-                    anw_set_geometry(window->anw, width, height, android_fmt);
-                    window->applied_width = width;
-                    window->applied_height = height;
-                    if (android_fmt != 0) {
-                        window->applied_android_format = android_fmt;
+                    if (anw_set_geometry(window->anw, width, height, android_fmt) == 0) {
+                        window->applied_width = width;
+                        window->applied_height = height;
+                        if (android_fmt != 0) {
+                            window->applied_android_format = android_fmt;
+                        }
+                        window->geometry_applied = true;
                     }
-                    window->geometry_applied = true;
                 }
             }
             break;
@@ -861,12 +870,13 @@ int32_t OH_NativeWindow_NativeWindowHandleOpt(OHNativeWindow *window, int code, 
                 if (android_fmt != 0 && android_fmt != window->applied_android_format) {
                     int32_t w = (window->width > 0 && window->height > 0) ? window->width : 0;
                     int32_t h = (window->width > 0 && window->height > 0) ? window->height : 0;
-                    anw_set_geometry(window->anw, w, h, android_fmt);
-                    window->applied_android_format = android_fmt;
-                    if (w > 0 && h > 0) {
-                        window->applied_width = w;
-                        window->applied_height = h;
-                        window->geometry_applied = true;
+                    if (anw_set_geometry(window->anw, w, h, android_fmt) == 0) {
+                        window->applied_android_format = android_fmt;
+                        if (w > 0 && h > 0) {
+                            window->applied_width = w;
+                            window->applied_height = h;
+                            window->geometry_applied = true;
+                        }
                     }
                 }
             }
@@ -934,9 +944,10 @@ int32_t OH_NativeWindow_NativeWindowHandleOpt(OHNativeWindow *window, int code, 
                 int32_t ds = map_ohos_color_gamut_to_dataspace(gamut);
                 if (ds != HOA_ADATASPACE_UNKNOWN &&
                     (!window->dataspace_applied || window->applied_dataspace != ds)) {
-                    anw_set_dataspace(window->anw, ds);
-                    window->applied_dataspace = ds;
-                    window->dataspace_applied = true;
+                    if (anw_set_dataspace(window->anw, ds) == 0) {
+                        window->applied_dataspace = ds;
+                        window->dataspace_applied = true;
+                    }
                 }
             }
             break;
@@ -955,9 +966,10 @@ int32_t OH_NativeWindow_NativeWindowHandleOpt(OHNativeWindow *window, int code, 
                 int32_t android_transform = map_ohos_transform_to_android(transform);
                 if (!window->transform_applied ||
                     window->applied_android_transform != android_transform) {
-                    anw_set_transform(window->anw, android_transform);
-                    window->applied_android_transform = android_transform;
-                    window->transform_applied = true;
+                    if (anw_set_transform(window->anw, android_transform) == 0) {
+                        window->applied_android_transform = android_transform;
+                        window->transform_applied = true;
+                    }
                 }
             }
             break;
@@ -1167,8 +1179,9 @@ BufferHandle *OH_NativeWindow_GetBufferHandleFromNative(OHNativeWindowBuffer *bu
     if (buffer == NULL || buffer->magic != HOA_NATIVE_OBJECT_MAGIC_WINDOW_BUFFER) {
         return NULL;
     }
+    pthread_mutex_lock(&buffer->lock);
     if (buffer->from_native_buffer && buffer->native_buffer != NULL &&
-        buffer->handle.virAddr == NULL) {
+        !buffer->mapped_native_buffer && buffer->handle.virAddr == NULL) {
         void *bits = NULL;
         if (OH_NativeBuffer_Map(buffer->native_buffer, &bits) == HOA_GSERROR_OK) {
             buffer->mapped_native_buffer = true;
@@ -1176,6 +1189,7 @@ BufferHandle *OH_NativeWindow_GetBufferHandleFromNative(OHNativeWindowBuffer *bu
             buffer->handle.virAddr = bits;
         }
     }
+    pthread_mutex_unlock(&buffer->lock);
     return &buffer->handle;
 }
 
@@ -1206,6 +1220,7 @@ int32_t OH_NativeWindow_NativeWindowRequestBuffer(
         if (buf == NULL) {
             return HOA_SURFACE_ERROR_NO_BUFFER;
         }
+        pthread_mutex_init(&buf->lock, NULL);
     }
     buf->magic = HOA_NATIVE_OBJECT_MAGIC_WINDOW_BUFFER;
     atomic_init(&buf->ref_count, 1);
@@ -1317,7 +1332,14 @@ int32_t OH_NativeWindow_NativeWindowFlushBuffer(
 
     if (anw != NULL && buffer->locked) {
         anw_unlock_and_post(anw);
+        pthread_mutex_lock(&buffer->lock);
         buffer->locked = false;
+        buffer->anw_buf.bits = NULL;
+        buffer->handle.virAddr = NULL;
+        if (!buffer->from_native_buffer && buffer->native_buffer != NULL) {
+            hoa_native_buffer_update_external_bits(buffer->native_buffer, NULL, 0, 0, 0);
+        }
+        pthread_mutex_unlock(&buffer->lock);
     }
 
     /* Notify consumer OH_NativeImage queue if registered for this surfaceId. */
@@ -1352,7 +1374,14 @@ int32_t OH_NativeWindow_NativeWindowAbortBuffer(
     if (window->anw != NULL && buffer->locked) {
         /* Android public NDK ANativeWindow has no cancelBuffer; unlock to avoid wedging surface. */
         anw_unlock_and_post(window->anw);
+        pthread_mutex_lock(&buffer->lock);
         buffer->locked = false;
+        buffer->anw_buf.bits = NULL;
+        buffer->handle.virAddr = NULL;
+        if (!buffer->from_native_buffer && buffer->native_buffer != NULL) {
+            hoa_native_buffer_update_external_bits(buffer->native_buffer, NULL, 0, 0, 0);
+        }
+        pthread_mutex_unlock(&buffer->lock);
     }
     pthread_mutex_lock(&window->lock);
     recycle_or_unref_buffer_locked(window, buffer);
@@ -1434,6 +1463,7 @@ OHNativeWindowBuffer *OH_NativeWindow_CreateNativeWindowBufferFromNativeBuffer(
     }
     buf->magic = HOA_NATIVE_OBJECT_MAGIC_WINDOW_BUFFER;
     atomic_init(&buf->ref_count, 1);
+    pthread_mutex_init(&buf->lock, NULL);
     buf->native_buffer = nativeBuffer;
     buf->from_native_buffer = true;
 
