@@ -557,9 +557,6 @@ class MainActivity : AppCompatActivity() {
     private inner class HapListAdapter : BaseAdapter() {
         private val iconCache = java.util.concurrent.ConcurrentHashMap<String, CachedIcon>()
         private val labelCache = java.util.concurrent.ConcurrentHashMap<String, String>()
-        private val iconExecutor = java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
-            Thread(r, "hoa-icon-loader").apply { isDaemon = true }
-        }
 
         override fun getCount() = installedHaps.size
         override fun getItem(position: Int) = installedHaps[position]
@@ -797,5 +794,8 @@ class MainActivity : AppCompatActivity() {
         private const val MENU_APP_INFO = 1
         private const val MENU_ADD_TO_HOME = 2
         private const val MENU_UNINSTALL = 3
+        private val iconExecutor = java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
+            Thread(r, "hoa-icon-loader").apply { isDaemon = true }
+        }
     }
 }

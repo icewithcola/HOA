@@ -393,11 +393,12 @@ static int elf_load_with_deps_rec(const char *path,
             }
         }
         __android_log_print(ANDROID_LOG_WARN, "BRIDGE-LOAD",
-                            "dlopen(%s) FAILED: %s%s%s | DT_NEEDED=[%s]",
+                            "dlopen(%s) FAILED: %s%s%s%s | DT_NEEDED=[%s]",
                             path,
                             reason,
                             failed_dep[0] ? " (failed local dep: " : "",
                             failed_dep[0] ? failed_dep : "",
+                            failed_dep[0] ? ")" : "",
                             local_needed);
         return -1;
     }
@@ -565,14 +566,14 @@ int elf_patch_signals(const char *path)
         if (phdr[i].p_offset > (Elf64_Off)st.st_size ||
             phdr[i].p_filesz > (Elf64_Xword)((size_t)st.st_size - (size_t)phdr[i].p_offset)) continue;
 
-        if (strtab_va >= seg_start && strtab_va + strsz <= seg_end) {
+        if (strtab_va >= seg_start && strtab_va < seg_end && strsz <= seg_end - strtab_va) {
             dynstr = (char *)map + phdr[i].p_offset + (strtab_va - seg_start);
         }
         if (symtab_va >= seg_start && symtab_va < seg_end) {
             dynsym = (const Elf64_Sym *)((char *)map + phdr[i].p_offset + (symtab_va - seg_start));
             symtab_max_bytes = seg_end - symtab_va;
         }
-        if (hash_va != 0 && hash_va >= seg_start && hash_va + 8 <= seg_end) {
+        if (hash_va != 0 && hash_va >= seg_start && hash_va < seg_end && 8 <= seg_end - hash_va) {
             sysv_hash = (const uint32_t *)((char *)map + phdr[i].p_offset + (hash_va - seg_start));
         }
     }

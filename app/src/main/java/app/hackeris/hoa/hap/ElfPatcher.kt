@@ -604,10 +604,9 @@ object ElfPatchCache {
             val effectiveSoFiles = rawSoFiles.map { soFile ->
                 if (soFile.name == ORIGINAL_LIBCXX_NAME) {
                     val isolated = File(soFile.parentFile, ISOLATED_LIBCXX_NAME)
-                    if (!isolated.exists() || soFile.length() != isolated.length() || forceRepatch) {
-                        soFile.copyTo(isolated, overwrite = true)
-                        ops.patchSo(isolated.absolutePath)
-                    }
+                    // Always re-copy on cache miss so same-size libc++_shared.so upgrades
+                    // never leave a stale libcpp_n1_oh.so behind.
+                    soFile.copyTo(isolated, overwrite = true)
                     isolated
                 } else {
                     soFile
@@ -848,7 +847,10 @@ object ElfPatchCache {
     private fun writeManifestAtomic(cacheFile: File, manifest: CacheManifest) {
         try {
             val payload = manifest.toJson().toString()
-            val tmp = File(cacheFile.parentFile, "${cacheFile.name}.tmp.${Thread.currentThread().id}")
+            val tmp = File(
+                cacheFile.parentFile,
+                "${cacheFile.name}.tmp.${System.nanoTime()}.${java.util.UUID.randomUUID()}"
+            )
             tmp.writeText(payload)
             if (!tmp.renameTo(cacheFile)) {
                 cacheFile.writeText(payload)
