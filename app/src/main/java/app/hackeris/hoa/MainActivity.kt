@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        app.hackeris.hoa.logging.BootProfiler.beginPhase("main_activity_create")
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -101,6 +102,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         registerReceiver(hapInstallReceiver, IntentFilter("app.hackeris.hoa.HAP_INSTALLED"))
+        app.hackeris.hoa.logging.BootProfiler.endPhase("main_activity_create")
+        app.hackeris.hoa.logging.BootProfiler.persistAsync(filesDir)
     }
 
     override fun onDestroy() {
@@ -549,13 +552,14 @@ class MainActivity : AppCompatActivity() {
         return HapBundleLoader.loadHapIcon(hap.contentDir, hap.moduleConfig)
     }
 
+    private class CachedIcon(val bitmap: android.graphics.Bitmap?)
+
     private inner class HapListAdapter : BaseAdapter() {
-        // Cache decoded HAP icons to avoid re-reading module.json and
-        // re-decoding bitmaps on every getView() call.  The cache is small
-        // (< 10 entries) and cleared when refreshHapList() replaces this adapter.
-        private val iconCache = mutableMapOf<String, android.graphics.Bitmap?>()
-        // Cache resolved display labels to avoid re-scanning resources.index.
-        private val labelCache = mutableMapOf<String, String>()
+        private val iconCache = java.util.concurrent.ConcurrentHashMap<String, CachedIcon>()
+        private val labelCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+        private val iconExecutor = java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
+            Thread(r, "hoa-icon-loader").apply { isDaemon = true }
+        }
 
         override fun getCount() = installedHaps.size
         override fun getItem(position: Int) = installedHaps[position]
@@ -577,19 +581,23 @@ class MainActivity : AppCompatActivity() {
 
             val iconView = view.findViewById<android.widget.ImageView>(R.id.hap_icon)
             val cached = iconCache[cacheKey]
-            if (cached != null || iconCache.containsKey(cacheKey)) {
-                iconView.setImageBitmap(cached)
+            if (cached != null) {
+                if (cached.bitmap != null) {
+                    iconView.setImageBitmap(cached.bitmap)
+                } else {
+                    iconView.setImageResource(android.R.drawable.sym_def_app_icon)
+                }
             } else {
                 iconView.setImageResource(android.R.drawable.sym_def_app_icon)
-                Thread {
+                iconExecutor.execute {
                     val bitmap = loadHapIcon(hap)
-                    iconCache[cacheKey] = bitmap
+                    iconCache[cacheKey] = CachedIcon(bitmap)
                     runOnUiThread {
-                        if (installedHaps.getOrNull(position) == hap) {
+                        if (installedHaps.getOrNull(position) == hap && bitmap != null) {
                             iconView.setImageBitmap(bitmap)
                         }
                     }
-                }.start()
+                }
             }
 
             return view

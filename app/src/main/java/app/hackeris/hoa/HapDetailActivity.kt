@@ -1,16 +1,23 @@
 package app.hackeris.hoa
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import app.hackeris.hoa.hap.ElfPatchCache
 import app.hackeris.hoa.hap.HapBundleLoader
+import app.hackeris.hoa.logging.BootProfiler
+import app.hackeris.hoa.logging.LogCollector
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class HapDetailActivity : AppCompatActivity() {
 
@@ -18,6 +25,9 @@ class HapDetailActivity : AppCompatActivity() {
     private lateinit var moduleName: String
     private lateinit var mainAbility: String
     private lateinit var contentDir: File
+    private lateinit var detailContainer: LinearLayout
+    private var cachedLabel: String = ""
+    private var cachedConfig: app.hackeris.hoa.hap.ModuleConfig? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,17 +47,29 @@ class HapDetailActivity : AppCompatActivity() {
 
         title = getString(R.string.dialog_app_info_title)
 
-        val config = loadConfig()
-        val label = if (config != null) HapBundleLoader.resolveLabel(contentDir, config) else bundleName
+        cachedConfig = loadConfig()
+        cachedLabel = if (cachedConfig != null) HapBundleLoader.resolveLabel(contentDir, cachedConfig!!) else bundleName
 
-        val container = findViewById<LinearLayout>(R.id.detail_content)
-        buildContent(container, label, config)
+        detailContainer = findViewById(R.id.detail_content)
+        rebuildContent()
 
         findViewById<Button>(R.id.detail_launch_button).setOnClickListener {
             launchHap()
         }
 
-        Log.e(TAG, "Detail page: $bundleName/$moduleName")
+        Log.d(TAG, "Detail page: $bundleName/$moduleName")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::detailContainer.isInitialized) {
+            rebuildContent()
+        }
+    }
+
+    private fun rebuildContent() {
+        detailContainer.removeAllViews()
+        buildContent(detailContainer, cachedLabel, cachedConfig)
     }
 
     private fun loadConfig(): app.hackeris.hoa.hap.ModuleConfig? {
@@ -121,9 +143,83 @@ class HapDetailActivity : AppCompatActivity() {
             }
         }
 
-        // --- Native libs ---
+        // --- Process Slots (if currently running) ---
+        val matchingSlots = ProcessSlotManager.getSlotStatus(this)
+            .filter { it.state != "free" && it.bundleName == bundleName && it.moduleName == moduleName }
+        addSection(container, getString(R.string.section_process_slots))
+        if (matchingSlots.isEmpty()) {
+            addRow(container, "State", "Stopped")
+        } else {
+            for (s in matchingSlots) {
+                val info = buildString {
+                    append(":hap").append(s.slot).append(" [").append(s.state).append("]")
+                    if (s.pid != null) append(" pid=").append(s.pid)
+                    if (s.rssKb != null) append(" rss=").append("%.1f MB".format(s.rssKb / 1024.0))
+                    if (s.uptimeMs != null) append(" up=").append("${s.uptimeMs / 1000L}s")
+                }
+                addBullet(container, info)
+            }
+        }
+
+        // --- Last Boot Timings ---
+        val lastBoot = BootProfiler.loadLastHapBoot(filesDir, bundleName, moduleName)
+        addSection(container, getString(R.string.section_boot_timings))
+        if (lastBoot == null) {
+            addRow(container, "Status", "No launch recorded yet")
+        } else {
+            addRow(container, "Total", "${lastBoot.totalDurationMs} ms (pid=${lastBoot.pid})")
+            lastBoot.elfCacheHit?.let { hit ->
+                addRow(
+                    container,
+                    "ELF Cache",
+                    "${if (hit) "HIT" else "MISS"} (${lastBoot.elfTotalSo} .so, ${lastBoot.elfPatchedSo} patched)"
+                )
+            }
+            addRow(container, "Native Libs", "${lastBoot.loadedLibsCount} loaded, ${lastBoot.failedLibsCount} failed")
+            for (p in lastBoot.phases) {
+                val extra = if (p.detail.isNotBlank()) " — ${p.detail}" else ""
+                val status = if (p.ok) "" else " [FAIL]"
+                addBullet(container, "${p.name}: ${p.durationMs}ms (+${p.startOffsetMs}ms)$status$extra")
+            }
+            val failedLibs = lastBoot.nativeLibs.filter { !it.ok }
+            if (failedLibs.isNotEmpty()) {
+                addSection(container, getString(R.string.section_native_failures) + " (${failedLibs.size})")
+                for (f in failedLibs) {
+                    val neededStr = if (f.needed.isNotEmpty()) "\n   DT_NEEDED: ${f.needed.joinToString(", ")}" else ""
+                    addBullet(container, "${f.name}: ${f.error ?: "unknown error"}$neededStr")
+                }
+            }
+        }
+
+        // --- Native libs & ELF Patch Cache ---
         val libs = scanNativeLibs()
+        val cacheInfo = ElfPatchCache.inspectModule(contentDir)
         if (libs.isNotEmpty()) {
+            addSection(container, getString(R.string.section_elf_cache))
+            addRow(container, "Status", if (cacheInfo.isCached) "Valid (cached)" else "Uncached (will patch on launch)")
+            if (cacheInfo.isCached) {
+                addRow(container, "Schema / Cached .so", "v${cacheInfo.schemaVersion} / ${cacheInfo.loadOrderCount} .so")
+                cacheInfo.updatedAtEpochMs?.let { ts ->
+                    val formatted = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(ts))
+                    addRow(container, "Cached At", formatted)
+                }
+            }
+
+            val repatchBtn = Button(this).apply {
+                text = getString(R.string.btn_force_repatch)
+                setOnClickListener {
+                    val removed = ElfPatchCache.invalidateModule(contentDir)
+                    val msg = if (removed > 0) {
+                        getString(R.string.toast_elf_cache_cleared_fmt, removed)
+                    } else {
+                        getString(R.string.toast_elf_cache_empty)
+                    }
+                    Toast.makeText(this@HapDetailActivity, msg, Toast.LENGTH_SHORT).show()
+                    rebuildContent()
+                }
+            }
+            container.addView(repatchBtn)
+
             var totalSize = 0L
             addSection(container, "Native Libraries (${libs.size})")
             libs.forEach { (name, size) ->
@@ -132,6 +228,27 @@ class HapDetailActivity : AppCompatActivity() {
             }
             addRow(container, "Total", formatBytes(totalSize))
         }
+
+        // --- Diagnostic copy button ---
+        addSpacer(container, 16)
+        val copyDiagBtn = Button(this).apply {
+            text = getString(R.string.btn_copy_diagnostics)
+            setOnClickListener {
+                copyDiagnosticsToClipboard()
+            }
+        }
+        container.addView(copyDiagBtn)
+    }
+
+    private fun copyDiagnosticsToClipboard() {
+        Thread {
+            val report = LogCollector.buildDiagnosticText(this, bundleName, moduleName)
+            runOnUiThread {
+                val cm = getSystemService(ClipboardManager::class.java)
+                cm?.setPrimaryClip(ClipData.newPlainText("HOA Diagnostics", report))
+                Toast.makeText(this, R.string.toast_diagnostics_copied, Toast.LENGTH_SHORT).show()
+            }
+        }.start()
     }
 
     private fun scanNativeLibs(): List<Pair<String, Long>> {
@@ -150,7 +267,7 @@ class HapDetailActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.toast_slots_full_fmt, ProcessSlotManager.MAX_SLOTS), Toast.LENGTH_LONG).show()
             return
         }
-        Log.e(TAG, "Launching HAP slot=$slot bundle=$bundleName/$moduleName/$mainAbility")
+        Log.i(TAG, "Launching HAP slot=$slot bundle=$bundleName/$moduleName/$mainAbility")
         val intent = Intent().apply {
             setClassName(packageName, "${packageName}.HoaAbilityActivity$slot")
             putExtra("BUNDLE_NAME", bundleName)
@@ -176,7 +293,7 @@ class HapDetailActivity : AppCompatActivity() {
             this.text = text
             textSize = size
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(if (color != null) color else textColorPrimary)
+            setTextColor(color ?: textColorPrimary)
             setPadding(0, dp(2), 0, dp(2))
         }
         container.addView(tv)
@@ -201,7 +318,6 @@ class HapDetailActivity : AppCompatActivity() {
             setPadding(0, dp(6), 0, dp(6))
         }
         container.addView(tv)
-        // thin divider
         val div = android.view.View(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
