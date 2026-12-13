@@ -34,13 +34,17 @@ object ProcessSlotManager {
         context.startActivity(forward)
         return slot
     }
+
     data class SlotStatus(
         val slot: Int,
         val state: String, // "free", "reserved", "running"
         val pid: Int? = null,
         val bundleName: String? = null,
         val moduleName: String? = null,
-        val contentDir: String? = null
+        val contentDir: String? = null,
+        val startedAtMs: Long? = null,
+        val uptimeMs: Long? = null,
+        val rssKb: Long? = null
     )
 
     private const val SLOT_PREFIX = "hap_slot_"
@@ -56,13 +60,7 @@ object ProcessSlotManager {
         for (i in 0 until MAX_SLOTS) {
             val lockFile = File(dir, "$SLOT_PREFIX$i")
             val content = lockFile.takeIf { it.exists() }?.readText() ?: ""
-            if (content.isEmpty()) {
-                val data = RESERVED_PREFIX + System.currentTimeMillis() +
-                    if (contentDir != null) SEPARATOR + contentDir else ""
-                lockFile.writeText(data)
-                return i
-            }
-            if (isStale(content)) {
+            if (content.isEmpty() || isStale(content)) {
                 val data = RESERVED_PREFIX + System.currentTimeMillis() +
                     if (contentDir != null) SEPARATOR + contentDir else ""
                 lockFile.writeText(data)
@@ -73,9 +71,11 @@ object ProcessSlotManager {
     }
 
     fun claimSlot(context: Context, slot: Int, contentDir: String? = null) {
-        val lockFile = File(slotDir(context), "$SLOT_PREFIX$slot")
-        val pid = Process.myPid().toString()
-        val data = if (contentDir != null) "$pid$SEPARATOR$contentDir" else pid
+        val dir = slotDir(context)
+        dir.mkdirs()
+        val lockFile = File(dir, "$SLOT_PREFIX$slot")
+        val pidAndTs = "${Process.myPid()}@${System.currentTimeMillis()}"
+        val data = if (contentDir != null) "$pidAndTs$SEPARATOR$contentDir" else pidAndTs
         lockFile.writeText(data)
     }
 
@@ -106,8 +106,21 @@ object ProcessSlotManager {
         return Pair(dirName.substring(0, dotIndex), dirName.substring(dotIndex + 1))
     }
 
+    private fun parsePidAndTimestamp(head: String): Pair<Int?, Long?> {
+        val atIdx = head.indexOf('@')
+        return if (atIdx > 0) {
+            Pair(
+                head.substring(0, atIdx).toIntOrNull(),
+                head.substring(atIdx + 1).toLongOrNull()
+            )
+        } else {
+            Pair(head.toIntOrNull(), null)
+        }
+    }
+
     fun getSlotStatus(context: Context): List<SlotStatus> {
         val dir = slotDir(context)
+        val nowMs = System.currentTimeMillis()
         val result = ArrayList<SlotStatus>(MAX_SLOTS)
         for (i in 0 until MAX_SLOTS) {
             val lockFile = File(dir, "$SLOT_PREFIX$i")
@@ -120,6 +133,8 @@ object ProcessSlotManager {
             val contentDir = if (sepIdx >= 0) content.substring(sepIdx + SEPARATOR.length).ifBlank { null } else null
             val (bundle, module) = parseBundleAndModule(contentDir)
             if (content.startsWith(RESERVED_PREFIX)) {
+                val reservedAt = content.removePrefix(RESERVED_PREFIX).takeWhile { it != '|' }.toLongOrNull()
+                val uptime = if (reservedAt != null && reservedAt > 0L) (nowMs - reservedAt).coerceAtLeast(0L) else null
                 result.add(
                     SlotStatus(
                         slot = i,
@@ -127,11 +142,18 @@ object ProcessSlotManager {
                         pid = null,
                         bundleName = bundle,
                         moduleName = module,
-                        contentDir = contentDir
+                        contentDir = contentDir,
+                        startedAtMs = reservedAt,
+                        uptimeMs = uptime,
+                        rssKb = null
                     )
                 )
             } else {
-                val pid = content.substringBefore(SEPARATOR).toIntOrNull()
+                val head = content.substringBefore(SEPARATOR)
+                val (pid, parsedTs) = parsePidAndTimestamp(head)
+                val startedAt = parsedTs ?: lockFile.lastModified().takeIf { it > 0L }
+                val uptime = if (startedAt != null && startedAt > 0L) (nowMs - startedAt).coerceAtLeast(0L) else null
+                val rssKb = if (pid != null && pid > 0) readProcessRssKb(pid) else null
                 result.add(
                     SlotStatus(
                         slot = i,
@@ -139,7 +161,10 @@ object ProcessSlotManager {
                         pid = pid,
                         bundleName = bundle,
                         moduleName = module,
-                        contentDir = contentDir
+                        contentDir = contentDir,
+                        startedAtMs = startedAt,
+                        uptimeMs = uptime,
+                        rssKb = rssKb
                     )
                 )
             }
@@ -158,7 +183,7 @@ object ProcessSlotManager {
             ""
         }
         if (content.isNotBlank() && !content.startsWith(RESERVED_PREFIX)) {
-            val pid = content.substringBefore(SEPARATOR).toIntOrNull()
+            val (pid, _) = parsePidAndTimestamp(content.substringBefore(SEPARATOR))
             if (pid != null && pid > 0 && pid != Process.myPid() && isProcessAlive(pid)) {
                 Process.killProcess(pid)
                 val deadline = System.currentTimeMillis() + 300L
@@ -202,21 +227,39 @@ object ProcessSlotManager {
         return stopped.sorted()
     }
 
+    internal fun readProcessRssKb(pid: Int): Long? {
+        if (pid <= 0) return null
+        return try {
+            val statusFile = File("/proc/$pid/status")
+            if (!statusFile.isFile) return null
+            statusFile.useLines { lines ->
+                for (line in lines) {
+                    if (line.startsWith("VmRSS:")) {
+                        val value = line.removePrefix("VmRSS:").trim().takeWhile { it.isDigit() }
+                        return value.toLongOrNull()
+                    }
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun isStale(content: String): Boolean {
         if (content.startsWith(RESERVED_PREFIX)) {
             val ts = content.removePrefix(RESERVED_PREFIX).takeWhile { it != '|' }.toLongOrNull() ?: 0
             return System.currentTimeMillis() - ts > RESERVATION_TIMEOUT_MS
         }
-        val pidPart = content.substringBefore(SEPARATOR)
-        val pid = pidPart.toIntOrNull() ?: 0
-        return !isProcessAlive(pid)
+        val (pid, _) = parsePidAndTimestamp(content.substringBefore(SEPARATOR))
+        return !isProcessAlive(pid ?: 0)
     }
 
     private fun isProcessAlive(pid: Int): Boolean {
         if (pid <= 0) return false
         return try {
             File("/proc/$pid").exists()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }

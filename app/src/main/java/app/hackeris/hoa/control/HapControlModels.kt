@@ -1,5 +1,7 @@
 package app.hackeris.hoa.control
 
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 const val DEFAULT_HAP_CONTROL_PORT = 8712
@@ -31,7 +33,9 @@ data class HapSlotInfo(
     val pid: Int? = null,
     val bundleName: String? = null,
     val moduleName: String? = null,
-    val contentDir: String? = null
+    val contentDir: String? = null,
+    val uptimeMs: Long? = null,
+    val rssKb: Long? = null
 )
 
 data class HapLaunchResult(
@@ -104,4 +108,44 @@ interface HapControlBackend {
     fun uninstallHap(bundleName: String): List<Int>
 
     fun getSlots(): List<HapSlotInfo>
+
+    fun getDiagnostics(): JSONObject {
+        val slots = getSlots()
+        return JSONObject()
+            .put("bootTimings", getBootTimings(null))
+            .put("nativeLibs", getNativeLibs())
+            .put("activeSlots", slots.count { it.state != "free" })
+            .put("maxSlots", maxSlots)
+    }
+
+    fun getBootTimings(bundleName: String? = null): JSONObject {
+        return JSONObject()
+            .put("mainProcess", JSONObject.NULL)
+            .put("lastHapLaunch", JSONObject.NULL)
+            .put("recentHapLaunches", JSONArray())
+    }
+
+    fun getNativeLibs(): JSONObject {
+        return JSONObject()
+            .put("loadedCount", 0)
+            .put("failedCount", 0)
+            .put("loaded", JSONArray())
+            .put("failed", JSONArray())
+    }
+
+    fun getLogs(level: String? = null, tag: String? = null, lines: Int = 200): JSONObject {
+        return JSONObject()
+            .put("count", 0)
+            .put("level", level ?: "ALL")
+            .put("tag", tag ?: "")
+            .put("limit", lines.coerceIn(1, 2000))
+            .put("entries", JSONArray())
+    }
+
+    fun clearElfPatchCache(bundleName: String? = null, moduleName: String? = null): JSONObject {
+        return JSONObject()
+            .put("cleared", 0)
+            .put("bundleName", bundleName ?: JSONObject.NULL)
+            .put("moduleName", moduleName ?: JSONObject.NULL)
+    }
 }

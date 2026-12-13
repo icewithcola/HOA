@@ -143,4 +143,18 @@
     <string name="dialog_share">Share</string>
     <string name="toast_logs_export_failed">Log export failed: %1$s</string>
     <string name="err_not_hap_file">Please select a .hap or .app file</string>
+
+    <!-- Diagnostics & Debug -->
+    <string name="settings_section_diagnostics">Diagnostics &amp; Startup</string>
+    <string name="section_boot_timings">Last Boot Timings</string>
+    <string name="section_elf_cache">ELF Patch Cache</string>
+    <string name="section_process_slots">Process Slots</string>
+    <string name="section_native_failures">Native Library Failures</string>
+    <string name="btn_copy_diagnostics">Copy Diagnostics</string>
+    <string name="btn_export_logs">Export Logs</string>
+    <string name="btn_force_repatch">Force Re-patch (.so Cache)</string>
+    <string name="btn_clear_elf_caches">Clear All ELF Patch Caches</string>
+    <string name="toast_diagnostics_copied">Diagnostic report copied to clipboard</string>
+    <string name="toast_elf_cache_cleared_fmt">Cleared %1$d ELF patch cache(s); next launch will re-patch</string>
+    <string name="toast_elf_cache_empty">No ELF patch cache found</string>
 </resources>

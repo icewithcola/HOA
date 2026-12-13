@@ -1,6 +1,10 @@
 package app.hackeris.hoa
 
+import android.app.Application
+import android.os.Build
 import android.webkit.WebView
+import app.hackeris.hoa.hap.ElfPatcher
+import app.hackeris.hoa.logging.BootProfiler
 import app.hackeris.hoa.logging.LogWriter
 import app.hackeris.hoa.logging.PrivateLogSettings
 import ohos.stage.ability.adapter.StageApplication
@@ -15,298 +19,361 @@ class HoaApplication : StageApplication() {
     var initError: Throwable? = null
         private set
 
+    @Volatile
+    private var cachedProcessName: String? = null
+
     private var deviceInfoStore: app.hackeris.hoa.deviceinfo.DeviceInfoStateStore? = null
     private var deviceInfoServer: app.hackeris.hoa.deviceinfo.DeviceInfoControlServer? = null
 
     override fun onCreate() {
-        LogWriter.init(getExternalFilesDir(null) ?: filesDir)
-        LogWriter.e(TAG, "========== HOA Application onCreate START ==========")
-        LogWriter.e(TAG, "Process: ${android.os.Process.myPid()}  Name: ${currentProcessName()}")
+        val pid = android.os.Process.myPid()
+        val procName = currentProcessName()
+        val hapProc = procName.contains(":hap")
+
+        BootProfiler.startSession(procName, pid, hapProc)
+        BootProfiler.beginPhase("app_onCreate")
+
+        BootProfiler.measure("log_init") {
+            LogWriter.setProcessMeta(procName, pid)
+            LogWriter.init(getExternalFilesDir(null) ?: filesDir)
+        }
+        LogWriter.i(TAG, "========== HOA Application onCreate START (pid=$pid, proc=$procName) ==========")
 
         // Only initialize the ArkUI-X runtime (libarkui_android.so, ~79 MB) in
         // HAP worker processes (":hap*").  The main process only hosts
-        // MainActivity and does not need the native engine at all.
-        // This shaves ~1-2 s off the cold-start time of the launcher activity.
-        if (isHapProcess()) {
+        // MainActivity / control services and does not need the native engine.
+        if (hapProc) {
             PrivateLogSettings.initNative(this)
-            LogWriter.e(TAG, "HAP process detected — initializing ArkUI-X runtime")
-            initArkUIX()
+            LogWriter.i(TAG, "HAP process detected — initializing ArkUI-X runtime")
+            initArkUIX(procName)
         } else {
-            LogWriter.e(TAG, "Main process — skipping ArkUI-X init (not needed for launcher)")
-            // Load libb.so (musl ABI bridge) even in the main process.
-            // HapInstaller (which runs in the main process) needs the ELF
-            // patching JNI that lives in libb.so.
-            try {
-                System.loadLibrary("b")
-                LogWriter.e(TAG, "System.loadLibrary(\"b\") — SUCCESS (main process)")
-            } catch (e: UnsatisfiedLinkError) {
-                LogWriter.e(TAG, "System.loadLibrary(\"b\") — FAILED (main process)", e)
-            }
-            startDeviceInfoControlServer()
-            initSuccess = true   // main process is always "ready"
+            LogWriter.i(TAG, "Main process — skipping ArkUI-X init; offloading warmup to background")
+            // MainActivity does not need libb.so or DeviceInfoControlServer
+            // synchronously during Application.onCreate(). Offload both off the
+            // critical UI startup path. ElfPatcher.ensureLoaded() guarantees
+            // libb.so is loaded if HapInstaller runs before warmup finishes.
+            startMainProcessBackgroundWarmup()
+            initSuccess = true
         }
 
-        LogWriter.e(TAG, "========== HOA Application onCreate END ==========")
+        BootProfiler.endPhase("app_onCreate", detail = if (hapProc) "hap" else "main", ok = initSuccess)
+        if (!hapProc) {
+            BootProfiler.persistAsync(filesDir)
+        }
+        LogWriter.i(TAG, "========== HOA Application onCreate END ==========")
+    }
+
+    private fun startMainProcessBackgroundWarmup() {
+        Thread({
+            BootProfiler.beginPhase("main_bg_warmup")
+            val t0 = System.nanoTime()
+            val libBOk = ElfPatcher.ensureLoaded()
+            val libBMs = (System.nanoTime() - t0) / 1_000_000L
+            BootProfiler.recordNativeLib(
+                name = "libb.so",
+                mode = "loadLibrary",
+                ok = libBOk,
+                durationMs = libBMs,
+                error = if (libBOk) null else "System.loadLibrary(\"b\") failed in main process"
+            )
+            if (libBOk) {
+                LogWriter.i(TAG, "System.loadLibrary(\"b\") — SUCCESS (main process bg warmup, ${libBMs}ms)")
+            } else {
+                LogWriter.e(TAG, "System.loadLibrary(\"b\") — FAILED (main process bg warmup)")
+            }
+            startDeviceInfoControlServer()
+            BootProfiler.endPhase("main_bg_warmup", ok = libBOk)
+            BootProfiler.persistAsync(filesDir)
+        }, "hoa-main-warmup").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun loadLibraryTracked(shortName: String): Boolean {
+        val soName = "lib$shortName.so"
+        val t0 = System.nanoTime()
+        return try {
+            System.loadLibrary(shortName)
+            val ms = (System.nanoTime() - t0) / 1_000_000L
+            BootProfiler.recordNativeLib(soName, "loadLibrary", ok = true, durationMs = ms)
+            LogWriter.d(TAG, "System.loadLibrary(\"$shortName\") — OK (${ms}ms)")
+            true
+        } catch (e: UnsatisfiedLinkError) {
+            val ms = (System.nanoTime() - t0) / 1_000_000L
+            BootProfiler.recordNativeLib(soName, "loadLibrary", ok = false, durationMs = ms, error = e.message)
+            LogWriter.e(TAG, "System.loadLibrary(\"$shortName\") — FAILED", e)
+            false
+        }
     }
 
     /**
      * dlopen the library RTLD_GLOBAL before System.loadLibrary. bionic does
      * not promote a library that was first opened RTLD_LOCAL, so the global
-     * open has to be the first one.
+     * open has to be the first one. Records promoted `.so` names in
+     * [promotedGlobalLibs] so we never invoke a duplicate `loadGlobal` pass.
      */
-    private fun loadLibraryGlobalFirst(shortName: String): Boolean {
+    private fun loadLibraryGlobalFirst(
+        shortName: String,
+        promotedGlobalLibs: MutableSet<String>
+    ): Boolean {
         val soName = "lib$shortName.so"
+        val t0 = System.nanoTime()
+        ElfPatcher.clearFailure(soName)
         val globalOk = try {
-            app.hackeris.hoa.hap.ElfPatcher.loadGlobal(soName)
+            ElfPatcher.loadGlobal(soName)
         } catch (e: UnsatisfiedLinkError) {
             LogWriter.e(TAG, "loadGlobal(\"$soName\") — FAILED", e)
             false
         }
-        LogWriter.e(TAG, "loadGlobal(\"$soName\") — ${if (globalOk) "SUCCESS" else "FAILED"}")
-        return try {
+        if (globalOk) {
+            promotedGlobalLibs.add(soName)
+        }
+        val globalErr = if (!globalOk) ElfPatcher.getLastFailure(soName)?.error else null
+
+        var sysErr: String? = null
+        val loaded = try {
             System.loadLibrary(shortName)
-            LogWriter.e(TAG, "System.loadLibrary(\"$shortName\") — SUCCESS")
             true
         } catch (e: UnsatisfiedLinkError) {
+            sysErr = e.message
             if (!globalOk) {
                 LogWriter.e(TAG, "System.loadLibrary(\"$shortName\") — FAILED", e)
             }
             globalOk
         }
+        val ms = (System.nanoTime() - t0) / 1_000_000L
+        BootProfiler.recordNativeLib(
+            name = soName,
+            mode = "globalFirst",
+            ok = loaded,
+            durationMs = ms,
+            error = if (loaded) null else (globalErr ?: sysErr ?: "loadLibraryGlobalFirst failed")
+        )
+        if (loaded) {
+            LogWriter.d(TAG, "loadLibraryGlobalFirst(\"$shortName\") — OK (global=$globalOk, ${ms}ms)")
+        } else {
+            LogWriter.e(TAG, "loadLibraryGlobalFirst(\"$shortName\") — FAILED: ${globalErr ?: sysErr}")
+        }
+        return loaded
     }
 
-    private fun initArkUIX() {
+    private fun initArkUIX(procName: String) {
+        val promotedGlobalLibs = HashSet<String>(32)
+
         // Android 10+ requires setDataDirectorySuffix for WebView multi-process.
-        // Without this, the second HAP process that creates a WebView gets a
-        // white screen because the WebView rendering engine data directory is
-        // locked by the first process.  Each process gets its own suffix so
-        // they can coexist.  Colon (:) in process names is replaced with '_'.
-        val suffix = currentProcessName().replace(':', '_')
-        try {
-            WebView.setDataDirectorySuffix(suffix)
-            LogWriter.i(TAG, "WebView.setDataDirectorySuffix(\"$suffix\") — OK")
-        } catch (e: Exception) {
-            LogWriter.e(TAG, "WebView.setDataDirectorySuffix(\"$suffix\") — FAILED", e)
+        // Each process gets its own suffix so WebViews coexist cleanly.
+        BootProfiler.measure("webview_suffix") {
+            val suffix = procName.replace(':', '_')
+            try {
+                WebView.setDataDirectorySuffix(suffix)
+                LogWriter.i(TAG, "WebView.setDataDirectorySuffix(\"$suffix\") — OK")
+            } catch (e: Exception) {
+                LogWriter.e(TAG, "WebView.setDataDirectorySuffix(\"$suffix\") — FAILED", e)
+            }
         }
 
         // Load musl ABI bridge (libb.so) FIRST — it must be in the linker
         // namespace before any HAP .so files load, so musl symbols resolve
         // through libb.so instead of bionic libc.so.
-        try {
-            System.loadLibrary("b")
-            LogWriter.e(TAG, "System.loadLibrary(\"b\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"b\") — FAILED", e)
+        BootProfiler.measure("load_libb") {
+            val t0 = System.nanoTime()
+            try {
+                System.loadLibrary("b")
+                ElfPatcher.markLibBLoaded()
+                val ms = (System.nanoTime() - t0) / 1_000_000L
+                BootProfiler.recordNativeLib("libb.so", "loadLibrary", ok = true, durationMs = ms)
+                LogWriter.i(TAG, "System.loadLibrary(\"b\") — SUCCESS (${ms}ms)")
+            } catch (e: UnsatisfiedLinkError) {
+                val ms = (System.nanoTime() - t0) / 1_000_000L
+                BootProfiler.recordNativeLib("libb.so", "loadLibrary", ok = false, durationMs = ms, error = e.message)
+                LogWriter.e(TAG, "System.loadLibrary(\"b\") — FAILED", e)
+            }
         }
 
-        // Try explicit native library load first for better error reporting
-        try {
-            System.loadLibrary("arkui_android")
-            LogWriter.e(TAG, "System.loadLibrary(\"arkui_android\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"arkui_android\") — FAILED", e)
-            LogWriter.e(TAG, "  nativeLibraryDir: ${applicationInfo.nativeLibraryDir}")
-            val libFile = java.io.File(applicationInfo.nativeLibraryDir, "libarkui_android.so")
-            LogWriter.e(TAG, "  libarkui_android.so exists: ${libFile.exists()}, size: ${if (libFile.exists()) libFile.length() else 0}")
-            initError = e
+        // Load libarkui_android.so before NAPI/HMS module registrations.
+        BootProfiler.measure("load_arkui_android") {
+            val t0 = System.nanoTime()
+            try {
+                System.loadLibrary("arkui_android")
+                val ms = (System.nanoTime() - t0) / 1_000_000L
+                BootProfiler.recordNativeLib("libarkui_android.so", "loadLibrary", ok = true, durationMs = ms)
+                LogWriter.i(TAG, "System.loadLibrary(\"arkui_android\") — SUCCESS (${ms}ms)")
+            } catch (e: UnsatisfiedLinkError) {
+                val ms = (System.nanoTime() - t0) / 1_000_000L
+                BootProfiler.recordNativeLib("libarkui_android.so", "loadLibrary", ok = false, durationMs = ms, error = e.message)
+                LogWriter.e(TAG, "System.loadLibrary(\"arkui_android\") — FAILED", e)
+                LogWriter.e(TAG, "  nativeLibraryDir: ${applicationInfo.nativeLibraryDir}")
+                val libFile = File(applicationInfo.nativeLibraryDir, "libarkui_android.so")
+                LogWriter.e(TAG, "  libarkui_android.so exists: ${libFile.exists()}, size: ${if (libFile.exists()) libFile.length() else 0}")
+                initError = e
+            }
         }
 
-        // Pre-load HDS (Huawei Design System) stub so its NAPI module
-        // "hds.hdsBaseComponent" is registered before any HAP tries to
-        // import "@hms:hds.hdsBaseComponent".
-        try {
-            System.loadLibrary("hms_hds")
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_hds\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_hds\") — FAILED", e)
+        // Pre-load HMS & ArkUI Component NAPI stub modules in exact registration order
+        // before any HAP code imports them.
+        BootProfiler.measure("load_hms_stubs") {
+            val hmsAndArkuiNapiLibs = arrayOf(
+                "hms_hds",
+                "hms_security",
+                "hms_push",
+                "hms_account",
+                "hms_iap",
+                "hms_share",
+                "arkui_component"
+            )
+            for (lib in hmsAndArkuiNapiLibs) {
+                loadLibraryTracked(lib)
+            }
         }
 
-        // Pre-load HMS Security stubs so NAPI modules "security.deviceCertificate",
-        // "core.AAID", and "security.safetyDetect" are registered before any HAP
-        // tries to import them.
-        try {
-            System.loadLibrary("hms_security")
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_security\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_security\") — FAILED", e)
+        // Sensor, Vibrator, NativeWindow/NativeImage, DeviceInfo, NetConn bridges.
+        BootProfiler.measure("load_ndk_bridges") {
+            if (loadLibraryGlobalFirst("ohsensor", promotedGlobalLibs)) {
+                app.hackeris.hoa.sensor.HoaSensorBridge.init(this)
+            }
+            loadLibraryTracked("sensor_napi")
+
+            app.hackeris.hoa.vibrator.HoaVibratorBridge.init(this)
+            if (loadLibraryGlobalFirst("ohvibrator.z", promotedGlobalLibs)) {
+                app.hackeris.hoa.vibrator.HoaVibratorBridge.bindNative()
+            }
+
+            loadLibraryGlobalFirst("native_window", promotedGlobalLibs)
+            loadLibraryGlobalFirst("native_image", promotedGlobalLibs)
+
+            if (loadLibraryGlobalFirst("deviceinfo_ndk.z", promotedGlobalLibs)) {
+                app.hackeris.hoa.deviceinfo.HoaDeviceInfoBridge.init(this)
+            }
+
+            app.hackeris.hoa.net.HoaNetConnBridge.init(this)
         }
-
-        // Pre-load HMS Push stubs so NAPI modules "core.push.pushService"
-        // and "core.push.pushCommon" are registered before any HAP
-        // tries to import them.
-        try {
-            System.loadLibrary("hms_push")
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_push\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_push\") — FAILED", e)
-        }
-
-        // Pre-load HMS Account stub so NAPI module "core.account.extendservice"
-        // is registered before any HAP tries to import it.
-        try {
-            System.loadLibrary("hms_account")
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_account\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_account\") — FAILED", e)
-        }
-
-        // Pre-load HMS IAP + Payment stubs so NAPI modules "core.iap"
-        // and "core.payment.paymentService" are registered before any HAP
-        // tries to import them.
-        try {
-            System.loadLibrary("hms_iap")
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_iap\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_iap\") — FAILED", e)
-        }
-
-        // Pre-load @kit.ShareKit stub so NAPI module "collaboration.systemShare"
-        // is registered before any HAP tries to import it.
-        try {
-            System.loadLibrary("hms_share")
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_share\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"hms_share\") — FAILED", e)
-        }
-
-        // ArkUI Component bridge — registers NAPI module "ohos.arkui.component"
-        // so HAPs can import framework global ES values (BottomTabBarStyle etc.)
-        // from @kit.ArkUI.  Must be loaded before HAP code references them.
-        try {
-            System.loadLibrary("arkui_component")
-            LogWriter.e(TAG, "System.loadLibrary(\"arkui_component\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"arkui_component\") — FAILED", e)
-        }
-
-        // Sensor C NDK + SHM/JNI bridge (libohsensor.so) and @ohos.sensor NAPI module (libsensor_napi.so).
-        if (loadLibraryGlobalFirst("ohsensor")) {
-            app.hackeris.hoa.sensor.HoaSensorBridge.init(this)
-        }
-
-        try {
-            System.loadLibrary("sensor_napi")
-            LogWriter.e(TAG, "System.loadLibrary(\"sensor_napi\") — SUCCESS")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "System.loadLibrary(\"sensor_napi\") — FAILED", e)
-        }
-
-        // Vibrator C NDK + JNI bridge (libohvibrator.z.so) and unified bridge state init.
-        app.hackeris.hoa.vibrator.HoaVibratorBridge.init(this)
-        if (loadLibraryGlobalFirst("ohvibrator.z")) {
-            app.hackeris.hoa.vibrator.HoaVibratorBridge.bindNative()
-        }
-
-        // NativeWindow & NativeImage C NDK + SurfaceTexture JNI bridges.
-        loadLibraryGlobalFirst("native_window")
-        loadLibraryGlobalFirst("native_image")
-
-        // DeviceInfo C NDK + SHM/JNI bridge (libdeviceinfo_ndk.z.so).
-        if (loadLibraryGlobalFirst("deviceinfo_ndk.z")) {
-            app.hackeris.hoa.deviceinfo.HoaDeviceInfoBridge.init(this)
-        }
-
-        // Wire OH_NetConn_HasDefaultNet in libb.so to Android ConnectivityManager.
-        app.hackeris.hoa.net.HoaNetConnBridge.init(this)
 
         // Preload OHOS system NDK shims & global.resmgr into clns-9 before any
         // business HAP .so files are dlopen'd.
-        val sysLibs = listOf(
-            "ohos_compat",
-            "uv",
-            "global_resmgr",
-            "avplayer",
-            "native_drawing",
-            "native_display_manager",
-            "pixelmap_ndk.z",
-            "crypto_openssl",
-            "ohcrypto",
-            "ffrt.z"
-        )
-        val globalFirstLibs = setOf(
-            "ohos_compat",
-            "uv",
-            "avplayer",
-            "native_drawing",
-            "native_display_manager",
-            "pixelmap_ndk.z",
-            "ohcrypto",
-            "ffrt.z"
-        )
-        for (lib in sysLibs) {
-            if (lib in globalFirstLibs) {
-                loadLibraryGlobalFirst(lib)
-            } else {
-                try {
-                    System.loadLibrary(lib)
-                    LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — SUCCESS")
-                } catch (e: UnsatisfiedLinkError) {
-                    LogWriter.e(TAG, "System.loadLibrary(\"$lib\") — FAILED", e)
+        BootProfiler.measure("load_sys_libs") {
+            val sysLibs = arrayOf(
+                "ohos_compat",
+                "uv",
+                "global_resmgr",
+                "avplayer",
+                "native_drawing",
+                "native_display_manager",
+                "pixelmap_ndk.z",
+                "crypto_openssl",
+                "ohcrypto",
+                "ffrt.z"
+            )
+            val globalFirstLibs = setOf(
+                "ohos_compat",
+                "uv",
+                "avplayer",
+                "native_drawing",
+                "native_display_manager",
+                "pixelmap_ndk.z",
+                "ohcrypto",
+                "ffrt.z"
+            )
+            for (lib in sysLibs) {
+                if (lib in globalFirstLibs) {
+                    loadLibraryGlobalFirst(lib, promotedGlobalLibs)
+                } else {
+                    loadLibraryTracked(lib)
                 }
             }
         }
 
-        // Promote APK system/compat libraries and link Android system graphics/audio
-        // libraries into clns-9 with RTLD_GLOBAL so business .so files (e.g.
-        // libumbrella.so) can resolve symbols even without explicit DT_NEEDED.
-        val globalLibs = listOf(
-            "libohos_compat.so",
-            "libdeviceinfo_ndk.z.so",
-            "libohvibrator.z.so",
-            "libnative_display_manager.so",
-            "libnative_drawing.so",
-            "libffrt.z.so",
-            "libuv.so",
-            "libohaudio.so",
-            "libhilog_ndk.z.so",
-            "libace_ndk.z.so",
-            "libace_napi.z.so",
-            "libnative_window.so",
-            "libnative_image.so",
-            "libavplayer.so",
-            "libpixelmap_ndk.z.so",
-            "libohcrypto.so",
-            "libnative_media_codecbase.so",
-            "libimage_source_ndk.z.so",
-            "librawfile.z.so",
-            "libbundle_ndk.z.so",
-            "libohsensor.so",
-            "libEGL.so",
-            "libGLESv3.so",
-            "libOpenSLES.so"
-        )
-        for (soName in globalLibs) {
-            val ok = app.hackeris.hoa.hap.ElfPatcher.loadGlobal(soName)
-            LogWriter.e(TAG, "loadGlobal(\"$soName\") — ${if (ok) "SUCCESS" else "FAILED"}")
+        // Promote remaining APK system/compat libraries and Android system
+        // graphics/audio libraries into clns-9 with RTLD_GLOBAL. Libraries
+        // already promoted above via loadLibraryGlobalFirst are skipped to
+        // avoid redundant dlopen/JNI overhead.
+        BootProfiler.measure("load_global_promote") {
+            val globalLibs = arrayOf(
+                "libohos_compat.so",
+                "libdeviceinfo_ndk.z.so",
+                "libohvibrator.z.so",
+                "libnative_display_manager.so",
+                "libnative_drawing.so",
+                "libffrt.z.so",
+                "libuv.so",
+                "libohaudio.so",
+                "libhilog_ndk.z.so",
+                "libace_ndk.z.so",
+                "libace_napi.z.so",
+                "libnative_window.so",
+                "libnative_image.so",
+                "libavplayer.so",
+                "libpixelmap_ndk.z.so",
+                "libohcrypto.so",
+                "libnative_media_codecbase.so",
+                "libimage_source_ndk.z.so",
+                "librawfile.z.so",
+                "libbundle_ndk.z.so",
+                "libohsensor.so",
+                "libEGL.so",
+                "libGLESv3.so",
+                "libOpenSLES.so"
+            )
+            var skipped = 0
+            for (soName in globalLibs) {
+                if (soName in promotedGlobalLibs) {
+                    skipped++
+                    continue
+                }
+                val t0 = System.nanoTime()
+                ElfPatcher.clearFailure(soName)
+                val ok = try {
+                    ElfPatcher.loadGlobal(soName)
+                } catch (e: UnsatisfiedLinkError) {
+                    LogWriter.e(TAG, "loadGlobal(\"$soName\") — FAILED", e)
+                    false
+                }
+                val ms = (System.nanoTime() - t0) / 1_000_000L
+                if (ok) {
+                    promotedGlobalLibs.add(soName)
+                }
+                val err = if (!ok) ElfPatcher.getLastFailure(soName)?.error ?: "dlopen RTLD_GLOBAL failed" else null
+                BootProfiler.recordNativeLib(soName, "loadGlobal", ok = ok, durationMs = ms, error = err)
+                if (!ok) {
+                    LogWriter.w(TAG, "loadGlobal(\"$soName\") — FAILED: $err")
+                }
+            }
+            LogWriter.i(TAG, "Global promotion done (total=${promotedGlobalLibs.size}, deduplicated=$skipped)")
+            app.hackeris.hoa.display.HoaDisplayBridge.init(this)
         }
-        app.hackeris.hoa.display.HoaDisplayBridge.init(this)
 
-        // ——— HOA: redirect storage (Preferences/RDB/KV Store) to per-HAP dir ———
-        // By default ArkUI-X sets filesDir to the app-level path so all HAPs
-        // share files/preference/, files/database/, etc.  We override with the
-        // HAP module directory so each HAP gets its own isolated data sandbox.
-        redirectStorageToHapModule()
+        // Redirect ArkUI-X storage (Preferences/RDB/KV Store) to per-HAP dir
+        // BEFORE super.onCreate() so createStagePath() picks it up.
+        BootProfiler.measure("storage_redirect") {
+            redirectStorageToHapModule(procName)
+        }
 
+        BootProfiler.beginPhase("stage_app_init")
         try {
             super.onCreate()
             initSuccess = true
-            LogWriter.e(TAG, "StageApplication.onCreate() completed successfully")
+            BootProfiler.endPhase("stage_app_init", ok = true)
+            LogWriter.i(TAG, "StageApplication.onCreate() completed successfully")
         } catch (e: UnsatisfiedLinkError) {
+            initError = e
+            BootProfiler.endPhase("stage_app_init", detail = e.message ?: "UnsatisfiedLinkError", ok = false)
             LogWriter.e(TAG, "FATAL: UnsatisfiedLinkError during StageApplication.onCreate()", e)
-            initError = e
         } catch (e: Exception) {
-            LogWriter.e(TAG, "FATAL: StageApplication.onCreate() failed", e)
             initError = e
+            BootProfiler.endPhase("stage_app_init", detail = e.message ?: e.javaClass.simpleName, ok = false)
+            LogWriter.e(TAG, "FATAL: StageApplication.onCreate() failed", e)
         }
 
         // Enable OHOS HAP mode AFTER super.onCreate() because the JNI methods
         // (including nativeSetOhosHapMode) are registered lazily by
         // AppModeConfig.nativeInitAppMode() → StageJniRegistry::Register().
-        try {
-            StageApplication.setOhosHapMode(true)
-            LogWriter.e(TAG, "setOhosHapMode(true) OK")
-        } catch (e: UnsatisfiedLinkError) {
-            LogWriter.e(TAG, "setOhosHapMode not available in current .so — patches inactive", e)
+        BootProfiler.measure("ohos_hap_mode") {
+            try {
+                StageApplication.setOhosHapMode(true)
+                LogWriter.i(TAG, "setOhosHapMode(true) OK")
+            } catch (e: UnsatisfiedLinkError) {
+                LogWriter.w(TAG, "setOhosHapMode not available in current .so — patches inactive", e)
+            }
         }
     }
 
@@ -328,23 +395,7 @@ class HoaApplication : StageApplication() {
         }
     }
 
-    private fun isHapProcess(): Boolean {
-        val name = currentProcessName()
-        return name.contains(":hap")
-    }
-
-    /**
-     * Redirect ArkUI-X storage (Preferences, RDB, KV Store) from the shared
-     * app-level filesDir to the per-HAP module directory.
-     *
-     * Without this, all HAPs share files/preference/, files/database/, etc.
-     * and a store named "settings" in two different HAPs would conflict.
-     *
-     * Called BEFORE [super.onCreate] so that createStagePath() picks up
-     * the HAP-specific data directory.
-     */
-    private fun redirectStorageToHapModule() {
-        val procName = currentProcessName()
+    private fun redirectStorageToHapModule(procName: String) {
         val slot = extractSlot(procName)
         if (slot < 0) {
             LogWriter.w(TAG, "redirectStorageToHapModule: cannot parse slot from '$procName'")
@@ -364,21 +415,40 @@ class HoaApplication : StageApplication() {
         }
 
         StageApplicationDelegate.sModuleDataDir = contentDir
-        LogWriter.e(TAG, "redirectStorageToHapModule: data dir → $contentDir")
+        LogWriter.i(TAG, "redirectStorageToHapModule: data dir → $contentDir")
     }
 
-    /**
-     * Extracts the slot number from a HAP process name like
-     * "app.hackeris.hoa:hap3" → 3.  Returns -1 on failure.
-     */
     private fun extractSlot(procName: String): Int {
         val idx = procName.lastIndexOf(":hap")
         if (idx < 0) return -1
         return procName.substring(idx + 4).toIntOrNull() ?: -1
     }
 
+    /**
+     * Resolves and caches the current process name without Binder IPC on API 28+
+     * (`Application.getProcessName()`), avoiding repeated `ActivityManager` calls.
+     */
     private fun currentProcessName(): String {
-        // ActivityManager.getRunningAppProcesses() works reliably on all API levels.
+        cachedProcessName?.let { return it }
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Application.getProcessName()?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        } ?: readCmdlineProcessName() ?: queryActivityManagerProcessName()
+        cachedProcessName = resolved
+        return resolved
+    }
+
+    private fun readCmdlineProcessName(): String? {
+        return try {
+            val raw = File("/proc/self/cmdline").readText()
+            raw.substringBefore('\u0000').trim().takeIf { it.isNotEmpty() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun queryActivityManagerProcessName(): String {
         val pid = android.os.Process.myPid()
         val manager = getSystemService(android.app.ActivityManager::class.java)
         manager?.runningAppProcesses?.forEach { info ->
