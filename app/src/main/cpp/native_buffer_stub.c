@@ -377,6 +377,47 @@ static uint64_t map_ohos_usage_to_ahb(uint64_t ohos_usage)
     return ahb;
 }
 
+static uint64_t map_ahb_usage_to_ohos(uint64_t ahb_usage)
+{
+    uint64_t ohos = 0;
+    uint64_t cpu_read = ahb_usage & HOA_AHB_USAGE_CPU_READ_MASK;
+    if (cpu_read == HOA_AHB_USAGE_CPU_READ_OFTEN) {
+        ohos |= HOA_NATIVEBUFFER_USAGE_CPU_READ | HOA_NATIVEBUFFER_USAGE_CPU_READ_OFTEN;
+    } else if (cpu_read != 0) {
+        ohos |= HOA_NATIVEBUFFER_USAGE_CPU_READ;
+    }
+    if ((ahb_usage & HOA_AHB_USAGE_CPU_WRITE_MASK) != 0) {
+        ohos |= HOA_NATIVEBUFFER_USAGE_CPU_WRITE;
+    }
+    if (ahb_usage & HOA_AHB_USAGE_GPU_FRAMEBUFFER) {
+        ohos |= HOA_NATIVEBUFFER_USAGE_HW_RENDER;
+    }
+    if (ahb_usage & HOA_AHB_USAGE_GPU_SAMPLED_IMAGE) {
+        ohos |= HOA_NATIVEBUFFER_USAGE_HW_TEXTURE;
+    }
+    return ohos;
+}
+
+static size_t compute_plane_total_size(int32_t stride_bytes, int32_t height, int32_t format)
+{
+    if (stride_bytes <= 0 || height <= 0) {
+        return 0;
+    }
+    if (format == HOA_NATIVEBUFFER_PIXEL_FMT_BLOB) {
+        return (size_t)stride_bytes;
+    }
+    size_t rows = (size_t)height;
+    if (is_yuv420_format(format)) {
+        rows = (size_t)height + ((size_t)height + 1U) / 2U;
+    } else if (is_yuv422_planar_or_sp(format)) {
+        rows = (size_t)height * 2U;
+    }
+    if (rows > SIZE_MAX / (size_t)stride_bytes) {
+        return 0;
+    }
+    return (size_t)stride_bytes * rows;
+}
+
 static uint64_t compute_lock_usage(uint64_t ahb_usage)
 {
     uint64_t cpu_flags = ahb_usage & (HOA_AHB_USAGE_CPU_READ_MASK | HOA_AHB_USAGE_CPU_WRITE_MASK);
@@ -606,11 +647,13 @@ struct OH_NativeBuffer *hoa_native_buffer_from_ahb(void *ahb_ptr, int32_t ohos_f
         : hoa_native_buffer_android_format_to_ohos((int32_t)desc.format);
     int32_t bpp = hoa_native_buffer_bytes_per_pixel(fmt);
     int32_t stride_px = (desc.stride > 0) ? (int32_t)desc.stride : (int32_t)desc.width;
+    int32_t stride_bytes = (desc.format == HOA_AHB_FORMAT_BLOB) ? stride_px : (stride_px * bpp);
     buffer->config.width = (int32_t)desc.width;
     buffer->config.height = (int32_t)desc.height;
     buffer->config.format = fmt;
-    buffer->config.usage = (int32_t)(desc.usage & 0x7FFFFFFFULL);
-    buffer->config.stride = (desc.format == HOA_AHB_FORMAT_BLOB) ? stride_px : (stride_px * bpp);
+    buffer->config.usage = (int32_t)(map_ahb_usage_to_ohos(desc.usage) & 0x7FFFFFFFULL);
+    buffer->config.stride = stride_bytes;
+    buffer->size = compute_plane_total_size(stride_bytes, (int32_t)desc.height, fmt);
     return buffer;
 }
 
@@ -723,22 +766,26 @@ struct OH_NativeBuffer *OH_NativeBuffer_Alloc(const OH_NativeBuffer_Config *conf
         desc.usage = ahb_usage;
 
         /* Android BLOB requires height == 1 and width == total byte size. */
+        bool ahb_desc_valid = true;
         if (desc.format == HOA_AHB_FORMAT_BLOB) {
-            if ((uint64_t)config->width * (uint64_t)config->height <= (uint64_t)UINT32_MAX) {
-                desc.width = (uint32_t)((uint64_t)config->width * (uint64_t)config->height);
+            uint64_t blob_bytes = (uint64_t)(uint32_t)config->width * (uint64_t)(uint32_t)config->height;
+            if (blob_bytes == 0 || blob_bytes > (uint64_t)INT32_MAX) {
+                ahb_desc_valid = false;
+            } else {
+                desc.width = (uint32_t)blob_bytes;
                 desc.height = 1;
             }
         }
 
         HoaAHardwareBuffer *ahb = NULL;
-        int rc = g_ahb_ops.allocate(&desc, &ahb);
+        int rc = ahb_desc_valid ? g_ahb_ops.allocate(&desc, &ahb) : -EINVAL;
         if (rc == 0 && ahb != NULL) {
             HoaAHardwareBuffer_Desc actual;
             memset(&actual, 0, sizeof(actual));
             g_ahb_ops.describe(ahb, &actual);
 
             int32_t bpp = hoa_native_buffer_bytes_per_pixel(config->format);
-            int32_t stride_px = (actual.stride > 0) ? (int32_t)actual.stride : config->width;
+            int32_t stride_px = (actual.stride > 0) ? (int32_t)actual.stride : (int32_t)desc.width;
             int32_t stride_bytes = (desc.format == HOA_AHB_FORMAT_BLOB)
                 ? stride_px
                 : (stride_px * bpp);
@@ -746,7 +793,7 @@ struct OH_NativeBuffer *OH_NativeBuffer_Alloc(const OH_NativeBuffer_Config *conf
             buffer->ahb = ahb;
             buffer->ahb_usage = ahb_usage;
             buffer->config.stride = stride_bytes;
-            buffer->size = (size_t)stride_bytes * (size_t)config->height;
+            buffer->size = compute_plane_total_size(stride_bytes, config->height, config->format);
             return buffer;
         }
         LOGW("AHardwareBuffer_allocate(%dx%d fmt=%d->%d usage=0x%llx) failed (%d); falling back to CPU",
@@ -828,13 +875,25 @@ static int32_t map_locked_internal(struct OH_NativeBuffer *buffer, int32_t fence
             *virAddr = buffer->mapped_addr;
             return HOA_GSERROR_OK;
         }
+        /* Wait on fence_fd before locking with fence=-1 so that on any lock failure
+         * fence_fd remains open for caller cleanup (per OHOS native_buffer.h contract)
+         * without double-close risk from AHardwareBuffer_lock. */
+        if (fence_fd >= 0 && wait_fence_fd(fence_fd, 3000) != 0) {
+            return HOA_SURFACE_ERROR_INTERNAL;
+        }
         void *addr = NULL;
         uint64_t lock_usage = compute_lock_usage(buffer->ahb_usage);
-        int rc = g_ahb_ops.lock(buffer->ahb, lock_usage, fence_fd, NULL, &addr);
+        int rc = g_ahb_ops.lock(buffer->ahb, lock_usage, -1, NULL, &addr);
         if (rc != 0 || addr == NULL) {
-            LOGW("AHardwareBuffer_lock failed: rc=%d usage=0x%llx",
-                 rc, (unsigned long long)lock_usage);
+            if (rc == 0 && addr == NULL && g_ahb_ops.unlock != NULL) {
+                g_ahb_ops.unlock(buffer->ahb, NULL);
+            }
+            LOGW("AHardwareBuffer_lock failed: rc=%d addr=%p usage=0x%llx",
+                 rc, addr, (unsigned long long)lock_usage);
             return HOA_SURFACE_ERROR_INTERNAL;
+        }
+        if (fence_fd >= 0) {
+            close(fence_fd);
         }
         buffer->mapped_addr = addr;
         buffer->map_count = 1;
@@ -847,7 +906,9 @@ static int32_t map_locked_internal(struct OH_NativeBuffer *buffer, int32_t fence
         return HOA_SURFACE_ERROR_INTERNAL;
     }
     if (fence_fd >= 0) {
-        wait_fence_fd(fence_fd, 3000);
+        if (wait_fence_fd(fence_fd, 3000) != 0) {
+            return HOA_SURFACE_ERROR_INTERNAL;
+        }
         close(fence_fd);
     }
     buffer->mapped_addr = ptr;
@@ -1067,6 +1128,23 @@ int32_t OH_NativeBuffer_IsSupported(OH_NativeBuffer_Config config, bool *isSuppo
         *isSupported = false;
         return HOA_GSERROR_OK;
     }
+    if (config.format == HOA_NATIVEBUFFER_PIXEL_FMT_BLOB) {
+        uint64_t blob_bytes = (uint64_t)(uint32_t)config.width * (uint64_t)(uint32_t)config.height;
+        if (blob_bytes == 0 || blob_bytes > (uint64_t)INT32_MAX) {
+            *isSupported = false;
+            return HOA_GSERROR_OK;
+        }
+    }
+    int32_t tmp_stride = 0;
+    size_t tmp_size = 0;
+    if (!compute_cpu_layout(
+            config.width, config.height, config.format,
+            (uint64_t)(uint32_t)config.usage, config.stride,
+            &tmp_stride, &tmp_size)) {
+        *isSupported = false;
+        return HOA_GSERROR_OK;
+    }
+
     int32_t android_fmt = hoa_native_buffer_ohos_format_to_android(config.format);
     if (android_fmt != 0 && ahb_is_available() && g_ahb_ops.isSupported != NULL) {
         HoaAHardwareBuffer_Desc desc;
@@ -1076,16 +1154,21 @@ int32_t OH_NativeBuffer_IsSupported(OH_NativeBuffer_Config config, bool *isSuppo
         desc.layers = 1;
         desc.format = (uint32_t)android_fmt;
         desc.usage = map_ohos_usage_to_ahb((uint64_t)(uint32_t)config.usage);
+        bool desc_ok = true;
         if (desc.format == HOA_AHB_FORMAT_BLOB) {
-            desc.width = (uint32_t)((uint64_t)config.width * (uint64_t)config.height);
-            desc.height = 1;
+            uint64_t blob_bytes = (uint64_t)(uint32_t)config.width * (uint64_t)(uint32_t)config.height;
+            if (blob_bytes == 0 || blob_bytes > (uint64_t)INT32_MAX) {
+                desc_ok = false;
+            } else {
+                desc.width = (uint32_t)blob_bytes;
+                desc.height = 1;
+            }
         }
-        if (g_ahb_ops.isSupported(&desc)) {
+        if (desc_ok && g_ahb_ops.isSupported(&desc)) {
             *isSupported = true;
             return HOA_GSERROR_OK;
         }
     }
-    /* Valid configs remain allocatable via aligned CPU fallback. */
     *isSupported = true;
     return HOA_GSERROR_OK;
 }

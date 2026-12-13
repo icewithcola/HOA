@@ -72,6 +72,8 @@ object HoaDisplayBridge {
     @Volatile
     private var lastPushedSnapshot: DisplaySnapshot? = null
 
+    private val pushLock = Any()
+
     @Volatile
     private var appContext: Context? = null
 
@@ -181,7 +183,7 @@ object HoaDisplayBridge {
         val xdpi = if (resMetrics.xdpi > 0f) resMetrics.xdpi else densityDpi.toFloat()
         val ydpi = if (resMetrics.ydpi > 0f) resMetrics.ydpi else densityDpi.toFloat()
 
-        var refreshRateHz = 60.0f
+        var refreshRateHz = 0.0f
         var rotation = 0
         var isHdr = false
         var hdrTypes = IntArray(0)
@@ -224,6 +226,11 @@ object HoaDisplayBridge {
                     refreshRateHz = fallbackRate
                 }
             }
+        }
+        if (!refreshRateHz.isFinite() || refreshRateHz <= 0f) {
+            refreshRateHz = 60.0f
+        }
+        if (display != null) {
 
             try {
                 val modes = display.supportedModes
@@ -332,21 +339,23 @@ object HoaDisplayBridge {
     }
 
     private fun pushToNativeIfChanged(snapshot: DisplaySnapshot) {
-        if (snapshot.nativeEquals(lastPushedSnapshot)) {
-            return
+        synchronized(pushLock) {
+            if (snapshot.nativeEquals(lastPushedSnapshot)) {
+                return
+            }
+            nativeUpdateDisplayMetrics(
+                snapshot.width,
+                snapshot.height,
+                snapshot.densityDpi,
+                snapshot.density,
+                snapshot.scaledDensity,
+                snapshot.xdpi,
+                snapshot.ydpi,
+                snapshot.refreshRate,
+                snapshot.rotation
+            )
+            lastPushedSnapshot = snapshot
         }
-        lastPushedSnapshot = snapshot
-        nativeUpdateDisplayMetrics(
-            snapshot.width,
-            snapshot.height,
-            snapshot.densityDpi,
-            snapshot.density,
-            snapshot.scaledDensity,
-            snapshot.xdpi,
-            snapshot.ydpi,
-            snapshot.refreshRate,
-            snapshot.rotation
-        )
     }
 
     @JvmStatic

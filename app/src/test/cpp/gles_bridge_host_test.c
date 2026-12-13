@@ -128,7 +128,10 @@ typedef struct HoaSurfaceTextureOps {
     int (*updateTexImage)(ASurfaceTexture *st);
     int64_t (*getTimestamp)(ASurfaceTexture *st);
     void (*getTransformMatrix)(ASurfaceTexture *st, float mtx[16]);
+    void *(*getCurrentEGLContext)(void);
 } HoaSurfaceTextureOps;
+
+OH_NativeBuffer *hoa_native_buffer_from_ahb(void *ahb_ptr, int32_t ohos_format);
 
 void hoa_native_image_set_st_ops(const HoaSurfaceTextureOps *ops);
 void hoa_native_image_attach_mock_st(OH_NativeImage *image, ASurfaceTexture *st, bool initially_attached);
@@ -198,6 +201,7 @@ static int g_ahb_lock_calls = 0;
 static int g_ahb_unlock_calls = 0;
 static int g_ahb_lock_planes_calls = 0;
 static bool g_ahb_fail_bgra = false;
+static bool g_ahb_fail_lock = false;
 static HoaAHardwareBuffer *g_ahb_socket_slot = NULL;
 
 static int mock_ahb_allocate(const HoaAHardwareBuffer_Desc *desc, HoaAHardwareBuffer **outBuffer)
@@ -245,6 +249,9 @@ static int mock_ahb_lock(HoaAHardwareBuffer *buf, uint64_t usage, int32_t fence,
     g_ahb_lock_calls++;
     if (fence >= 0) {
         close(fence);
+    }
+    if (g_ahb_fail_lock) {
+        return -EINVAL;
     }
     buf->lock_count++;
     *outVirtualAddress = buf->data;
@@ -477,16 +484,39 @@ static void test_native_buffer_ahb_path(void)
     assert(OH_NativeBuffer_Unmap(buf) == HOA_GSERROR_OK);
     assert(g_ahb_unlock_calls == 1);
 
-    /* Socket send/recv round-trip */
+    /* Socket send/recv round-trip + reverse AHB->OHOS usage mapping */
     assert(hoa_native_buffer_send_to_socket(buf, 1) == HOA_GSERROR_OK);
     OH_NativeBuffer *recvd = NULL;
     assert(hoa_native_buffer_recv_from_socket(1, HOA_NATIVEBUFFER_PIXEL_FMT_RGBA_8888, &recvd) == HOA_GSERROR_OK);
     assert(recvd != NULL && hoa_native_buffer_get_ahb(recvd) == hoa_native_buffer_get_ahb(buf));
+    OH_NativeBuffer_Config recvd_cfg;
+    OH_NativeBuffer_GetConfig(recvd, &recvd_cfg);
+    /* Must map AHB GPU_SAMPLED_IMAGE -> OHOS HW_TEXTURE (1<<9), NOT HW_RENDER (1<<8)! */
+    assert((recvd_cfg.usage & HOA_NATIVEBUFFER_USAGE_HW_TEXTURE) != 0);
+    assert((recvd_cfg.usage & HOA_NATIVEBUFFER_USAGE_HW_RENDER) == 0);
+    assert((recvd_cfg.usage & HOA_NATIVEBUFFER_USAGE_CPU_READ_OFTEN) != 0);
+    assert((recvd_cfg.usage & HOA_NATIVEBUFFER_USAGE_CPU_WRITE) != 0);
     OH_NativeBuffer_Unreference(recvd);
+
+    /* MapWaitFence on AHB lock failure MUST preserve caller's fenceFd (no double-close)! */
+    g_ahb_fail_lock = true;
+    int err_fence = make_signaled_fence_fd();
+    void *bad_ptr = NULL;
+    assert(OH_NativeBuffer_MapWaitFence(buf, err_fence, &bad_ptr) == HOA_SURFACE_ERROR_INTERNAL);
+    assert(fcntl(err_fence, F_GETFD) != -1);
+    close(err_fence);
+    g_ahb_fail_lock = false;
+
+    /* Overflow check in IsSupported (both RGBA and BLOB) */
+    bool sup_ovf = true;
+    OH_NativeBuffer_Config ovf_cfg = { 0x40000000, 4, HOA_NATIVEBUFFER_PIXEL_FMT_RGBA_8888, 0, 0 };
+    assert(OH_NativeBuffer_IsSupported(ovf_cfg, &sup_ovf) == HOA_GSERROR_OK && sup_ovf == false);
+    OH_NativeBuffer_Config blob_ovf = { 0x40000000, 4, HOA_NATIVEBUFFER_PIXEL_FMT_BLOB, 0, 0 };
+    assert(OH_NativeBuffer_IsSupported(blob_ovf, &sup_ovf) == HOA_GSERROR_OK && sup_ovf == false);
 
     /* Auto-unlock on Unreference if caller forgot to Unmap */
     assert(OH_NativeBuffer_Map(buf, &p1) == HOA_GSERROR_OK);
-    assert(g_ahb_lock_calls == 2);
+    assert(g_ahb_lock_calls == 3);
     OH_NativeBuffer_Unreference(buf);
     assert(g_ahb_unlock_calls == 2);
 
@@ -709,8 +739,11 @@ static void test_native_window_bridge(void)
     float mat_v2[16], mat_v1[16], expected_flip[16], expected_id[16];
     hoa_matrix4_flip_v(expected_flip);
     hoa_matrix4_identity(expected_id);
+    /* Verify GetLastFlushedBuffer clears dangling virAddr after unlock! */
     assert(OH_NativeWindow_GetLastFlushedBufferV2(win, &last, &last_fence, mat_v2) == HOA_GSERROR_OK);
     assert(last != NULL && last_fence == -1 && mat4_eq(mat_v2, expected_flip));
+    BufferHandle *last_bh = OH_NativeWindow_GetBufferHandleFromNative(last);
+    assert(last_bh != NULL && last_bh->virAddr == NULL);
     OH_NativeWindow_NativeObjectUnreference(last);
 
     assert(OH_NativeWindow_GetLastFlushedBuffer(win, &last, &last_fence, mat_v1) == HOA_GSERROR_OK);
@@ -729,8 +762,22 @@ static void test_native_window_bridge(void)
     assert(mock_anw.prealloc_calls == 1);
     assert(OH_NativeWindow_CleanCache(win) == HOA_GSERROR_OK);
 
-    hoa_native_window_unregister_surface(sid);
+    /* Destroy auto-unregisters surface slot and releases ANativeWindow ref! */
     OH_NativeWindow_DestroyNativeWindow(win);
+    assert(mock_anw.refcount == 1);
+
+    /* Regression: 300 (>256) Create/Destroy cycles must NOT leak refs or fill surface registry! */
+    for (int i = 0; i < 300; i++) {
+        OHNativeWindow *w = OH_NativeWindow_CreateNativeWindow(&mock_anw);
+        assert(w != NULL);
+        uint64_t s = 0;
+        assert(OH_NativeWindow_GetSurfaceId(w, &s) == HOA_GSERROR_OK && s != 0);
+        OHNativeWindow *looked = NULL;
+        assert(OH_NativeWindow_CreateNativeWindowFromSurfaceId(s, &looked) == HOA_GSERROR_OK);
+        assert(hoa_native_window_get_anw(looked) == &mock_anw);
+        OH_NativeWindow_DestroyNativeWindow(looked);
+        OH_NativeWindow_DestroyNativeWindow(w);
+    }
     assert(mock_anw.refcount == 1);
 
     /* Verify CreateNativeWindowBufferFromNativeBuffer keeps AHB unlocked until GetBufferHandleFromNative */
@@ -782,6 +829,9 @@ static int g_st_release_calls = 0;
 static uint32_t g_st_last_tex = 0;
 static int64_t g_st_mock_ts = 123456789LL;
 static float g_st_mock_mtx[16];
+static void *g_mock_egl_ctx = NULL;
+
+static void *mock_get_egl_ctx(void) { return g_mock_egl_ctx; }
 
 static void mock_st_release(ASurfaceTexture *st) { (void)st; g_st_release_calls++; }
 static int mock_st_attach(ASurfaceTexture *st, uint32_t tex) { (void)st; g_st_attach_calls++; g_st_last_tex = tex; return 0; }
@@ -829,23 +879,30 @@ static void test_native_image_bridge(void)
         .updateTexImage = mock_st_update,
         .getTimestamp = mock_st_get_ts,
         .getTransformMatrix = mock_st_get_mtx,
+        .getCurrentEGLContext = mock_get_egl_ctx,
     };
     hoa_native_image_set_st_ops(&st_ops);
 
     OH_NativeImage *img = OH_NativeImage_Create(0, 0x8D65);
     assert(img != NULL);
     int dummy_st = 42;
+    int egl_ctx_a = 1, egl_ctx_b = 2;
+    g_mock_egl_ctx = &egl_ctx_a;
     hoa_native_image_attach_mock_st(img, (ASurfaceTexture *)&dummy_st, false);
 
-    /* Attach to tex 7 */
+    /* Attach to tex 7 in EGL context A */
     assert(OH_NativeImage_AttachContext(img, 7) == HOA_GSERROR_OK);
     assert(g_st_attach_calls == 1 && g_st_detach_calls == 0 && g_st_last_tex == 7);
-    /* Re-attaching to same tex 7 is a no-op! */
+    /* Re-attaching to same tex 7 in SAME EGL context A is a no-op! */
     assert(OH_NativeImage_AttachContext(img, 7) == HOA_GSERROR_OK);
     assert(g_st_attach_calls == 1 && g_st_detach_calls == 0);
-    /* Switching to tex 9 auto-detaches then attaches 9 */
+    /* Switching to EGL context B with SAME tex 7 MUST NOT skip attach! */
+    g_mock_egl_ctx = &egl_ctx_b;
+    assert(OH_NativeImage_AttachContext(img, 7) == HOA_GSERROR_OK);
+    assert(g_st_attach_calls == 2 && g_st_detach_calls == 0 && g_st_last_tex == 7);
+    /* Switching to tex 9 in same context B auto-detaches then attaches 9 */
     assert(OH_NativeImage_AttachContext(img, 9) == HOA_GSERROR_OK);
-    assert(g_st_detach_calls == 1 && g_st_attach_calls == 2 && g_st_last_tex == 9);
+    assert(g_st_detach_calls == 1 && g_st_attach_calls == 3 && g_st_last_tex == 9);
 
     /* UpdateSurfaceImage queries ASurfaceTexture ONCE; Get* reads cache with 0 extra calls! */
     assert(OH_NativeImage_UpdateSurfaceImage(img) == HOA_GSERROR_OK);
