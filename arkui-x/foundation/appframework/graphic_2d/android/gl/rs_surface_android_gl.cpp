@@ -15,6 +15,7 @@
 
 #include "rs_surface_android_gl.h"
 
+#include <chrono>
 #include <cstdint>
 #include <securec.h>
 
@@ -34,10 +35,12 @@ RSSurfaceAndroidGL::RSSurfaceAndroidGL(ANativeWindow* data)
 
 RSSurfaceAndroidGL::~RSSurfaceAndroidGL()
 {
-    if (GetRenderContextGL() != nullptr) {
+    if (GetRenderContextGL() != nullptr && eglSurface_ != EGL_NO_SURFACE) {
         GetRenderContextGL()->DestroyEGLSurface(eglSurface_);
     }
     eglSurface_ = EGL_NO_SURFACE;
+    cachedWidth_ = 0;
+    cachedHeight_ = 0;
 }
 
 void RSSurfaceAndroidGL::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
@@ -58,9 +61,18 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceAndroidGL::RequestFrame(
     if (!SetupGrContext()) {
         return nullptr;
     }
-    ANativeWindow_setBuffersGeometry(nativeWindow_, width, height, WINDOW_FORMAT_RGBA_8888);
-    if (eglSurface_ == nullptr) {
+    if (eglSurface_ == EGL_NO_SURFACE || width != cachedWidth_ || height != cachedHeight_) {
+        if (ANativeWindow_setBuffersGeometry(nativeWindow_, width, height, WINDOW_FORMAT_RGBA_8888) == 0) {
+            cachedWidth_ = width;
+            cachedHeight_ = height;
+        }
+    }
+    if (eglSurface_ == EGL_NO_SURFACE) {
         eglSurface_ = GetRenderContextGL()->CreateEGLSurface(static_cast<EGLNativeWindowType>(nativeWindow_));
+        if (eglSurface_ == EGL_NO_SURFACE) {
+            ROSEN_LOGE("RSSurfaceAndroidGL::RequestFrame, CreateEGLSurface failed");
+            return nullptr;
+        }
     }
 
     auto frame = std::make_unique<RSSurfaceFrameAndroidGL>(width, height);
@@ -85,8 +97,23 @@ bool RSSurfaceAndroidGL::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint
     GetRenderContextGL()->RenderFrame();
     GetRenderContextGL()->SwapBuffers(eglSurface_);
     ROSEN_LOGD("RSSurfaceAndroidGL: FlushFrame, SwapBuffers eglsurface is %p", eglSurface_);
-    if (auto grContext = GetRenderContextGL()->GetDrGPUContext()) {
-        grContext->PurgeUnlockedResources(true);
+    // Rate-limit GPU resource cleanup to avoid evicting scratch render targets/textures every frame.
+    constexpr uint64_t PURGE_FRAME_INTERVAL = 120;
+    flushFrameCount_++;
+    if (flushFrameCount_ % PURGE_FRAME_INTERVAL == 0) {
+        if (auto grContext = GetRenderContextGL()->GetDrGPUContext()) {
+            int maxResources = 0;
+            size_t maxResourceBytes = 0;
+            int usedResources = 0;
+            size_t usedResourceBytes = 0;
+            grContext->GetResourceCacheLimits(&maxResources, &maxResourceBytes);
+            grContext->GetResourceCacheUsage(&usedResources, &usedResourceBytes);
+            if (maxResourceBytes > 0 && usedResourceBytes > (maxResourceBytes * 4) / 5) {
+                grContext->PurgeUnlockedResources(true);
+            } else {
+                grContext->PerformDeferredCleanup(std::chrono::seconds(10));
+            }
+        }
     }
     return true;
 }

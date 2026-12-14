@@ -53,6 +53,25 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     HapCommandResult(okJson("info", summariesJson(backend.getHap(bundle, module))).toString())
                 }
                 "slots" -> HapCommandResult(okJson("slots", slotsJson(backend.getSlots())).toString())
+                "diagnostics" -> HapCommandResult(okJson("diagnostics", backend.getDiagnostics()).toString())
+                "boot-timings", "boot_timings" -> {
+                    val bundle = firstNonBlank(obj, "bundleName", "bundle")
+                    HapCommandResult(okJson("boot-timings", backend.getBootTimings(bundle)).toString())
+                }
+                "native-libs", "native_libs" -> {
+                    HapCommandResult(okJson("native-libs", backend.getNativeLibs()).toString())
+                }
+                "logs" -> {
+                    val level = firstNonBlank(obj, "level")
+                    val tag = firstNonBlank(obj, "tag")
+                    val lines = obj.optInt("lines", 200).coerceIn(1, 2000)
+                    HapCommandResult(okJson("logs", backend.getLogs(level, tag, lines)).toString())
+                }
+                "clear-elf-cache", "clear_elf_cache" -> {
+                    val bundle = firstNonBlank(obj, "bundleName", "bundle")
+                    val module = firstNonBlank(obj, "moduleName", "module")
+                    HapCommandResult(okJson("clear-elf-cache", backend.clearElfPatchCache(bundle, module)).toString())
+                }
                 "install" -> {
                     val path = firstNonBlank(obj, "path")
                         ?: return HapCommandResult(errorJson("missing path").toString())
@@ -113,6 +132,34 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                 "ping" -> HapCommandResult(okJson("ping", pingData()).toString())
                 "list" -> HapCommandResult(okJson("list", summariesJson(backend.listHaps())).toString())
                 "slots" -> HapCommandResult(okJson("slots", slotsJson(backend.getSlots())).toString())
+                "diagnostics" -> HapCommandResult(okJson("diagnostics", backend.getDiagnostics()).toString())
+                "boot-timings", "boot_timings" -> {
+                    val bundle = parts.getOrNull(1)
+                    HapCommandResult(okJson("boot-timings", backend.getBootTimings(bundle)).toString())
+                }
+                "native-libs", "native_libs" -> {
+                    HapCommandResult(okJson("native-libs", backend.getNativeLibs()).toString())
+                }
+                "logs" -> {
+                    var level: String? = null
+                    var tag: String? = null
+                    var lines = 200
+                    var i = 1
+                    while (i < parts.size) {
+                        when (parts[i]) {
+                            "--level" -> level = parts.getOrNull(++i)
+                            "--tag" -> tag = parts.getOrNull(++i)
+                            "--lines" -> lines = parts.getOrNull(++i)?.toIntOrNull()?.coerceIn(1, 2000) ?: lines
+                        }
+                        i++
+                    }
+                    HapCommandResult(okJson("logs", backend.getLogs(level, tag, lines)).toString())
+                }
+                "clear-elf-cache", "clear_elf_cache" -> {
+                    val bundle = parts.getOrNull(1)
+                    val module = parts.getOrNull(2)
+                    HapCommandResult(okJson("clear-elf-cache", backend.clearElfPatchCache(bundle, module)).toString())
+                }
                 "help" -> HapCommandResult(
                     okJson(
                         "help",
@@ -124,6 +171,11 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                                     "list",
                                     "info <bundleName> [moduleName]",
                                     "slots",
+                                    "diagnostics",
+                                    "boot-timings [bundleName]",
+                                    "native-libs",
+                                    "logs [--level <V|D|I|W|E>] [--tag <tag>] [--lines <n>]",
+                                    "clear-elf-cache [bundleName] [moduleName]",
                                     "install <devicePath> [--launch] [--no-stop] [--module <m>] [--ability <a>]",
                                     "launch <bundleName> [moduleName] [abilityName] [--restart]",
                                     "stop <bundleName|all> | stop slot <n>",
@@ -286,6 +338,32 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                 }
                 m == "GET" && path == "/slots" -> {
                     HapHttpResponse(200, "OK", okJson("slots", slotsJson(backend.getSlots())).toString())
+                }
+                m == "GET" && path == "/diagnostics" -> {
+                    HapHttpResponse(200, "OK", okJson("diagnostics", backend.getDiagnostics()).toString())
+                }
+                m == "GET" && path == "/boot-timings" -> {
+                    val bundle = query["bundleName"]?.ifBlank { null } ?: query["bundle"]?.ifBlank { null }
+                    HapHttpResponse(200, "OK", okJson("boot-timings", backend.getBootTimings(bundle)).toString())
+                }
+                m == "GET" && path == "/native-libs" -> {
+                    HapHttpResponse(200, "OK", okJson("native-libs", backend.getNativeLibs()).toString())
+                }
+                m == "GET" && path == "/logs" -> {
+                    val level = query["level"]?.ifBlank { null }
+                    val tag = query["tag"]?.ifBlank { null }
+                    val lines = query["lines"]?.toIntOrNull()?.coerceIn(1, 2000) ?: 200
+                    HapHttpResponse(200, "OK", okJson("logs", backend.getLogs(level, tag, lines)).toString())
+                }
+                m == "POST" && path == "/elf-cache/clear" -> {
+                    val obj = parseJsonBody(body)
+                    val bundle = firstNonBlank(obj, "bundleName", "bundle")
+                        ?: query["bundleName"]?.ifBlank { null }
+                        ?: query["bundle"]?.ifBlank { null }
+                    val module = firstNonBlank(obj, "moduleName", "module")
+                        ?: query["moduleName"]?.ifBlank { null }
+                        ?: query["module"]?.ifBlank { null }
+                    HapHttpResponse(200, "OK", okJson("clear-elf-cache", backend.clearElfPatchCache(bundle, module)).toString())
                 }
                 (m == "POST" || m == "PUT") && (path == "/install" || path == "/install/path") -> {
                     val obj = parseJsonBody(body)
@@ -583,6 +661,8 @@ class HapCommandHandler(private val backend: HapControlBackend) {
         if (s.bundleName != null) obj.put("bundleName", s.bundleName) else obj.put("bundleName", JSONObject.NULL)
         if (s.moduleName != null) obj.put("moduleName", s.moduleName) else obj.put("moduleName", JSONObject.NULL)
         if (s.contentDir != null) obj.put("contentDir", s.contentDir) else obj.put("contentDir", JSONObject.NULL)
+        if (s.uptimeMs != null) obj.put("uptimeMs", s.uptimeMs) else obj.put("uptimeMs", JSONObject.NULL)
+        if (s.rssKb != null) obj.put("rssKb", s.rssKb) else obj.put("rssKb", JSONObject.NULL)
         return obj
     }
 

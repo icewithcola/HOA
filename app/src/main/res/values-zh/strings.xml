@@ -144,4 +144,18 @@
     <string name="settings_private_logs_title">显示 HiLog 隐私内容</string>
     <string name="settings_private_logs_desc">开启后，新输出到 Logcat 的 HAP 日志将显示 &lt;private&gt; 对应的原始值。</string>
     <string name="settings_private_logs_save_failed">无法保存 HiLog 隐私设置。</string>
+
+    <!-- Diagnostics & Debug -->
+    <string name="settings_section_diagnostics">诊断与启动性能</string>
+    <string name="section_boot_timings">最近启动耗时</string>
+    <string name="section_elf_cache">ELF 补丁缓存</string>
+    <string name="section_process_slots">进程槽位状态</string>
+    <string name="section_native_failures">原生库加载失败</string>
+    <string name="btn_copy_diagnostics">复制诊断报告</string>
+    <string name="btn_export_logs">导出日志压缩包</string>
+    <string name="btn_force_repatch">强制重新修补 (.so 缓存)</string>
+    <string name="btn_clear_elf_caches">清除全部 ELF 补丁缓存</string>
+    <string name="toast_diagnostics_copied">诊断报告已复制到剪贴板</string>
+    <string name="toast_elf_cache_cleared_fmt">已清除 %1$d 个 ELF 补丁缓存，下次启动将重新修补</string>
+    <string name="toast_elf_cache_empty">当前没有 ELF 补丁缓存</string>
 </resources>

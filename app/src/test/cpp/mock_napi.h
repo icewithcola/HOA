@@ -63,6 +63,27 @@ typedef enum {
 } napi_valuetype;
 
 typedef enum {
+    napi_default = 0,
+    napi_writable = 1 << 0,
+    napi_enumerable = 1 << 1,
+    napi_configurable = 1 << 2,
+    napi_static = 1 << 10,
+    napi_default_method = napi_writable | napi_configurable,
+    napi_default_jsproperty = napi_writable | napi_enumerable | napi_configurable,
+} napi_property_attributes;
+
+typedef struct {
+    const char *utf8name;
+    napi_value name;
+    napi_callback method;
+    napi_callback getter;
+    napi_callback setter;
+    napi_value value;
+    napi_property_attributes attributes;
+    void *data;
+} napi_property_descriptor;
+
+typedef enum {
     napi_tsfn_nonblocking = 0,
     napi_tsfn_blocking = 1,
 } napi_threadsafe_function_call_mode;
@@ -85,17 +106,24 @@ typedef struct napi_module {
 typedef struct MockProp {
     char *key;
     napi_value val;
+    napi_callback getter;
+    void *getter_data;
     struct MockProp *next;
 } MockProp;
 
 struct napi_value__ {
     napi_valuetype type;
     double num_val;
+    int64_t bigint_val;
     int bool_val;
     char *str_val;
     MockProp *props;
     napi_value *elems;
     size_t elem_len;
+    int is_array;
+    void *wrapped;
+    napi_finalize finalize_cb;
+    void *finalize_hint;
     napi_callback fn;
     void *fn_data;
     int is_promise;
@@ -153,6 +181,7 @@ typedef struct MockValueNode {
 
 struct napi_env__ {
     napi_value undef_val;
+    napi_value null_val;
     napi_value last_exception;
     MockValueNode *all_values;
     napi_threadsafe_function tsfns;
@@ -184,6 +213,7 @@ static inline napi_env mock_napi_create_env(void)
 {
     napi_env env = (napi_env)calloc(1, sizeof(struct napi_env__));
     env->undef_val = mock_alloc_val(env, napi_undefined);
+    env->null_val = mock_alloc_val(env, napi_null);
     return env;
 }
 
@@ -258,6 +288,9 @@ static inline void mock_napi_destroy_env(napi_env env)
     while (vn) {
         MockValueNode *next = vn->next;
         napi_value v = vn->val;
+        if (v->wrapped && v->finalize_cb) {
+            v->finalize_cb(env, v->wrapped, v->finalize_hint);
+        }
         free(v->str_val);
         MockProp *p = v->props;
         while (p) {
@@ -298,6 +331,12 @@ static inline napi_status napi_get_undefined(napi_env env, napi_value *result)
     return napi_ok;
 }
 
+static inline napi_status napi_get_null(napi_env env, napi_value *result)
+{
+    *result = env->null_val;
+    return napi_ok;
+}
+
 static inline napi_status napi_get_boolean(napi_env env, int value, napi_value *result)
 {
     napi_value v = mock_alloc_val(env, napi_boolean);
@@ -309,6 +348,32 @@ static inline napi_status napi_get_boolean(napi_env env, int value, napi_value *
 static inline napi_status napi_create_int32(napi_env env, int32_t value, napi_value *result)
 {
     napi_value v = mock_alloc_val(env, napi_number);
+    v->num_val = (double)value;
+    *result = v;
+    return napi_ok;
+}
+
+static inline napi_status napi_create_uint32(napi_env env, uint32_t value, napi_value *result)
+{
+    napi_value v = mock_alloc_val(env, napi_number);
+    v->num_val = (double)value;
+    *result = v;
+    return napi_ok;
+}
+
+static inline napi_status napi_create_bigint_int64(napi_env env, int64_t value, napi_value *result)
+{
+    napi_value v = mock_alloc_val(env, napi_bigint);
+    v->bigint_val = value;
+    v->num_val = (double)value;
+    *result = v;
+    return napi_ok;
+}
+
+static inline napi_status napi_create_bigint_uint64(napi_env env, uint64_t value, napi_value *result)
+{
+    napi_value v = mock_alloc_val(env, napi_bigint);
+    v->bigint_val = (int64_t)value;
     v->num_val = (double)value;
     *result = v;
     return napi_ok;
@@ -352,13 +417,46 @@ static inline napi_status napi_create_object(napi_env env, napi_value *result)
     return napi_ok;
 }
 
+static inline napi_status napi_create_array(napi_env env, napi_value *result)
+{
+    napi_value v = mock_alloc_val(env, napi_object);
+    v->is_array = 1;
+    *result = v;
+    return napi_ok;
+}
+
 static inline napi_status napi_create_array_with_length(
     napi_env env, size_t length, napi_value *result)
 {
     napi_value v = mock_alloc_val(env, napi_object);
+    v->is_array = 1;
     v->elem_len = length;
     v->elems = length > 0 ? (napi_value *)calloc(length, sizeof(napi_value)) : NULL;
     *result = v;
+    return napi_ok;
+}
+
+static inline napi_status napi_is_array(napi_env env, napi_value value, int *result)
+{
+    (void)env;
+    if (!result) return napi_invalid_arg;
+    *result = (value && value->is_array) ? 1 : 0;
+    return napi_ok;
+}
+
+static inline napi_status napi_get_array_length(napi_env env, napi_value value, uint32_t *result)
+{
+    (void)env;
+    if (!value || !value->is_array || !result) return napi_invalid_arg;
+    *result = (uint32_t)value->elem_len;
+    return napi_ok;
+}
+
+static inline napi_status napi_get_element(
+    napi_env env, napi_value object, uint32_t index, napi_value *result)
+{
+    if (!object || !result) return napi_invalid_arg;
+    *result = (index < object->elem_len && object->elems[index]) ? object->elems[index] : env->undef_val;
     return napi_ok;
 }
 
@@ -366,7 +464,16 @@ static inline napi_status napi_set_element(
     napi_env env, napi_value object, uint32_t index, napi_value value)
 {
     (void)env;
-    if (!object || index >= object->elem_len) return napi_invalid_arg;
+    if (!object) return napi_invalid_arg;
+    object->is_array = 1;
+    if (index >= object->elem_len) {
+        size_t new_len = (size_t)index + 1;
+        napi_value *ne = (napi_value *)realloc(object->elems, new_len * sizeof(napi_value));
+        if (!ne) return napi_generic_failure;
+        for (size_t i = object->elem_len; i < new_len; i++) ne[i] = NULL;
+        object->elems = ne;
+        object->elem_len = new_len;
+    }
     object->elems[index] = value;
     return napi_ok;
 }
@@ -409,11 +516,52 @@ static inline napi_status napi_get_named_property(
     if (!object || !utf8name) return napi_invalid_arg;
     for (MockProp *p = object->props; p; p = p->next) {
         if (strcmp(p->key, utf8name) == 0) {
-            *result = p->val;
+            if (p->getter) {
+                struct napi_callback_info__ info;
+                memset(&info, 0, sizeof(info));
+                info.this_arg = object;
+                info.data = p->getter_data;
+                napi_value gv = p->getter(env, &info);
+                *result = gv ? gv : env->undef_val;
+            } else {
+                *result = p->val;
+            }
             return napi_ok;
         }
     }
     *result = env->undef_val;
+    return napi_ok;
+}
+
+static inline napi_status napi_define_properties(
+    napi_env env, napi_value object, size_t property_count,
+    const napi_property_descriptor *properties)
+{
+    if (!object || (!properties && property_count > 0)) return napi_invalid_arg;
+    for (size_t i = 0; i < property_count; i++) {
+        const napi_property_descriptor *d = &properties[i];
+        if (!d->utf8name) continue;
+        MockProp *target = NULL;
+        for (MockProp *p = object->props; p; p = p->next) {
+            if (strcmp(p->key, d->utf8name) == 0) { target = p; break; }
+        }
+        if (!target) {
+            target = (MockProp *)calloc(1, sizeof(MockProp));
+            target->key = mock_strdup(d->utf8name);
+            target->next = object->props;
+            object->props = target;
+        }
+        if (d->method) {
+            napi_value fn = NULL;
+            napi_create_function(env, d->utf8name, NAPI_AUTO_LENGTH, d->method, d->data, &fn);
+            target->val = fn;
+        } else if (d->getter) {
+            target->getter = d->getter;
+            target->getter_data = d->data;
+        } else {
+            target->val = d->value ? d->value : env->undef_val;
+        }
+    }
     return napi_ok;
 }
 
@@ -439,6 +587,14 @@ static inline napi_status napi_typeof(napi_env env, napi_value value, napi_value
     return napi_ok;
 }
 
+static inline napi_status napi_get_value_bool(napi_env env, napi_value value, int *result)
+{
+    (void)env;
+    if (!value || value->type != napi_boolean) return napi_boolean_expected;
+    *result = value->bool_val ? 1 : 0;
+    return napi_ok;
+}
+
 static inline napi_status napi_get_value_int32(napi_env env, napi_value value, int32_t *result)
 {
     (void)env;
@@ -447,11 +603,27 @@ static inline napi_status napi_get_value_int32(napi_env env, napi_value value, i
     return napi_ok;
 }
 
-static inline napi_status napi_get_value_int64(napi_env env, napi_value value, int64_t *result)
+static inline napi_status napi_get_value_uint32(napi_env env, napi_value value, uint32_t *result)
 {
     (void)env;
     if (!value || value->type != napi_number) return napi_number_expected;
-    *result = (int64_t)value->num_val;
+    *result = (uint32_t)value->num_val;
+    return napi_ok;
+}
+
+static inline napi_status napi_get_value_int64(napi_env env, napi_value value, int64_t *result)
+{
+    (void)env;
+    if (!value || (value->type != napi_number && value->type != napi_bigint)) return napi_number_expected;
+    *result = (value->type == napi_bigint) ? value->bigint_val : (int64_t)value->num_val;
+    return napi_ok;
+}
+
+static inline napi_status napi_get_value_double(napi_env env, napi_value value, double *result)
+{
+    (void)env;
+    if (!value || value->type != napi_number) return napi_number_expected;
+    *result = value->num_val;
     return napi_ok;
 }
 
@@ -523,6 +695,29 @@ static inline napi_status napi_get_reference_value(
     return napi_ok;
 }
 
+static inline napi_status napi_wrap(
+    napi_env env, napi_value js_object, void *native_object,
+    napi_finalize finalize_cb, void *finalize_hint, napi_ref *result)
+{
+    (void)env;
+    if (!js_object) return napi_invalid_arg;
+    js_object->wrapped = native_object;
+    js_object->finalize_cb = finalize_cb;
+    js_object->finalize_hint = finalize_hint;
+    if (result) {
+        napi_create_reference(env, js_object, 1, result);
+    }
+    return napi_ok;
+}
+
+static inline napi_status napi_unwrap(napi_env env, napi_value js_object, void **result)
+{
+    (void)env;
+    if (!js_object || !result) return napi_invalid_arg;
+    *result = js_object->wrapped;
+    return js_object->wrapped ? napi_ok : napi_invalid_arg;
+}
+
 static inline napi_status napi_create_promise(
     napi_env env, napi_deferred *deferred, napi_value *promise)
 {
@@ -567,10 +762,39 @@ static inline napi_status napi_create_error(
     return napi_ok;
 }
 
+static inline napi_status napi_create_type_error(
+    napi_env env, napi_value code, napi_value msg, napi_value *result)
+{
+    return napi_create_error(env, code, msg, result);
+}
+
 static inline napi_status napi_throw(napi_env env, napi_value error)
 {
     env->last_exception = error;
     return napi_ok;
+}
+
+static inline napi_status napi_throw_error(napi_env env, const char *code, const char *msg)
+{
+    napi_value c = NULL, m = NULL, err = NULL;
+    if (code) napi_create_string_utf8(env, code, NAPI_AUTO_LENGTH, &c);
+    if (msg) napi_create_string_utf8(env, msg, NAPI_AUTO_LENGTH, &m);
+    napi_create_error(env, c, m, &err);
+    return napi_throw(env, err);
+}
+
+static inline napi_status napi_throw_type_error(napi_env env, const char *code, const char *msg)
+{
+    return napi_throw_error(env, code, msg);
+}
+
+static inline napi_status napi_throw_business_error(napi_env env, int32_t error_code, const char *msg)
+{
+    napi_value c = NULL, m = NULL, err = NULL;
+    napi_create_int32(env, error_code, &c);
+    if (msg) napi_create_string_utf8(env, msg, NAPI_AUTO_LENGTH, &m);
+    napi_create_error(env, c, m, &err);
+    return napi_throw(env, err);
 }
 
 static inline napi_status napi_create_threadsafe_function(

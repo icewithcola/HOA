@@ -1,7 +1,14 @@
 /*
  * AbilityKit NAPI shims selected by one HOA_MOD_* define per shared library.
  */
+#define _POSIX_C_SOURCE 200809L
+
 #include "hoa_napi_shim.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 #if defined(HOA_MOD_WANTCONSTANT)
 
@@ -33,40 +40,121 @@ HOA_NAPI_REGISTER_MODULE("app.ability.wantConstant", WantConstantInit)
 
 #elif defined(HOA_MOD_APPMANAGER)
 
-static napi_value AppFalse(napi_env env, napi_callback_info info)
+static int32_t read_total_ram_mb(void)
+{
+    long pages = sysconf(_SC_PHYS_PAGES);
+    long psize = sysconf(_SC_PAGESIZE);
+    if (pages > 0 && psize > 0) {
+        long long mb = ((long long)pages * (long long)psize) / (1024LL * 1024LL);
+        if (mb > 0 && mb < 0x7fffffffLL) {
+            return (int32_t)mb;
+        }
+    }
+    return 512;
+}
+
+static int32_t read_proc_rss_kb(int32_t pid)
+{
+    char path[64];
+    FILE *fp;
+    unsigned long size_pages = 0, rss_pages = 0;
+    long psize = sysconf(_SC_PAGESIZE);
+    if (psize <= 0) psize = 4096;
+    if (pid <= 0) {
+        snprintf(path, sizeof(path), "/proc/self/statm");
+    } else {
+        snprintf(path, sizeof(path), "/proc/%d/statm", pid);
+    }
+    fp = fopen(path, "r");
+    if (!fp) {
+        return 0;
+    }
+    if (fscanf(fp, "%lu %lu", &size_pages, &rss_pages) != 2) {
+        fclose(fp);
+        return 0;
+    }
+    fclose(fp);
+    return (int32_t)(((unsigned long long)rss_pages * (unsigned long long)psize) / 1024ULL);
+}
+
+static void read_proc_name(char *out, size_t out_sz)
+{
+    FILE *fp = fopen("/proc/self/cmdline", "rb");
+    snprintf(out, out_sz, "app.hackeris.hoa");
+    if (!fp) {
+        return;
+    }
+    size_t n = fread(out, 1, out_sz - 1, fp);
+    fclose(fp);
+    if (n > 0) {
+        out[n] = '\0';
+    }
+}
+
+static napi_value AppStabilityTest(napi_env env, napi_callback_info info)
 {
     napi_value value = 0;
-    (void)info;
     napi_get_boolean(env, 0, &value);
-    return value;
+    return hoa_napi_async_return(env, info, value);
+}
+
+static napi_value AppRamConstrained(napi_env env, napi_callback_info info)
+{
+    napi_value value = 0;
+    int32_t mb = read_total_ram_mb();
+    napi_get_boolean(env, mb <= 2048 ? 1 : 0, &value);
+    return hoa_napi_async_return(env, info, value);
 }
 
 static napi_value AppMemorySize(napi_env env, napi_callback_info info)
 {
     napi_value value = 0;
-    (void)info;
-    napi_create_int32(env, 512, &value);
-    return value;
+    napi_create_int32(env, read_total_ram_mb(), &value);
+    return hoa_napi_async_return(env, info, value);
 }
 
 static napi_value AppProcessMemory(napi_env env, napi_callback_info info)
 {
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    int32_t pid = 0;
     napi_value value = 0;
-    napi_create_int32(env, 0, &value);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_get_arg_i32(env, argv[0], &pid) || pid < 0) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: pid must be a non-negative integer");
+    }
+    napi_create_int32(env, read_proc_rss_kb(pid), &value);
     return hoa_napi_async_return(env, info, value);
 }
 
 static napi_value AppRunningProcesses(napi_env env, napi_callback_info info)
 {
-    return hoa_napi_async_return(env, info, hoa_napi_empty_array(env));
+    napi_value arr = 0;
+    napi_value proc = 0;
+    napi_value bundles = 0;
+    char proc_name[128];
+
+    read_proc_name(proc_name, sizeof(proc_name));
+    napi_create_array_with_length(env, 1, &arr);
+    napi_create_object(env, &proc);
+    hoa_napi_set_int(env, proc, "pid", (int32_t)getpid());
+    hoa_napi_set_int(env, proc, "uid", (int32_t)getuid());
+    hoa_napi_set_str(env, proc, "processName", proc_name);
+    hoa_napi_set_int(env, proc, "state", 2); /* STATE_FOREGROUND */
+    hoa_napi_set_int(env, proc, "bundleType", 0);
+    hoa_napi_set_int(env, proc, "appCloneIndex", 0);
+    bundles = hoa_napi_empty_array(env);
+    napi_set_named_property(env, proc, "bundleNames", bundles);
+    napi_set_element(env, arr, 0, proc);
+    return hoa_napi_async_return(env, info, arr);
 }
 
 static napi_value AppManagerInit(napi_env env, napi_value exports)
 {
     napi_value app_state = 0;
     napi_value process_state = 0;
-    hoa_napi_set_fn(env, exports, "isRunningInStabilityTest", AppFalse);
-    hoa_napi_set_fn(env, exports, "isRamConstrainedDevice", AppFalse);
+    hoa_napi_set_fn(env, exports, "isRunningInStabilityTest", AppStabilityTest);
+    hoa_napi_set_fn(env, exports, "isRamConstrainedDevice", AppRamConstrained);
     hoa_napi_set_fn(env, exports, "getAppMemorySize", AppMemorySize);
     hoa_napi_set_fn(env, exports, "getProcessMemoryByPid", AppProcessMemory);
     hoa_napi_set_fn(env, exports, "getRunningProcessInformation", AppRunningProcesses);
@@ -119,36 +207,257 @@ HOA_NAPI_REGISTER_MODULE("app.ability.sendableContextManager", SendableContextIn
 
 #elif defined(HOA_MOD_WANTAGENT)
 
+typedef struct {
+    int32_t operation_type;
+    int32_t request_code;
+    int32_t uid;
+    int32_t canceled;
+    int32_t is_local;
+    char bundle_name[128];
+    char ability_name[128];
+    char action[128];
+    char uri[256];
+} HoaWantAgentState;
+
+static void DestroyWantAgent(napi_env env, void *data, void *hint)
+{
+    (void)env;
+    (void)hint;
+    free(data);
+}
+
+static void extract_str_prop(napi_env env, napi_value obj, const char *key, char *out, size_t out_sz)
+{
+    napi_value prop = 0;
+    if (!hoa_napi_is_object(env, obj)) {
+        return;
+    }
+    if (napi_get_named_property(env, obj, key, &prop) == napi_ok) {
+        hoa_napi_get_str(env, prop, out, out_sz, NULL);
+    }
+}
+
+static HoaWantAgentState *agent_from_arg(napi_env env, napi_value val)
+{
+    HoaWantAgentState *st = 0;
+    if (!hoa_napi_is_object(env, val)) {
+        return 0;
+    }
+    if (napi_unwrap(env, val, (void **)&st) != napi_ok) {
+        return 0;
+    }
+    return st;
+}
+
+static napi_value build_want_agent_obj(napi_env env, napi_value info_arg, int32_t is_local)
+{
+    HoaWantAgentState *st = (HoaWantAgentState *)calloc(1, sizeof(*st));
+    napi_value obj = 0;
+    napi_value wants = 0;
+    napi_value first_want = 0;
+    napi_value want_copy = 0;
+    int is_arr = 0;
+    uint32_t arr_len = 0;
+
+    if (!st) {
+        return hoa_napi_empty_object(env);
+    }
+    st->uid = (int32_t)getuid();
+    st->is_local = is_local;
+    st->operation_type = hoa_napi_get_i32(env, info_arg, "operationType", 1);
+    st->request_code = hoa_napi_get_i32(env, info_arg, "requestCode", 0);
+
+    if (napi_get_named_property(env, info_arg, "wants", &wants) == napi_ok &&
+        napi_is_array(env, wants, &is_arr) == napi_ok && is_arr &&
+        napi_get_array_length(env, wants, &arr_len) == napi_ok && arr_len > 0 &&
+        napi_get_element(env, wants, 0, &first_want) == napi_ok) {
+        extract_str_prop(env, first_want, "bundleName", st->bundle_name, sizeof(st->bundle_name));
+        extract_str_prop(env, first_want, "abilityName", st->ability_name, sizeof(st->ability_name));
+        extract_str_prop(env, first_want, "action", st->action, sizeof(st->action));
+        extract_str_prop(env, first_want, "uri", st->uri, sizeof(st->uri));
+    } else if (napi_get_named_property(env, info_arg, "want", &first_want) == napi_ok &&
+               hoa_napi_is_object(env, first_want)) {
+        extract_str_prop(env, first_want, "bundleName", st->bundle_name, sizeof(st->bundle_name));
+        extract_str_prop(env, first_want, "abilityName", st->ability_name, sizeof(st->ability_name));
+        extract_str_prop(env, first_want, "action", st->action, sizeof(st->action));
+        extract_str_prop(env, first_want, "uri", st->uri, sizeof(st->uri));
+    }
+
+    napi_create_object(env, &obj);
+    hoa_napi_set_str(env, obj, "bundleName", st->bundle_name);
+    hoa_napi_set_int(env, obj, "uid", st->uid);
+    hoa_napi_set_int(env, obj, "operationType", st->operation_type);
+    napi_create_object(env, &want_copy);
+    hoa_napi_set_str(env, want_copy, "bundleName", st->bundle_name);
+    hoa_napi_set_str(env, want_copy, "abilityName", st->ability_name);
+    hoa_napi_set_str(env, want_copy, "action", st->action);
+    hoa_napi_set_str(env, want_copy, "uri", st->uri);
+    napi_set_named_property(env, obj, "want", want_copy);
+    napi_wrap(env, obj, st, DestroyWantAgent, 0, 0);
+    return obj;
+}
+
 static napi_value WantAgentGet(napi_env env, napi_callback_info info)
 {
-    return hoa_napi_async_return(env, info, hoa_napi_empty_object(env));
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_is_object(env, argv[0])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: WantAgentInfo object expected");
+    }
+    return hoa_napi_async_return(env, info, build_want_agent_obj(env, argv[0], 0));
+}
+
+static napi_value WantAgentCreateLocal(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value argv[1] = {0};
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_is_object(env, argv[0])) {
+        napi_throw_business_error(env, 401, "Parameter error: LocalWantAgentInfo object expected");
+        return hoa_napi_empty_object(env);
+    }
+    return build_want_agent_obj(env, argv[0], 1);
+}
+
+static napi_value WantAgentIsLocal(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value argv[1] = {0};
+    napi_value val = 0;
+    HoaWantAgentState *st;
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    st = (argc >= 1) ? agent_from_arg(env, argv[0]) : 0;
+    napi_get_boolean(env, (st && st->is_local) ? 1 : 0, &val);
+    return val;
 }
 
 static napi_value WantAgentBundle(napi_env env, napi_callback_info info)
 {
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    HoaWantAgentState *st;
     napi_value value = 0;
-    napi_create_string_utf8(env, "", HOA_NAPI_AUTO_LENGTH, &value);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_is_object(env, argv[0])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: WantAgent object expected");
+    }
+    st = agent_from_arg(env, argv[0]);
+    napi_create_string_utf8(env, st ? st->bundle_name : "", HOA_NAPI_AUTO_LENGTH, &value);
     return hoa_napi_async_return(env, info, value);
 }
 
 static napi_value WantAgentUid(napi_env env, napi_callback_info info)
 {
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    HoaWantAgentState *st;
     napi_value value = 0;
-    napi_create_int32(env, 0, &value);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_is_object(env, argv[0])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: WantAgent object expected");
+    }
+    st = agent_from_arg(env, argv[0]);
+    napi_create_int32(env, st ? st->uid : (int32_t)getuid(), &value);
     return hoa_napi_async_return(env, info, value);
 }
 
-static napi_value WantAgentDone(napi_env env, napi_callback_info info)
+static napi_value WantAgentGetWant(napi_env env, napi_callback_info info)
 {
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    HoaWantAgentState *st;
+    napi_value w = 0;
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_is_object(env, argv[0])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: WantAgent object expected");
+    }
+    st = agent_from_arg(env, argv[0]);
+    napi_create_object(env, &w);
+    if (st) {
+        hoa_napi_set_str(env, w, "bundleName", st->bundle_name);
+        hoa_napi_set_str(env, w, "abilityName", st->ability_name);
+        hoa_napi_set_str(env, w, "action", st->action);
+        hoa_napi_set_str(env, w, "uri", st->uri);
+    }
+    return hoa_napi_async_return(env, info, w);
+}
+
+static napi_value WantAgentGetOpType(napi_env env, napi_callback_info info)
+{
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    HoaWantAgentState *st;
+    napi_value value = 0;
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_is_object(env, argv[0])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: WantAgent object expected");
+    }
+    st = agent_from_arg(env, argv[0]);
+    napi_create_int32(env, st ? st->operation_type : 0, &value);
+    return hoa_napi_async_return(env, info, value);
+}
+
+static napi_value WantAgentCancel(napi_env env, napi_callback_info info)
+{
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    HoaWantAgentState *st;
     napi_value undefined = 0;
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1 || !hoa_napi_is_object(env, argv[0])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: WantAgent object expected");
+    }
+    st = agent_from_arg(env, argv[0]);
+    if (st) {
+        st->canceled = 1;
+    }
     napi_get_undefined(env, &undefined);
     return hoa_napi_async_return(env, info, undefined);
 }
 
+static napi_value WantAgentTrigger(napi_env env, napi_callback_info info)
+{
+    size_t argc = 3;
+    napi_value argv[3] = {0, 0, 0};
+    HoaWantAgentState *st;
+    napi_value complete = 0;
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 2 || !hoa_napi_is_object(env, argv[0])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: WantAgent and TriggerInfo expected");
+    }
+    st = agent_from_arg(env, argv[0]);
+    if (st && st->canceled) {
+        return hoa_napi_async_error(env, info, 15100001, "WantAgent has been canceled");
+    }
+    napi_create_object(env, &complete);
+    hoa_napi_set_int(env, complete, "resultCode", 0);
+    return hoa_napi_async_return(env, info, complete);
+}
+
 static napi_value WantAgentEqual(napi_env env, napi_callback_info info)
 {
+    size_t argc = 3;
+    napi_value argv[3] = {0, 0, 0};
+    HoaWantAgentState *a, *b;
+    int eq = 0;
     napi_value value = 0;
-    napi_get_boolean(env, 0, &value);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 2 || !hoa_napi_is_object(env, argv[0]) || !hoa_napi_is_object(env, argv[1])) {
+        return hoa_napi_async_error(env, info, 401, "Parameter error: two WantAgent objects expected");
+    }
+    a = agent_from_arg(env, argv[0]);
+    b = agent_from_arg(env, argv[1]);
+    if (a == b && a != 0) {
+        eq = 1;
+    } else if (a != 0 && b != 0) {
+        eq = (a->operation_type == b->operation_type &&
+              strcmp(a->bundle_name, b->bundle_name) == 0 &&
+              strcmp(a->ability_name, b->ability_name) == 0 &&
+              strcmp(a->action, b->action) == 0 &&
+              strcmp(a->uri, b->uri) == 0);
+    }
+    napi_get_boolean(env, eq, &value);
     return hoa_napi_async_return(env, info, value);
 }
 
@@ -157,10 +466,15 @@ static napi_value WantAgentInit(napi_env env, napi_value exports)
     napi_value operation = 0;
     napi_value flags = 0;
     hoa_napi_set_fn(env, exports, "getWantAgent", WantAgentGet);
+    hoa_napi_set_fn(env, exports, "createLocalWantAgent", WantAgentCreateLocal);
+    hoa_napi_set_fn(env, exports, "isLocalWantAgent", WantAgentIsLocal);
     hoa_napi_set_fn(env, exports, "getBundleName", WantAgentBundle);
     hoa_napi_set_fn(env, exports, "getUid", WantAgentUid);
-    hoa_napi_set_fn(env, exports, "cancel", WantAgentDone);
-    hoa_napi_set_fn(env, exports, "trigger", WantAgentDone);
+    hoa_napi_set_fn(env, exports, "getWant", WantAgentGetWant);
+    hoa_napi_set_fn(env, exports, "getOperationType", WantAgentGetOpType);
+    hoa_napi_set_fn(env, exports, "cancel", WantAgentCancel);
+    hoa_napi_set_fn(env, exports, "trigger", WantAgentTrigger);
+    hoa_napi_set_fn(env, exports, "triggerAsync", WantAgentTrigger);
     hoa_napi_set_fn(env, exports, "equal", WantAgentEqual);
 
     napi_create_object(env, &operation);

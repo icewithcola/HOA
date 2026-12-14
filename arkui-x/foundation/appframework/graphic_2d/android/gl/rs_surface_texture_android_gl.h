@@ -43,6 +43,8 @@ protected:
 
 private:
     GLuint textureId_ = 0;
+    GLuint cachedTextureId_ = 0;
+    const Drawing::GPUContext* cachedGpuContext_ = nullptr;
     std::shared_ptr<Drawing::Image> cachedImage_;
 };
 } // namespace Rosen
