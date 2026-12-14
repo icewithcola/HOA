@@ -123,7 +123,7 @@ malloc/free 入口
 
 ### 环境变量
 
-`ANDROID_NDK_HOME` 必须设置；`ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在 monorepo 中默认指向 `arkui-x/`：
+`ANDROID_NDK_HOME` 必须设置；`ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在构建/同步脚本中默认指向 `arkui-x/` 对应路径（如需使用外部路径可自行导出覆盖）：
 
 ```bash
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
@@ -142,18 +142,17 @@ export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 ### 常用增量构建工作流
 
 ```bash
-# 仅 libb.so (修改了 bridge 代码)
-cd app/src/main/cpp
-MUSL=$ARKUI_X_SRC/third_party/musl bash build_musl_bridge.sh
-cd - && ./gradlew assembleDebug
+# 仅 libb.so (修改了 bridge 代码，默认使用 arkui-x/third_party/musl)
+bash app/src/main/cpp/build_musl_bridge.sh
+./gradlew assembleDebug
 
 # 仅 APK (修改了 Java/Kotlin 或 libb.so)
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 # 修改了 ArkUI-X C++ 代码
-cd $ARKUI_X_SRC && ./build.sh --product-name arkui-x --target-os android
-cd - && ./scripts/sync_arkui_x.sh --so-only && ./gradlew assembleDebug
+(cd arkui-x && ./build.sh --product-name arkui-x --target-os android --gn-args 'build_target_arch="arm64"')
+./scripts/sync_arkui_x.sh --so-only && ./gradlew assembleDebug
 
 # 同步时可选择性复制
 ./scripts/sync_arkui_x.sh --so-only     # 仅 .so 文件
@@ -170,13 +169,11 @@ cd - && ./scripts/sync_arkui_x.sh --so-only && ./gradlew assembleDebug
 ### 首次搭建
 
 ```bash
-# 1. 下载 ArkUI-X 源码
-./scripts/setup_arkui_x.sh
+# 1. 下载预编译工具链
+(cd arkui-x && bash build/prebuilts_download.sh --build-arkuix --skip-ssl)
 
-# 2. 下载预编译工具链
-cd $ARKUI_X_SRC && bash build/prebuilts_download.sh --build-arkuix --skip-ssl
-
-# 3. 一键构建
+# 2. 一键构建
+export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 ./scripts/build_all.sh
 ```
 

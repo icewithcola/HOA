@@ -26,13 +26,6 @@ sudo apt-get install -y \
     unzip m4 python3 python3-pip
 ```
 
-### repo
-
-```bash
-curl -s https://raw.gitcode.com/gitcode-dev/repo/raw/main/repo-py3 > /usr/local/bin/repo
-chmod a+x /usr/local/bin/repo
-```
-
 ### Java
 
 ```bash
@@ -68,11 +61,13 @@ sdk.dir=/path/to/Android/Sdk
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 ```
 
-> `ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在 monorepo 中已默认指向 `arkui-x/` 对应路径，如需覆盖可自行导出环境变量。
+> `ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在 monorepo 中已默认指向 `arkui-x/` 对应路径（分别为 `<repo>/arkui-x`、`<repo>/arkui-x/out/arkui-x/aosp_clang_arm64_release`、`<repo>/arkui-x/third_party/musl`），通常无需设置；如需使用外部构建树可自行导出环境变量覆盖。
 
 ---
 
 ## 一键构建 (`build_all.sh`)
+
+> **前置：** 首次构建 ArkUI-X 前需先在 `arkui-x/` 下载预编译工具链（见下方 [Step 2](#step-2-下载预编译工具链)）。
 
 `scripts/build_all.sh` 一次性完成全部 4 个步骤（ArkUI-X → libb.so → 同步 → APK）：
 
@@ -89,6 +84,8 @@ cd /path/to/HOA
 ./scripts/build_all.sh --skip-arkui   # 跳过 ArkUI-X 编译
 ./scripts/build_all.sh --skip-musl    # 跳过 libb.so 编译
 ```
+
+如需在 Docker 容器中构建，可参考 [`docs/docker-build.md`](docker-build.md)。
 
 以下为分步说明，供调试或增量构建参考。
 
@@ -112,21 +109,24 @@ cd HOA
 ```bash
 cd arkui-x
 bash build/prebuilts_download.sh --build-arkuix --skip-ssl
+cd ..
 ```
 
 ---
 
 ## Step 3: 编译 ArkUI-X
 
-编译 Android arm64 产物，输出到 `out/arkui-x/aosp_clang_arm64_release/`。
+编译 Android arm64 产物，输出到 `arkui-x/out/arkui-x/aosp_clang_arm64_release/`。
 
 ```bash
+cd arkui-x
 ./build.sh --product-name arkui-x --target-os android
+cd ..
 ```
 
-> 仅编译 arm64（跳过 arm 32-bit 和 x86_64 模拟器），节省约 60% 时间：
+> 仅编译 arm64（跳过 arm 32-bit 和 x86_64 模拟器），节省约 60% 时间（`build_all.sh` 默认采用此方式）：
 > ```bash
-> ./build.sh --product-name arkui-x --target-os android --gn-args 'build_target_arch="arm64"'
+> (cd arkui-x && ./build.sh --product-name arkui-x --target-os android --gn-args 'build_target_arch="arm64"')
 > ```
 
 ---
@@ -136,14 +136,14 @@ bash build/prebuilts_download.sh --build-arkuix --skip-ssl
 编译 musl 子集为 `libb.so`，使 OHOS HAP 的闭源 .so 能够通过 musl ABI 在 Android bionic 上运行。
 
 ```bash
-cd /path/to/HOA/app/src/main/cpp
-MUSL=$ARKUI_X_SRC/third_party/musl bash build_musl_bridge.sh
+export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
+bash app/src/main/cpp/build_musl_bridge.sh
 ```
 
 产物：`app/src/main/jniLibs/arm64-v8a/libb.so`
 
 > libb.so 需要 NDK 28+ 的 aarch64 clang，与 APK 的 NDK 21 是两套独立工具链。
-> `build_musl_bridge.sh` 会检查 `ANDROID_NDK_HOME` 和 `MUSL` 两个环境变量。
+> `build_musl_bridge.sh` 会检查 `ANDROID_NDK_HOME` 和 `MUSL`（默认 `<repo>/arkui-x/third_party/musl`，可通过环境变量覆盖）。
 
 ---
 
@@ -152,9 +152,10 @@ MUSL=$ARKUI_X_SRC/third_party/musl bash build_musl_bridge.sh
 将 ArkUI-X 构建的 .so、资源文件、jar 等复制到 HOA 项目对应目录。
 
 ```bash
-cd /path/to/HOA
-ARKUI_BUILD=~/arkui-x-hoa/out/arkui-x/aosp_clang_arm64_release ./scripts/sync_arkui_x.sh
+./scripts/sync_arkui_x.sh
 ```
+
+> 默认从 `arkui-x/out/arkui-x/aosp_clang_arm64_release` 读取产物；如需使用外部目录，可设置 `ARKUI_BUILD=/path/to/out/arkui-x/aosp_clang_arm64_release` 覆盖。
 
 增量构建（仅更新 .so）：
 
@@ -179,20 +180,13 @@ ARKUI_BUILD=~/arkui-x-hoa/out/arkui-x/aosp_clang_arm64_release ./scripts/sync_ar
 ### 完整重建
 
 ```bash
-# 推荐：使用一键构建脚本
-cd /path/to/HOA
-ARKUI_X_SRC=/path/to/arkui-x \
-ARKUI_BUILD=/path/to/arkui-x/out/arkui-x/aosp_clang_arm64_release \
-ANDROID_NDK_HOME=/path/to/ndk \
-MUSL=/path/to/arkui-x/third_party/musl \
+# 推荐：使用一键构建脚本（在仓库根目录执行）
+export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 ./scripts/build_all.sh
 
 # 或者分步：
-cd ~/arkui-x-hoa
-./build.sh --product-name arkui-x --target-os android
-cd /path/to/HOA/app/src/main/cpp
-MUSL=~/arkui-x-hoa/third_party/musl bash build_musl_bridge.sh
-cd /path/to/HOA
+(cd arkui-x && ./build.sh --product-name arkui-x --target-os android --gn-args 'build_target_arch="arm64"')
+bash app/src/main/cpp/build_musl_bridge.sh
 ./scripts/sync_arkui_x.sh
 ./gradlew assembleDebug
 ```
@@ -200,9 +194,7 @@ cd /path/to/HOA
 ### 修改了 ArkUI-X C++ 代码
 
 ```bash
-cd ~/arkui-x-hoa
-./build.sh --product-name arkui-x --target-os android
-cd /path/to/HOA
+(cd arkui-x && ./build.sh --product-name arkui-x --target-os android --gn-args 'build_target_arch="arm64"')
 ./scripts/sync_arkui_x.sh --so-only
 ./gradlew assembleDebug
 ```
@@ -210,9 +202,8 @@ cd /path/to/HOA
 ### 修改了 musl bridge 源码
 
 ```bash
-cd /path/to/HOA/app/src/main/cpp
-MUSL=~/arkui-x-hoa/third_party/musl bash build_musl_bridge.sh
-cd /path/to/HOA
+export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
+bash app/src/main/cpp/build_musl_bridge.sh
 ./gradlew assembleDebug
 ```
 
@@ -224,31 +215,11 @@ cd /path/to/HOA
 
 ---
 
-## 附录: HOA manifest
+## 目录结构
 
-维护在 `harmony-on-android/manifest` 仓库的 `hoa-weekly` 分支：
-
-```xml
-<!-- hoa-weekly.xml -->
-<?xml version="1.0" encoding="UTF-8"?>
-<manifest>
-  <remote fetch="https://gitcode.com/harmony-on-android" name="hoa" />
-  <include name="default.xml" />
-  <project path="arkcompiler/ets_runtime" name="arkcompiler_ets_runtime"
-           remote="hoa" revision="hoa-weekly" />
-  <project path="build" name="build"
-           remote="hoa" revision="hoa-weekly" />
-  <project path="build_plugins" name="build_plugins"
-           remote="hoa" revision="hoa-weekly" />
-  <project path="foundation/appframework" name="app_framework"
-           remote="hoa" revision="hoa-weekly" />
-  <project path="foundation/arkui/ace_engine/adapter/android"
-           name="arkui_for_android" remote="hoa" revision="hoa-weekly" />
-  <project path="foundation/arkui/napi" name="arkui_napi"
-           remote="hoa" revision="hoa-weekly" />
-  <project path="plugins" name="plugins"
-           remote="hoa" revision="hoa-weekly" />
-  <project path="third_party/musl" name="third_party_musl"
-           remote="hoa" revision="hoa-weekly" />
-</manifest>
-```
+| 路径 | 说明 |
+|---|---|
+| `app/` | Android 宿主应用源码、JNI 桥接（`app/src/main/cpp/`）与同步产物目录 |
+| `arkui-x/` | 内嵌裁剪版 ArkUI-X 源码树（含 HOA 定制适配与 `third_party/musl`） |
+| `scripts/` | 一键构建（`build_all.sh`）与产物同步（`sync_arkui_x.sh`）脚本 |
+| `docs/` | 构建文档（`BUILD.md`、`docker-build.md`）与补丁说明（`ARKUI-X_PATCHES.md`） |
