@@ -380,6 +380,146 @@ class HapResourceAndInstallTest {
         assertEquals(1, installedList[0].moduleConfig.versionCode)
     }
 
+    @Test
+    fun metadataCache_preservesOtherFieldOnPartialUpdate_andCleansTempFiles() {
+        val moduleDir = tempFolder.newFolder("partial_cache_mod")
+        File(moduleDir, "resources/base/media").mkdirs()
+        File(moduleDir, "resources/base/media/ability.svg").writeText("<svg/>")
+        File(moduleDir, "resources/base/media/app_icon.png").writeBytes(byteArrayOf(1, 2, 3, 4))
+
+        val indexBytes = HapBundleLoaderTest.buildSyntheticV2Index(
+            strings = listOf(Triple(0x01000001, "app_name", listOf(0 to "Preserved Label"))),
+            media = listOf(
+                Triple(0x01000002, "ability_svg", listOf(0 to "entry/resources/base/media/ability.svg")),
+                Triple(0x01000003, "app_icon", listOf(0 to "entry/resources/base/media/app_icon.png"))
+            )
+        )
+        val indexFile = File(moduleDir, "resources.index").apply { writeBytes(indexBytes) }
+        val rawManifest = """
+            {
+              "app": {
+                "bundleName": "com.example.preserve",
+                "label": "${'$'}string:app_name",
+                "iconId": 16777219
+              },
+              "module": {
+                "name": "entry",
+                "type": "entry",
+                "mainElement": "MainAbility",
+                "abilities": [
+                  { "name": "MainAbility", "iconId": 16777218, "type": "page", "exported": true }
+                ]
+              }
+            }
+        """.trimIndent()
+        File(moduleDir, "module.json").writeText(rawManifest)
+        val config = HapBundleLoader().parseModuleJson(rawManifest)
+
+        val fallbackPngIcon = ResolvedIconInfo(
+            iconPath = "resources/base/media/app_icon.png",
+            extension = "png"
+        )
+        // Simulate loadHapIcon() caching the fallback decodable PNG icon (skipping ability.svg)
+        HapBundleLoader.writeMetadataCache(
+            moduleDir = moduleDir,
+            config = config,
+            resolvedIconOverride = fallbackPngIcon
+        )
+
+        // Clear memory cache so resolveLabel() exercises the sidecar -> writeMetadataCache path
+        HapBundleLoader.clearMetadataCache()
+        // Corrupt resources.index bytes while keeping same size/mtime to prove writeMetadataCache
+        // reuses existing resolvedIcon rather than re-resolving or overwriting with ability.svg
+        val savedSize = indexFile.length().toInt()
+        val savedMtime = indexFile.lastModified()
+        indexFile.writeBytes(ByteArray(savedSize))
+        indexFile.setLastModified(savedMtime)
+
+        assertEquals("Preserved Label", HapBundleLoader.resolveLabel(moduleDir, config))
+
+        // Verify fallback PNG icon was preserved in both memory & sidecar JSON
+        val afterLabelIcon = HapBundleLoader.resolveIconInfo(moduleDir, config)
+        assertNotNull(afterLabelIcon)
+        assertEquals("resources/base/media/app_icon.png", afterLabelIcon!!.iconPath)
+
+        // Now clear memory cache and update icon override -> label must be preserved without reading corrupt index
+        HapBundleLoader.clearMetadataCache()
+        HapBundleLoader.writeMetadataCache(
+            moduleDir = moduleDir,
+            config = config,
+            resolvedIconOverride = fallbackPngIcon
+        )
+        val cached = HapBundleLoader.loadCachedMetadata(moduleDir)
+        assertNotNull(cached)
+        assertEquals("Preserved Label", cached!!.resolvedLabel)
+        assertEquals("resources/base/media/app_icon.png", cached.resolvedIcon?.iconPath)
+
+        // Ensure no leftover .tmp files exist in moduleDir
+        val leftoverTmps = moduleDir.listFiles()?.filter { it.name.endsWith(".tmp") }.orEmpty()
+        assertTrue("Expected no leftover .tmp files, found: $leftoverTmps", leftoverTmps.isEmpty())
+    }
+
+    @Test
+    fun installer_normalizesJson5ManifestToStrictJson_andAppInspectResolvesProfileEarly() {
+        val json5Manifest = """
+            {
+              // JSON5 comment should be stripped on install
+              "app": {
+                "bundleName": "com.example.json5install",
+                "versionCode": 7,
+                "versionName": "1.0.7",
+              },
+              "module": {
+                "name": "entry",
+                "type": "entry",
+                "pages": "${'$'}profile:main_pages",
+                "abilities": [
+                  { "name": "EntryAbility", "type": "page", "exported": true, }
+                ],
+              },
+            }
+        """.trimIndent()
+        val profileJson = """{"src":["pages/Index","pages/ProfilePage"]}"""
+        val hapFile = HapBundleLoaderTest.createZipFile(
+            tempFolder.newFile("json5_entry.hap"),
+            mapOf(
+                "module.json5" to json5Manifest.toByteArray(),
+                "resources/base/profile/main_pages.json" to profileJson.toByteArray(),
+                "ets/modules.abc" to "PANDA".toByteArray(),
+                "assets/huge_trailing.bin" to ByteArray(65536) { 0x5A }
+            )
+        )
+
+        // Inspect as .app containing that nested .hap with $profile:main_pages
+        val appFile = HapBundleLoaderTest.createZipFile(
+            tempFolder.newFile("nested_profile.app"),
+            mapOf(
+                "pack.info" to """{"summary":{"app":{"bundleName":"com.example.json5install","version":{"code":7,"name":"1.0.7"}}}}""".toByteArray(),
+                "entry.hap" to hapFile.readBytes()
+            )
+        )
+        val appInfo = HapBundleLoader().inspectAppPackage(appFile.absolutePath, inspectNestedModules = true)
+        assertEquals(1, appInfo.entries.size)
+        val nestedConfig = appInfo.entries[0].moduleConfig
+        assertNotNull(nestedConfig)
+        assertEquals(listOf("pages/Index", "pages/ProfilePage"), nestedConfig!!.pages)
+
+        // Install the json5 HAP and verify installed module.json is strict valid JSON
+        val filesDir = tempFolder.newFolder("json5_files")
+        val installer = HapInstaller(
+            baseDir = File(filesDir, "hap"),
+            sysDir = File(filesDir, "sys"),
+            cacheDir = tempFolder.newFolder("json5_cache"),
+            soPatcher = null
+        )
+        val installed = installer.install(hapFile.absolutePath)
+        val installedManifestText = File(installed.contentDir, "module.json").readText()
+        assertFalse("Installed module.json should not contain // comments", installedManifestText.contains("// JSON5"))
+        // Strict org.json.JSONObject parse must succeed on normalized text
+        val strictParsed = org.json.JSONObject(installedManifestText)
+        assertEquals("com.example.json5install", strictParsed.getJSONObject("app").getString("bundleName"))
+    }
+
     private fun buildSyntheticV1Index(
         configs: List<List<Pair<Int, Int>>>,
         itemsPerConfig: List<List<Triple<Int, Int, Pair<String, String>>>>

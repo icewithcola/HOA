@@ -123,9 +123,11 @@ class HapInstaller internal constructor(
         var indexBytes: ByteArray? = null
 
         try {
-            // Write manifest: Stage model uses module.json, FA model uses config.json
+            // Write manifest: Stage model uses module.json, FA model uses config.json.
+            // Strip JSON5 comments / trailing commas so strict JSONObject readers & ArkUI-X runtime parse cleanly.
             val manifestFileName = if (bundle.moduleConfig.isFaModel) "config.json" else "module.json"
-            File(stagingDir, manifestFileName).writeText(bundle.moduleConfig.rawJson)
+            val normalizedManifest = HapBundleLoader.stripJson5CommentsAndTrailingCommas(bundle.moduleConfig.rawJson)
+            File(stagingDir, manifestFileName).writeText(normalizedManifest)
 
             // Single sequential pass over ZIP entries with a single reusable 64KB buffer.
             val entries = zip.entries()
