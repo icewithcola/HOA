@@ -57,7 +57,7 @@ for arg in "$@"; do
             echo "  --dry-run      预览，不实际复制"
             echo ""
             echo "环境变量:"
-            echo "  ARKUI_BUILD    ArkUI-X 构建产物根目录（必须设置）"
+            echo "  ARKUI_BUILD    ArkUI-X 构建产物根目录（默认: arkui-x/out/arkui-x/aosp_clang_arm64_release）"
             exit 0
             ;;
         *)
@@ -127,7 +127,7 @@ copy_so_dir() {
 # ============================================================
 if [ ! -d "$ARKUI_BUILD" ]; then
     err "ArkUI-X 构建产物目录不存在: $ARKUI_BUILD"
-    err "请设置环境变量: export ARKUI_BUILD=/path/to/arkui-x/out/.../aosp_clang_arm64_release"
+    err "请先编译 arkui-x/，或设置环境变量: export ARKUI_BUILD=/path/to/arkui-x/out/arkui-x/aosp_clang_arm64_release"
     exit 1
 fi
 
