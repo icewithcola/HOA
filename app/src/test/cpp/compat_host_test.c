@@ -89,7 +89,7 @@ extern Image_ErrorCode OH_PixelmapNative_CreateAlphaPixelmap(OH_PixelmapNative *
 extern Image_ErrorCode OH_PixelmapNative_CreateCroppedAndScaledPixelMap(OH_PixelmapNative *src, Image_Region *region,
     Image_Scale *scale, int32_t level, OH_PixelmapNative **dst);
 extern Image_ErrorCode OH_PixelmapNative_ConvertAlphaType(OH_PixelmapNative *src, OH_PixelmapNative *dst, bool isPremul);
-extern Image_ErrorCode OH_PixelMapNative_ConvertPixelFormat(OH_PixelmapNative *src, OH_PixelmapNative *dst, int32_t dstFormat);
+extern Image_ErrorCode OH_PixelMapNative_ConvertPixelFormat(OH_PixelmapNative *src, OH_PixelmapNative **dst, int32_t dstFormat);
 extern Image_ErrorCode OH_PixelmapNative_ToSdr(OH_PixelmapNative *pixelmap);
 extern Image_ErrorCode OH_PixelmapNative_SetMetadata(OH_PixelmapNative *pixelmap, int32_t key, void *value);
 extern Image_ErrorCode OH_PixelmapNative_GetMetadata(OH_PixelmapNative *pixelmap, int32_t key, void **value);
@@ -139,6 +139,8 @@ extern int32_t OH_ImageSourceNative_GetDelayTimeList(OH_ImageSourceNative *sourc
 extern int32_t OH_ImageSourceNative_CreatePixelmap(OH_ImageSourceNative *source, OH_DecodingOptions *options, OH_PixelmapNative **pixelmap);
 extern int32_t OH_ImageSourceNative_GetImageProperty(OH_ImageSourceNative *source, Image_String *key, Image_String *value);
 extern int32_t OH_ImageSourceNative_ModifyImageProperty(OH_ImageSourceNative *source, Image_String *key, Image_String *value);
+extern int32_t OH_ImageSourceNative_ReadImageMetadataByType(OH_ImageSourceNative *source,
+    uint32_t index, int32_t *metadataTypes, size_t typeCount, void **metadatas, size_t *metadataCount);
 extern int32_t OH_ImageSourceNative_CreateImageRawData(OH_ImageSourceNative *source, OH_ImageRawData **rawData);
 extern int32_t OH_ImageSourceNative_DestroyImageRawData(OH_ImageRawData *rawData);
 extern int32_t OH_ImageSourceNative_GetBufferFromRawData(const OH_ImageRawData *rawData, uint8_t **data, size_t *length);
@@ -159,10 +161,10 @@ extern int32_t OH_ImagePackerNative_PackToFileFromPixelmap(OH_ImagePackerNative 
 typedef struct ImageSourceNative_ ImageSourceNative;
 struct OhosImageSourceInfo {
     int32_t pixelFormat;
-    struct { int32_t width; int32_t height; } size;
     int32_t colorSpace;
-    int32_t density;
     int32_t alphaType;
+    int32_t density;
+    struct { int32_t width; int32_t height; } size;
 };
 struct OhosImageDecodingOps {
     int32_t editable;
@@ -192,6 +194,7 @@ extern int32_t OH_ImageSource_UpdateData(const ImageSourceNative *native, struct
 extern ImageSourceNative *OH_ImageSource_InitNative(void *env, void *source);
 extern int32_t OH_ImageSource_GetImageInfo(const ImageSourceNative *native, int32_t index, struct OhosImageSourceInfo *info);
 extern int32_t OH_ImageSource_CreatePixelMap(const ImageSourceNative *native, struct OhosImageDecodingOps *ops, void **res);
+extern int32_t OH_ImageSource_CreatePixelMapList(const ImageSourceNative *native, struct OhosImageDecodingOps *ops, void **res);
 extern int32_t OH_ImageSource_GetSupportedFormats(struct OhosImageSourceSupportedFormatList *res);
 extern int32_t OH_ImageSource_Release(ImageSourceNative *native);
 
@@ -456,22 +459,33 @@ static void test_pixelmap(void)
     assert(w > 2 && h > 4);
 
     /* Format conversion: RGBA8888 -> RGB565 -> RGBA_F16 -> ToSdr */
-    assert(OH_PixelMapNative_ConvertPixelFormat(cropped, cropped, 2 /* RGB_565 */) == 0);
+    int32_t origAlphaType = 0;
     assert(OH_PixelmapNative_GetImageInfo(cropped, ii) == 0);
-    int32_t fmt = 0;
-    OH_PixelmapImageInfo_GetPixelFormat(ii, &fmt);
-    assert(fmt == 2);
+    OH_PixelmapImageInfo_GetAlphaType(ii, &origAlphaType);
 
-    assert(OH_PixelMapNative_ConvertPixelFormat(cropped, cropped, 7 /* RGBA_F16 */) == 0);
+    OH_PixelmapNative *pm565 = NULL;
+    assert(OH_PixelMapNative_ConvertPixelFormat(cropped, &pm565, 2 /* RGB_565 */) == 0 &&
+           pm565 != NULL && pm565 != cropped);
+    assert(OH_PixelmapNative_GetImageInfo(pm565, ii) == 0);
+    int32_t fmt = 0, at = 0;
+    OH_PixelmapImageInfo_GetPixelFormat(ii, &fmt);
+    OH_PixelmapImageInfo_GetAlphaType(ii, &at);
+    assert(fmt == 2 && at == origAlphaType);
+
+    OH_PixelmapNative *pmF16 = NULL;
+    assert(OH_PixelMapNative_ConvertPixelFormat(pm565, &pmF16, 7 /* RGBA_F16 */) == 0 && pmF16 != NULL);
     bool isHdr = false;
-    assert(OH_PixelmapNative_GetImageInfo(cropped, ii) == 0);
+    assert(OH_PixelmapNative_GetImageInfo(pmF16, ii) == 0);
     OH_PixelmapImageInfo_GetDynamicRange(ii, &isHdr);
-    assert(isHdr == true);
-    assert(OH_PixelmapNative_ToSdr(cropped) == 0);
-    assert(OH_PixelmapNative_GetImageInfo(cropped, ii) == 0);
+    OH_PixelmapImageInfo_GetAlphaType(ii, &at);
+    assert(isHdr == true && at == origAlphaType);
+    assert(OH_PixelmapNative_ToSdr(pmF16) == 0);
+    assert(OH_PixelmapNative_GetImageInfo(pmF16, ii) == 0);
     OH_PixelmapImageInfo_GetDynamicRange(ii, &isHdr);
     OH_PixelmapImageInfo_GetPixelFormat(ii, &fmt);
     assert(!isHdr && fmt == 3);
+    OH_PixelmapNative_Destroy(&pmF16);
+    OH_PixelmapNative_Destroy(&pm565);
 
     /* Alpha pixelmap + Opacity */
     OH_PixelmapNative *alphaPm = NULL;
@@ -635,9 +649,24 @@ static void test_image_source_and_packer(void)
     int32_t delays[2] = {0};
     assert(OH_ImageSourceNative_GetDelayTimeList(gifSrc, delays, 2) == 0);
     assert(delays[0] == 50 && delays[1] == 120);
+    int32_t metaType = 1;
+    void *metaOut = (void *)0x1;
+    size_t metaCount = 99;
+    assert(OH_ImageSourceNative_ReadImageMetadataByType(gifSrc, 0, &metaType, 1, &metaOut, &metaCount) == 7600202);
+    assert(metaOut == NULL && metaCount == 0);
+    assert(OH_ImageSourceNative_ReadImageMetadataByType(gifSrc, 5, &metaType, 1, &metaOut, &metaCount) == 7600201);
     OH_ImageSourceNative_Release(gifSrc);
 
-    /* Legacy MDK OH_ImageSource_* incremental + CreatePixelMap */
+    /* Legacy MDK CreatePixelMapList on PNG (and clean failure path on minimal GIF without LZW) */
+    void *gifMdkJs = NULL;
+    assert(OH_ImageSource_CreateFromData(NULL, gif2, sizeof(gif2), NULL, &gifMdkJs) == 0);
+    ImageSourceNative *gifMdk = OH_ImageSource_InitNative(NULL, gifMdkJs);
+    assert(gifMdk != NULL);
+    void *gifMdkPm = (void *)0x1;
+    assert(OH_ImageSource_CreatePixelMapList(gifMdk, NULL, &gifMdkPm) != 0 && gifMdkPm == NULL);
+    OH_ImageSource_Release(gifMdk);
+
+    /* Legacy MDK OH_ImageSource_* incremental + CreatePixelMap + CreatePixelMapList */
     void *mdkJs = NULL;
     assert(OH_ImageSource_CreateIncrementalFromData(NULL, NULL, 0, NULL, &mdkJs) == 0);
     ImageSourceNative *mdk = OH_ImageSource_InitNative(NULL, mdkJs);
@@ -648,10 +677,13 @@ static void test_image_source_and_packer(void)
     assert(OH_ImageSource_UpdateData(mdk, &up2) == 0);
     struct OhosImageSourceInfo minfo = {0};
     assert(OH_ImageSource_GetImageInfo(mdk, 0, &minfo) == 0);
-    assert(minfo.size.width == 2 && minfo.size.height == 2);
+    assert(minfo.pixelFormat == 3 && minfo.size.width == 2 && minfo.size.height == 2);
     void *mdkPm = NULL;
     assert(OH_ImageSource_CreatePixelMap(mdk, NULL, &mdkPm) == 0 && mdkPm != NULL);
     OH_PixelmapNative_Release((OH_PixelmapNative *)mdkPm);
+    void *mdkPmList = NULL;
+    assert(OH_ImageSource_CreatePixelMapList(mdk, NULL, &mdkPmList) == 0 && mdkPmList != NULL);
+    OH_PixelmapNative_Release((OH_PixelmapNative *)mdkPmList);
     OH_ImageSource_Release(mdk);
 
     struct OhosImageSourceSupportedFormatList supList = {0};
@@ -714,6 +746,14 @@ static void test_vsync_and_soloist(void)
     }
     assert(atomic_load(&g_soloist_hits) >= 2);
     assert(OH_DisplaySoloist_Stop(sol) == 0);
+    /* Start -> Stop -> Start must not double-retain ref_count */
+    atomic_store(&g_soloist_hits, 0);
+    assert(OH_DisplaySoloist_Start(sol, on_soloist_cb, NULL) == 0);
+    for (int i = 0; i < 50 && atomic_load(&g_soloist_hits) < 1; i++) {
+        usleep(10000);
+    }
+    assert(atomic_load(&g_soloist_hits) >= 1);
+    assert(OH_DisplaySoloist_Stop(sol) == 0);
     assert(OH_DisplaySoloist_Destroy(sol) == 0);
 
     printf("[PASS] test_vsync_and_soloist\n");
@@ -749,13 +789,37 @@ static void codec_on_out(OH_AVCodec *c, uint32_t idx, OH_AVBuffer *b, void *ud)
 }
 
 static atomic_int g_player_states = 0;
+static atomic_int g_player_seeks = 0;
+static atomic_int g_player_speeds = 0;
+static atomic_int g_player_reentrant_released = 0;
 static void player_on_info(void *p, int32_t type, void *body, void *ud)
 {
     (void)p; (void)ud;
-    if (type == 4 && body) {
-        int32_t st = -1;
-        OH_AVFormat_GetIntValue((OH_AVFormat *)body, "state", &st);
-        if (st >= 0) atomic_fetch_add(&g_player_states, 1);
+    if (!body) return;
+    if (type == 4) {
+        int32_t st = -1, reason = -1;
+        if (OH_AVFormat_GetIntValue((OH_AVFormat *)body, "player_state_change", &st) &&
+            OH_AVFormat_GetIntValue((OH_AVFormat *)body, "state_changed_reason", &reason) &&
+            st >= 0 && reason >= 1) {
+            atomic_fetch_add(&g_player_states, 1);
+        }
+    } else if (type == 0) {
+        int32_t pos = -1;
+        if (OH_AVFormat_GetIntValue((OH_AVFormat *)body, "seek_done", &pos) && pos >= 0) {
+            atomic_fetch_add(&g_player_seeks, 1);
+        }
+    } else if (type == 1) {
+        int32_t spd = -1;
+        if (OH_AVFormat_GetIntValue((OH_AVFormat *)body, "speed_done", &spd) && spd >= 0) {
+            atomic_fetch_add(&g_player_speeds, 1);
+        }
+    }
+}
+static void player_reentrant_on_info(void *p, int32_t type, void *body, void *ud)
+{
+    (void)body; (void)ud;
+    if (type == 4 && atomic_exchange(&g_player_reentrant_released, 1) == 0) {
+        OH_AVPlayer_Release((OH_AVPlayer *)p);
     }
 }
 
@@ -885,7 +949,16 @@ static void test_media_stack(void)
     assert(OH_AVPlayer_Reset(player) == 0);
     assert(OH_AVPlayer_GetState(player, &pst) == 0 && pst == 0);
     assert(atomic_load(&g_player_states) >= 5);
+    assert(atomic_load(&g_player_seeks) >= 1);
+    assert(atomic_load(&g_player_speeds) >= 1);
     assert(OH_AVPlayer_Release(player) == 0);
+
+    /* Reentrant Release inside onInfoCb must not UAF or deadlock */
+    OH_AVPlayer *rp = OH_AVPlayer_Create();
+    assert(rp != NULL);
+    assert(OH_AVPlayer_SetOnInfoCallback(rp, (void *)player_reentrant_on_info, NULL) == 0);
+    assert(OH_AVPlayer_SetURLSource(rp, "http://127.0.0.1/reentrant.mp4") == 0);
+    assert(atomic_load(&g_player_reentrant_released) == 1);
 
     printf("[PASS] test_media_stack\n");
 }
@@ -1012,6 +1085,24 @@ static void test_system_and_rcp(void)
         usleep(10000);
     }
     assert(atomic_load(&g_rcp_async_done) == 1);
+
+    /* Oversized headers (>4096 bytes) must fail cleanly without stack buffer over-read */
+    Rcp_Request *bigReq = HMS_Rcp_CreateRequest(url);
+    Rcp_Headers *bigHdrs = HMS_Rcp_CreateHeaders();
+    char bigVal[512];
+    memset(bigVal, 'A', sizeof(bigVal) - 1);
+    bigVal[sizeof(bigVal) - 1] = '\0';
+    for (int i = 0; i < 10; i++) {
+        char k[32];
+        snprintf(k, sizeof(k), "X-Big-%d", i);
+        assert(HMS_Rcp_SetHeaderValue(bigHdrs, k, bigVal) == 0);
+    }
+    HMS_Rcp_SetHeaders(bigReq, bigHdrs);
+    uint32_t bigErr = 0;
+    Rcp_Response *bigResp = HMS_Rcp_FetchSync(sess, bigReq, &bigErr);
+    assert(bigResp == NULL && bigErr != 0);
+    HMS_Rcp_DestroyHeaders(bigHdrs);
+    HMS_Rcp_DestroyRequest(bigReq);
 
     pthread_join(sth, NULL);
     close(lfd);

@@ -1591,50 +1591,40 @@ EXPORT Image_ErrorCode OH_PixelmapNative_ConvertAlphaFormat(OH_PixelmapNative *s
     return OH_PixelmapNative_ConvertAlphaType(src, dst, isPremul);
 }
 
-EXPORT Image_ErrorCode OH_PixelMapNative_ConvertPixelFormat(OH_PixelmapNative *src, OH_PixelmapNative *dst, int32_t dstFormat)
+EXPORT Image_ErrorCode OH_PixelMapNative_ConvertPixelFormat(OH_PixelmapNative *srcPixelMap,
+    OH_PixelmapNative **destPixelMap, int32_t destPixelFormat)
 {
-    if (!valid_pixelmap(src) || !valid_pixelmap(dst)) return IMAGE_BAD_PARAMETER;
-    if (dstFormat == HOA_PIXEL_FORMAT_UNKNOWN) return IMAGE_BAD_PARAMETER;
-
-    if (src < dst) {
-        pthread_mutex_lock(&src->lock);
-        pthread_mutex_lock(&dst->lock);
-    } else if (dst < src) {
-        pthread_mutex_lock(&dst->lock);
-        pthread_mutex_lock(&src->lock);
-    } else {
-        pthread_mutex_lock(&src->lock);
+    if (!valid_pixelmap(srcPixelMap) || !destPixelMap || destPixelFormat == HOA_PIXEL_FORMAT_UNKNOWN) {
+        return IMAGE_BAD_PARAMETER;
     }
 
+    pthread_mutex_lock(&srcPixelMap->lock);
     uint32_t newStride = 0;
     size_t newSize = 0;
-    if (!compute_buffer_layout(src->width, src->height, 0, dstFormat, &newStride, &newSize)) {
-        if (src != dst) pthread_mutex_unlock(&dst->lock);
-        pthread_mutex_unlock(&src->lock);
+    if (!compute_buffer_layout(srcPixelMap->width, srcPixelMap->height, 0, destPixelFormat, &newStride, &newSize)) {
+        pthread_mutex_unlock(&srcPixelMap->lock);
         return IMAGE_TOO_LARGE;
     }
 
-    uint8_t *outBuf = (uint8_t *)calloc(1, newSize);
-    if (!outBuf) {
-        if (src != dst) pthread_mutex_unlock(&dst->lock);
-        pthread_mutex_unlock(&src->lock);
+    OH_PixelmapNative *dst = alloc_pixelmap_ex(srcPixelMap->width, srcPixelMap->height, newStride,
+                                               destPixelFormat, destPixelFormat,
+                                               srcPixelMap->alphaType, srcPixelMap->editable,
+                                               NULL, 0);
+    if (!dst) {
+        pthread_mutex_unlock(&srcPixelMap->lock);
         return IMAGE_ALLOC_FAILED;
     }
+    convert_buffer_format(srcPixelMap->pixels, srcPixelMap->rowStride, srcPixelMap->pixelFormat,
+                          dst->pixels, dst->rowStride, destPixelFormat,
+                          srcPixelMap->width, srcPixelMap->height);
+    dst->alphaMode = srcPixelMap->alphaMode;
+    dst->density = srcPixelMap->density;
+    dst->colorSpace = srcPixelMap->colorSpace;
+    dst->isHdr = (destPixelFormat == HOA_PIXEL_FORMAT_RGBA_F16 ||
+                  destPixelFormat == HOA_PIXEL_FORMAT_RGBA_1010102);
+    pthread_mutex_unlock(&srcPixelMap->lock);
 
-    convert_buffer_format(src->pixels, src->rowStride, src->pixelFormat,
-                          outBuf, newStride, dstFormat, src->width, src->height);
-
-    free(dst->pixels);
-    dst->pixels = outBuf;
-    dst->width = src->width;
-    dst->height = src->height;
-    dst->rowStride = newStride;
-    dst->bufferSize = newSize;
-    dst->pixelFormat = dstFormat;
-    dst->isHdr = (dstFormat == HOA_PIXEL_FORMAT_RGBA_F16 || dstFormat == HOA_PIXEL_FORMAT_RGBA_1010102);
-
-    if (src != dst) pthread_mutex_unlock(&dst->lock);
-    pthread_mutex_unlock(&src->lock);
+    *destPixelMap = dst;
     return IMAGE_SUCCESS;
 }
 
