@@ -2635,7 +2635,7 @@ int32_t OH_Drawing_PathIteratorNext(OH_Drawing_PathIterator *it, OH_Drawing_Poin
                                     uint32_t count, uint32_t offset, int32_t *verb)
 {
     if (!it || !points || !verb) return OH_DRAWING_ERROR_INVALID_PARAMETER;
-    if (offset + 4 > count) return OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+    if (count < offset || count - offset < 4) return OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
     if (!it->path || it->verbIdx >= it->path->verbCount) {
         *verb = VERB_DONE;
         return OH_DRAWING_SUCCESS;
@@ -5606,9 +5606,11 @@ int32_t OH_Drawing_CanvasDrawGlyphs(const OH_Drawing_Canvas *c, const int *glyph
                                     int positionOffset, int glyphCount, const OH_Drawing_Font *font)
 {
     if (!c || !glyphIds || !positions || !font || glyphCount <= 0 ||
+        glyphIdCount <= 0 || positionCount <= 0 ||
         glyphIdOffset < 0 || positionOffset < 0 ||
-        glyphIdOffset + glyphCount > glyphIdCount ||
-        positionOffset + glyphCount > positionCount) {
+        glyphIdOffset > glyphIdCount || positionOffset > positionCount ||
+        glyphCount > glyphIdCount - glyphIdOffset ||
+        glyphCount > positionCount - positionOffset) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
     return OH_DRAWING_SUCCESS;
@@ -5678,8 +5680,11 @@ int32_t OH_Drawing_CanvasDrawPixelMapMesh(OH_Drawing_Canvas *c, OH_Drawing_Pixel
 {
     (void)colors; (void)colorsSize; (void)colorOffset;
     if (!c || !pm || !vertices || meshWidth == 0 || meshHeight == 0) return OH_DRAWING_ERROR_INVALID_PARAMETER;
-    uint64_t expectedVerts = (uint64_t)(meshWidth + 1) * (uint64_t)(meshHeight + 1) * 2ull;
-    if ((uint64_t)vertOffset + expectedVerts > verticesSize) return OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+    if (meshWidth > 65535u || meshHeight > 65535u) return OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+    uint64_t expectedVerts = ((uint64_t)meshWidth + 1ULL) * ((uint64_t)meshHeight + 1ULL) * 2ULL;
+    if (vertOffset > verticesSize || expectedVerts > (uint64_t)(verticesSize - vertOffset)) {
+        return OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+    }
     const float *v = vertices + vertOffset;
     float minX = v[0], maxX = v[0], minY = v[1], maxY = v[1];
     for (uint64_t i = 0; i < expectedVerts; i += 2) {

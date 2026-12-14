@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -197,6 +198,11 @@ extern void OH_Drawing_CanvasDrawCircle(OH_Drawing_Canvas *, const OH_Drawing_Po
 extern void OH_Drawing_CanvasDrawLine(OH_Drawing_Canvas *, float, float, float, float);
 extern void OH_Drawing_CanvasDrawBitmap(OH_Drawing_Canvas *, const OH_Drawing_Bitmap *, float, float);
 extern void OH_Drawing_CanvasDrawVertices(OH_Drawing_Canvas *, int32_t, int32_t, const OH_Drawing_Point2D *, const OH_Drawing_Point2D *, const uint32_t *, int32_t, const uint16_t *, int32_t);
+extern int32_t OH_Drawing_CanvasDrawGlyphs(const OH_Drawing_Canvas *, const int *, int, int, const OH_Drawing_Point2D *, int, int, int, const OH_Drawing_Font *);
+typedef struct OH_Drawing_PixelMap OH_Drawing_PixelMap;
+extern OH_Drawing_PixelMap *OH_Drawing_PixelMapGetFromNativePixelMap(void *);
+extern void OH_Drawing_PixelMapDissolve(OH_Drawing_PixelMap *);
+extern int32_t OH_Drawing_CanvasDrawPixelMapMesh(OH_Drawing_Canvas *, OH_Drawing_PixelMap *, uint32_t, uint32_t, const float *, uint32_t, uint32_t, const uint32_t *, uint32_t, uint32_t);
 extern bool OH_Drawing_CanvasReadPixelsToBitmap(OH_Drawing_Canvas *, OH_Drawing_Bitmap *, int32_t, int32_t);
 
 extern OH_Drawing_Font *OH_Drawing_FontCreate(void);
@@ -258,10 +264,14 @@ struct OH_DisplaySoloist *OH_DisplaySoloist_Create(int use_exclusive_thread)
     return g_last_soloist;
 }
 int32_t OH_DisplaySoloist_Destroy(struct OH_DisplaySoloist *s) { if (s == g_last_soloist) g_last_soloist = NULL; free(s); return 0; }
+static int g_reentrant_start_fire = 0;
 int32_t OH_DisplaySoloist_Start(struct OH_DisplaySoloist *s, OH_DisplaySoloist_FrameCallback cb, void *data)
 {
     if (!s) return -1;
     s->cb = cb; s->data = data; s->started = 1;
+    if (g_reentrant_start_fire && cb) {
+        cb(11111111LL, 22222222LL, data);
+    }
     return 0;
 }
 int32_t OH_DisplaySoloist_Stop(struct OH_DisplaySoloist *s) { if (s) s->started = 0; return 0; }
@@ -425,6 +435,8 @@ static void test_drawing_path_and_region(void)
     OH_Drawing_Point2D pts[4];
     int32_t verb = -1;
     assert(OH_Drawing_PathIteratorNext(it, pts, 4, 0, &verb) == 0 && verb == 0);
+    assert(OH_Drawing_PathIteratorNext(it, pts, 4, UINT32_MAX, &verb) == 26200001);
+    assert(OH_Drawing_PathIteratorNext(it, pts, 4, 1, &verb) == 26200001);
     OH_Drawing_PathIteratorDestroy(it);
     OH_Drawing_PathDestroy(p);
     OH_Drawing_RectDestroy(bounds);
@@ -522,6 +534,24 @@ static void test_drawing_canvas_raster_and_fonts(void)
     assert(px[(2 * 64 + 2) * 4 + 1] == 255);
     OH_Drawing_RecordCmdDestroy(rcmd);
     OH_Drawing_RecordCmdUtilsDestroy(rcu);
+
+    /* Bounds & overflow regression checks on DrawGlyphs and DrawPixelMapMesh */
+    OH_Drawing_Font *gfont = OH_Drawing_FontCreate();
+    int gids[2] = {1, 2};
+    OH_Drawing_Point2D gpos[2] = {{0, 0}, {10, 0}};
+    assert(OH_Drawing_CanvasDrawGlyphs(c, gids, 2, 0, gpos, 2, 0, 2, gfont) == 0);
+    assert(OH_Drawing_CanvasDrawGlyphs(c, gids, 2, INT_MAX, gpos, 2, 0, 1, gfont) == 401);
+    assert(OH_Drawing_CanvasDrawGlyphs(c, gids, 2, 0, gpos, 2, INT_MAX, 1, gfont) == 401);
+    OH_Drawing_FontDestroy(gfont);
+
+    int dummy_pm = 0;
+    OH_Drawing_PixelMap *pm = OH_Drawing_PixelMapGetFromNativePixelMap(&dummy_pm);
+    assert(pm != NULL);
+    float mesh_v[8] = {0, 0, 10, 0, 0, 10, 10, 10};
+    assert(OH_Drawing_CanvasDrawPixelMapMesh(c, pm, UINT32_MAX, 1, mesh_v, 8, 0, NULL, 0, 0) == 26200001);
+    assert(OH_Drawing_CanvasDrawPixelMapMesh(c, pm, 1, 1, mesh_v, 8, UINT32_MAX, NULL, 0, 0) == 26200001);
+    assert(OH_Drawing_CanvasDrawPixelMapMesh(c, pm, 1, 1, mesh_v, 8, 0, NULL, 0, 0) == 0);
+    OH_Drawing_PixelMapDissolve(pm);
 
     OH_Drawing_ShaderEffectDestroy(grad);
     OH_Drawing_BrushDestroy(lb);
@@ -666,11 +696,15 @@ static void test_napi_battery_and_displaysync(void)
     napi_create_string_utf8(env, "frame", NAPI_AUTO_LENGTH, &on_args[0]);
     napi_create_function(env, "frameCb", NAPI_AUTO_LENGTH, mock_frame_cb, NULL, &on_args[1]);
     call_prop(env, ds, "on", 2, on_args);
+    g_reentrant_start_fire = 1;
     call_prop(env, ds, "start", 0, NULL);
+    g_reentrant_start_fire = 0;
+    mock_napi_pump(env);
+    assert(g_frame_cb_count == 1 && g_frame_ts == 11111111LL);
     assert(g_last_soloist->started == 1);
     g_last_soloist->cb(16666666LL, 33333333LL, g_last_soloist->data);
     mock_napi_pump(env);
-    assert(g_frame_cb_count == 1 && g_frame_ts == 16666666LL);
+    assert(g_frame_cb_count == 2 && g_frame_ts == 16666666LL);
     call_prop(env, ds, "off", 2, on_args);
     call_prop(env, ds, "stop", 0, NULL);
     assert(g_last_soloist->started == 0);

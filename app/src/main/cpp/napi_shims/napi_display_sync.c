@@ -251,6 +251,7 @@ static napi_value SyncStart(napi_env env, napi_callback_info info)
 {
     napi_value undefined = 0;
     HoaDisplaySync *sync = SyncFromThis(env, info);
+    OH_DisplaySoloist *soloist = 0;
     napi_get_undefined(env, &undefined);
     if (sync == 0) {
         return undefined;
@@ -258,11 +259,14 @@ static napi_value SyncStart(napi_env env, napi_callback_info info)
     pthread_mutex_lock(&sync->mu);
     if (!sync->destroyed && sync->soloist != 0 && !sync->started) {
         sync->started = 1;
-        if (OH_DisplaySoloist_Start(sync->soloist, OnSoloistFrame, sync) != 0) {
-            sync->started = 0;
-        }
+        soloist = sync->soloist;
     }
     pthread_mutex_unlock(&sync->mu);
+    if (soloist != 0 && OH_DisplaySoloist_Start(soloist, OnSoloistFrame, sync) != 0) {
+        pthread_mutex_lock(&sync->mu);
+        sync->started = 0;
+        pthread_mutex_unlock(&sync->mu);
+    }
     return undefined;
 }
 
