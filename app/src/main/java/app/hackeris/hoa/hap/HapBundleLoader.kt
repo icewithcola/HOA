@@ -10,6 +10,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.LinkedHashMap
 import java.util.Locale
+import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
@@ -743,6 +744,7 @@ class HapBundleLoader {
         return try {
             var manifestText: String? = null
             var isFa = false
+            var expectedProfilePath: String? = null
             val profileJsons = mutableMapOf<String, String>()
             val buffer = ByteArray(16384)
 
@@ -751,16 +753,19 @@ class HapBundleLoader {
                     var inner = zis.nextEntry
                     while (inner != null) {
                         val name = inner.name
-                        if (!inner.isDirectory) {
+                        if (!inner.isDirectory && isSafeRelativePath(name)) {
                             when (name) {
                                 "module.json", "module.json5" -> {
-                                    manifestText = readStreamToString(zis, buffer)
+                                    val text = readStreamToString(zis, buffer)
+                                    manifestText = text
                                     isFa = false
+                                    expectedProfilePath = extractExpectedProfilePath(text)
                                 }
                                 "config.json" -> {
                                     if (manifestText == null) {
                                         manifestText = readStreamToString(zis, buffer)
                                         isFa = true
+                                        expectedProfilePath = null
                                     }
                                 }
                                 else -> {
@@ -773,7 +778,9 @@ class HapBundleLoader {
                             }
                         }
                         zis.closeEntry()
-                        if (manifestText != null && (isFa || !manifestText!!.contains("\$profile:"))) {
+                        if (manifestText != null &&
+                            (expectedProfilePath == null || profileJsons.containsKey(expectedProfilePath))
+                        ) {
                             break
                         }
                         inner = zis.nextEntry
@@ -783,24 +790,33 @@ class HapBundleLoader {
 
             val text = manifestText ?: return null
             var config = parseModuleJson(text, null, forceFaModel = isFa)
-            if (config.pages.isEmpty() && !isFa) {
-                val root = JSONObject(stripJson5CommentsAndTrailingCommas(text))
-                val pagesRef = root.optJSONObject("module")?.optString("pages", "") ?: ""
-                if (pagesRef.startsWith("\$profile:")) {
-                    val profileName = pagesRef.removePrefix("\$profile:")
-                    val pJson = profileJsons["resources/base/profile/$profileName.json"]
-                    if (pJson != null) {
-                        val src = readStringArray(
-                            JSONObject(stripJson5CommentsAndTrailingCommas(pJson)),
-                            "src"
-                        )
-                        if (src.isNotEmpty()) {
-                            config = config.copy(pages = src)
-                        }
+            if (config.pages.isEmpty() && !isFa && expectedProfilePath != null) {
+                val pJson = profileJsons[expectedProfilePath]
+                if (pJson != null) {
+                    val src = readStringArray(
+                        JSONObject(stripJson5CommentsAndTrailingCommas(pJson)),
+                        "src"
+                    )
+                    if (src.isNotEmpty()) {
+                        config = config.copy(pages = src)
                     }
                 }
             }
             applyPackInfoFallback(config, packInfo)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractExpectedProfilePath(manifestText: String): String? {
+        if (!manifestText.contains("\$profile:")) return null
+        return try {
+            val root = JSONObject(stripJson5CommentsAndTrailingCommas(manifestText))
+            val pagesRef = root.optJSONObject("module")?.optString("pages", "") ?: ""
+            if (!pagesRef.startsWith("\$profile:")) return null
+            val profileName = pagesRef.removePrefix("\$profile:")
+            if (!isSafeRelativePath(profileName)) return null
+            "resources/base/profile/$profileName.json"
         } catch (_: Exception) {
             null
         }
@@ -1268,16 +1284,30 @@ class HapBundleLoader {
             config: ModuleConfig,
             query: ResourceQueryConfig = defaultQueryConfig(),
             preloadedIndexBytes: ByteArray? = null,
+            preloadedTable: ResourceIndexTable? = null,
             resolvedLabelOverride: String? = null,
             resolvedIconOverride: ResolvedIconInfo? = null
         ): CachedModuleMetadata? {
             val stamp = computeStamp(moduleDir, query) ?: return null
-            val table = preloadedIndexBytes?.let { parseResourceIndex(it) }
-                ?: getOrLoadIndexTable(moduleDir)
+            val existing = if (preloadedIndexBytes == null) {
+                loadCachedMetadata(moduleDir, query)
+            } else {
+                null
+            }
+            val existingLabel = existing?.resolvedLabel
+            val existingIcon = existing?.resolvedIcon
+
+            val needLabel = resolvedLabelOverride == null && existingLabel == null
+            val needIcon = resolvedIconOverride == null && existingIcon == null
+            val table = preloadedTable
+                ?: preloadedIndexBytes?.let { parseResourceIndex(it) }
+                ?: if (needLabel || needIcon) getOrLoadIndexTable(moduleDir) else null
 
             val resolvedLabel = resolvedLabelOverride
+                ?: existingLabel
                 ?: resolveLabelWithTable(config, table, query)
             val resolvedIcon = resolvedIconOverride
+                ?: existingIcon
                 ?: resolveIconInfoWithTable(moduleDir, config, table, query)
 
             val cached = CachedModuleMetadata(
@@ -1292,6 +1322,7 @@ class HapBundleLoader {
                 memoryMetaCache[dirKey] = cached
             }
 
+            var tmp: File? = null
             try {
                 val root = JSONObject().apply {
                     put("schemaVersion", META_CACHE_SCHEMA_VERSION)
@@ -1317,15 +1348,18 @@ class HapBundleLoader {
                         })
                     }
                 }
-                val tmp = File(moduleDir, ".hoa_meta_cache.${System.nanoTime()}.tmp")
+                val content = root.toString()
+                val tmpFile = File(moduleDir, ".hoa_meta_cache.${System.nanoTime()}.${UUID.randomUUID()}.tmp")
+                tmp = tmpFile
                 val target = File(moduleDir, META_CACHE_FILE)
-                tmp.writeText(root.toString())
-                if (!tmp.renameTo(target)) {
-                    target.writeText(root.toString())
-                    tmp.delete()
+                tmpFile.writeText(content)
+                if (!tmpFile.renameTo(target)) {
+                    target.writeText(content)
                 }
             } catch (_: Exception) {
                 // Best-effort sidecar cache write
+            } finally {
+                tmp?.let { if (it.exists()) it.delete() }
             }
 
             return cached
@@ -1396,6 +1430,7 @@ class HapBundleLoader {
                     moduleDir = moduleDir,
                     config = config,
                     query = query,
+                    preloadedTable = table,
                     resolvedLabelOverride = resolved
                 )
             }
@@ -2138,6 +2173,7 @@ class HapBundleLoader {
                             moduleDir = moduleDir,
                             config = config,
                             query = query,
+                            preloadedTable = table,
                             resolvedIconOverride = info
                         )
                     }
