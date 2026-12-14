@@ -87,6 +87,38 @@ class SensorControlTest {
         val resetGyro = store.getSnapshot(HoaSensorType.GYROSCOPE)
         assertEquals(SensorMode.HARDWARE, resetGyro.mode)
         assertEquals(0.0f, resetGyro.values[0], 1e-5f)
+
+        val initialOrient = store.getSnapshot(HoaSensorType.ORIENTATION)
+        assertEquals(SensorMode.HARDWARE, initialOrient.mode)
+        assertEquals(3, initialOrient.values.size)
+        assertEquals(0.0f, initialOrient.values[0], 1e-5f)
+
+        val updatedOrient = store.setMockValue(
+            HoaSensorType.ORIENTATION,
+            floatArrayOf(180.5f, 25.0f, -12.5f),
+            accuracy = 3
+        )
+        assertEquals(SensorMode.MOCK, updatedOrient.mode)
+        assertEquals(180.5f, updatedOrient.values[0], 1e-4f)
+        assertEquals(25.0f, updatedOrient.values[1], 1e-4f)
+        assertEquals(-12.5f, updatedOrient.values[2], 1e-4f)
+    }
+
+    @Test
+    fun shmStore_initializesMissingSlotInExistingShmFile() {
+        store.close()
+        // Simulate an older SHM file where slot 2 (ORIENTATION) was zero-initialized
+        java.io.RandomAccessFile(shmFile, "rw").use { raf ->
+            val slot2Offset = (SensorStateStore.HEADER_SIZE + 2 * SensorStateStore.SLOT_SIZE).toLong()
+            raf.seek(slot2Offset)
+            raf.write(ByteArray(SensorStateStore.SLOT_SIZE))
+        }
+        store = SensorStateStore(shmFile)
+        val orient = store.getSnapshot(HoaSensorType.ORIENTATION)
+        assertEquals(SensorMode.HARDWARE, orient.mode)
+        assertEquals(3, orient.values.size)
+        assertEquals(SensorStateStore.DEFAULT_ACCURACY, orient.accuracy)
+        assertEquals(0.0f, orient.values[0], 1e-5f)
     }
 
     @Test
@@ -115,12 +147,23 @@ class SensorControlTest {
         assertEquals(-0.2, setJson.getJSONObject("data").getDouble("y"), 1e-4)
 
         val batch = JSONObject(
-            handler.handleLine("""{"cmd":"batch","accel":[2.0,3.0,4.0],"gyro":[0.4,0.5,0.6]}""").response
+            handler.handleLine("""{"cmd":"batch","accel":[2.0,3.0,4.0],"gyro":[0.4,0.5,0.6],"orientation":[90.0,10.0,-5.0]}""").response
         )
         assertTrue(batch.getBoolean("ok"))
-        assertEquals(2, batch.getJSONArray("data").length())
+        assertEquals(3, batch.getJSONArray("data").length())
         assertEquals(2.0f, store.getSnapshot(HoaSensorType.ACCELEROMETER).values[0], 1e-4f)
         assertEquals(0.6f, store.getSnapshot(HoaSensorType.GYROSCOPE).values[2], 1e-4f)
+        assertEquals(90.0f, store.getSnapshot(HoaSensorType.ORIENTATION).values[0], 1e-4f)
+
+        val setOrientText = JSONObject(handler.handleLine("set orientation 270.0 12.5 -8.0 3").response)
+        assertTrue(setOrientText.getBoolean("ok"))
+        assertEquals(270.0, setOrientText.getJSONObject("data").getDouble("alpha"), 1e-4)
+
+        val setOrientJson = JSONObject(
+            handler.handleLine("""{"cmd":"set","sensor":"ori","alpha":15.0,"beta":-25.0,"gamma":35.0}""").response
+        )
+        assertTrue(setOrientJson.getBoolean("ok"))
+        assertEquals(-25.0, setOrientJson.getJSONObject("data").getDouble("beta"), 1e-4)
 
         val badFloat = JSONObject(handler.handleLine("""{"cmd":"set","sensor":"accel","x":"NaN","y":0,"z":0}""").response)
         assertFalse(badFloat.getBoolean("ok"))
@@ -146,7 +189,30 @@ class SensorControlTest {
 
         val getAll = handler.handleHttp("GET", "/sensors", "")
         assertEquals(200, getAll.statusCode)
-        assertEquals(2, JSONObject(getAll.jsonBody).getJSONArray("data").length())
+        assertEquals(3, JSONObject(getAll.jsonBody).getJSONArray("data").length())
+
+        val postOrient = handler.handleHttp(
+            "POST",
+            "/sensor/orientation",
+            """{"alpha":135.0,"beta":20.5,"gamma":-15.25,"accuracy":2}"""
+        )
+        assertEquals(200, postOrient.statusCode)
+        val orientJson = JSONObject(postOrient.jsonBody).getJSONObject("data")
+        assertEquals(256, orientJson.getInt("sensorId"))
+        assertEquals("orientation", orientJson.getString("name"))
+        assertEquals("deg", orientJson.getString("unit"))
+        assertEquals(135.0, orientJson.getDouble("alpha"), 1e-4)
+        assertEquals(20.5, orientJson.getDouble("beta"), 1e-4)
+        assertEquals(-15.25, orientJson.getDouble("gamma"), 1e-4)
+        assertEquals(2, orientJson.getInt("accuracy"))
+
+        val putOrientQuery = handler.handleHttp("PUT", "/sensor/256?alpha=45.0&beta=-10.0&gamma=5.0", "")
+        assertEquals(200, putOrientQuery.statusCode)
+        assertEquals(45.0f, store.getSnapshot(HoaSensorType.ORIENTATION).values[0], 1e-4f)
+
+        val delOrient = handler.handleHttp("DELETE", "/sensor/orient", "")
+        assertEquals(200, delOrient.statusCode)
+        assertEquals(SensorMode.HARDWARE, store.getSnapshot(HoaSensorType.ORIENTATION).mode)
 
         val delGyro = handler.handleHttp("DELETE", "/sensor/gyro", "")
         assertEquals(200, delGyro.statusCode)
@@ -260,5 +326,54 @@ class SensorControlTest {
         } finally {
             server.stop()
         }
+    }
+
+    @Test
+    fun orientationEstimator_reusesAccelAndGyro() {
+        val estimator = OrientationEstimator()
+
+        // Flat on table, screen up -> (0, 0, 0)
+        val flat = estimator.onAccel(0.0f, 0.0f, 9.80665f)
+        assertNotNull(flat)
+        assertEquals(0.0f, flat!![0], 1e-2f)
+        assertEquals(0.0f, flat[1], 1e-2f)
+        assertEquals(0.0f, flat[2], 1e-2f)
+
+        // Spin counter-clockwise around Z by 90 degrees over 1s (pi/2 rad/s in 10 steps)
+        val wz = (Math.PI / 2.0).toFloat()
+        var ts = 1_000_000_000L
+        estimator.onGyro(0.0f, 0.0f, wz, ts)
+        var rotated: FloatArray? = null
+        for (i in 1..10) {
+            ts += 100_000_000L // 100ms
+            rotated = estimator.onGyro(0.0f, 0.0f, wz, ts)
+        }
+        assertNotNull(rotated)
+        assertEquals(90.0f, rotated!![0], 1.5f)
+        assertEquals(0.0f, rotated[1], 1.0f)
+        assertEquals(0.0f, rotated[2], 1.0f)
+
+        // Portrait upright -> beta = +90 deg
+        estimator.reset()
+        val upright = estimator.onAccel(0.0f, 9.80665f, 0.0f)!!
+        assertEquals(90.0f, upright[1], 1e-2f)
+
+        // Landscape left (left edge down, +X points up) -> gamma = -90 deg
+        estimator.reset()
+        val leftDown = estimator.onAccel(9.80665f, 0.0f, 0.0f)!!
+        assertEquals(0.0f, leftDown[1], 1e-2f)
+        assertEquals(-90.0f, leftDown[2], 1e-2f)
+
+        // Landscape right (right edge down, -X points up) -> gamma = +90 deg
+        estimator.reset()
+        val rightDown = estimator.onAccel(-9.80665f, 0.0f, 0.0f)!!
+        assertEquals(0.0f, rightDown[1], 1e-2f)
+        assertEquals(90.0f, rightDown[2], 1e-2f)
+
+        // Flat face down -> |beta| = 180 deg, gamma = 0 deg
+        estimator.reset()
+        val faceDown = estimator.onAccel(0.0f, 0.0f, -9.80665f)!!
+        assertEquals(180.0f, kotlin.math.abs(faceDown[1]), 1e-2f)
+        assertEquals(0.0f, faceDown[2], 1e-2f)
     }
 }

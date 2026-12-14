@@ -222,7 +222,26 @@ static void init_registry_locked(void)
     gyro->default_data[2] = 0.0f;
     gyro->hw_accuracy = SENSOR_ACCURACY_HIGH;
 
-    g_sensor_count = 2;
+    /* Slot 2: Orientation (alpha around Z, beta around X, gamma around Y, in degrees) */
+    SensorEntry *orient = &g_sensors[2];
+    orient->meta.type = SENSOR_TYPE_ORIENTATION;
+    orient->meta.shm_slot = 2;
+    orient->meta.data_len = 3;
+    snprintf(orient->meta.name, sizeof(orient->meta.name), "HOA Orientation");
+    snprintf(orient->meta.vendor, sizeof(orient->meta.vendor), "HOA");
+    snprintf(orient->meta.firmware_version, sizeof(orient->meta.firmware_version), "1.0.0");
+    snprintf(orient->meta.hardware_version, sizeof(orient->meta.hardware_version), "1.0.0");
+    orient->meta.max_range = 360.0f;
+    orient->meta.resolution = 0.01f;
+    orient->meta.power = 0.5f;
+    orient->meta.min_sampling_ns = 5000000LL;
+    orient->meta.max_sampling_ns = 1000000000LL;
+    orient->default_data[0] = 0.0f;
+    orient->default_data[1] = 0.0f;
+    orient->default_data[2] = 0.0f;
+    orient->hw_accuracy = SENSOR_ACCURACY_HIGH;
+
+    g_sensor_count = 3;
     g_registry_initialized = 1;
 }
 
@@ -257,12 +276,32 @@ static void close_shm_locked(void)
     g_shm_fd = -1;
 }
 
+static void init_shm_slot_defaults(HoaSensorShmSlot *slot, const SensorEntry *s)
+{
+    memset(slot, 0, sizeof(*slot));
+    slot->sensor_type = (int32_t)s->meta.type;
+    slot->mode = HOA_SENSOR_MODE_HARDWARE;
+    slot->data_len = s->meta.data_len;
+    slot->accuracy = SENSOR_ACCURACY_HIGH;
+    for (uint32_t j = 0; j < s->meta.data_len && j < HOA_SENSOR_MAX_DATA_LEN; j++) {
+        slot->data[j] = s->default_data[j];
+    }
+}
+
 static void init_shm_contents(void *base)
 {
     HoaSensorShmHeader *hdr = (HoaSensorShmHeader *)base;
     if (__atomic_load_n(&hdr->magic, __ATOMIC_ACQUIRE) == HOA_SENSOR_SHM_MAGIC &&
         hdr->version == HOA_SENSOR_SHM_VERSION &&
         hdr->slot_size == HOA_SENSOR_SHM_SLOT_SIZE) {
+        for (uint32_t i = 0; i < g_sensor_count; i++) {
+            SensorEntry *s = &g_sensors[i];
+            HoaSensorShmSlot *slot = (HoaSensorShmSlot *)((uint8_t *)base +
+                HOA_SENSOR_SHM_HEADER_SIZE + (size_t)s->meta.shm_slot * HOA_SENSOR_SHM_SLOT_SIZE);
+            if (slot->sensor_type != (int32_t)s->meta.type || slot->data_len == 0) {
+                init_shm_slot_defaults(slot, s);
+            }
+        }
         return;
     }
 
@@ -275,13 +314,7 @@ static void init_shm_contents(void *base)
         SensorEntry *s = &g_sensors[i];
         HoaSensorShmSlot *slot = (HoaSensorShmSlot *)((uint8_t *)base +
             HOA_SENSOR_SHM_HEADER_SIZE + (size_t)s->meta.shm_slot * HOA_SENSOR_SHM_SLOT_SIZE);
-        slot->sensor_type = (int32_t)s->meta.type;
-        slot->mode = HOA_SENSOR_MODE_HARDWARE;
-        slot->data_len = s->meta.data_len;
-        slot->accuracy = SENSOR_ACCURACY_HIGH;
-        for (uint32_t j = 0; j < s->meta.data_len && j < HOA_SENSOR_MAX_DATA_LEN; j++) {
-            slot->data[j] = s->default_data[j];
-        }
+        init_shm_slot_defaults(slot, s);
     }
 
     __atomic_store_n(&hdr->magic, HOA_SENSOR_SHM_MAGIC, __ATOMIC_RELEASE);

@@ -66,7 +66,7 @@ class SensorCommandHandler(
                 val type = HoaSensorType.fromNameOrId(sensorToken)
                     ?: return CommandResult(errorJson("unknown sensor: $sensorToken").toString())
                 val values = extractValuesFromJson(obj, type)
-                    ?: return CommandResult(errorJson("missing or invalid x/y/z or values").toString())
+                    ?: return CommandResult(errorJson("missing or invalid values (expected x/y/z, alpha/beta/gamma, or values)").toString())
                 val acc = obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
                 val ts = obj.optLong("timestamp", 0L)
                 val snap = store.setMockValue(type, values, acc, ts)
@@ -196,7 +196,7 @@ class SensorCommandHandler(
                         "commands",
                         JSONArray(
                             listOf(
-                                "set <accel|gyro> <x> <y> <z> [accuracy]",
+                                "set <accel|gyro|orientation> <x|alpha> <y|beta> <z|gamma> [accuracy]",
                                 "get [sensor|all]",
                                 "mode <sensor|all> <mock|hardware>",
                                 "reset [sensor|all]",
@@ -319,8 +319,8 @@ class SensorCommandHandler(
             } else {
                 JSONObject()
             }
-            val values = extractValuesFromJson(obj, type) ?: extractValuesFromQuery(query)
-                ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid x/y/z or values").toString())
+            val values = extractValuesFromJson(obj, type) ?: extractValuesFromQuery(query, type)
+                ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid values (expected x/y/z, alpha/beta/gamma, or values)").toString())
             val acc = if (obj.has("accuracy")) {
                 obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
             } else {
@@ -500,23 +500,37 @@ class SensorCommandHandler(
         if (arr != null) {
             return extractFloatArray(arr, type.dataLen)
         }
-        if (obj.has("x") && obj.has("y") && obj.has("z")) {
-            val x = parseFiniteDouble(obj.opt("x")) ?: return null
-            val y = parseFiniteDouble(obj.opt("y")) ?: return null
-            val z = parseFiniteDouble(obj.opt("z")) ?: return null
-            return floatArrayOf(x.toFloat(), y.toFloat(), z.toFloat())
+        if (type == HoaSensorType.ORIENTATION) {
+            extractTripleFromJson(obj, "alpha", "beta", "gamma")?.let { return it }
         }
-        return null
+        return extractTripleFromJson(obj, "x", "y", "z")
+            ?: extractTripleFromJson(obj, "alpha", "beta", "gamma")
     }
 
-    private fun extractValuesFromQuery(query: Map<String, String>): FloatArray? {
-        val sx = query["x"] ?: return null
-        val sy = query["y"] ?: return null
-        val sz = query["z"] ?: return null
-        val x = parseFiniteFloat(sx) ?: return null
-        val y = parseFiniteFloat(sy) ?: return null
-        val z = parseFiniteFloat(sz) ?: return null
-        return floatArrayOf(x, y, z)
+    private fun extractTripleFromJson(obj: JSONObject, k0: String, k1: String, k2: String): FloatArray? {
+        if (!obj.has(k0) || !obj.has(k1) || !obj.has(k2)) return null
+        val v0 = parseFiniteDouble(obj.opt(k0)) ?: return null
+        val v1 = parseFiniteDouble(obj.opt(k1)) ?: return null
+        val v2 = parseFiniteDouble(obj.opt(k2)) ?: return null
+        return floatArrayOf(v0.toFloat(), v1.toFloat(), v2.toFloat())
+    }
+
+    private fun extractValuesFromQuery(query: Map<String, String>, type: HoaSensorType): FloatArray? {
+        if (type == HoaSensorType.ORIENTATION) {
+            extractTripleFromQuery(query, "alpha", "beta", "gamma")?.let { return it }
+        }
+        return extractTripleFromQuery(query, "x", "y", "z")
+            ?: extractTripleFromQuery(query, "alpha", "beta", "gamma")
+    }
+
+    private fun extractTripleFromQuery(query: Map<String, String>, k0: String, k1: String, k2: String): FloatArray? {
+        val s0 = query[k0] ?: return null
+        val s1 = query[k1] ?: return null
+        val s2 = query[k2] ?: return null
+        val v0 = parseFiniteFloat(s0) ?: return null
+        val v1 = parseFiniteFloat(s1) ?: return null
+        val v2 = parseFiniteFloat(s2) ?: return null
+        return floatArrayOf(v0, v1, v2)
     }
 
     private fun extractFloatArray(arr: JSONArray, requiredLen: Int): FloatArray? {
@@ -586,9 +600,15 @@ class SensorCommandHandler(
             .put("updateCount", s.updateCount)
             .put("values", vals)
         if (s.values.size >= 3) {
-            obj.put("x", s.values[0].toDouble())
-                .put("y", s.values[1].toDouble())
-                .put("z", s.values[2].toDouble())
+            if (s.type == HoaSensorType.ORIENTATION) {
+                obj.put("alpha", s.values[0].toDouble())
+                    .put("beta", s.values[1].toDouble())
+                    .put("gamma", s.values[2].toDouble())
+            } else {
+                obj.put("x", s.values[0].toDouble())
+                    .put("y", s.values[1].toDouble())
+                    .put("z", s.values[2].toDouble())
+            }
         }
         return obj
     }

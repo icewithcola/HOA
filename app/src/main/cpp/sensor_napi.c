@@ -2,8 +2,8 @@
  * sensor_napi.c -- OpenHarmony @ohos.sensor NAPI module (libsensor_napi.so).
  *
  * Registers NAPI module "sensor" so HAPs importing from '@ohos.sensor' or
- * '@kit.SensorServiceKit' can subscribe to ACCELEROMETER (1) and GYROSCOPE (2)
- * and query sensor metadata.
+ * '@kit.SensorServiceKit' can subscribe to ACCELEROMETER (1), GYROSCOPE (2),
+ * and ORIENTATION (256) and query sensor metadata.
  */
 
 #include <pthread.h>
@@ -250,18 +250,29 @@ static napi_value build_response_js_object(napi_env env, const NapiEventPayload 
     napi_value val = NULL;
     napi_create_object(env, &obj);
 
-    double x = ev->data_len > 0 ? (double)ev->data[0] : 0.0;
-    double y = ev->data_len > 1 ? (double)ev->data[1] : 0.0;
-    double z = ev->data_len > 2 ? (double)ev->data[2] : 0.0;
+    double v0 = ev->data_len > 0 ? (double)ev->data[0] : 0.0;
+    double v1 = ev->data_len > 1 ? (double)ev->data[1] : 0.0;
+    double v2 = ev->data_len > 2 ? (double)ev->data[2] : 0.0;
 
-    napi_create_double(env, x, &val);
-    napi_set_named_property(env, obj, "x", val);
+    if (ev->type == SENSOR_TYPE_ORIENTATION) {
+        napi_create_double(env, v0, &val);
+        napi_set_named_property(env, obj, "alpha", val);
 
-    napi_create_double(env, y, &val);
-    napi_set_named_property(env, obj, "y", val);
+        napi_create_double(env, v1, &val);
+        napi_set_named_property(env, obj, "beta", val);
 
-    napi_create_double(env, z, &val);
-    napi_set_named_property(env, obj, "z", val);
+        napi_create_double(env, v2, &val);
+        napi_set_named_property(env, obj, "gamma", val);
+    } else {
+        napi_create_double(env, v0, &val);
+        napi_set_named_property(env, obj, "x", val);
+
+        napi_create_double(env, v1, &val);
+        napi_set_named_property(env, obj, "y", val);
+
+        napi_create_double(env, v2, &val);
+        napi_set_named_property(env, obj, "z", val);
+    }
 
     napi_create_int64(env, ev->timestamp_ns, &val);
     napi_set_named_property(env, obj, "timestamp", val);
