@@ -5,13 +5,16 @@
  * so dependent .so files (e.g. libkuikly.so) can load cleanly.
  */
 
+#ifdef __ANDROID__
 #include <android/log.h>
+#define LOG_TAG "HOA-JSVM"
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
+#else
+#define LOGW(...) ((void)0)
+#endif
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-
-#define LOG_TAG "HOA-JSVM"
-#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
 
 typedef int32_t JSVM_Status;
 #define JSVM_OK 0
@@ -109,7 +112,8 @@ JSVM_STUB_FAIL(OH_JSVM_GetVM, (JSVM_Env env, JSVM_VM *result), (void)env; if (re
 JSVM_STUB_FAIL(OH_JSVM_CreateSnapshot, (JSVM_VM vm, size_t contextCount, const JSVM_Env *contexts, const char **blobData, size_t *blobSize),
                (void)vm; (void)contextCount; (void)contexts; if (blobData) *blobData = NULL; if (blobSize) *blobSize = 0)
 JSVM_STUB_OK(OH_JSVM_GetVersion, (JSVM_Env env, uint32_t *result), (void)env; if (result) *result = 1)
-JSVM_STUB_FAIL(OH_JSVM_GetVMInfo, (JSVM_VMInfo *result), (void)result)
+static const JSVM_VMInfo g_jsvm_vm_info = {"12", "hoa-jsvm-stub", "0.1.0", 1};
+JSVM_STUB_OK(OH_JSVM_GetVMInfo, (JSVM_VMInfo *result), if (result) *result = g_jsvm_vm_info)
 JSVM_STUB_OK(OH_JSVM_MemoryPressureNotification, (JSVM_Env env, JSVM_MemoryPressureLevel level), (void)env; (void)level)
 JSVM_STUB_OK(OH_JSVM_PumpMessageLoop, (JSVM_VM vm, bool *result), (void)vm; if (result) *result = false)
 JSVM_STUB_OK(OH_JSVM_PerformMicrotaskCheckpoint, (JSVM_VM vm), (void)vm)
@@ -144,8 +148,11 @@ JSVM_STUB_OK(OH_JSVM_ReleaseCache, (JSVM_Env env, const uint8_t *cacheData, JSVM
              (void)env; (void)cacheData; (void)cacheType)
 
 /* Error handling */
-JSVM_STUB_FAIL(OH_JSVM_GetLastErrorInfo, (JSVM_Env env, const JSVM_ExtendedErrorInfo **result),
-               (void)env; if (result) *result = NULL)
+static const JSVM_ExtendedErrorInfo g_jsvm_err_info = {
+    "JSVM runtime not backed in HOA", NULL, 0, JSVM_GENERIC_FAILURE
+};
+JSVM_STUB_OK(OH_JSVM_GetLastErrorInfo, (JSVM_Env env, const JSVM_ExtendedErrorInfo **result),
+             (void)env; if (result) *result = &g_jsvm_err_info)
 JSVM_STUB_FAIL(OH_JSVM_Throw, (JSVM_Env env, JSVM_Value error), (void)env; (void)error)
 JSVM_STUB_FAIL(OH_JSVM_ThrowError, (JSVM_Env env, const char *code, const char *msg), (void)env; (void)code; (void)msg)
 JSVM_STUB_FAIL(OH_JSVM_ThrowTypeError, (JSVM_Env env, const char *code, const char *msg), (void)env; (void)code; (void)msg)
@@ -164,15 +171,17 @@ JSVM_STUB_FAIL(OH_JSVM_GetAndClearLastException, (JSVM_Env env, JSVM_Value *resu
 JSVM_STUB_OK(OH_JSVM_IsExceptionPending, (JSVM_Env env, bool *result), (void)env; if (result) *result = false)
 void OH_JSVM_FatalError(const char *location, size_t locationLen, const char *message, size_t messageLen)
 {
+    (void)location;
     (void)locationLen;
+    (void)message;
     (void)messageLen;
     LOGW("OH_JSVM_FatalError: %s: %s", location ? location : "", message ? message : "");
 }
 
 /* Scopes & References */
-JSVM_STUB_OK(OH_JSVM_OpenHandleScope, (JSVM_Env env, JSVM_HandleScope *result), (void)env; if (result) *result = NULL)
+JSVM_STUB_OK(OH_JSVM_OpenHandleScope, (JSVM_Env env, JSVM_HandleScope *result), (void)env; if (result) *result = (JSVM_HandleScope)(uintptr_t)1)
 JSVM_STUB_OK(OH_JSVM_CloseHandleScope, (JSVM_Env env, JSVM_HandleScope scope), (void)env; (void)scope)
-JSVM_STUB_OK(OH_JSVM_OpenEscapableHandleScope, (JSVM_Env env, JSVM_EscapableHandleScope *result), (void)env; if (result) *result = NULL)
+JSVM_STUB_OK(OH_JSVM_OpenEscapableHandleScope, (JSVM_Env env, JSVM_EscapableHandleScope *result), (void)env; if (result) *result = (JSVM_EscapableHandleScope)(uintptr_t)1)
 JSVM_STUB_OK(OH_JSVM_CloseEscapableHandleScope, (JSVM_Env env, JSVM_EscapableHandleScope scope), (void)env; (void)scope)
 JSVM_STUB_FAIL(OH_JSVM_EscapeHandle, (JSVM_Env env, JSVM_EscapableHandleScope scope, JSVM_Value escapee, JSVM_Value *result),
                (void)env; (void)scope; (void)escapee; if (result) *result = NULL)

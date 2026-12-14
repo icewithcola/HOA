@@ -24,7 +24,13 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#ifdef __ANDROID__
 #include <sys/system_properties.h>
+#else
+#ifndef PROP_VALUE_MAX
+#define PROP_VALUE_MAX 92
+#endif
+#endif
 #include <unistd.h>
 
 #ifdef __ANDROID__
@@ -52,6 +58,7 @@ static void *g_shm_map = NULL;
 
 static void read_sys_prop(const char *prop, char *buf, size_t buf_size, const char *fallback)
 {
+#ifdef __ANDROID__
     char tmp[PROP_VALUE_MAX];
     memset(tmp, 0, sizeof(tmp));
     int len = __system_property_get(prop, tmp);
@@ -60,6 +67,10 @@ static void read_sys_prop(const char *prop, char *buf, size_t buf_size, const ch
     } else {
         snprintf(buf, buf_size, "%s", fallback);
     }
+#else
+    (void)prop;
+    snprintf(buf, buf_size, "%s", fallback);
+#endif
 }
 
 static void init_defaults_locked(void)
@@ -234,6 +245,7 @@ static const char *get_str_field(HoaDeviceInfoFieldId id)
     HoaDeviceInfoShmSlot slot;
     if (read_shm_slot(shm_base, (uint32_t)id, &slot) &&
         slot.field_id == (uint32_t)id &&
+        slot.value_type == HOA_DEVICEINFO_VAL_STRING &&
         slot.overridden == 1) {
         memcpy(g_active_str[id], slot.str_value, HOA_DEVICEINFO_STR_MAX);
         g_active_str[id][HOA_DEVICEINFO_STR_MAX - 1] = '\0';
@@ -252,6 +264,7 @@ static int get_int_field(HoaDeviceInfoFieldId id, int default_val)
     HoaDeviceInfoShmSlot slot;
     if (read_shm_slot(shm_base, (uint32_t)id, &slot) &&
         slot.field_id == (uint32_t)id &&
+        slot.value_type == HOA_DEVICEINFO_VAL_INT32 &&
         slot.overridden == 1) {
         int val = (int)slot.int_value;
         pthread_mutex_unlock(&g_mutex);
