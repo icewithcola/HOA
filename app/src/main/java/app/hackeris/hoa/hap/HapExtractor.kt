@@ -2,9 +2,9 @@ package app.hackeris.hoa.hap
 
 import android.content.Context
 import android.util.Log
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.util.zip.ZipFile
 
 object HapExtractor {
 
@@ -16,79 +16,176 @@ object HapExtractor {
         bundleName: String,
         moduleName: String
     ): Boolean {
+        val safeBundle = try {
+            HapBundleLoader.validateIdentifierSegment(bundleName, "bundleName")
+        } catch (e: HapParseException) {
+            safeLogE("Invalid bundleName: ${e.message}", e)
+            return false
+        }
+        val safeModule = try {
+            HapBundleLoader.validateIdentifierSegment(moduleName, "moduleName")
+        } catch (e: HapParseException) {
+            safeLogE("Invalid moduleName: ${e.message}", e)
+            return false
+        }
+
         val filesDir = context.filesDir
-        val fullName = "$bundleName.$moduleName"
+        val fullName = "$safeBundle.$safeModule"
         val targetDir = File(filesDir, "hap/$fullName")
+        val tempHap = File(context.cacheDir, "temp_${safeModule}_${System.nanoTime()}.hap")
 
         try {
-            val hapInputStream = context.assets.open(hapAssetPath)
-            val tempHap = File(context.cacheDir, "temp_${moduleName}.hap")
-            tempHap.outputStream().use { out -> hapInputStream.copyTo(out) }
+            val buffer = ByteArray(HapBundleLoader.IO_BUFFER_SIZE)
+            context.assets.open(hapAssetPath).use { hapInputStream ->
+                FileOutputStream(tempHap).use { out ->
+                    HapBundleLoader.copyWithBuffer(hapInputStream, out, buffer)
+                }
+            }
 
-            val (extracted, hasNativeLibs) = extractHap(tempHap, targetDir)
-            tempHap.delete()
-
+            val (extracted, hasNativeLibs) = extractHapArchive(tempHap, targetDir, fullName)
             if (extracted) {
-                generatePkgContextInfo(targetDir, fullName, hasNativeLibs)
-                Log.e(TAG, "HAP extracted to $targetDir")
-                listExtractedFiles(targetDir)
+                safeLogI("HAP extracted to $targetDir (hasNativeLibs=$hasNativeLibs)")
             }
             return extracted
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to extract HAP: ${e.message}", e)
+            safeLogE("Failed to extract HAP: ${e.message}", e)
             return false
+        } finally {
+            tempHap.delete()
         }
     }
 
-    private fun extractHap(hapFile: File, targetDir: File): Pair<Boolean, Boolean> {
-        val zipFile = ZipFile(hapFile)
-        val entries = zipFile.entries()
+    /**
+     * Atomically extracts a HAP archive into [targetDir] using a reusable 64KB buffer
+     * and strict Zip Slip canonical path enforcement. On failure, any pre-existing
+     * [targetDir] contents are preserved intact.
+     *
+     * @return Pair(extractedAnyFile, hasNativeLibs)
+     */
+    internal fun extractHapArchive(
+        hapFile: File,
+        targetDir: File,
+        fullNameForPkgContext: String? = null
+    ): Pair<Boolean, Boolean> {
+        val parentDir = targetDir.parentFile
+            ?: throw HapParseException("Target directory has no parent: ${targetDir.absolutePath}")
+        if (!parentDir.exists() && !parentDir.mkdirs()) {
+            throw HapParseException("Cannot create parent directory: ${parentDir.absolutePath}")
+        }
+
+        val stagingDir = File(parentDir, ".staging_${targetDir.name}_${System.nanoTime()}")
+        if (!stagingDir.mkdirs()) {
+            throw HapParseException("Cannot create staging directory: ${stagingDir.absolutePath}")
+        }
 
         var count = 0
         var hasNativeLibs = false
-        while (entries.hasMoreElements()) {
-            val entry = entries.nextElement()
-            if (entry.isDirectory) continue
+        val buffer = ByteArray(HapBundleLoader.IO_BUFFER_SIZE)
 
-            if (!hasNativeLibs && entry.name.startsWith("libs/") && entry.name.endsWith(".so")) {
-                hasNativeLibs = true
-            }
+        try {
+            HapBundleLoader.openZipFile(hapFile.absolutePath).use { zipFile ->
+                val entries = zipFile.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    val name = entry.name
+                    if (entry.isDirectory) {
+                        HapBundleLoader.validateArchiveEntryName(name.trimEnd('/'))
+                        continue
+                    }
 
-            val outFile = File(targetDir, entry.name)
-            outFile.parentFile?.mkdirs()
+                    val outFile = HapBundleLoader.resolveSafeEntryFile(stagingDir, name)
+                    if (!hasNativeLibs && name.startsWith("libs/") && name.endsWith(".so")) {
+                        hasNativeLibs = true
+                    }
 
-            zipFile.getInputStream(entry).use { input ->
-                FileOutputStream(outFile).use { output ->
-                    input.copyTo(output)
+                    outFile.parentFile?.mkdirs()
+                    zipFile.getInputStream(entry).use { input ->
+                        FileOutputStream(outFile).use { output ->
+                            HapBundleLoader.copyWithBuffer(input, output, buffer)
+                        }
+                    }
+                    count++
                 }
             }
-            count++
-        }
-        zipFile.close()
 
-        Log.e(TAG, "Extracted $count files from HAP to $targetDir, hasNativeLibs=$hasNativeLibs")
-        return Pair(count > 0, hasNativeLibs)
+            if (count == 0) {
+                stagingDir.deleteRecursively()
+                return Pair(false, false)
+            }
+
+            if (fullNameForPkgContext != null) {
+                generatePkgContextInfo(stagingDir, fullNameForPkgContext, hasNativeLibs)
+            }
+
+            atomicSwapDirectory(stagingDir, targetDir)
+            HapBundleLoader.invalidateModuleCache(targetDir)
+            safeLogI("Extracted $count files from HAP to $targetDir, hasNativeLibs=$hasNativeLibs")
+            return Pair(true, hasNativeLibs)
+        } catch (e: Throwable) {
+            stagingDir.deleteRecursively()
+            if (e is HapParseException) throw e
+            throw HapParseException("Failed to extract HAP '${hapFile.name}': ${e.message}", e)
+        }
     }
 
-    private fun listExtractedFiles(dir: File) {
-        dir.walkTopDown().forEach { file ->
-            if (file.isFile) {
-                val relPath = file.relativeTo(dir)
-                Log.e(TAG, "  $relPath (${file.length()} bytes)")
-            }
+    internal fun atomicSwapDirectory(stagingDir: File, targetDir: File) {
+        val parentDir = targetDir.parentFile
+            ?: throw HapParseException("Target directory has no parent: ${targetDir.absolutePath}")
+        val backupDir = if (targetDir.exists()) {
+            File(parentDir, ".backup_${targetDir.name}_${System.nanoTime()}")
+        } else {
+            null
         }
+
+        if (backupDir != null && !targetDir.renameTo(backupDir)) {
+            throw HapParseException("Failed to move existing directory for atomic swap: ${targetDir.absolutePath}")
+        }
+
+        if (!stagingDir.renameTo(targetDir)) {
+            // Roll back backup if swap failed
+            if (backupDir != null && backupDir.exists()) {
+                backupDir.renameTo(targetDir)
+            }
+            throw HapParseException("Failed to swap staging directory into ${targetDir.absolutePath}")
+        }
+
+        backupDir?.deleteRecursively()
     }
 
     private fun generatePkgContextInfo(targetDir: File, fullName: String, hasNativeLibs: Boolean) {
         val pkgFile = File(targetDir, "pkgContextInfo.json")
         if (pkgFile.exists()) return
         // OHOS-format pkgContextInfo.json expected by js_runtime.cpp::ParsePkgContextInfoJson.
-        // Top-level key = module short name, value = {packageName, bundleName, moduleName, version, entryPath, isSO, dependencyAlias}
         val lastDot = fullName.lastIndexOf('.')
         val shortName = if (lastDot >= 0) fullName.substring(lastDot + 1) else fullName
         val bundleName = if (lastDot >= 0) fullName.substring(0, lastDot) else ""
-        val json = """{"$shortName":{"packageName":"$shortName","bundleName":"$bundleName","moduleName":"$fullName","version":"","entryPath":"src/main/","isSO":$hasNativeLibs,"dependencyAlias":""}}"""
-        pkgFile.writeText(json)
-        Log.e(TAG, "Generated pkgContextInfo.json: $json")
+        val root = JSONObject().apply {
+            put(shortName, JSONObject().apply {
+                put("packageName", shortName)
+                put("bundleName", bundleName)
+                put("moduleName", fullName)
+                put("version", "")
+                put("entryPath", "src/main/")
+                put("isSO", hasNativeLibs)
+                put("dependencyAlias", "")
+            })
+        }
+        pkgFile.writeText(root.toString())
+    }
+
+    private fun safeLogI(msg: String) {
+        try {
+            Log.i(TAG, msg)
+        } catch (_: RuntimeException) {
+            // Host JVM unit test without mocked android.util.Log
+        }
+    }
+
+    private fun safeLogE(msg: String, tr: Throwable? = null) {
+        try {
+            if (tr != null) Log.e(TAG, msg, tr) else Log.e(TAG, msg)
+        } catch (_: RuntimeException) {
+            // Host JVM unit test without mocked android.util.Log
+        }
     }
 }
