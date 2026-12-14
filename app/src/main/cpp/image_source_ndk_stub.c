@@ -75,13 +75,13 @@ struct OhosImageDecodingOps {
 
 struct OhosImageSourceInfo {
     int32_t pixelFormat;
+    int32_t colorSpace;
+    int32_t alphaType;
+    int32_t density;
     struct {
         int32_t width;
         int32_t height;
     } size;
-    int32_t colorSpace;
-    int32_t density;
-    int32_t alphaType;
 };
 
 struct OhosImageSourceProperty {
@@ -153,6 +153,7 @@ typedef struct {
     int32_t (*optSetRot)(void *, float);
     int32_t (*optSetSize)(void *, HoaImgSize *);
     int32_t (*optSetRegion)(void *, HoaImgRegion *);
+    int32_t (*pmRelease)(void *);
 } HoaCompatImgApi;
 
 static HoaCompatImgApi g_api;
@@ -193,6 +194,8 @@ static void init_img_api(void)
     g_api.optSetRot = (int32_t (*)(void *, float))resolve_sym(h, "OH_DecodingOptions_SetRotate");
     g_api.optSetSize = (int32_t (*)(void *, HoaImgSize *))resolve_sym(h, "OH_DecodingOptions_SetDesiredSize");
     g_api.optSetRegion = (int32_t (*)(void *, HoaImgRegion *))resolve_sym(h, "OH_DecodingOptions_SetDesiredRegion");
+    void *hpm = dlopen("libpixelmap_ndk.z.so", RTLD_LAZY);
+    g_api.pmRelease = (int32_t (*)(void *))resolve_sym(hpm, "OH_PixelmapNative_Release");
 
     g_api.loaded = (g_api.srcFromData && g_api.srcRelease && g_api.srcGetInfo && g_api.srcCreatePm);
 }
@@ -460,6 +463,11 @@ EXPORT int32_t OH_ImageSource_CreatePixelMapList(const ImageSourceNative *native
         return IMAGE_RESULT_DECODE_FAILED;
     }
     *res = (napi_value)arr[0];
+    if (g_api.pmRelease) {
+        for (uint32_t i = 1; i < count; i++) {
+            if (arr[i]) g_api.pmRelease(arr[i]);
+        }
+    }
     free(arr);
     return IMAGE_RESULT_SUCCESS;
 }

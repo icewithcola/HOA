@@ -37,6 +37,7 @@
 #include <errno.h>
 #include <netdb.h>
 #include <pthread.h>
+#include <stdarg.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -96,7 +97,8 @@ extern int32_t OH_PixelmapNative_ApplyScale(OH_PixelmapNative *pixelmap, float s
 extern int32_t OH_PixelmapNative_ApplyRotate(OH_PixelmapNative *pixelmap, float angle);
 extern int32_t OH_PixelmapNative_Release(OH_PixelmapNative *pixelmap);
 extern int32_t OH_PixelmapNative_Clone(OH_PixelmapNative *srcPixelmap, OH_PixelmapNative **dstPixelmap);
-extern int32_t OH_PixelMapNative_ConvertPixelFormat(OH_PixelmapNative *src, OH_PixelmapNative *dst, int32_t dstFormat);
+extern int32_t OH_PixelMapNative_ConvertPixelFormat(OH_PixelmapNative *srcPixelMap,
+    OH_PixelmapNative **destPixelMap, int32_t destPixelFormat);
 
 /* ── 1. libqos ──────────────────────────────────────────────────────────── */
 
@@ -1156,17 +1158,11 @@ struct OH_DisplaySoloist {
     OH_DisplaySoloist_FrameCallback cb;
     void *data;
     bool running;
+    bool frame_pending;
     bool destroyed;
     int ref_count;
     DisplaySoloist_ExpectedRateRange range;
 };
-
-static void soloist_retain(struct OH_DisplaySoloist *s)
-{
-    pthread_mutex_lock(&s->mu);
-    s->ref_count++;
-    pthread_mutex_unlock(&s->mu);
-}
 
 static void soloist_release(struct OH_DisplaySoloist *s)
 {
@@ -1194,6 +1190,7 @@ static void soloist_on_vsync(long long timestamp, void *data)
     OH_NativeVSync *vsync = NULL;
 
     pthread_mutex_lock(&soloist->mu);
+    soloist->frame_pending = false;
     if (!soloist->destroyed && soloist->running && soloist->cb) {
         cb = soloist->cb;
         user = soloist->data;
@@ -1208,15 +1205,19 @@ static void soloist_on_vsync(long long timestamp, void *data)
     }
 
     pthread_mutex_lock(&soloist->mu);
-    again = (!soloist->destroyed && soloist->running && soloist->vsync != NULL);
+    again = (!soloist->destroyed && soloist->running && soloist->vsync != NULL && !soloist->frame_pending);
     vsync = soloist->vsync;
     if (again) {
+        soloist->frame_pending = true;
         soloist->ref_count++;
     }
     pthread_mutex_unlock(&soloist->mu);
 
     if (again) {
         if (OH_NativeVSync_RequestFrame(vsync, soloist_on_vsync, soloist) != 0) {
+            pthread_mutex_lock(&soloist->mu);
+            soloist->frame_pending = false;
+            pthread_mutex_unlock(&soloist->mu);
             soloist_release(soloist);
         }
     }
@@ -1265,15 +1266,21 @@ EXPORT int32_t OH_DisplaySoloist_Start(OH_DisplaySoloist *displaySoloist,
     }
     displaySoloist->cb = callback;
     displaySoloist->data = data;
-    bool need_post = !displaySoloist->running;
     displaySoloist->running = true;
+    bool need_post = !displaySoloist->frame_pending;
     OH_NativeVSync *vsync = displaySoloist->vsync;
-    if (need_post) displaySoloist->ref_count++;
+    if (need_post) {
+        displaySoloist->frame_pending = true;
+        displaySoloist->ref_count++;
+    }
     pthread_mutex_unlock(&displaySoloist->mu);
 
     if (need_post) {
         int rc = OH_NativeVSync_RequestFrame(vsync, soloist_on_vsync, displaySoloist);
         if (rc != 0) {
+            pthread_mutex_lock(&displaySoloist->mu);
+            displaySoloist->frame_pending = false;
+            pthread_mutex_unlock(&displaySoloist->mu);
             soloist_release(displaySoloist);
             return -1;
         }
@@ -2111,7 +2118,11 @@ static int32_t decode_source_frame(OH_ImageSourceNative *source, uint32_t index,
             OH_PixelmapNative_ApplyRotate(pm, options->rotate);
         }
         if (options->pixelFormat != 0 && options->pixelFormat != 3) {
-            OH_PixelMapNative_ConvertPixelFormat(pm, pm, options->pixelFormat);
+            OH_PixelmapNative *conv = NULL;
+            if (OH_PixelMapNative_ConvertPixelFormat(pm, &conv, options->pixelFormat) == 0 && conv) {
+                OH_PixelmapNative_Release(pm);
+                pm = conv;
+            }
         }
     }
 
@@ -2441,11 +2452,17 @@ EXPORT int32_t OH_ImageSourceNative_ModifyImagePropertyDoubleArray(OH_ImageSourc
 }
 
 EXPORT int32_t OH_ImageSourceNative_ReadImageMetadataByType(OH_ImageSourceNative *source,
-    int32_t metadataType, void **metadata)
+    uint32_t index, int32_t *metadataTypes, size_t typeCount,
+    void **metadatas, size_t *metadataCount)
 {
-    (void)metadataType;
-    if (!valid_imgsrc(source) || !metadata) return 401;
-    *metadata = NULL;
+    if (!valid_imgsrc(source) || !metadatas || !metadataCount) return 401;
+    if (metadataTypes && typeCount == 0) return 401;
+    pthread_mutex_lock(&source->mu);
+    bool badIndex = (index >= source->frameCount);
+    pthread_mutex_unlock(&source->mu);
+    if (badIndex) return 7600201;
+    *metadatas = NULL;
+    *metadataCount = 0;
     return 7600202;
 }
 
@@ -2457,24 +2474,31 @@ EXPORT int32_t OH_ImageSourceNative_CreateImageRawData(OH_ImageSourceNative *sou
     if (rc != 0) return rc;
     OH_Pixelmap_ImageInfo *ii = NULL;
     OH_PixelmapImageInfo_Create(&ii);
-    uint32_t w = 0, h = 0;
+    uint32_t w = 0, h = 0, stride = 0;
     if (ii) {
         OH_PixelmapNative_GetImageInfo(pm, ii);
         OH_PixelmapImageInfo_GetWidth(ii, &w);
         OH_PixelmapImageInfo_GetHeight(ii, &h);
+        OH_PixelmapImageInfo_GetRowStride(ii, &stride);
         OH_PixelmapImageInfo_Release(ii);
     }
-    size_t sz = (size_t)w * h * 4u;
+    if (stride < w * 4u) stride = w * 4u;
+    size_t sz = (size_t)stride * (size_t)h;
     if (sz == 0) sz = 4;
-    uint8_t *buf = (uint8_t *)malloc(sz);
+    uint8_t *buf = (uint8_t *)calloc(1, sz);
     if (!buf) { OH_PixelmapNative_Release(pm); return 7600301; }
-    OH_PixelmapNative_ReadPixels(pm, buf, &sz);
+    size_t readSz = sz;
+    if (OH_PixelmapNative_ReadPixels(pm, buf, &readSz) != 0) {
+        free(buf);
+        OH_PixelmapNative_Release(pm);
+        return 7600901;
+    }
     OH_PixelmapNative_Release(pm);
 
     OH_ImageRawData *rd = (OH_ImageRawData *)calloc(1, sizeof(*rd));
     if (!rd) { free(buf); return 7600301; }
     rd->data = buf;
-    rd->size = sz;
+    rd->size = readSz;
     rd->bitsPerPixel = 32;
     *rawData = rd;
     return 0;
@@ -2796,7 +2820,13 @@ static int32_t pack_pixelmap_internal(OH_PixelmapNative *pixelmap, const char *m
     OH_PixelmapImageInfo_Release(ii);
 
     if (fmt != 3) {
-        OH_PixelMapNative_ConvertPixelFormat(rgbaPm, rgbaPm, 3);
+        OH_PixelmapNative *conv = NULL;
+        if (OH_PixelMapNative_ConvertPixelFormat(rgbaPm, &conv, 3) != 0 || !conv) {
+            OH_PixelmapNative_Release(rgbaPm);
+            return 7600901;
+        }
+        OH_PixelmapNative_Release(rgbaPm);
+        rgbaPm = conv;
         stride = w * 4u;
     }
 
@@ -3415,6 +3445,38 @@ static bool parse_http_url(const char *url, char *host, size_t hostSz, char *por
     return true;
 }
 
+static bool append_hdr(char *buf, size_t cap, size_t *pos, const char *fmt, ...)
+{
+    if (!buf || !pos || *pos >= cap) return false;
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf + *pos, cap - *pos, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t)n >= cap - *pos) {
+        *pos = cap - 1;
+        buf[*pos] = '\0';
+        return false;
+    }
+    *pos += (size_t)n;
+    return true;
+}
+
+static bool send_all_fd(int fd, const void *buf, size_t len)
+{
+    const uint8_t *p = (const uint8_t *)buf;
+    size_t sent = 0;
+    while (sent < len) {
+        ssize_t w = send(fd, p + sent, len - sent, 0);
+        if (w < 0) {
+            if (errno == EINTR) continue;
+            return false;
+        }
+        if (w == 0) return false;
+        sent += (size_t)w;
+    }
+    return true;
+}
+
 EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *request, uint32_t *errCode)
 {
     if (!session || !request || !request->url) {
@@ -3463,29 +3525,37 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
 
     const char *method = (request->method && request->method[0]) ? request->method : "GET";
     char reqHdr[4096];
-    int hlen = snprintf(reqHdr, sizeof(reqHdr),
-                        "%s %s HTTP/1.1\r\nHost: %s:%s\r\nConnection: close\r\n",
-                        method, path, host, port);
-    if (request->headers) {
+    size_t hlen = 0;
+    bool hdrOk = append_hdr(reqHdr, sizeof(reqHdr), &hlen,
+                            "%s %s HTTP/1.1\r\nHost: %s:%s\r\nConnection: close\r\n",
+                            method, path, host, port);
+    if (hdrOk && request->headers) {
         pthread_mutex_lock(&request->headers->mu);
         for (Rcp_HeaderEntry *e = request->headers->head; e; e = e->next) {
-            if (e->key && e->value && e->value->value && hlen > 0 && (size_t)hlen < sizeof(reqHdr) - 64) {
-                hlen += snprintf(reqHdr + hlen, sizeof(reqHdr) - (size_t)hlen,
-                                 "%s: %s\r\n", e->key, e->value->value);
+            if (e->key && e->value && e->value->value) {
+                if (!append_hdr(reqHdr, sizeof(reqHdr), &hlen, "%s: %s\r\n", e->key, e->value->value)) {
+                    hdrOk = false;
+                    break;
+                }
             }
         }
         pthread_mutex_unlock(&request->headers->mu);
     }
     uint32_t bodyLen = (request->content && request->content->data.buffer) ? request->content->data.length : 0;
-    if (bodyLen > 0 && hlen > 0 && (size_t)hlen < sizeof(reqHdr) - 64) {
-        hlen += snprintf(reqHdr + hlen, sizeof(reqHdr) - (size_t)hlen, "Content-Length: %u\r\n", bodyLen);
+    if (hdrOk && bodyLen > 0) {
+        hdrOk = append_hdr(reqHdr, sizeof(reqHdr), &hlen, "Content-Length: %u\r\n", bodyLen);
     }
-    if (hlen > 0 && (size_t)hlen < sizeof(reqHdr) - 4) {
-        hlen += snprintf(reqHdr + hlen, sizeof(reqHdr) - (size_t)hlen, "\r\n");
+    if (hdrOk) {
+        hdrOk = append_hdr(reqHdr, sizeof(reqHdr), &hlen, "\r\n");
+    }
+    if (!hdrOk) {
+        close(fd);
+        if (errCode) *errCode = 1007900001u;
+        return NULL;
     }
 
-    if (send(fd, reqHdr, (size_t)hlen, 0) < 0 ||
-        (bodyLen > 0 && send(fd, request->content->data.buffer, bodyLen, 0) < 0)) {
+    if (!send_all_fd(fd, reqHdr, hlen) ||
+        (bodyLen > 0 && !send_all_fd(fd, request->content->data.buffer, bodyLen))) {
         close(fd);
         if (errCode) *errCode = 1007900055u;
         return NULL;

@@ -188,11 +188,29 @@ typedef struct OH_AVPlayer {
     bool tickRunning;
     bool tickStop;
     pthread_t tickThread;
+    int ref_count;
 } OH_AVPlayer;
+
+static void cleanup_source_locked(OH_AVPlayer *p);
 
 static bool valid_player(const OH_AVPlayer *p)
 {
     return p != NULL && p->magic == HOA_AVP_MAGIC && p->state != AV_RELEASED;
+}
+
+static void player_release_ref(OH_AVPlayer *p)
+{
+    pthread_mutex_lock(&p->mu);
+    int rem = --p->ref_count;
+    if (rem <= 0) {
+        cleanup_source_locked(p);
+    }
+    pthread_mutex_unlock(&p->mu);
+    if (rem <= 0) {
+        pthread_cond_destroy(&p->cv);
+        pthread_mutex_destroy(&p->mu);
+        free(p);
+    }
 }
 
 static float speed_enum_to_rate(int32_t speed)
@@ -220,7 +238,7 @@ static void emit_info_unlocked(OH_AVPlayer *p, OH_AVPlayerOnInfoCallback cb, voi
         if (body && g_fmt.setInt && key) {
             g_fmt.setInt(body, key, extra);
             if (type == AV_INFO_TYPE_STATE_CHANGE) {
-                g_fmt.setInt(body, "state_change_reason", 1);
+                g_fmt.setInt(body, "state_changed_reason", 1);
             }
         }
         cb(p, type, body, ud);
@@ -233,12 +251,15 @@ static void emit_info_unlocked(OH_AVPlayer *p, OH_AVPlayerOnInfoCallback cb, voi
 
 static void emit_state_change_locked(OH_AVPlayer *p, AVPlayerState newState)
 {
+    if (p->state == AV_RELEASED) return;
     p->state = newState;
     OH_AVPlayerOnInfoCallback cb = p->onInfoCb;
     void *ud = p->onInfoUserData;
     AVPlayerCallback leg = p->legacyCb;
+    p->ref_count++;
     pthread_mutex_unlock(&p->mu);
-    emit_info_unlocked(p, cb, ud, leg, AV_INFO_TYPE_STATE_CHANGE, (int32_t)newState, "state");
+    emit_info_unlocked(p, cb, ud, leg, AV_INFO_TYPE_STATE_CHANGE, (int32_t)newState, "player_state_change");
+    player_release_ref(p);
     pthread_mutex_lock(&p->mu);
 }
 
@@ -287,30 +308,44 @@ static void *player_tick_thread(void *arg)
                 void *ud = p->onInfoUserData;
                 AVPlayerCallback leg = p->legacyCb;
                 p->state = AV_COMPLETED;
+                p->ref_count++;
                 pthread_mutex_unlock(&p->mu);
                 emit_info_unlocked(p, cb, ud, leg, AV_INFO_TYPE_EOS, 0, NULL);
-                emit_info_unlocked(p, cb, ud, leg, AV_INFO_TYPE_STATE_CHANGE, AV_COMPLETED, "state");
+                pthread_mutex_lock(&p->mu);
+                bool stillAlive = (!p->tickStop && p->state == AV_COMPLETED);
+                cb = p->onInfoCb;
+                ud = p->onInfoUserData;
+                leg = p->legacyCb;
+                pthread_mutex_unlock(&p->mu);
+                if (stillAlive) {
+                    emit_info_unlocked(p, cb, ud, leg, AV_INFO_TYPE_STATE_CHANGE, AV_COMPLETED, "player_state_change");
+                }
+                player_release_ref(p);
                 continue;
             }
         }
         pthread_mutex_unlock(&p->mu);
     }
+    player_release_ref(p);
     return NULL;
 }
 
-static void stop_tick_thread(OH_AVPlayer *p)
+static void stop_tick_thread_locked(OH_AVPlayer *p)
 {
-    pthread_mutex_lock(&p->mu);
-    if (!p->tickRunning) {
-        pthread_mutex_unlock(&p->mu);
-        return;
-    }
+    if (!p->tickRunning) return;
     p->tickStop = true;
     pthread_cond_broadcast(&p->cv);
     pthread_t th = p->tickThread;
     p->tickRunning = false;
+    if (pthread_equal(pthread_self(), th)) {
+        pthread_detach(th);
+        return;
+    }
+    p->ref_count++;
     pthread_mutex_unlock(&p->mu);
     pthread_join(th, NULL);
+    player_release_ref(p);
+    pthread_mutex_lock(&p->mu);
 }
 
 static void cleanup_source_locked(OH_AVPlayer *p)
@@ -340,6 +375,7 @@ EXPORT OH_AVPlayer *OH_AVPlayer_Create(void)
     OH_AVPlayer *p = (OH_AVPlayer *)calloc(1, sizeof(*p));
     if (!p) return NULL;
     p->magic = HOA_AVP_MAGIC;
+    p->ref_count = 1;
     pthread_mutex_init(&p->mu, NULL);
     pthread_cond_init(&p->cv, NULL);
     p->state = AV_IDLE;
@@ -369,8 +405,10 @@ EXPORT OH_AVErrCode OH_AVPlayer_SetURLSource(OH_AVPlayer *player, const char *ur
         pthread_mutex_unlock(&player->mu);
         return AV_ERR_NO_MEMORY;
     }
+    player->ref_count++;
     emit_state_change_locked(player, AV_INITIALIZED);
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -386,8 +424,10 @@ EXPORT OH_AVErrCode OH_AVPlayer_SetFDSource(OH_AVPlayer *player, int32_t fd, int
     player->fd = fd;
     player->fdOffset = offset;
     player->fdSize = size;
+    player->ref_count++;
     emit_state_change_locked(player, AV_INITIALIZED);
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -463,8 +503,10 @@ EXPORT OH_AVErrCode OH_AVPlayer_Prepare(OH_AVPlayer *player)
         }
     }
 
+    player->ref_count++;
     emit_state_change_locked(player, AV_PREPARED);
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -482,13 +524,20 @@ EXPORT OH_AVErrCode OH_AVPlayer_Play(OH_AVPlayer *player)
     }
     if (!player->tickRunning) {
         player->tickStop = false;
+        player->ref_count++;
         if (pthread_create(&player->tickThread, NULL, player_tick_thread, player) == 0) {
             player->tickRunning = true;
+        } else {
+            player->ref_count--;
         }
     }
+    player->ref_count++;
     emit_state_change_locked(player, AV_PLAYING);
-    pthread_cond_broadcast(&player->cv);
+    if (player->state != AV_RELEASED) {
+        pthread_cond_broadcast(&player->cv);
+    }
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -500,9 +549,13 @@ EXPORT OH_AVErrCode OH_AVPlayer_Pause(OH_AVPlayer *player)
         pthread_mutex_unlock(&player->mu);
         return AV_ERR_INVALID_STATE;
     }
+    player->ref_count++;
     emit_state_change_locked(player, AV_PAUSED);
-    pthread_cond_broadcast(&player->cv);
+    if (player->state != AV_RELEASED) {
+        pthread_cond_broadcast(&player->cv);
+    }
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -515,9 +568,13 @@ EXPORT OH_AVErrCode OH_AVPlayer_Stop(OH_AVPlayer *player)
         return AV_ERR_INVALID_STATE;
     }
     player->currentTime = 0;
+    player->ref_count++;
     emit_state_change_locked(player, AV_STOPPED);
-    pthread_cond_broadcast(&player->cv);
+    if (player->state != AV_RELEASED) {
+        pthread_cond_broadcast(&player->cv);
+    }
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -526,9 +583,13 @@ EXPORT OH_AVErrCode OH_AVPlayer_Reset(OH_AVPlayer *player)
     if (!valid_player(player)) return AV_ERR_INVALID_VAL;
     pthread_mutex_lock(&player->mu);
     cleanup_source_locked(player);
+    player->ref_count++;
     emit_state_change_locked(player, AV_IDLE);
-    pthread_cond_broadcast(&player->cv);
+    if (player->state != AV_RELEASED) {
+        pthread_cond_broadcast(&player->cv);
+    }
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -536,15 +597,16 @@ EXPORT OH_AVErrCode OH_AVPlayer_Release(OH_AVPlayer *player)
 {
     if (!player) return AV_ERR_OK;
     if (player->magic != HOA_AVP_MAGIC) return AV_ERR_INVALID_VAL;
-    stop_tick_thread(player);
     pthread_mutex_lock(&player->mu);
+    if (player->state == AV_RELEASED) {
+        pthread_mutex_unlock(&player->mu);
+        return AV_ERR_OK;
+    }
     player->magic = 0;
     player->state = AV_RELEASED;
-    cleanup_source_locked(player);
+    stop_tick_thread_locked(player);
     pthread_mutex_unlock(&player->mu);
-    pthread_cond_destroy(&player->cv);
-    pthread_mutex_destroy(&player->mu);
-    free(player);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -582,8 +644,10 @@ EXPORT OH_AVErrCode OH_AVPlayer_Seek(OH_AVPlayer *player, int32_t mSeconds, int3
     OH_AVPlayerOnInfoCallback cb = player->onInfoCb;
     void *ud = player->onInfoUserData;
     AVPlayerCallback leg = player->legacyCb;
+    player->ref_count++;
     pthread_mutex_unlock(&player->mu);
-    emit_info_unlocked(player, cb, ud, leg, AV_INFO_TYPE_SEEKDONE, mSeconds, "seek_position");
+    emit_info_unlocked(player, cb, ud, leg, AV_INFO_TYPE_SEEKDONE, mSeconds, "seek_done");
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -623,8 +687,10 @@ EXPORT OH_AVErrCode OH_AVPlayer_SetPlaybackSpeed(OH_AVPlayer *player, int32_t sp
     OH_AVPlayerOnInfoCallback cb = player->onInfoCb;
     void *ud = player->onInfoUserData;
     AVPlayerCallback leg = player->legacyCb;
+    player->ref_count++;
     pthread_mutex_unlock(&player->mu);
-    emit_info_unlocked(player, cb, ud, leg, AV_INFO_TYPE_SPEEDDONE, speed, "playback_speed");
+    emit_info_unlocked(player, cb, ud, leg, AV_INFO_TYPE_SPEEDDONE, speed, "speed_done");
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
@@ -804,8 +870,10 @@ EXPORT OH_AVErrCode OH_AVPlayer_SetDataSource(OH_AVPlayer *player, void *datasrc
         pthread_mutex_unlock(&player->mu);
         return AV_ERR_INVALID_STATE;
     }
+    player->ref_count++;
     emit_state_change_locked(player, AV_INITIALIZED);
     pthread_mutex_unlock(&player->mu);
+    player_release_ref(player);
     return AV_ERR_OK;
 }
 
