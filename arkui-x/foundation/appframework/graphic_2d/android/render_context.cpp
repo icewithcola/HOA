@@ -16,9 +16,11 @@
 #include "render_context/render_context.h"
 #include "render_context/new_render_context/render_context_gl.h"
 #include "render_context/new_render_context/render_context_vk.h"
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <chrono>
+#include <unordered_map>
 #include <__config>
 #include <sys/resource.h>
 
@@ -33,13 +35,61 @@
 namespace OHOS {
 namespace Rosen {
 using GetPlatformDisplayExt = PFNEGLGETPLATFORMDISPLAYEXTPROC;
-constexpr int32_t EGL_CONTEXT_CLIENT_VERSION_NUM = 2;
+constexpr int32_t EGL_CONTEXT_CLIENT_VERSION_ES3 = 3;
+constexpr int32_t EGL_CONTEXT_CLIENT_VERSION_ES2 = 2;
 constexpr char CHARACTER_WHITESPACE = ' ';
 constexpr const char* CHARACTER_STRING_WHITESPACE = " ";
 constexpr const char* EGL_KHR_SURFACELESS_CONTEXT = "EGL_KHR_surfaceless_context";
 
 constexpr size_t DEFAULT_SKIA_CACHE_SIZE        = 96 * (1 << 20);
 constexpr int DEFAULT_SKIA_CACHE_COUNT          = 2 * (1 << 12);
+
+namespace {
+struct RenderContextGlState {
+    int32_t clientVersion = EGL_CONTEXT_CLIENT_VERSION_ES2;
+    int cachedWidth = 0;
+    int cachedHeight = 0;
+    GraphicColorGamut cachedColorSpace = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    EGLSurface cachedEglSurface = EGL_NO_SURFACE;
+    EGLContext cachedEglContext = EGL_NO_CONTEXT;
+    bool surfaceCacheValid = false;
+};
+
+std::mutex g_glStateMutex;
+std::unordered_map<const RenderContextGL*, RenderContextGlState> g_glStates;
+
+void InvalidateCachedSurface(const RenderContextGL* ctx)
+{
+    std::lock_guard<std::mutex> lock(g_glStateMutex);
+    auto it = g_glStates.find(ctx);
+    if (it != g_glStates.end()) {
+        it->second.surfaceCacheValid = false;
+        it->second.cachedWidth = 0;
+        it->second.cachedHeight = 0;
+        it->second.cachedEglSurface = EGL_NO_SURFACE;
+        it->second.cachedEglContext = EGL_NO_CONTEXT;
+    }
+}
+
+void EraseGlState(const RenderContextGL* ctx)
+{
+    std::lock_guard<std::mutex> lock(g_glStateMutex);
+    g_glStates.erase(ctx);
+}
+
+void SetGlClientVersion(const RenderContextGL* ctx, int32_t version)
+{
+    std::lock_guard<std::mutex> lock(g_glStateMutex);
+    g_glStates[ctx].clientVersion = version;
+}
+
+int32_t GetGlClientVersion(const RenderContextGL* ctx)
+{
+    std::lock_guard<std::mutex> lock(g_glStateMutex);
+    auto it = g_glStates.find(ctx);
+    return (it != g_glStates.end()) ? it->second.clientVersion : EGL_CONTEXT_CLIENT_VERSION_ES2;
+}
+} // namespace
 
 std::shared_ptr<RenderContext> RenderContext::Create()
 {
@@ -101,6 +151,7 @@ RenderContextGL::RenderContextGL()
 
 RenderContextGL::~RenderContextGL()
 {
+    EraseGlState(this);
     if (eglDisplay_ == EGL_NO_DISPLAY) {
         return;
     }
@@ -200,59 +251,80 @@ bool RenderContextGL::Init()
         return false;
     }
 
-    unsigned int ret;
-    EGLint count;
-    EGLint config_attribs[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+    EGLint count = 0;
+    EGLint config_attribs_ES3[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
         EGL_ALPHA_SIZE, 8, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE };
 
     EGLint config_attribs_ES2[] = { EGL_SURFACE_TYPE,
         EGL_SWAP_BEHAVIOR_PRESERVED_BIT | EGL_PBUFFER_BIT | EGL_PIXMAP_BIT | EGL_WINDOW_BIT, EGL_RED_SIZE, 8,
         EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE };
 
-    ret = eglChooseConfig(eglDisplay_, config_attribs, &config_, 1, &count);
-    if (!(ret && static_cast<unsigned int>(count) >= 1)) {
-        ret = eglChooseConfig(eglDisplay_, config_attribs_ES2, &config_, 1, &count);
-        if (!(ret && static_cast<unsigned int>(count) >= 1)) {
+    static const EGLint context_attribs_ES3[] = {
+        EGL_CONTEXT_CLIENT_VERSION, EGL_CONTEXT_CLIENT_VERSION_ES3, EGL_NONE
+    };
+    static const EGLint context_attribs_ES2[] = {
+        EGL_CONTEXT_CLIENT_VERSION, EGL_CONTEXT_CLIENT_VERSION_ES2, EGL_NONE
+    };
+
+    int32_t chosenVersion = EGL_CONTEXT_CLIENT_VERSION_ES2;
+    if (eglChooseConfig(eglDisplay_, config_attribs_ES3, &config_, 1, &count) && count >= 1) {
+        eglContext_ = eglCreateContext(eglDisplay_, config_, EGL_NO_CONTEXT, context_attribs_ES3);
+        if (eglContext_ != EGL_NO_CONTEXT) {
+            chosenVersion = EGL_CONTEXT_CLIENT_VERSION_ES3;
+        }
+    }
+
+    if (eglContext_ == EGL_NO_CONTEXT) {
+        count = 0;
+        if (!eglChooseConfig(eglDisplay_, config_attribs_ES2, &config_, 1, &count) || count < 1) {
             ROSEN_LOGE("RenderContextGL Failed to eglChooseConfig");
             DumpEglConfigs(eglDisplay_);
             return false;
         }
+        eglContext_ = eglCreateContext(eglDisplay_, config_, EGL_NO_CONTEXT, context_attribs_ES2);
+        if (eglContext_ == EGL_NO_CONTEXT) {
+            ROSEN_LOGE("RenderContextGL Failed to create egl context %x", eglGetError());
+            return false;
+        }
+        chosenVersion = EGL_CONTEXT_CLIENT_VERSION_ES2;
     }
 
-    static const EGLint context_attribs[] = { EGL_CONTEXT_CLIENT_VERSION, EGL_CONTEXT_CLIENT_VERSION_NUM, EGL_NONE };
-
-    eglContext_ = eglCreateContext(eglDisplay_, config_, EGL_NO_CONTEXT, context_attribs);
-    if (eglContext_ == EGL_NO_CONTEXT) {
-        ROSEN_LOGE("RenderContextGL Failed to create egl context %x", eglGetError());
-        return false;
-    }
+    SetGlClientVersion(this, chosenVersion);
     CreatePbufferSurface();
     if (!eglMakeCurrent(eglDisplay_, pbufferSurface_, pbufferSurface_, eglContext_)) {
         ROSEN_LOGE("RenderContextGL Failed to make current on surface %p, error is %x", pbufferSurface_, eglGetError());
         return false;
     }
 
-    ROSEN_LOGD("RenderContextGL Create EGL context successfully, version %d.%d", major, minor);
+    ROSEN_LOGD("RenderContextGL Create EGL context (ES %d) successfully, version %d.%d",
+        chosenVersion, major, minor);
     return true;
 }
 
 void RenderContextGL::MakeCurrent(EGLSurface surface, EGLContext context)
 {
-    if (surface == EGL_NO_SURFACE) {
-        if (!eglMakeCurrent(eglDisplay_, EGL_NO_SURFACE, EGL_NO_SURFACE, context)) {
-            ROSEN_LOGE("Failed to make current on surface %p, error is %x", surface, eglGetError());
-        }
-    } else {
-        if (!eglMakeCurrent(eglDisplay_, surface, surface, eglContext_)) {
-            ROSEN_LOGE("Failed to make current on surface %p, error is %x", surface, eglGetError());
-        }
+    if (eglDisplay_ == EGL_NO_DISPLAY) {
+        return;
+    }
+    EGLContext targetContext = (surface == EGL_NO_SURFACE)
+        ? context
+        : ((context != EGL_NO_CONTEXT) ? context : eglContext_);
+    if (eglGetCurrentDisplay() == eglDisplay_ &&
+        eglGetCurrentContext() == targetContext &&
+        eglGetCurrentSurface(EGL_DRAW) == surface &&
+        eglGetCurrentSurface(EGL_READ) == surface) {
+        return;
+    }
+    if (!eglMakeCurrent(eglDisplay_, surface, surface, targetContext)) {
+        ROSEN_LOGE("Failed to make current on surface %p, error is %x", surface, eglGetError());
     }
 }
 
 void RenderContextGL::CreateShareContext()
 {
     std::unique_lock<std::mutex> lock(shareContextMutex_);
-    static const EGLint context_attribs[] = {EGL_CONTEXT_CLIENT_VERSION, EGL_CONTEXT_CLIENT_VERSION_NUM, EGL_NONE};
+    const int32_t clientVer = GetGlClientVersion(this);
+    const EGLint context_attribs[] = { EGL_CONTEXT_CLIENT_VERSION, clientVer, EGL_NONE };
     eglShareContext_ = eglCreateContext(eglDisplay_, config_, eglContext_, context_attribs);
     if (eglShareContext_ == EGL_NO_CONTEXT) {
         ROSEN_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
@@ -319,11 +391,17 @@ void RenderContextGL::DestroySharedSource()
         eglMakeCurrent(eglDisplay_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     }
 
+    InvalidateCachedSurface(this);
     surface_ = nullptr;
 }
 
 void RenderContextGL::DestroyEGLSurface(EGLSurface surface)
 {
+    if (surface == eglSurface_) {
+        InvalidateCachedSurface(this);
+        surface_ = nullptr;
+        eglSurface_ = EGL_NO_SURFACE;
+    }
     if (!eglDestroySurface(eglDisplay_, surface)) {
         ROSEN_LOGE("Failed to DestroyEGLSurface surface %p, error is %x", surface, eglGetError());
     }
@@ -348,6 +426,8 @@ EGLSurface RenderContextGL::CreateEGLSurface(EGLNativeWindowType eglNativeWindow
 
     ROSEN_LOGD("CreateEGLSurface: %p", surface);
 
+    InvalidateCachedSurface(this);
+    surface_ = nullptr;
     eglSurface_ = surface;
     return surface;
 }
@@ -379,9 +459,25 @@ bool RenderContextGL::SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawi
 
 std::shared_ptr<Drawing::Surface> RenderContextGL::AcquireSurface(int width, int height)
 {
+    if (width <= 0 || height <= 0) {
+        return nullptr;
+    }
     if (!SetUpGpuContext()) {
         ROSEN_LOGE("GPUContext is not ready!!!");
         return nullptr;
+    }
+    if (surface_ != nullptr) {
+        std::lock_guard<std::mutex> lock(g_glStateMutex);
+        auto it = g_glStates.find(this);
+        if (it != g_glStates.end() &&
+            it->second.surfaceCacheValid &&
+            it->second.cachedWidth == width &&
+            it->second.cachedHeight == height &&
+            it->second.cachedColorSpace == colorSpace_ &&
+            it->second.cachedEglSurface == eglSurface_ &&
+            it->second.cachedEglContext == eglContext_) {
+            return surface_;
+        }
     }
     std::shared_ptr<Drawing::ColorSpace> colorSpace = nullptr;
     struct Drawing::FrameBuffer bufferInfo;
@@ -409,8 +505,20 @@ std::shared_ptr<Drawing::Surface> RenderContextGL::AcquireSurface(int width, int
     surface_ = std::make_shared<Drawing::Surface>();
     if (!surface_->Bind(bufferInfo)) {
         ROSEN_LOGW("Drawing::Surface surface_ is nullptr");
+        InvalidateCachedSurface(this);
         surface_ = nullptr;
         return nullptr;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(g_glStateMutex);
+        auto& state = g_glStates[this];
+        state.cachedWidth = width;
+        state.cachedHeight = height;
+        state.cachedColorSpace = colorSpace_;
+        state.cachedEglSurface = eglSurface_;
+        state.cachedEglContext = eglContext_;
+        state.surfaceCacheValid = true;
     }
 
     ROSEN_LOGD("CreateCanvas successfully!!!");
@@ -451,14 +559,19 @@ void RenderContextGL::DamageFrame(const std::vector<RectI> &rects)
     }
     RS_TRACE_FUNC();
 
+    auto setDamageRegionFunc = GetEGLSetDamageRegionKHRFunc();
+    if (setDamageRegionFunc == nullptr) {
+        return;
+    }
+
     size_t size = rects.size();
     if (size == 0) {
         ROSEN_LOGD("invalid rects size");
         return;
     }
 
-    EGLint eglRect[size * 4]; // 4 is size of RectI.
-    int index = 0;
+    std::vector<EGLint> eglRect(size * 4); // 4 is size of RectI.
+    size_t index = 0;
     for (const RectI& rect : rects) {
         eglRect[index * 4] = rect.left_; // 4 is size of RectI.
         eglRect[index * 4 + 1] = rect.top_; // 4 is size of RectI.
@@ -467,7 +580,7 @@ void RenderContextGL::DamageFrame(const std::vector<RectI> &rects)
         index++;
     }
 
-    EGLBoolean ret = GetEGLSetDamageRegionKHRFunc()(eglDisplay_, eglSurface_, eglRect, size);
+    EGLBoolean ret = setDamageRegionFunc(eglDisplay_, eglSurface_, eglRect.data(), static_cast<EGLint>(size));
     if (ret == EGL_FALSE) {
         ROSEN_LOGE("eglSetDamageRegionKHR is failed");
     }
@@ -486,7 +599,11 @@ void RenderContextGL::ClearRedundantResources()
 
 bool RenderContextGL::AbandonContext()
 {
-    eglMakeCurrent(eglDisplay_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    InvalidateCachedSurface(this);
+    surface_ = nullptr;
+    if (eglDisplay_ != EGL_NO_DISPLAY) {
+        eglMakeCurrent(eglDisplay_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    }
     return true;
 }
 
