@@ -29,6 +29,8 @@ AndroidSurfaceTextureGL::~AndroidSurfaceTextureGL()
     if (cachedImage_ != nullptr) {
         cachedImage_.reset();
     }
+    cachedTextureId_ = 0;
+    cachedGpuContext_ = nullptr;
     RSSurfaceTextureAttachCallBack attachCallback = GetAttach();
     if (textureId_ > 0 && attachCallback != nullptr) {
         attachCallback(textureId_, false);
@@ -70,6 +72,9 @@ void AndroidSurfaceTextureGL::OnBufferAvailable()
 
 bool AndroidSurfaceTextureGL::OnInitializeTexture()
 {
+    cachedImage_.reset();
+    cachedTextureId_ = 0;
+    cachedGpuContext_ = nullptr;
     glGenTextures(1, &textureId_); // 1: generate texture id count
     RSSurfaceTextureAttachCallBack attachCallback = GetAttach();
     if (attachCallback == nullptr) {
@@ -84,6 +89,17 @@ bool AndroidSurfaceTextureGL::OnInitializeTexture()
 
 bool AndroidSurfaceTextureGL::OnCreateTextureImage(RSPaintFilterCanvas& canvas)
 {
+    if (textureId_ == 0) {
+        return false;
+    }
+    auto gpuContext = canvas.GetGPUContext();
+    if (gpuContext == nullptr) {
+        ROSEN_LOGE("AndroidSurfaceTextureGL::OnCreateTextureImage gpuContext is nullptr");
+        return false;
+    }
+    if (cachedImage_ != nullptr && cachedTextureId_ == textureId_ && cachedGpuContext_ == gpuContext.get()) {
+        return true;
+    }
     if (!cachedImage_) {
         cachedImage_ = std::make_shared<Drawing::Image>();
     }
@@ -100,12 +116,17 @@ bool AndroidSurfaceTextureGL::OnCreateTextureImage(RSPaintFilterCanvas& canvas)
     textureInfo.SetFormat(GL_RGBA8_OES);
     Drawing::BitmapFormat fmt =
         Drawing::BitmapFormat{ Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
-    bool ret = cachedImage_->BuildFromTexture(*canvas.GetGPUContext(), textureInfo,
+    bool ret = cachedImage_->BuildFromTexture(*gpuContext, textureInfo,
         Drawing::TextureOrigin::TOP_LEFT, fmt, nullptr);
     if (!ret) {
+        cachedImage_.reset();
+        cachedTextureId_ = 0;
+        cachedGpuContext_ = nullptr;
         ROSEN_LOGE("AndroidSurfaceTextureGL::OnCreateTextureImage BuildFromTexture failed");
         return false;
     }
+    cachedTextureId_ = textureId_;
+    cachedGpuContext_ = gpuContext.get();
     return true;
 }
 

@@ -25,6 +25,7 @@
 #include <GLES2/gl2ext.h>
 #include <GLES/gl.h>
 #include <GLES/glext.h>
+#include <cstdint>
 #include <memory>
 
 #include "rs_surface_android.h"
@@ -54,6 +55,9 @@ private:
     bool SetupGrContext() override;
     std::shared_ptr<RenderContextGL> GetRenderContextGL() const;
     EGLSurface eglSurface_ = EGL_NO_SURFACE;
+    int32_t cachedWidth_ = 0;
+    int32_t cachedHeight_ = 0;
+    uint64_t flushFrameCount_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

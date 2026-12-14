@@ -1,21 +1,28 @@
 package app.hackeris.hoa
 
-import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import app.hackeris.hoa.hap.ElfPatchCache
 import app.hackeris.hoa.hap.HapExtractor
 import app.hackeris.hoa.hap.HapInstaller
+import app.hackeris.hoa.logging.BootProfiler
+import app.hackeris.hoa.logging.LogCollector
 import java.io.File
 
 class DevTestActivity : AppCompatActivity() {
 
     private lateinit var statusText: TextView
+    private lateinit var diagnosticsText: TextView
     private lateinit var extractButton: Button
     private lateinit var launchButton: Button
+    private lateinit var copyDiagButton: Button
+    private lateinit var clearCacheButton: Button
 
     // If provided via intent extras, these override the hardcoded test HAP.
     private val targetBundle by lazy { intent.getStringExtra("targetBundle") }
@@ -39,8 +46,33 @@ class DevTestActivity : AppCompatActivity() {
         setContentView(R.layout.activity_devtest)
 
         statusText = findViewById(R.id.devtest_status)
+        diagnosticsText = findViewById(R.id.devtest_diagnostics)
         extractButton = findViewById(R.id.devtest_extract_button)
         launchButton = findViewById(R.id.devtest_launch_button)
+        copyDiagButton = findViewById(R.id.devtest_copy_diag_button)
+        clearCacheButton = findViewById(R.id.devtest_clear_cache_button)
+
+        copyDiagButton.setOnClickListener {
+            Thread {
+                val report = LogCollector.buildDiagnosticText(this)
+                runOnUiThread {
+                    val cm = getSystemService(ClipboardManager::class.java)
+                    cm?.setPrimaryClip(ClipData.newPlainText("HOA Diagnostics", report))
+                    Toast.makeText(this, R.string.toast_diagnostics_copied, Toast.LENGTH_SHORT).show()
+                }
+            }.start()
+        }
+
+        clearCacheButton.setOnClickListener {
+            val cleared = ElfPatchCache.invalidateAll(File(filesDir, "hap"))
+            val msg = if (cleared > 0) {
+                getString(R.string.toast_elf_cache_cleared_fmt, cleared)
+            } else {
+                getString(R.string.toast_elf_cache_empty)
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            refreshDiagnostics()
+        }
 
         if (autoLaunch) {
             extractButton.isEnabled = false
@@ -48,14 +80,10 @@ class DevTestActivity : AppCompatActivity() {
             Log.e(TAG, "Auto-launch mode bundle=$bundleName module=$moduleName ability=$abilityName installHapPath=$installHapPath")
 
             if (installHapPath != null) {
-                // Install HAP from device path, then launch.
                 installAndLaunch()
             } else if (targetBundle != null) {
-                // External target — HAP is already installed via MainActivity.
-                // No extraction needed.
                 launchHap()
             } else {
-                // Default test HAP from assets — extract first.
                 extractAndLaunch()
             }
         } else {
@@ -70,12 +98,14 @@ class DevTestActivity : AppCompatActivity() {
         }
 
         refreshStatus()
+        refreshDiagnostics()
         Log.e(TAG, "DevTestActivity created, autoLaunch=$autoLaunch params=${targetBundle != null}")
     }
 
     override fun onResume() {
         super.onResume()
         refreshStatus()
+        refreshDiagnostics()
     }
 
     private fun extractInBackground() {
@@ -89,6 +119,7 @@ class DevTestActivity : AppCompatActivity() {
                         Toast.makeText(this, getString(R.string.toast_extract_failed), Toast.LENGTH_LONG).show()
                     }
                     refreshStatus()
+                    refreshDiagnostics()
                     extractButton.isEnabled = true
                     extractButton.text = getString(R.string.btn_re_extract)
                 }
@@ -120,6 +151,7 @@ class DevTestActivity : AppCompatActivity() {
                 Log.e(TAG, "Installed OK: bundle=${installed.bundleName} module=${installed.moduleName} ability=${installed.mainAbility}")
                 runOnUiThread {
                     refreshStatus()
+                    refreshDiagnostics()
                     Toast.makeText(this, "Installed ${installed.bundleName}/${installed.mainAbility}", Toast.LENGTH_SHORT).show()
                     launchHap(installed.bundleName, installed.moduleName, installed.mainAbility)
                 }
@@ -173,7 +205,6 @@ class DevTestActivity : AppCompatActivity() {
     }
 
     private fun launchHap(bundle: String, module: String, ability: String) {
-        // Validate target module exists on disk.
         val fullName = "$bundle.$module"
         val moduleDir = File(filesDir, "hap/$fullName")
         if (!moduleDir.isDirectory || moduleDir.listFiles()?.isEmpty() == true) {
@@ -197,11 +228,37 @@ class DevTestActivity : AppCompatActivity() {
             launchButton.text = getString(R.string.btn_launch_test_hap)
         } else {
             statusText.text = getString(R.string.devtest_status_not_extracted)
-            launchButton.isEnabled = targetBundle != null  // allow direct launch of installed HAPs
+            launchButton.isEnabled = targetBundle != null
             if (targetBundle != null) {
                 launchButton.text = "Launch $bundleName"
             }
         }
+    }
+
+    private fun refreshDiagnostics() {
+        val slots = ProcessSlotManager.getSlotStatus(this).filter { it.state != "free" }
+        val cacheStats = ElfPatchCache.collectAllStats(File(filesDir, "hap"))
+        val lastHap = BootProfiler.loadLastHapBoot(filesDir)
+
+        val summary = buildString {
+            append("Active slots: ${slots.size}/${ProcessSlotManager.MAX_SLOTS}\n")
+            for (s in slots) {
+                append("  :hap${s.slot} pid=${s.pid ?: "-"} ${s.bundleName ?: "?"}")
+                if (s.rssKb != null) append(" ${"%.1f".format(s.rssKb / 1024.0)}MB")
+                if (s.uptimeMs != null) append(" ${s.uptimeMs / 1000L}s")
+                append('\n')
+            }
+            append("ELF cache: ${cacheStats.cachedModules}/${cacheStats.totalModulesWithSo} modules (${cacheStats.totalCachedSoFiles} .so)\n")
+            if (lastHap != null) {
+                append("Last HAP boot: ${lastHap.bundleName}/${lastHap.moduleName} ")
+                append("${lastHap.totalDurationMs}ms")
+                lastHap.elfCacheHit?.let { append(" cache=${if (it) "HIT" else "MISS"}") }
+                if (lastHap.failedLibsCount > 0) append(" [${lastHap.failedLibsCount} lib FAIL]")
+            } else {
+                append("Last HAP boot: (none yet)")
+            }
+        }
+        diagnosticsText.text = summary
     }
 
     companion object {

@@ -4,212 +4,61 @@
 #include <stdlib.h>
 
 void OH_Drawing_AddTextStyleDecoration(void) {}
-intptr_t OH_Drawing_BrushGetAlphaFloat(void) { return 0; }
-intptr_t OH_Drawing_BrushGetBlueFloat(void) { return 0; }
-void OH_Drawing_BrushGetFilter(void) {}
-intptr_t OH_Drawing_BrushGetGreenFloat(void) { return 0; }
-intptr_t OH_Drawing_BrushGetRedFloat(void) { return 0; }
-void OH_Drawing_BrushSetBlendMode(void) {}
-intptr_t OH_Drawing_BrushSetColor4f(void) { return 0; }
-void OH_Drawing_BrushSetFilter(void) {}
-void OH_Drawing_BrushSetShaderEffect(void) {}
-void OH_Drawing_BrushSetShadowLayer(void) {}
-void OH_Drawing_CanvasAttachBrush(void) {}
-void OH_Drawing_CanvasAttachPen(void) {}
-void OH_Drawing_CanvasClipPath(void) {}
-void OH_Drawing_CanvasClipRect(void) {}
-intptr_t OH_Drawing_CanvasClipRegion(void) { return 0; }
-void OH_Drawing_CanvasClipRoundRect(void) {}
-void OH_Drawing_CanvasConcatMatrix(void) {}
-void *OH_Drawing_CanvasCreateWithPixelMap(void) { return calloc(1, 64); }
-void OH_Drawing_CanvasDetachBrush(void) {}
-void OH_Drawing_CanvasDetachPen(void) {}
-void OH_Drawing_CanvasDrawArc(void) {}
-intptr_t OH_Drawing_CanvasDrawArcWithCenter(void) { return 0; }
-void OH_Drawing_CanvasDrawBackground(void) {}
-void OH_Drawing_CanvasDrawBitmap(void) {}
-void OH_Drawing_CanvasDrawBitmapRect(void) {}
-void OH_Drawing_CanvasDrawCircle(void) {}
-intptr_t OH_Drawing_CanvasDrawGlyphs(void) { return 0; }
-void OH_Drawing_CanvasDrawImageRect(void) {}
-void OH_Drawing_CanvasDrawImageRectWithSrc(void) {}
-void OH_Drawing_CanvasDrawLine(void) {}
-intptr_t OH_Drawing_CanvasDrawNestedRoundRect(void) { return 0; }
-void OH_Drawing_CanvasDrawOval(void) {}
-void OH_Drawing_CanvasDrawPath(void) {}
-intptr_t OH_Drawing_CanvasDrawPixelMapMesh(void) { return 0; }
-intptr_t OH_Drawing_CanvasDrawPixelMapNine(void) { return 0; }
-void OH_Drawing_CanvasDrawPixelMapRect(void) {}
-intptr_t OH_Drawing_CanvasDrawPixelMapRectConstraint(void) { return 0; }
-intptr_t OH_Drawing_CanvasDrawPoint(void) { return 0; }
-void OH_Drawing_CanvasDrawPoints(void) {}
-intptr_t OH_Drawing_CanvasDrawRecordCmd(void) { return 0; }
-intptr_t OH_Drawing_CanvasDrawRecordCmdNesting(void) { return 0; }
-void OH_Drawing_CanvasDrawRect(void) {}
-void OH_Drawing_CanvasDrawRegion(void) {}
-void OH_Drawing_CanvasDrawRoundRect(void) {}
-void OH_Drawing_CanvasDrawShadow(void) {}
-intptr_t OH_Drawing_CanvasDrawSingleCharacter(void) { return 0; }
-intptr_t OH_Drawing_CanvasDrawSingleCharacterWithFeatures(void) { return 0; }
-void OH_Drawing_CanvasDrawTextBlob(void) {}
-void OH_Drawing_CanvasDrawVertices(void) {}
-intptr_t OH_Drawing_CanvasGetImageInfo(void) { return 0; }
-void OH_Drawing_CanvasGetLocalClipBounds(void) {}
-void OH_Drawing_CanvasGetTotalMatrix(void) {}
-intptr_t OH_Drawing_CanvasIsClipEmpty(void) { return 0; }
-intptr_t OH_Drawing_CanvasIsOpaque(void) { return 0; }
-intptr_t OH_Drawing_CanvasQuickRejectPath(void) { return 0; }
-intptr_t OH_Drawing_CanvasQuickRejectRect(void) { return 0; }
-bool OH_Drawing_CanvasReadPixels(void) { return false; }
-bool OH_Drawing_CanvasReadPixelsToBitmap(void) { return false; }
-intptr_t OH_Drawing_CanvasResetClip(void) { return 0; }
-void OH_Drawing_CanvasResetMatrix(void) {}
-void OH_Drawing_CanvasRotate(void) {}
-void OH_Drawing_CanvasSaveLayer(void) {}
-void OH_Drawing_CanvasScale(void) {}
-void OH_Drawing_CanvasSetMatrix(void) {}
-void OH_Drawing_CanvasSkew(void) {}
-void OH_Drawing_CanvasTranslate(void) {}
 void OH_Drawing_ClearFontCaches(void) {}
-void *OH_Drawing_ColorFilterCreateBlendMode(void) { return calloc(1, 64); }
-void *OH_Drawing_ColorFilterCreateCompose(void) { return calloc(1, 64); }
-void *OH_Drawing_ColorFilterCreateLighting(void) { return calloc(1, 64); }
-void *OH_Drawing_ColorFilterCreateLinearToSrgbGamma(void) { return calloc(1, 64); }
-void *OH_Drawing_ColorFilterCreateLuma(void) { return calloc(1, 64); }
-void *OH_Drawing_ColorFilterCreateMatrix(void) { return calloc(1, 64); }
-void *OH_Drawing_ColorFilterCreateSrgbGammaToLinear(void) { return calloc(1, 64); }
-void OH_Drawing_ColorFilterDestroy(void) {}
-void *OH_Drawing_ColorSpaceCreateSrgb(void) { return calloc(1, 64); }
-void *OH_Drawing_ColorSpaceCreateSrgbLinear(void) { return calloc(1, 64); }
-void OH_Drawing_ColorSpaceDestroy(void) {}
 void *OH_Drawing_CopyTextShadow(void) { return calloc(1, 64); }
 void *OH_Drawing_CopyTextStyle(void) { return calloc(1, 64); }
 void *OH_Drawing_CopyTypographyStyle(void) { return calloc(1, 64); }
-void *OH_Drawing_CreateComposePathEffect(void) { return calloc(1, 64); }
-void *OH_Drawing_CreateCornerPathEffect(void) { return calloc(1, 64); }
-void *OH_Drawing_CreateDashPathEffect(void) { return calloc(1, 64); }
-void *OH_Drawing_CreateDiscretePathEffect(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateFontCollection(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateFontDescriptor(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateFontParser(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateLineTypography(void) { return calloc(1, 64); }
-void *OH_Drawing_CreatePathDashEffect(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateSharedFontCollection(void) { return calloc(1, 64); }
-void *OH_Drawing_CreateSumPathEffect(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateTextShadow(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateTextStyle(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateTextTab(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateTypography(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateTypographyHandler(void) { return calloc(1, 64); }
 void *OH_Drawing_CreateTypographyStyle(void) { return calloc(1, 64); }
-void OH_Drawing_DestroyFontCollection(void) {}
-void OH_Drawing_DestroyFontDescriptor(void) {}
-void OH_Drawing_DestroyFontDescriptors(void) {}
-void OH_Drawing_DestroyFontFullDescriptor(void) {}
-void OH_Drawing_DestroyFontFullDescriptors(void) {}
-void OH_Drawing_DestroyFontParser(void) {}
-void OH_Drawing_DestroyFontVariationAxis(void) {}
-void OH_Drawing_DestroyFontVariationInstance(void) {}
-void OH_Drawing_DestroyLineMetrics(void) {}
-void OH_Drawing_DestroyLineTypography(void) {}
-void OH_Drawing_DestroyPositionAndAffinity(void) {}
-void OH_Drawing_DestroyRunGlyphAdvances(void) {}
-void OH_Drawing_DestroyRunGlyphs(void) {}
-void OH_Drawing_DestroyRunImageBounds(void) {}
-void OH_Drawing_DestroyRunPositions(void) {}
-void OH_Drawing_DestroyRunStringIndices(void) {}
-void OH_Drawing_DestroyRuns(void) {}
-void OH_Drawing_DestroySystemFontConfigInfo(void) {}
-void OH_Drawing_DestroySystemFontFullNames(void) {}
-void OH_Drawing_DestroySystemFontList(void) {}
-void OH_Drawing_DestroyTextLine(void) {}
-void OH_Drawing_DestroyTextLines(void) {}
-void OH_Drawing_DestroyTextShadow(void) {}
-void OH_Drawing_DestroyTextShadows(void) {}
-void OH_Drawing_DestroyTextStyle(void) {}
-void OH_Drawing_DestroyTextTab(void) {}
-void OH_Drawing_DestroyTypography(void) {}
-void OH_Drawing_DestroyTypographyHandler(void) {}
-void OH_Drawing_DestroyTypographyStyle(void) {}
+static uint8_t g_global_font_collection[64];
+
+void OH_Drawing_DestroyFontCollection(void *p) { if (p && p != g_global_font_collection) free(p); }
+void OH_Drawing_DestroyFontDescriptor(void *p) { free(p); }
+void OH_Drawing_DestroyFontDescriptors(void *p) { free(p); }
+void OH_Drawing_DestroyFontFullDescriptor(void *p) { free(p); }
+void OH_Drawing_DestroyFontFullDescriptors(void *p) { free(p); }
+void OH_Drawing_DestroyFontParser(void *p) { free(p); }
+void OH_Drawing_DestroyFontVariationAxis(void *p) { free(p); }
+void OH_Drawing_DestroyFontVariationInstance(void *p) { free(p); }
+void OH_Drawing_DestroyLineMetrics(void *p) { free(p); }
+void OH_Drawing_DestroyLineTypography(void *p) { free(p); }
+void OH_Drawing_DestroyPositionAndAffinity(void *p) { free(p); }
+void OH_Drawing_DestroyRunGlyphAdvances(void *p) { free(p); }
+void OH_Drawing_DestroyRunGlyphs(void *p) { free(p); }
+void OH_Drawing_DestroyRunImageBounds(void *p) { free(p); }
+void OH_Drawing_DestroyRunPositions(void *p) { free(p); }
+void OH_Drawing_DestroyRunStringIndices(void *p) { free(p); }
+void OH_Drawing_DestroyRuns(void *p) { free(p); }
+void OH_Drawing_DestroySystemFontConfigInfo(void *p) { free(p); }
+void OH_Drawing_DestroySystemFontFullNames(void *p) { free(p); }
+void OH_Drawing_DestroySystemFontList(void *p) { free(p); }
+void OH_Drawing_DestroyTextLine(void *p) { free(p); }
+void OH_Drawing_DestroyTextLines(void *p) { free(p); }
+void OH_Drawing_DestroyTextShadow(void *p) { free(p); }
+void OH_Drawing_DestroyTextShadows(void *p) { free(p); }
+void OH_Drawing_DestroyTextStyle(void *p) { free(p); }
+void OH_Drawing_DestroyTextTab(void *p) { free(p); }
+void OH_Drawing_DestroyTypography(void *p) { free(p); }
+void OH_Drawing_DestroyTypographyHandler(void *p) { free(p); }
+void OH_Drawing_DestroyTypographyStyle(void *p) { free(p); }
 void OH_Drawing_DisableFontCollectionFallback(void) {}
 void OH_Drawing_DisableFontCollectionSystemFont(void) {}
-void *OH_Drawing_FilterCreate(void) { return calloc(1, 64); }
-void OH_Drawing_FilterDestroy(void) {}
-void OH_Drawing_FilterGetColorFilter(void) {}
-void OH_Drawing_FilterSetColorFilter(void) {}
-void OH_Drawing_FilterSetImageFilter(void) {}
-void OH_Drawing_FilterSetMaskFilter(void) {}
-intptr_t OH_Drawing_FontArgumentsAddVariation(void) { return 0; }
-void *OH_Drawing_FontArgumentsCreate(void) { return calloc(1, 64); }
-intptr_t OH_Drawing_FontArgumentsDestroy(void) { return 0; }
-intptr_t OH_Drawing_FontCountText(void) { return 0; }
-void *OH_Drawing_FontCreate(void) { return calloc(1, 64); }
-void OH_Drawing_FontDestroy(void) {}
-intptr_t OH_Drawing_FontFeaturesAddFeature(void) { return 0; }
-void *OH_Drawing_FontFeaturesCreate(void) { return calloc(1, 64); }
-intptr_t OH_Drawing_FontFeaturesDestroy(void) { return 0; }
-intptr_t OH_Drawing_FontGetBounds(void) { return 0; }
-intptr_t OH_Drawing_FontGetEdging(void) { return 0; }
-intptr_t OH_Drawing_FontGetHinting(void) { return 0; }
-float OH_Drawing_FontGetMetrics(void) { return 0.0f; }
-intptr_t OH_Drawing_FontGetPathForGlyph(void) { return 0; }
-intptr_t OH_Drawing_FontGetPos(void) { return 0; }
-float OH_Drawing_FontGetScaleX(void) { return 0.0f; }
-intptr_t OH_Drawing_FontGetSpacing(void) { return 0; }
-intptr_t OH_Drawing_FontGetTextPath(void) { return 0; }
-intptr_t OH_Drawing_FontGetTextPathWithFallback(void) { return 0; }
-float OH_Drawing_FontGetTextSize(void) { return 0.0f; }
-float OH_Drawing_FontGetTextSkewX(void) { return 0.0f; }
-void *OH_Drawing_FontGetTypeface(void) { return NULL; }
-void OH_Drawing_FontGetWidths(void) {}
-intptr_t OH_Drawing_FontGetWidthsBounds(void) { return 0; }
-bool OH_Drawing_FontIsBaselineSnap(void) { return false; }
-bool OH_Drawing_FontIsEmbeddedBitmaps(void) { return false; }
-bool OH_Drawing_FontIsFakeBoldText(void) { return false; }
-bool OH_Drawing_FontIsForceAutoHinting(void) { return false; }
-bool OH_Drawing_FontIsLinearText(void) { return false; }
-bool OH_Drawing_FontIsSubpixel(void) { return false; }
-intptr_t OH_Drawing_FontIsThemeFontFollowed(void) { return 0; }
-intptr_t OH_Drawing_FontMeasureSingleCharacter(void) { return 0; }
-intptr_t OH_Drawing_FontMeasureSingleCharacterWithFeatures(void) { return 0; }
-intptr_t OH_Drawing_FontMeasureText(void) { return 0; }
-intptr_t OH_Drawing_FontMeasureTextWithBrushOrPen(void) { return 0; }
-void *OH_Drawing_FontMgrCreate(void) { return calloc(1, 64); }
-void *OH_Drawing_FontMgrCreateFontStyleSet(void) { return calloc(1, 64); }
-void OH_Drawing_FontMgrDestroy(void) {}
-void OH_Drawing_FontMgrDestroyFamilyName(void) {}
-void OH_Drawing_FontMgrDestroyFontStyleSet(void) {}
-intptr_t OH_Drawing_FontMgrGetFamilyCount(void) { return 0; }
-void *OH_Drawing_FontMgrGetFamilyName(void) { return NULL; }
-void *OH_Drawing_FontMgrMatchFamily(void) { return NULL; }
-void *OH_Drawing_FontMgrMatchFamilyStyle(void) { return NULL; }
-void *OH_Drawing_FontMgrMatchFamilyStyleCharacter(void) { return NULL; }
 void *OH_Drawing_FontParserGetFontByName(void) { return NULL; }
 void *OH_Drawing_FontParserGetSystemFontList(void) { return NULL; }
-void OH_Drawing_FontSetBaselineSnap(void) {}
-void OH_Drawing_FontSetEdging(void) {}
-void OH_Drawing_FontSetEmbeddedBitmaps(void) {}
-void OH_Drawing_FontSetFakeBoldText(void) {}
-void OH_Drawing_FontSetForceAutoHinting(void) {}
-void OH_Drawing_FontSetHinting(void) {}
-void OH_Drawing_FontSetLinearText(void) {}
-void OH_Drawing_FontSetScaleX(void) {}
-void OH_Drawing_FontSetSubpixel(void) {}
-void OH_Drawing_FontSetTextSize(void) {}
-void OH_Drawing_FontSetTextSkewX(void) {}
-intptr_t OH_Drawing_FontSetThemeFontFollowed(void) { return 0; }
-void OH_Drawing_FontSetTypeface(void) {}
-intptr_t OH_Drawing_FontStyleSetCount(void) { return 0; }
-void *OH_Drawing_FontStyleSetCreateTypeface(void) { return calloc(1, 64); }
-void OH_Drawing_FontStyleSetFreeStyleName(void) {}
-intptr_t OH_Drawing_FontStyleSetGetStyle(void) { return 0; }
-void *OH_Drawing_FontStyleSetMatchStyle(void) { return NULL; }
-intptr_t OH_Drawing_FontTextToGlyphs(void) { return 0; }
 intptr_t OH_Drawing_GetAffinityFromPositionAndAffinity(void) { return 0; }
 float OH_Drawing_GetBottomFromTextBox(void) { return 0.0f; }
 intptr_t OH_Drawing_GetDrawingArraySize(void) { return 0; }
 intptr_t OH_Drawing_GetEndFromRange(void) { return 0; }
-void *OH_Drawing_GetFontCollectionGlobalInstance(void) { return NULL; }
+void *OH_Drawing_GetFontCollectionGlobalInstance(void) { return g_global_font_collection; }
 intptr_t OH_Drawing_GetFontCountFromBuffer(void) { return 0; }
 intptr_t OH_Drawing_GetFontCountFromFile(void) { return 0; }
 void *OH_Drawing_GetFontDescriptorByFullName(void) { return NULL; }
@@ -267,168 +116,12 @@ intptr_t OH_Drawing_GetTypographyStyleAttributeBool(void) { return 0; }
 intptr_t OH_Drawing_GetTypographyStyleAttributeDouble(void) { return 0; }
 intptr_t OH_Drawing_GetTypographyStyleAttributeDoubleArray(void) { return 0; }
 intptr_t OH_Drawing_GetTypographyStyleAttributeInt(void) { return 0; }
-void *OH_Drawing_GpuContextCreate(void) { return calloc(1, 64); }
-void *OH_Drawing_GpuContextCreateFromGL(void) { return calloc(1, 64); }
-void OH_Drawing_GpuContextDestroy(void) {}
-bool OH_Drawing_ImageBuildFromBitmap(void) { return false; }
-void *OH_Drawing_ImageCreate(void) { return calloc(1, 64); }
-void OH_Drawing_ImageDestroy(void) {}
-void *OH_Drawing_ImageFilterCreateBlur(void) { return calloc(1, 64); }
-void *OH_Drawing_ImageFilterCreateBlurWithCrop(void) { return calloc(1, 64); }
-void *OH_Drawing_ImageFilterCreateFromColorFilter(void) { return calloc(1, 64); }
-void *OH_Drawing_ImageFilterCreateFromShaderEffect(void) { return calloc(1, 64); }
-void *OH_Drawing_ImageFilterCreateOffset(void) { return calloc(1, 64); }
-void OH_Drawing_ImageFilterDestroy(void) {}
-intptr_t OH_Drawing_ImageGetHeight(void) { return 0; }
-void OH_Drawing_ImageGetImageInfo(void) {}
-intptr_t OH_Drawing_ImageGetWidth(void) { return 0; }
 bool OH_Drawing_IsFontSupportedFromBuffer(void) { return false; }
 bool OH_Drawing_IsFontSupportedFromPath(void) { return false; }
-intptr_t OH_Drawing_LatticeCreate(void) { return 0; }
-intptr_t OH_Drawing_LatticeDestroy(void) { return 0; }
 intptr_t OH_Drawing_LineMetricsGetSize(void) { return 0; }
 void *OH_Drawing_LineTypographyCreateLine(void) { return calloc(1, 64); }
 intptr_t OH_Drawing_LineTypographyGetLineBreak(void) { return 0; }
-void *OH_Drawing_MaskFilterCreateBlur(void) { return calloc(1, 64); }
-void OH_Drawing_MaskFilterDestroy(void) {}
 void *OH_Drawing_MatchFontDescriptors(void) { return NULL; }
-void OH_Drawing_MatrixConcat(void) {}
-void *OH_Drawing_MatrixCreateRotation(void) { return calloc(1, 64); }
-void *OH_Drawing_MatrixCreateScale(void) { return calloc(1, 64); }
-void *OH_Drawing_MatrixCreateTranslation(void) { return calloc(1, 64); }
-bool OH_Drawing_MatrixInvert(void) { return false; }
-intptr_t OH_Drawing_MatrixIsAffine(void) { return 0; }
-void OH_Drawing_MatrixMapPoints(void) {}
-bool OH_Drawing_MatrixMapRect(void) { return false; }
-void OH_Drawing_MatrixPostRotate(void) {}
-void OH_Drawing_MatrixPostScale(void) {}
-void OH_Drawing_MatrixPostTranslate(void) {}
-intptr_t OH_Drawing_MatrixPreConcat(void) { return 0; }
-void OH_Drawing_MatrixPreRotate(void) {}
-void OH_Drawing_MatrixPreScale(void) {}
-intptr_t OH_Drawing_MatrixPreSkew(void) { return 0; }
-void OH_Drawing_MatrixPreTranslate(void) {}
-intptr_t OH_Drawing_MatrixRectStaysRect(void) { return 0; }
-void OH_Drawing_MatrixRotate(void) {}
-void OH_Drawing_MatrixScale(void) {}
-bool OH_Drawing_MatrixSetPolyToPoly(void) { return false; }
-bool OH_Drawing_MatrixSetRectToRect(void) { return false; }
-intptr_t OH_Drawing_MatrixSetSinCos(void) { return 0; }
-void OH_Drawing_MatrixTranslate(void) {}
-void *OH_Drawing_MemoryStreamCreate(void) { return calloc(1, 64); }
-void OH_Drawing_MemoryStreamDestroy(void) {}
-void OH_Drawing_PathAddArc(void) {}
-void OH_Drawing_PathAddCircle(void) {}
-void OH_Drawing_PathAddOval(void) {}
-void OH_Drawing_PathAddOvalWithInitialPoint(void) {}
-void OH_Drawing_PathAddPath(void) {}
-void OH_Drawing_PathAddPathWithMatrixAndMode(void) {}
-void OH_Drawing_PathAddPathWithMode(void) {}
-void OH_Drawing_PathAddPathWithOffsetAndMode(void) {}
-void OH_Drawing_PathAddPolygon(void) {}
-void OH_Drawing_PathAddRect(void) {}
-void OH_Drawing_PathAddRectWithInitialCorner(void) {}
-void OH_Drawing_PathAddRoundRect(void) {}
-intptr_t OH_Drawing_PathApproximate(void) { return 0; }
-void OH_Drawing_PathArcTo(void) {}
-bool OH_Drawing_PathBuildFromSvgString(void) { return false; }
-void OH_Drawing_PathClose(void) {}
-void OH_Drawing_PathConicTo(void) {}
-bool OH_Drawing_PathContains(void) { return false; }
-intptr_t OH_Drawing_PathConvertToSvgString(void) { return 0; }
-void *OH_Drawing_PathCopy(void) { return calloc(1, 64); }
-void *OH_Drawing_PathCreate(void) { return calloc(1, 64); }
-void OH_Drawing_PathCubicTo(void) {}
-void OH_Drawing_PathDestroy(void) {}
-void OH_Drawing_PathEffectDestroy(void) {}
-void OH_Drawing_PathGetBounds(void) {}
-intptr_t OH_Drawing_PathGetConicWeightData(void) { return 0; }
-intptr_t OH_Drawing_PathGetFillType(void) { return 0; }
-intptr_t OH_Drawing_PathGetLastPoint(void) { return 0; }
-float OH_Drawing_PathGetLength(void) { return 0.0f; }
-bool OH_Drawing_PathGetMatrix(void) { return false; }
-intptr_t OH_Drawing_PathGetPointData(void) { return 0; }
-bool OH_Drawing_PathGetPositionTangent(void) { return false; }
-intptr_t OH_Drawing_PathGetSegment(void) { return 0; }
-intptr_t OH_Drawing_PathGetVerbData(void) { return 0; }
-intptr_t OH_Drawing_PathInterpolate(void) { return 0; }
-bool OH_Drawing_PathIsClosed(void) { return false; }
-intptr_t OH_Drawing_PathIsEmpty(void) { return 0; }
-intptr_t OH_Drawing_PathIsEqual(void) { return 0; }
-intptr_t OH_Drawing_PathIsInterpolate(void) { return 0; }
-intptr_t OH_Drawing_PathIsInverseFillType(void) { return 0; }
-intptr_t OH_Drawing_PathIsRect(void) { return 0; }
-intptr_t OH_Drawing_PathIteratorCreate(void) { return 0; }
-intptr_t OH_Drawing_PathIteratorDestroy(void) { return 0; }
-intptr_t OH_Drawing_PathIteratorHasNext(void) { return 0; }
-intptr_t OH_Drawing_PathIteratorNext(void) { return 0; }
-intptr_t OH_Drawing_PathIteratorPeek(void) { return 0; }
-void OH_Drawing_PathLineTo(void) {}
-void OH_Drawing_PathMoveTo(void) {}
-void OH_Drawing_PathOffset(void) {}
-bool OH_Drawing_PathOp(void) { return false; }
-void OH_Drawing_PathQuadTo(void) {}
-void OH_Drawing_PathRConicTo(void) {}
-void OH_Drawing_PathRCubicTo(void) {}
-void OH_Drawing_PathRLineTo(void) {}
-void OH_Drawing_PathRMoveTo(void) {}
-void OH_Drawing_PathRQuadTo(void) {}
-void OH_Drawing_PathReset(void) {}
-void OH_Drawing_PathSetFillType(void) {}
-intptr_t OH_Drawing_PathSetPath(void) { return 0; }
-intptr_t OH_Drawing_PathToggleInverseFillType(void) { return 0; }
-void OH_Drawing_PathTransform(void) {}
-void OH_Drawing_PathTransformWithPerspectiveClip(void) {}
-intptr_t OH_Drawing_PenGetAlphaFloat(void) { return 0; }
-intptr_t OH_Drawing_PenGetBlueFloat(void) { return 0; }
-bool OH_Drawing_PenGetFillPath(void) { return false; }
-void OH_Drawing_PenGetFilter(void) {}
-intptr_t OH_Drawing_PenGetGreenFloat(void) { return 0; }
-intptr_t OH_Drawing_PenGetRedFloat(void) { return 0; }
-void OH_Drawing_PenSetBlendMode(void) {}
-intptr_t OH_Drawing_PenSetColor4f(void) { return 0; }
-void OH_Drawing_PenSetFilter(void) {}
-void OH_Drawing_PenSetPathEffect(void) {}
-void OH_Drawing_PenSetShaderEffect(void) {}
-void OH_Drawing_PenSetShadowLayer(void) {}
-void OH_Drawing_PixelMapDissolve(void) {}
-void *OH_Drawing_PixelMapGetFromNativePixelMap(void) { return NULL; }
-void *OH_Drawing_PixelMapGetFromOhPixelMapNative(void) { return NULL; }
-intptr_t OH_Drawing_PointNegate(void) { return 0; }
-intptr_t OH_Drawing_PointOffset(void) { return 0; }
-intptr_t OH_Drawing_RecordCmdDestroy(void) { return 0; }
-intptr_t OH_Drawing_RecordCmdUtilsBeginRecording(void) { return 0; }
-void *OH_Drawing_RecordCmdUtilsCreate(void) { return calloc(1, 64); }
-intptr_t OH_Drawing_RecordCmdUtilsDestroy(void) { return 0; }
-intptr_t OH_Drawing_RecordCmdUtilsFinishRecording(void) { return 0; }
-intptr_t OH_Drawing_RectContains(void) { return 0; }
-void *OH_Drawing_RectCreateArray(void) { return calloc(1, 64); }
-intptr_t OH_Drawing_RectDestroyArray(void) { return 0; }
-intptr_t OH_Drawing_RectGetArrayElement(void) { return 0; }
-intptr_t OH_Drawing_RectGetArraySize(void) { return 0; }
-intptr_t OH_Drawing_RectInset(void) { return 0; }
-intptr_t OH_Drawing_RectIsEmpty(void) { return 0; }
-intptr_t OH_Drawing_RectOffset(void) { return 0; }
-intptr_t OH_Drawing_RectOffsetTo(void) { return 0; }
-intptr_t OH_Drawing_RectSetEmpty(void) { return 0; }
-intptr_t OH_Drawing_RectSort(void) { return 0; }
-intptr_t OH_Drawing_RectUnion(void) { return 0; }
-bool OH_Drawing_RegionContains(void) { return false; }
-void *OH_Drawing_RegionCopy(void) { return calloc(1, 64); }
-void *OH_Drawing_RegionCreate(void) { return calloc(1, 64); }
-void OH_Drawing_RegionDestroy(void) {}
-intptr_t OH_Drawing_RegionEmpty(void) { return 0; }
-intptr_t OH_Drawing_RegionGetBoundaryPath(void) { return 0; }
-intptr_t OH_Drawing_RegionGetBounds(void) { return 0; }
-intptr_t OH_Drawing_RegionIsComplex(void) { return 0; }
-intptr_t OH_Drawing_RegionIsEmpty(void) { return 0; }
-intptr_t OH_Drawing_RegionIsRect(void) { return 0; }
-bool OH_Drawing_RegionOp(void) { return false; }
-intptr_t OH_Drawing_RegionQuickContains(void) { return 0; }
-intptr_t OH_Drawing_RegionQuickReject(void) { return 0; }
-bool OH_Drawing_RegionSetPath(void) { return false; }
-bool OH_Drawing_RegionSetRect(void) { return false; }
-intptr_t OH_Drawing_RegionTranslate(void) { return 0; }
 intptr_t OH_Drawing_RegisterFont(void) { return 0; }
 intptr_t OH_Drawing_RegisterFontBuffer(void) { return 0; }
 intptr_t OH_Drawing_RegisterFontBufferByIndex(void) { return 0; }
@@ -437,9 +130,6 @@ intptr_t OH_Drawing_ReleaseArrayBuffer(void) { return 0; }
 void OH_Drawing_ReleaseRangeBuffer(void) {}
 void OH_Drawing_RemoveTextStyleDecoration(void) {}
 void OH_Drawing_RunPaint(void) {}
-void *OH_Drawing_SamplingOptionsCopy(void) { return calloc(1, 64); }
-void *OH_Drawing_SamplingOptionsCreate(void) { return calloc(1, 64); }
-void OH_Drawing_SamplingOptionsDestroy(void) {}
 void OH_Drawing_SetTextHighContrast(void) {}
 void OH_Drawing_SetTextShadow(void) {}
 intptr_t OH_Drawing_SetTextStyleAttributeDouble(void) { return 0; }
@@ -504,35 +194,6 @@ void OH_Drawing_SetTypographyTextTrailingSpaceOptimized(void) {}
 void OH_Drawing_SetTypographyTextUseLineStyle(void) {}
 void OH_Drawing_SetTypographyTextWordBreakType(void) {}
 void OH_Drawing_SetTypographyVerticalAlignment(void) {}
-void *OH_Drawing_ShaderEffectCreateColorShader(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateCompose(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateImageShader(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateLinearGradient(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateLinearGradientWithLocalMatrix(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreatePixelMapShader(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateRadialGradient(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateRadialGradientWithLocalMatrix(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateSweepGradient(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateSweepGradientWithLocalMatrix(void) { return calloc(1, 64); }
-void *OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(void) { return calloc(1, 64); }
-void OH_Drawing_ShaderEffectDestroy(void) {}
-void *OH_Drawing_ShadowLayerCreate(void) { return calloc(1, 64); }
-void OH_Drawing_ShadowLayerDestroy(void) {}
-void *OH_Drawing_SurfaceCreateFromGpuContext(void) { return calloc(1, 64); }
-void *OH_Drawing_SurfaceCreateOnScreen(void) { return calloc(1, 64); }
-void OH_Drawing_SurfaceDestroy(void) {}
-intptr_t OH_Drawing_SurfaceFlush(void) { return 0; }
-void *OH_Drawing_SurfaceGetCanvas(void) { return NULL; }
-void *OH_Drawing_TextBlobBuilderAllocRunPos(void) { return NULL; }
-void *OH_Drawing_TextBlobBuilderCreate(void) { return calloc(1, 64); }
-void OH_Drawing_TextBlobBuilderDestroy(void) {}
-void *OH_Drawing_TextBlobBuilderMake(void) { return NULL; }
-void *OH_Drawing_TextBlobCreateFromPosText(void) { return calloc(1, 64); }
-void *OH_Drawing_TextBlobCreateFromString(void) { return calloc(1, 64); }
-void *OH_Drawing_TextBlobCreateFromText(void) { return calloc(1, 64); }
-void OH_Drawing_TextBlobDestroy(void) {}
-void OH_Drawing_TextBlobGetBounds(void) {}
-intptr_t OH_Drawing_TextBlobUniqueID(void) { return 0; }
 void *OH_Drawing_TextLineCreateTruncatedLine(void) { return calloc(1, 64); }
 void OH_Drawing_TextLineEnumerateCaretOffsets(void) {}
 double OH_Drawing_TextLineGetAlignmentOffset(void) { return 0.0; }
@@ -584,14 +245,6 @@ bool OH_Drawing_TextStyleIsPlaceholder(void) { return false; }
 void OH_Drawing_TextStyleSetBackgroundRect(void) {}
 void OH_Drawing_TextStyleSetBaselineShift(void) {}
 void OH_Drawing_TextStyleSetPlaceholder(void) {}
-void *OH_Drawing_TypefaceCreateDefault(void) { return calloc(1, 64); }
-void *OH_Drawing_TypefaceCreateFromCurrent(void) { return calloc(1, 64); }
-void *OH_Drawing_TypefaceCreateFromFile(void) { return calloc(1, 64); }
-void *OH_Drawing_TypefaceCreateFromFileWithArguments(void) { return calloc(1, 64); }
-void *OH_Drawing_TypefaceCreateFromStream(void) { return calloc(1, 64); }
-void OH_Drawing_TypefaceDestroy(void) {}
-intptr_t OH_Drawing_TypefaceIsBold(void) { return 0; }
-intptr_t OH_Drawing_TypefaceIsItalic(void) { return 0; }
 void OH_Drawing_TypographyDestroyEllipsis(void) {}
 void OH_Drawing_TypographyDestroyLineFontMetrics(void) {}
 void OH_Drawing_TypographyDestroyTextBox(void) {}

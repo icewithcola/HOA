@@ -16,13 +16,47 @@ int elf_patch_got_signal(const char *so_basename,
                           const struct got_target *targets, int ntargets);
 int elf_patch_runpath_to_origin(const char *path);
 int elf_load_with_deps(const char *path);
+int elf_load_with_deps_ex(const char *path,
+                          char *err_buf, size_t err_buf_sz,
+                          char *needed_buf, size_t needed_buf_sz);
 int elf_patch_libcxx(const char *path);
 int elf_patch_signals(const char *path);
+
+/*
+ * Best-effort callback invoked ONLY when dlopen() fails so Kotlin callers
+ * receive the exact dlerror() text and DT_NEEDED chain without requiring
+ * extra JNI exports in libb.map or adding overhead on the happy path.
+ */
+static void report_native_load_failure(JNIEnv *env, jclass cls,
+                                       const char *target,
+                                       const char *error_msg,
+                                       const char *needed_csv)
+{
+    if (env == NULL || cls == NULL) return;
+    jmethodID mid = (*env)->GetStaticMethodID(
+        env, cls, "onNativeLoadFailure",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+    if (mid == NULL) {
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+        return;
+    }
+    jstring jtarget = (*env)->NewStringUTF(env, target ? target : "");
+    jstring jerr = (*env)->NewStringUTF(env, error_msg ? error_msg : "unknown dlopen error");
+    jstring jneeded = (*env)->NewStringUTF(env, needed_csv ? needed_csv : "");
+    if (jtarget != NULL && jerr != NULL && jneeded != NULL) {
+        (*env)->CallStaticVoidMethod(env, cls, mid, jtarget, jerr, jneeded);
+    }
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    if (jtarget != NULL) (*env)->DeleteLocalRef(env, jtarget);
+    if (jerr != NULL) (*env)->DeleteLocalRef(env, jerr);
+    if (jneeded != NULL) (*env)->DeleteLocalRef(env, jneeded);
+}
 
 JNIEXPORT jboolean JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_patchSo(JNIEnv *env, jclass cls, jstring path)
 {
     (void)cls;
+    if (path == NULL) return JNI_FALSE;
     const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
     if (cpath == NULL) return JNI_FALSE;
 
@@ -35,6 +69,7 @@ JNIEXPORT jint JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring path)
 {
     (void)cls;
+    if (path == NULL) return 0;
     const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
     if (cpath == NULL) return 0;
 
@@ -46,15 +81,6 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
      * default resolution (usually bionic's libc.so) to libb.so's bridge
      * implementation.  &func resolves to libb.so's own definition via
      * -Wl,-Bsymbolic.
-     *
-     * sigaction:  musl↔bionic struct sigaction ABI 不同，需经
-     *             signal_bridge.c 做布局转换。
-     *
-     * __tls_get_addr 不在此列：
-     *   aarch64 上 OHOS NDK 默认使用 TLSDESC 模型访问 __thread 变量，
-     *   解析器由 linker 的 TLSDESC resolver 提供，不调用 __tls_get_addr。
-     *   bionic 线程的 __thread 开箱即用（bionic linker 处理 TLSDESC）；
-     *   musl 线程的 __thread 需额外干预 TLSDESC entry 而非 GOT 符号。
      */
     struct got_target targets[] = {
         { "sigaction", (void *)&sigaction },
@@ -76,20 +102,23 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
  * directory are recursively loaded first, then the target is loaded
  * with RTLD_GLOBAL.
  *
- * This bypasses the Android classloader namespace (clns) and loads
- * into the default namespace where RTLD_GLOBAL symbol visibility
- * between DT_NEEDED dependencies works correctly.
- *
- * Returns 0 on success, -1 on failure.
+ * Returns 0 on success, -1 on failure. On failure, reports exact dlerror()
+ * and DT_NEEDED chain to ElfPatcher.onNativeLoadFailure().
  */
 JNIEXPORT jint JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_nativeLoad(JNIEnv *env, jclass cls, jstring path)
 {
-    (void)cls;
+    if (path == NULL) return -1;
     const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
     if (cpath == NULL) return -1;
 
-    int ret = elf_load_with_deps(cpath);
+    char err_buf[512];
+    char needed_buf[512];
+    int ret = elf_load_with_deps_ex(cpath, err_buf, sizeof(err_buf),
+                                    needed_buf, sizeof(needed_buf));
+    if (ret != 0) {
+        report_native_load_failure(env, cls, cpath, err_buf, needed_buf);
+    }
 
     (*env)->ReleaseStringUTFChars(env, path, cpath);
     return ret;
@@ -100,13 +129,14 @@ Java_app_hackeris_hoa_hap_ElfPatcher_nativeLoad(JNIEnv *env, jclass cls, jstring
  * "$ORIGIN" so that DT_NEEDED dependencies are resolved from the
  * same directory at runtime.
  *
- * Returns JNI_TRUE if a RUNPATH/RPATH was patched, JNI_FALSE if
- * the file had none or on error.
+ * Returns JNI_TRUE if a RUNPATH/RPATH was patched (or already "$ORIGIN"),
+ * JNI_FALSE if the file had none or on error.
  */
 JNIEXPORT jboolean JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_patchRunpath(JNIEnv *env, jclass cls, jstring path)
 {
     (void)cls;
+    if (path == NULL) return JNI_FALSE;
     const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
     if (cpath == NULL) return JNI_FALSE;
 
@@ -124,6 +154,7 @@ JNIEXPORT jboolean JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_patchLibcxx(JNIEnv *env, jclass cls, jstring path)
 {
     (void)cls;
+    if (path == NULL) return JNI_FALSE;
     const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
     if (cpath == NULL) return JNI_FALSE;
 
@@ -137,6 +168,7 @@ JNIEXPORT jint JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals(JNIEnv *env, jclass cls, jstring path)
 {
     (void)cls;
+    if (path == NULL) return -1;
     const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
     if (cpath == NULL) return -1;
 
@@ -149,14 +181,18 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals(JNIEnv *env, jclass cls, jstri
 JNIEXPORT jboolean JNICALL
 Java_app_hackeris_hoa_hap_ElfPatcher_loadGlobal(JNIEnv *env, jclass cls, jstring name)
 {
-    (void)cls;
+    if (name == NULL) return JNI_FALSE;
     const char *cname = (*env)->GetStringUTFChars(env, name, NULL);
     if (cname == NULL) return JNI_FALSE;
 
+    (void)dlerror();
     void *h = dlopen(cname, RTLD_NOW | RTLD_GLOBAL);
     if (h == NULL) {
+        const char *err = dlerror();
+        const char *reason = (err != NULL && err[0] != '\0') ? err : "unknown dlopen error";
         __android_log_print(ANDROID_LOG_WARN, "BRIDGE-LOAD",
-                            "loadGlobal(%s) failed: %s", cname, dlerror());
+                            "loadGlobal(%s) FAILED: %s", cname, reason);
+        report_native_load_failure(env, cls, cname, reason, "");
     }
     (*env)->ReleaseStringUTFChars(env, name, cname);
     return (h != NULL) ? JNI_TRUE : JNI_FALSE;

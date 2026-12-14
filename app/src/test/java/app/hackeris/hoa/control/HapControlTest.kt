@@ -367,6 +367,68 @@ class HapControlTest {
         }
     }
 
+    @Test
+    fun commandHandler_diagnosticEndpointsHttpAndTcp() {
+        val handler = HapCommandHandler(backend)
+
+        // GET /diagnostics
+        val diagResp = handler.handleHttp("GET", "/diagnostics", "")
+        assertEquals(200, diagResp.statusCode)
+        val diagJson = JSONObject(diagResp.jsonBody)
+        assertTrue(diagJson.getBoolean("ok"))
+        assertEquals("diagnostics", diagJson.getString("cmd"))
+        assertEquals(10, diagJson.getJSONObject("data").getInt("maxSlots"))
+
+        // GET /boot-timings?bundle=com.example.demo
+        val bootResp = handler.handleHttp("GET", "/boot-timings?bundle=com.example.demo", "")
+        assertEquals(200, bootResp.statusCode)
+        val bootJson = JSONObject(bootResp.jsonBody)
+        assertTrue(bootJson.getBoolean("ok"))
+        assertEquals("boot-timings", bootJson.getString("cmd"))
+        assertTrue(bootJson.getJSONObject("data").has("recentHapLaunches"))
+
+        // GET /native-libs
+        val libsResp = handler.handleHttp("GET", "/native-libs", "")
+        assertEquals(200, libsResp.statusCode)
+        val libsJson = JSONObject(libsResp.jsonBody)
+        assertTrue(libsJson.getBoolean("ok"))
+        assertEquals("native-libs", libsJson.getString("cmd"))
+        assertEquals(0, libsJson.getJSONObject("data").getInt("failedCount"))
+
+        // GET /logs?level=W&tag=HOA&lines=50
+        val logsResp = handler.handleHttp("GET", "/logs?level=W&tag=HOA&lines=50", "")
+        assertEquals(200, logsResp.statusCode)
+        val logsJson = JSONObject(logsResp.jsonBody)
+        assertTrue(logsJson.getBoolean("ok"))
+        assertEquals("logs", logsJson.getString("cmd"))
+        assertEquals("W", logsJson.getJSONObject("data").getString("level"))
+        assertEquals("HOA", logsJson.getJSONObject("data").getString("tag"))
+        assertEquals(50, logsJson.getJSONObject("data").getInt("limit"))
+
+        // POST /elf-cache/clear
+        val clearResp = handler.handleHttp("POST", "/elf-cache/clear", """{"bundleName":"com.example.demo"}""")
+        assertEquals(200, clearResp.statusCode)
+        val clearJson = JSONObject(clearResp.jsonBody)
+        assertTrue(clearJson.getBoolean("ok"))
+        assertEquals("com.example.demo", clearJson.getJSONObject("data").getString("bundleName"))
+
+        // TCP text & JSON diagnostic commands
+        assertTrue(JSONObject(handler.handleLine("diagnostics").response).getBoolean("ok"))
+        assertTrue(JSONObject(handler.handleLine("boot-timings com.example.demo").response).getBoolean("ok"))
+        assertTrue(JSONObject(handler.handleLine("native-libs").response).getBoolean("ok"))
+        val tcpLogs = JSONObject(handler.handleLine("logs --level E --tag BRIDGE --lines 25").response)
+        assertTrue(tcpLogs.getBoolean("ok"))
+        assertEquals("E", tcpLogs.getJSONObject("data").getString("level"))
+        assertEquals("BRIDGE", tcpLogs.getJSONObject("data").getString("tag"))
+        assertEquals(25, tcpLogs.getJSONObject("data").getInt("limit"))
+
+        val jsonDiag = JSONObject(handler.handleLine("""{"cmd":"diagnostics"}""").response)
+        assertTrue(jsonDiag.getBoolean("ok"))
+        val jsonLogs = JSONObject(handler.handleLine("""{"cmd":"logs","level":"W","tag":"HOA","lines":10}""").response)
+        assertTrue(jsonLogs.getBoolean("ok"))
+        assertEquals(10, jsonLogs.getJSONObject("data").getInt("limit"))
+    }
+
     private class FakeHapControlBackend : HapControlBackend {
         private val installed = LinkedHashMap<String, HapSummary>()
         private val slots = Array(10) { i -> HapSlotInfo(slot = i, state = "free") }
