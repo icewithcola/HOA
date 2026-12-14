@@ -44,6 +44,12 @@ class SensorStateStore(private val shmFile: File) : Closeable {
             val version = buf.getInt(OFF_HDR_VERSION)
             val slotSize = buf.getInt(OFF_HDR_SLOT_SIZE)
             if (magic == SHM_MAGIC && version == SHM_VERSION && slotSize == SLOT_SIZE) {
+                for (sensor in HoaSensorType.entries) {
+                    val base = slotOffset(sensor.shmSlot)
+                    if (buf.getInt(base + OFF_SENSOR_TYPE) != sensor.id || buf.getInt(base + OFF_DATA_LEN) <= 0) {
+                        initSlotLocked(sensor)
+                    }
+                }
                 return
             }
 
@@ -56,23 +62,34 @@ class SensorStateStore(private val shmFile: File) : Closeable {
             buf.putLong(OFF_HDR_GLOBAL_SEQ, 0L)
 
             for (sensor in HoaSensorType.entries) {
-                val base = slotOffset(sensor.shmSlot)
-                buf.putInt(base + OFF_SEQ, 0)
-                buf.putInt(base + OFF_SENSOR_TYPE, sensor.id)
-                buf.putInt(base + OFF_MODE, SensorMode.HARDWARE.code)
-                buf.putInt(base + OFF_DATA_LEN, sensor.dataLen)
-                buf.putInt(base + OFF_ACCURACY, DEFAULT_ACCURACY)
-                buf.putLong(base + OFF_UPDATE_COUNT, 0L)
-                buf.putLong(base + OFF_TIMESTAMP_NS, 0L)
-                for (j in 0 until sensor.dataLen) {
-                    buf.putFloat(base + OFF_DATA + j * 4, sensor.defaultValues[j])
-                }
+                initSlotLocked(sensor)
             }
 
             memFence += 1
             buf.putInt(OFF_HDR_MAGIC, SHM_MAGIC)
             memFence += 1
         }
+    }
+
+    private fun initSlotLocked(sensor: HoaSensorType) {
+        val base = slotOffset(sensor.shmSlot)
+        val curSeq = normalizeEvenSeq(buf.getInt(base + OFF_SEQ))
+        buf.putInt(base + OFF_SEQ, curSeq + 1)
+        memFence += 1
+
+        buf.putInt(base + OFF_SENSOR_TYPE, sensor.id)
+        buf.putInt(base + OFF_MODE, SensorMode.HARDWARE.code)
+        buf.putInt(base + OFF_DATA_LEN, sensor.dataLen)
+        buf.putInt(base + OFF_ACCURACY, DEFAULT_ACCURACY)
+        buf.putLong(base + OFF_UPDATE_COUNT, 0L)
+        buf.putLong(base + OFF_TIMESTAMP_NS, 0L)
+        for (j in 0 until MAX_DATA_LEN) {
+            val v = if (j < sensor.dataLen) sensor.defaultValues[j] else 0.0f
+            buf.putFloat(base + OFF_DATA + j * 4, v)
+        }
+
+        memFence += 1
+        buf.putInt(base + OFF_SEQ, curSeq + 2)
     }
 
     fun setMockValue(

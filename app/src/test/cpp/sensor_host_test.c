@@ -57,21 +57,21 @@ static void test_ndk_infos_and_getters(void)
 {
     uint32_t count = 0;
     assert(OH_Sensor_GetInfos(NULL, &count) == SENSOR_SUCCESS);
-    assert(count == 2);
+    assert(count == 3);
 
     uint32_t too_small = 1;
     Sensor_Info **small_arr = OH_Sensor_CreateInfos(1);
     assert(small_arr != NULL);
     assert(OH_Sensor_GetInfos(small_arr, &too_small) == SENSOR_PARAMETER_ERROR);
-    assert(too_small == 2);
+    assert(too_small == 3);
     assert(OH_Sensor_DestroyInfos(small_arr, 1) == SENSOR_SUCCESS);
 
     Sensor_Info **infos = OH_Sensor_CreateInfos(count);
     assert(infos != NULL);
     assert(OH_Sensor_GetInfos(infos, &count) == SENSOR_SUCCESS);
-    assert(count == 2);
+    assert(count == 3);
 
-    int saw_accel = 0, saw_gyro = 0;
+    int saw_accel = 0, saw_gyro = 0, saw_orient = 0;
     for (uint32_t i = 0; i < count; i++) {
         Sensor_Type type = 0;
         assert(OH_SensorInfo_GetType(infos[i], &type) == SENSOR_SUCCESS);
@@ -97,9 +97,10 @@ static void test_ndk_infos_and_getters(void)
 
         if (type == SENSOR_TYPE_ACCELEROMETER) saw_accel = 1;
         if (type == SENSOR_TYPE_GYROSCOPE) saw_gyro = 1;
+        if (type == SENSOR_TYPE_ORIENTATION) saw_orient = 1;
         free(name);
     }
-    assert(saw_accel && saw_gyro);
+    assert(saw_accel && saw_gyro && saw_orient);
     assert(OH_Sensor_DestroyInfos(infos, count) == SENSOR_SUCCESS);
     printf("[PASS] test_ndk_infos_and_getters\n");
 }
@@ -112,6 +113,8 @@ static float           g_last_acc[3] = {0};
 static int             g_acc_count = 0;
 static float           g_last_gyro[3] = {0};
 static int             g_gyro_count = 0;
+static float           g_last_orient[3] = {0};
+static int             g_orient_count = 0;
 
 static void on_acc_ndk(Sensor_Event *ev)
 {
@@ -153,6 +156,25 @@ static void on_gyro_ndk(Sensor_Event *ev)
     pthread_mutex_unlock(&g_test_mu);
 }
 
+static void on_orient_ndk(Sensor_Event *ev)
+{
+    Sensor_Type t = 0;
+    float *data = NULL;
+    uint32_t len = 0;
+    assert(OH_SensorEvent_GetType(ev, &t) == SENSOR_SUCCESS);
+    assert(OH_SensorEvent_GetData(ev, &data, &len) == SENSOR_SUCCESS);
+    assert(t == SENSOR_TYPE_ORIENTATION);
+    assert(len == 3);
+
+    pthread_mutex_lock(&g_test_mu);
+    g_last_orient[0] = data[0];
+    g_last_orient[1] = data[1];
+    g_last_orient[2] = data[2];
+    g_orient_count++;
+    pthread_cond_broadcast(&g_test_cv);
+    pthread_mutex_unlock(&g_test_mu);
+}
+
 static void wait_for_acc(float ex, float ey, float ez)
 {
     struct timespec dl;
@@ -189,6 +211,24 @@ static void wait_for_gyro(float ex, float ey, float ez)
     pthread_mutex_unlock(&g_test_mu);
 }
 
+static void wait_for_orient(float ea, float eb, float eg)
+{
+    struct timespec dl;
+    clock_gettime(CLOCK_REALTIME, &dl);
+    dl.tv_sec += 2;
+    pthread_mutex_lock(&g_test_mu);
+    while (fabsf(g_last_orient[0] - ea) > 1e-3f ||
+           fabsf(g_last_orient[1] - eb) > 1e-3f ||
+           fabsf(g_last_orient[2] - eg) > 1e-3f) {
+        if (pthread_cond_timedwait(&g_test_cv, &g_test_mu, &dl) != 0) {
+            fprintf(stderr, "Timeout waiting for orient=(%.3f,%.3f,%.3f), got=(%.3f,%.3f,%.3f)\n",
+                    ea, eb, eg, g_last_orient[0], g_last_orient[1], g_last_orient[2]);
+            abort();
+        }
+    }
+    pthread_mutex_unlock(&g_test_mu);
+}
+
 static int g_hw_cb_calls = 0;
 static void test_hw_cb(int32_t type, int active, int32_t period_us)
 {
@@ -213,6 +253,8 @@ static void test_ndk_subscribe_hw_and_mock_shm(void)
     OH_SensorSubscriptionId_SetType(acc_id, SENSOR_TYPE_ACCELEROMETER);
     Sensor_SubscriptionId *gyro_id = OH_Sensor_CreateSubscriptionId();
     OH_SensorSubscriptionId_SetType(gyro_id, SENSOR_TYPE_GYROSCOPE);
+    Sensor_SubscriptionId *orient_id = OH_Sensor_CreateSubscriptionId();
+    OH_SensorSubscriptionId_SetType(orient_id, SENSOR_TYPE_ORIENTATION);
 
     Sensor_SubscriptionAttribute *attr = OH_Sensor_CreateSubscriptionAttribute();
     OH_SensorSubscriptionAttribute_SetSamplingInterval(attr, 10000000LL);
@@ -221,24 +263,31 @@ static void test_ndk_subscribe_hw_and_mock_shm(void)
     OH_SensorSubscriber_SetCallback(acc_sub, on_acc_ndk);
     Sensor_Subscriber *gyro_sub = OH_Sensor_CreateSubscriber();
     OH_SensorSubscriber_SetCallback(gyro_sub, on_gyro_ndk);
+    Sensor_Subscriber *orient_sub = OH_Sensor_CreateSubscriber();
+    OH_SensorSubscriber_SetCallback(orient_sub, on_orient_ndk);
 
     g_acc_count = 0;
     g_gyro_count = 0;
+    g_orient_count = 0;
     float hw_acc[3] = {0.1f, 0.2f, 9.7f};
     hoa_sensor_push_hardware_data(SENSOR_TYPE_ACCELEROMETER, hw_acc, 3, SENSOR_ACCURACY_HIGH, 100000);
 
     assert(OH_Sensor_Subscribe(acc_id, attr, acc_sub) == SENSOR_SUCCESS);
     assert(OH_Sensor_Subscribe(gyro_id, attr, gyro_sub) == SENSOR_SUCCESS);
-    assert(g_hw_cb_calls >= 2);
+    assert(OH_Sensor_Subscribe(orient_id, attr, orient_sub) == SENSOR_SUCCESS);
+    assert(g_hw_cb_calls >= 3);
 
     wait_for_acc(0.1f, 0.2f, 9.7f);
     wait_for_gyro(0.0f, 0.0f, 0.0f);
+    wait_for_orient(0.0f, 0.0f, 0.0f);
 
     /* Inject mock values via SHM */
     write_shm_slot_mock(shm_path, 0, SENSOR_TYPE_ACCELEROMETER, HOA_SENSOR_MODE_MOCK, 4.5f, -1.5f, 8.2f, 3);
     write_shm_slot_mock(shm_path, 1, SENSOR_TYPE_GYROSCOPE, HOA_SENSOR_MODE_MOCK, 0.7f, -0.8f, 0.9f, 2);
+    write_shm_slot_mock(shm_path, 2, SENSOR_TYPE_ORIENTATION, HOA_SENSOR_MODE_MOCK, 135.0f, 30.0f, -15.0f, 3);
     wait_for_acc(4.5f, -1.5f, 8.2f);
     wait_for_gyro(0.7f, -0.8f, 0.9f);
+    wait_for_orient(135.0f, 30.0f, -15.0f);
 
     /* Reset back to hardware mode */
     write_shm_slot_mock(shm_path, 0, SENSOR_TYPE_ACCELEROMETER, HOA_SENSOR_MODE_HARDWARE, 0.0f, 0.0f, 9.8f, 3);
@@ -248,12 +297,15 @@ static void test_ndk_subscribe_hw_and_mock_shm(void)
 
     assert(OH_Sensor_Unsubscribe(acc_id, acc_sub) == SENSOR_SUCCESS);
     assert(OH_Sensor_Unsubscribe(gyro_id, gyro_sub) == SENSOR_SUCCESS);
+    assert(OH_Sensor_Unsubscribe(orient_id, orient_sub) == SENSOR_SUCCESS);
 
     OH_Sensor_DestroySubscriber(acc_sub);
     OH_Sensor_DestroySubscriber(gyro_sub);
+    OH_Sensor_DestroySubscriber(orient_sub);
     OH_Sensor_DestroySubscriptionAttribute(attr);
     OH_Sensor_DestroySubscriptionId(acc_id);
     OH_Sensor_DestroySubscriptionId(gyro_id);
+    OH_Sensor_DestroySubscriptionId(orient_id);
     hoa_sensor_reset_for_test();
     unlink(shm_path);
     printf("[PASS] test_ndk_subscribe_hw_and_mock_shm\n");
@@ -312,6 +364,10 @@ static int g_napi_on_calls = 0;
 static double g_napi_last_x = 0.0;
 static double g_napi_last_z = 0.0;
 static int g_napi_once_calls = 0;
+static int g_napi_orient_calls = 0;
+static double g_napi_last_alpha = 0.0;
+static double g_napi_last_beta = 0.0;
+static double g_napi_last_gamma = 0.0;
 
 static napi_value js_on_cb(napi_env env, napi_callback_info info)
 {
@@ -339,6 +395,25 @@ static napi_value js_once_cb(napi_env env, napi_callback_info info)
     return env->undef_val;
 }
 
+static napi_value js_orient_cb(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value arg = NULL;
+    napi_get_cb_info(env, info, &argc, &arg, NULL, NULL);
+    assert(argc == 1);
+
+    napi_value va = NULL, vb = NULL, vg = NULL;
+    napi_get_named_property(env, arg, "alpha", &va);
+    napi_get_named_property(env, arg, "beta", &vb);
+    napi_get_named_property(env, arg, "gamma", &vg);
+    assert(va != NULL && vb != NULL && vg != NULL);
+    g_napi_last_alpha = va->num_val;
+    g_napi_last_beta = vb->num_val;
+    g_napi_last_gamma = vg->num_val;
+    g_napi_orient_calls++;
+    return env->undef_val;
+}
+
 static void test_napi_module(void)
 {
     hoa_sensor_reset_for_test();
@@ -354,27 +429,32 @@ static void test_napi_module(void)
     HoaTest_SensorModuleInit(env, exports);
 
     /* Verify SensorId & SensorAccuracy constants */
-    napi_value sensor_id_obj = NULL, acc_id_val = NULL, gyro_id_val = NULL;
+    napi_value sensor_id_obj = NULL, acc_id_val = NULL, gyro_id_val = NULL, orient_id_val = NULL;
     napi_get_named_property(env, exports, "SensorId", &sensor_id_obj);
     napi_get_named_property(env, sensor_id_obj, "ACCELEROMETER", &acc_id_val);
     napi_get_named_property(env, sensor_id_obj, "GYROSCOPE", &gyro_id_val);
+    napi_get_named_property(env, sensor_id_obj, "ORIENTATION", &orient_id_val);
     assert((int)acc_id_val->num_val == SENSOR_TYPE_ACCELEROMETER);
     assert((int)gyro_id_val->num_val == SENSOR_TYPE_GYROSCOPE);
+    assert((int)orient_id_val->num_val == SENSOR_TYPE_ORIENTATION);
 
     /* getSensorListSync */
     napi_value fn_list_sync = NULL, list_res = NULL;
     napi_get_named_property(env, exports, "getSensorListSync", &fn_list_sync);
     napi_call_function(env, exports, fn_list_sync, 0, NULL, &list_res);
-    assert(list_res->elem_len == 2);
+    assert(list_res->elem_len == 3);
 
     /* getSingleSensor (Promise) */
-    napi_value fn_single = NULL, p_ok = NULL, p_bad = NULL;
+    napi_value fn_single = NULL, p_ok = NULL, p_orient = NULL, p_bad = NULL;
     napi_get_named_property(env, exports, "getSingleSensor", &fn_single);
-    napi_value id1 = NULL, id999 = NULL;
+    napi_value id1 = NULL, id_orient = NULL, id999 = NULL;
     napi_create_int32(env, SENSOR_TYPE_GYROSCOPE, &id1);
+    napi_create_int32(env, SENSOR_TYPE_ORIENTATION, &id_orient);
     napi_create_int32(env, 999, &id999);
     napi_call_function(env, exports, fn_single, 1, &id1, &p_ok);
     assert(p_ok->promise_resolved == 1);
+    napi_call_function(env, exports, fn_single, 1, &id_orient, &p_orient);
+    assert(p_orient->promise_resolved == 1);
     napi_call_function(env, exports, fn_single, 1, &id999, &p_bad);
     assert(p_bad->promise_rejected == 1);
 
@@ -415,6 +495,24 @@ static void test_napi_module(void)
     napi_value off_args[2] = {acc_arg, cb_on};
     napi_call_function(env, exports, fn_off, 2, off_args, NULL);
 
+    /* Orientation NAPI subscription yields alpha, beta, gamma */
+    napi_value orient_arg = NULL, cb_orient = NULL;
+    napi_create_int32(env, SENSOR_TYPE_ORIENTATION, &orient_arg);
+    napi_create_function(env, "orientCb", NAPI_AUTO_LENGTH, js_orient_cb, NULL, &cb_orient);
+    napi_value orient_on_args[3] = {orient_arg, cb_orient, opts};
+    napi_call_function(env, exports, fn_on, 3, orient_on_args, NULL);
+
+    write_shm_slot_mock(shm_path, 2, SENSOR_TYPE_ORIENTATION, HOA_SENSOR_MODE_MOCK, 123.5f, 45.0f, -30.0f, 3);
+    nanosleep(&sl, NULL);
+    mock_napi_pump(env);
+    assert(g_napi_orient_calls >= 1);
+    assert(fabs(g_napi_last_alpha - 123.5) < 1e-3);
+    assert(fabs(g_napi_last_beta - 45.0) < 1e-3);
+    assert(fabs(g_napi_last_gamma - (-30.0)) < 1e-3);
+
+    napi_value orient_off_args[2] = {orient_arg, cb_orient};
+    napi_call_function(env, exports, fn_off, 2, orient_off_args, NULL);
+
     mock_napi_destroy_env(env);
     hoa_sensor_reset_for_test();
     unlink(shm_path);
@@ -444,9 +542,14 @@ static void on_watch_cb(Sensor_Event *ev)
 
 static int run_watch_shm(const char *shm_path, const char *sensor_name, float x, float y, float z)
 {
-    Sensor_Type type = (strcmp(sensor_name, "gyro") == 0 || strcmp(sensor_name, "gyroscope") == 0)
-        ? SENSOR_TYPE_GYROSCOPE
-        : SENSOR_TYPE_ACCELEROMETER;
+    Sensor_Type type = SENSOR_TYPE_ACCELEROMETER;
+    if (strcmp(sensor_name, "gyro") == 0 || strcmp(sensor_name, "gyroscope") == 0) {
+        type = SENSOR_TYPE_GYROSCOPE;
+    } else if (strcmp(sensor_name, "orientation") == 0 ||
+               strcmp(sensor_name, "orient") == 0 ||
+               strcmp(sensor_name, "ori") == 0) {
+        type = SENSOR_TYPE_ORIENTATION;
+    }
 
     g_watch_target[0] = x;
     g_watch_target[1] = y;

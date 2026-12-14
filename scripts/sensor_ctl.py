@@ -3,7 +3,7 @@
 HOA Sensor Control CLI.
 
 Connects to HOA's SensorControlServer (default 127.0.0.1:8711) to read or
-inject Accelerometer and Gyroscope values over TCP/JSON.
+inject Accelerometer, Gyroscope, and Orientation values over TCP/JSON.
 
 Usage examples:
   adb forward tcp:8711 tcp:8711
@@ -11,7 +11,8 @@ Usage examples:
   python3 scripts/sensor_ctl.py list
   python3 scripts/sensor_ctl.py set accel 0.0 0.0 9.81
   python3 scripts/sensor_ctl.py set gyro 0.1 -0.2 0.3
-  python3 scripts/sensor_ctl.py get accel
+  python3 scripts/sensor_ctl.py set orientation 90.0 15.0 -10.0
+  python3 scripts/sensor_ctl.py get orientation
   python3 scripts/sensor_ctl.py mode all hardware
   python3 scripts/sensor_ctl.py reset all
   python3 scripts/sensor_ctl.py demo --hz 20 --duration 5
@@ -67,21 +68,21 @@ def main() -> int:
     p_get.add_argument("sensor", nargs="?", default="all", help="Sensor name/id or 'all'")
 
     p_set = sub.add_parser("set", help="Set mock values for a sensor (switches to mock mode)")
-    p_set.add_argument("sensor", help="accel | gyro | 1 | 2")
-    p_set.add_argument("x", type=float, help="X value")
-    p_set.add_argument("y", type=float, help="Y value")
-    p_set.add_argument("z", type=float, help="Z value")
+    p_set.add_argument("sensor", help="accel | gyro | orientation | 1 | 2 | 256")
+    p_set.add_argument("x", type=float, help="X value (or alpha in deg for orientation)")
+    p_set.add_argument("y", type=float, help="Y value (or beta in deg for orientation)")
+    p_set.add_argument("z", type=float, help="Z value (or gamma in deg for orientation)")
     p_set.add_argument("--accuracy", type=int, default=3, choices=[0, 1, 2, 3], help="Accuracy (0..3)")
     p_set.add_argument("--timestamp", type=int, default=0, help="Timestamp in ns (0 = auto)")
 
     p_mode = sub.add_parser("mode", help="Switch sensor mode between mock and hardware")
-    p_mode.add_argument("sensor", help="accel | gyro | all")
+    p_mode.add_argument("sensor", help="accel | gyro | orientation | all")
     p_mode.add_argument("mode", choices=["mock", "hardware"], help="Target mode")
 
     p_reset = sub.add_parser("reset", help="Reset sensor(s) back to hardware mode")
-    p_reset.add_argument("sensor", nargs="?", default="all", help="accel | gyro | all")
+    p_reset.add_argument("sensor", nargs="?", default="all", help="accel | gyro | orientation | all")
 
-    p_demo = sub.add_parser("demo", help="Stream synthetic sine/cosine accel & gyro waves")
+    p_demo = sub.add_parser("demo", help="Stream synthetic sine/cosine accel, gyro & orientation waves")
     p_demo.add_argument("--hz", type=float, default=20.0, help="Update rate in Hz (default: 20)")
     p_demo.add_argument("--duration", type=float, default=5.0, help="Duration in seconds (default: 5)")
 
@@ -159,12 +160,16 @@ def main() -> int:
                     gx = 0.8 * math.cos(2.0 * math.pi * 0.5 * t)
                     gy = -0.8 * math.sin(2.0 * math.pi * 0.5 * t)
                     gz = 0.3 * math.sin(2.0 * math.pi * 0.25 * t)
+                    alpha = (t * 45.0) % 360.0
+                    beta = 25.0 * math.sin(2.0 * math.pi * 0.5 * t)
+                    gamma = 15.0 * math.cos(2.0 * math.pi * 0.5 * t)
                     resp = send_command(
                         sock,
                         {
                             "cmd": "batch",
                             "accel": [round(ax, 4), round(ay, 4), round(az, 4)],
                             "gyro": [round(gx, 4), round(gy, 4), round(gz, 4)],
+                            "orientation": [round(alpha, 4), round(beta, 4), round(gamma, 4)],
                         },
                     )
                     if not resp.get("ok"):

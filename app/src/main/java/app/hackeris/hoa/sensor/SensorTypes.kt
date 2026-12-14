@@ -45,6 +45,15 @@ enum class HoaSensorType(
         dataLen = 3,
         defaultValues = floatArrayOf(0.0f, 0.0f, 0.0f),
         unit = "rad/s"
+    ),
+    ORIENTATION(
+        id = 256,
+        shmSlot = 2,
+        canonicalName = "orientation",
+        aliases = setOf("orient", "ori", "orientation", "256"),
+        dataLen = 3,
+        defaultValues = floatArrayOf(0.0f, 0.0f, 0.0f),
+        unit = "deg"
     );
 
     companion object {

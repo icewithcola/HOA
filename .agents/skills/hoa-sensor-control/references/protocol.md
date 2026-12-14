@@ -14,9 +14,10 @@ Each accepted TCP connection auto-detects its protocol from the first line:
 | :--- | :--- | :--- | :--- |
 | Accelerometer | `1` | `accelerometer` | `accel`, `acc`, `accelerometer`, `accelerator`, `1` |
 | Gyroscope | `2` | `gyroscope` | `gyro`, `gyr`, `gyroscope`, `2` |
+| Orientation | `256` | `orientation` | `orient`, `ori`, `orientation`, `256` |
 
 - **Modes**:
-  - `hardware` (`0`): HAP reads live samples from Android `SensorManager` (falling back to resting defaults if the physical sensor is absent).
+  - `hardware` (`0`): HAP reads live samples from Android `SensorManager` (falling back to resting defaults if the physical sensor is absent). For `orientation`, `HoaSensorBridge` reuses Android's existing `TYPE_ACCELEROMETER` and `TYPE_GYROSCOPE` sensors via complementary fusion.
   - `mock` (`1`): HAP reads the injected values from shared memory. Any `set` or `batch` command automatically switches the target sensor(s) to `mock` mode and triggers immediate delivery to active subscribers.
 - **Accuracy** (`0..3`, clamped): `0` (`UNRELIABLE`), `1` (`LOW`), `2` (`MEDIUM`), `3` (`HIGH`, default).
 - **Timestamp**: `timestampNs` (`int64`). `0` (default) lets the native sensor engine stamp each delivered event using `CLOCK_BOOTTIME` (fallback `CLOCK_MONOTONIC`).
@@ -33,7 +34,7 @@ Send one command per line (`\n` or `\r\n`). Every command returns one single-lin
 | `ping` | Health check | `ping` |
 | `list` | List all sensors and snapshots | `list` |
 | `get [sensor\|all]` | Query one sensor or all | `get accel` |
-| `set <sensor> <x> <y> <z> [accuracy]` | Set mock values and enter `mock` mode | `set gyro 0.1 -0.2 0.3 3` |
+| `set <sensor> <x\|alpha> <y\|beta> <z\|gamma> [accuracy]` | Set mock values and enter `mock` mode | `set orientation 90 15 -10 3` |
 | `mode <sensor\|all> <mock\|hardware>` | Switch mode without overwriting values | `mode all hardware` |
 | `reset [sensor\|all]` | Reset values to defaults and switch to `hardware` | `reset accel` |
 | `vibrator status [sinceSeq]` | Get vibrator trigger state & events | `vibrator status 0` |
@@ -58,15 +59,16 @@ Send one compact JSON object per line (`\n`).
   {"cmd":"list"}
   {"cmd":"get","sensor":"accel"}
   ```
-- **Set single sensor** (accepts either `x`/`y`/`z` or `values: [x, y, z]`; optional `accuracy` and `timestamp` in ns):
+- **Set single sensor** (accepts `x`/`y`/`z`, `alpha`/`beta`/`gamma`, or `values: [...]`; optional `accuracy` and `timestamp` in ns):
   ```json
   {"cmd":"set","sensor":"accel","x":1.5,"y":-2.5,"z":9.8,"accuracy":3,"timestamp":0}
   {"cmd":"set","sensor":"gyro","values":[0.25,-0.5,0.75]}
+  {"cmd":"set","sensor":"orientation","alpha":90.0,"beta":15.0,"gamma":-10.0}
   ```
 - **Batch update** (top-level keys or nested `"sensors"` object; optional shared `accuracy` / `timestamp`):
   ```json
-  {"cmd":"batch","accel":[0.0,0.0,9.81],"gyro":[0.1,0.0,-0.1]}
-  {"cmd":"batch","sensors":{"accel":{"x":1,"y":2,"z":3},"gyro":[0,0,0]},"accuracy":3}
+  {"cmd":"batch","accel":[0.0,0.0,9.81],"gyro":[0.1,0.0,-0.1],"orientation":[90.0,0.0,0.0]}
+  {"cmd":"batch","sensors":{"accel":{"x":1,"y":2,"z":3},"gyro":[0,0,0],"orientation":{"alpha":90,"beta":15,"gamma":-10}},"accuracy":3}
   ```
 - **Switch mode / Reset / Quit**:
   ```json
@@ -101,8 +103,8 @@ All endpoints return `Content-Type: application/json; charset=utf-8` with `Acces
 | `GET /ping` | Health check | — |
 | `GET /` or `GET /sensors` | Get all sensor snapshots | — |
 | `GET /sensor/{idOrName}` | Get single sensor snapshot | — |
-| `POST` or `PUT /sensor/{idOrName}` | Set mock values | JSON `{"x":..,"y":..,"z":..}` or `{"values":[..]}` or query `?x=..&y=..&z=..&accuracy=3&timestamp=0` |
-| `POST` or `PUT /sensors` | Batch update sensors | JSON `{"accel":[x,y,z],"gyro":[x,y,z]}` |
+| `POST` or `PUT /sensor/{idOrName}` | Set mock values | JSON `{"x":..,"y":..,"z":..}`, `{"alpha":..,"beta":..,"gamma":..}`, `{"values":[..]}` or query `?x=..&y=..&z=..` / `?alpha=..&beta=..&gamma=..&accuracy=3&timestamp=0` |
+| `POST` or `PUT /sensors` | Batch update sensors | JSON `{"accel":[x,y,z],"gyro":[x,y,z],"orientation":[alpha,beta,gamma]}` |
 | `POST /mode/{idOrName\|all}` | Switch mode | JSON `{"mode":"mock"\|"hardware"}` or query `?mode=...` |
 | `DELETE /sensor/{idOrName}` | Reset one sensor to `hardware` | — |
 | `POST /reset` | Reset one or all sensors | Optional JSON `{"sensor":"accel"\|"all"}` or query `?sensor=...` |
@@ -138,7 +140,7 @@ Success:
   }
 }
 ```
-(`list`, `get` for `all`, `batch`, `mode`, `reset`, and `GET /sensors` return an array of snapshot objects in `"data"`.)
+(`list`, `get` for `all`, `batch`, `mode`, `reset`, and `GET /sensors` return an array of snapshot objects in `"data"`. Orientation snapshots expose `"alpha"`, `"beta"`, `"gamma"` instead of `"x"`, `"y"`, `"z"` alongside `"values"`.)
 
 Error:
 ```json
