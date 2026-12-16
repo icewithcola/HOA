@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 Slate / Indigo-Blue Night Palette -->
+    <color name="hoa_primary">#93C5FD</color>
+    <color name="hoa_on_primary">#0B2559</color>
+    <color name="hoa_primary_container">#1E3A5F</color>
+    <color name="hoa_on_primary_container">#DBEAFE</color>
+
+    <color name="hoa_secondary">#94A3B8</color>
+    <color name="hoa_on_secondary">#0F172A</color>
+    <color name="hoa_secondary_container">#273244</color>
+    <color name="hoa_on_secondary_container">#E2E8F0</color>
+
+    <color name="hoa_surface">#0F141C</color>
+    <color name="hoa_surface_container_lowest">#171C26</color>
+    <color name="hoa_surface_container_low">#1D2330</color>
+    <color name="hoa_surface_container">#232A38</color>
+    <color name="hoa_surface_container_high">#2A3242</color>
+
+    <color name="hoa_on_surface">#E6ECF5</color>
+    <color name="hoa_on_surface_variant">#94A3B8</color>
+    <color name="hoa_outline_variant">#2E3748</color>
+
+    <color name="hoa_status_running">#4ADE80</color>
+    <color name="hoa_status_running_bg">#143322</color>
+    <color name="hoa_status_stopped">#94A3B8</color>
+    <color name="hoa_status_stopped_bg">#242C3A</color>
+
+    <color name="hoa_error">#F87171</color>
+    <color name="hoa_error_container">#451A1A</color>
+</resources>

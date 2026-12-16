@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_mode_user">User</string>
+    <string name="settings_mode_developer">Developer</string>
+
+    <string name="settings_section_experience">Experience</string>
+    <string name="settings_section_app_support">App &amp; Support</string>
+
+    <string name="settings_permissions_desc">Grant runtime permissions needed by HAPs</string>
+    <string name="settings_check_update_desc">Check for the latest HOA release</string>
+    <string name="settings_feedback_title">Feedback &amp; Logs</string>
+    <string name="settings_feedback_desc">Export logs or report issues on Gitcode / GitHub</string>
+    <string name="settings_app_version_title">App Version</string>
+    <string name="settings_app_version_fmt">v%1$s (%2$d)</string>
+
+    <string name="settings_developer_options_title">Developer Options</string>
+    <string name="settings_developer_options_desc">Debug services, HiLog privacy &amp; diagnostics</string>
+
+    <string name="settings_section_debug_services">Debug &amp; Control Services</string>
+    <string name="settings_section_logging_privacy">Logging &amp; Privacy</string>
+
+    <string name="settings_service_hdc_title">HDC Debug</string>
+    <string name="settings_service_hdc_desc">HarmonyOS device bridge daemon</string>
+    <string name="settings_service_sensor_title">Sensor Control</string>
+    <string name="settings_service_sensor_desc">TCP/HTTP sensor &amp; vibrator injection</string>
+    <string name="settings_service_hap_control_title">HAP Control</string>
+    <string name="settings_service_hap_control_desc">TCP/HTTP HAP install &amp; launch API</string>
+
+    <string name="settings_service_status_running_fmt">Running · %1$d</string>
+    <string name="settings_service_status_stopped_fmt">Stopped · %1$d</string>
+    <string name="settings_cd_edit_port">Configure port</string>
+    <string name="settings_cd_navigate_up">Back</string>
+    <string name="toast_service_port_saved_fmt">Port saved: %1$d</string>
+    <string name="toast_service_restarted_fmt">Restarted on port %1$d</string>
+
+    <string name="btn_open_dev_test">Open Dev Test</string>
+</resources>

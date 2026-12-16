@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_subtitle_default">Harmony on Android</string>
+    <plurals name="main_subtitle_app_count">
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
+
+    <string name="empty_no_haps_title">尚未安装应用</string>
+    <string name="empty_no_haps_hint">安装 .hap 或 .app 安装包，即可在 Android 上运行鸿蒙应用。</string>
+    <string name="empty_no_search_title">没有匹配的应用</string>
+    <string name="empty_no_search_hint">请尝试其他应用名称、包名，或清除搜索条件。</string>
+
+    <string name="badge_running_slot_fmt">运行中 · 槽位 %1$d</string>
+    <string name="desc_more_options">更多选项</string>
+    <string name="desc_empty_state_icon">空状态图标</string>
+</resources>

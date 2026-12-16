@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_mode_user">使用者</string>
+    <string name="settings_mode_developer">开发者</string>
+
+    <string name="settings_section_experience">使用体验</string>
+    <string name="settings_section_app_support">应用与支持</string>
+
+    <string name="settings_permissions_desc">管理 HAP 运行所需的系统权限</string>
+    <string name="settings_check_update_desc">检查是否有最新的 HOA 版本</string>
+    <string name="settings_feedback_title">反馈与日志</string>
+    <string name="settings_feedback_desc">导出运行日志或前往社区提交问题</string>
+    <string name="settings_app_version_title">应用版本</string>
+    <string name="settings_app_version_fmt">v%1$s (%2$d)</string>
+
+    <string name="settings_developer_options_title">开发者选项</string>
+    <string name="settings_developer_options_desc">调试服务、HiLog 隐私开关与启动诊断</string>
+
+    <string name="settings_section_debug_services">调试与自动化服务</string>
+    <string name="settings_section_logging_privacy">日志与隐私</string>
+
+    <string name="settings_service_hdc_title">HDC 调试</string>
+    <string name="settings_service_hdc_desc">HarmonyOS 设备调试守护进程</string>
+    <string name="settings_service_sensor_title">传感器控制</string>
+    <string name="settings_service_sensor_desc">TCP/HTTP 传感器与振动状态注入接口</string>
+    <string name="settings_service_hap_control_title">HAP 控制</string>
+    <string name="settings_service_hap_control_desc">TCP/HTTP HAP 安装与启动管理接口</string>
+
+    <string name="settings_service_status_running_fmt">运行中 · %1$d</string>
+    <string name="settings_service_status_stopped_fmt">已停止 · %1$d</string>
+    <string name="settings_cd_edit_port">配置端口</string>
+    <string name="settings_cd_navigate_up">返回</string>
+    <string name="toast_service_port_saved_fmt">端口已保存: %1$d</string>
+    <string name="toast_service_restarted_fmt">服务已重启，端口 %1$d</string>
+
+    <string name="btn_open_dev_test">打开开发测试</string>
+</resources>
