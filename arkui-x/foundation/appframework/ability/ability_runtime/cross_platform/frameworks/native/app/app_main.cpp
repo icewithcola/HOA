@@ -825,13 +825,16 @@ void AppMain::HandleApplicationBackground()
 
 void AppMain::LoadIcuData()
 {
-    #ifdef ANDROID_PLATFORM
-        std::string appDataModuleDir = StageAssetManager::GetInstance()->GetAppDataModuleDir();
-    #else
-        std::string appDataModuleDir = StageAssetManager::GetInstance()->GetBundleCodeDir();
-    #endif
-    appDataModuleDir = appDataModuleDir + "/" + "systemres";
-    SetArkuiXIcuDirectory(appDataModuleDir.c_str());
+#ifdef ANDROID_PLATFORM
+    // Android extracts ICU data alongside the shared system resource index.
+    std::string appResIndexPath;
+    std::string systemResIndexPath;
+    StageAssetManager::GetInstance()->GetResIndexPath({}, appResIndexPath, systemResIndexPath);
+    std::string icuDataDir = systemResIndexPath.substr(0, systemResIndexPath.find_last_of('/'));
+#else
+    std::string icuDataDir = StageAssetManager::GetInstance()->GetBundleCodeDir() + "/systemres";
+#endif
+    SetArkuiXIcuDirectory(icuDataDir.c_str());
 }
 
 void AppMain::PreloadModule(const std::string& moduleName, const std::string& abilityName)

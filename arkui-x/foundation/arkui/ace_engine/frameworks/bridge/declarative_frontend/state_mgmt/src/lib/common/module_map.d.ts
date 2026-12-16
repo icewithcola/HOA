@@ -28,6 +28,8 @@ declare class UIContext {
   instanceId_: number;
   isAvailable(): boolean;
   getId(): number;
+  getWindowName(): string;
+  px2vp(value: number): number;
 }
 
 declare function requireInternal<K extends keyof InternalModuleMap>(

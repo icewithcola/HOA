@@ -94,7 +94,7 @@ object HapExtractor {
                     }
 
                     val outFile = HapBundleLoader.resolveSafeEntryFile(stagingDir, name)
-                    if (!hasNativeLibs && name.startsWith("libs/") && name.endsWith(".so")) {
+                    if (!hasNativeLibs && HapBundleLoader.isNativeLibraryEntry(name)) {
                         hasNativeLibs = true
                     }
 
