@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_subtitle_default">Harmony on Android</string>
+    <plurals name="main_subtitle_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+
+    <string name="empty_no_haps_title">No apps installed</string>
+    <string name="empty_no_haps_hint">Install a .hap or .app package to run HarmonyOS apps on Android.</string>
+    <string name="empty_no_search_title">No matching apps</string>
+    <string name="empty_no_search_hint">Try another app name, bundle ID, or clear the search filter.</string>
+
+    <string name="badge_running_slot_fmt">Running · Slot %1$d</string>
+    <string name="desc_more_options">More options</string>
+    <string name="desc_empty_state_icon">Empty state icon</string>
+</resources>

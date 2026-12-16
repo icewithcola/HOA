@@ -5,15 +5,17 @@
     <item
         android:id="@+id/action_search"
         android:title="@string/hint_search_haps"
-        android:icon="@android:drawable/ic_menu_search"
+        android:icon="@drawable/ic_search"
+        app:iconTint="@color/hoa_on_surface"
         app:actionViewClass="androidx.appcompat.widget.SearchView"
-        app:showAsAction="always|collapseActionView" />
+        app:showAsAction="ifRoom|collapseActionView" />
 
     <item
         android:id="@+id/action_sort_menu"
         android:title="@string/menu_sort"
-        android:icon="@android:drawable/ic_menu_sort_by_size"
-        app:showAsAction="never">
+        android:icon="@drawable/ic_sort"
+        app:iconTint="@color/hoa_on_surface"
+        app:showAsAction="ifRoom">
         <menu>
             <group android:checkableBehavior="single">
                 <item
@@ -31,45 +33,10 @@
     </item>
 
     <item
-        android:id="@+id/action_permissions"
-        android:title="@string/menu_permissions"
-        android:icon="@android:drawable/ic_menu_manage"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_feedback"
-        android:title="@string/menu_feedback"
-        android:icon="@android:drawable/ic_menu_send"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_check_update"
-        android:title="@string/menu_check_update"
-        android:icon="@android:drawable/ic_menu_info_details"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_hdc"
-        android:title="@string/menu_hdc_start"
-        android:icon="@android:drawable/ic_menu_share"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_sensor_control"
-        android:title="@string/menu_sensor_control_start"
-        android:icon="@android:drawable/ic_menu_compass"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_hap_control"
-        android:title="@string/menu_hap_control_start"
-        android:icon="@android:drawable/ic_menu_upload"
-        app:showAsAction="never" />
-
-    <item
         android:id="@+id/action_settings"
         android:title="@string/menu_settings"
-        android:icon="@android:drawable/ic_menu_preferences"
-        app:showAsAction="never" />
+        android:icon="@drawable/ic_settings"
+        app:iconTint="@color/hoa_on_surface"
+        app:showAsAction="always" />
 
 </menu>

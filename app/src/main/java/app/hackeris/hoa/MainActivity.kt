@@ -1,37 +1,48 @@
 package app.hackeris.hoa
 
-import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
-import app.hackeris.hoa.logging.LogCollector
-import app.hackeris.hoa.logging.LogWriter
+import android.view.LayoutInflater
 import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.BaseAdapter
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.IntentFilter
-import android.widget.Button
-import android.widget.ListView
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.PopupMenu
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
-import app.hackeris.hoa.control.DEFAULT_HAP_CONTROL_PORT
-import app.hackeris.hoa.control.HapControlService
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.hackeris.hoa.hap.HapBundleLoader
 import app.hackeris.hoa.hap.HapInstaller
+import app.hackeris.hoa.hap.HapParseException
 import app.hackeris.hoa.hap.InstalledHap
-import app.hackeris.hoa.hdc.DEFAULT_PORT
-import app.hackeris.hoa.hdc.HdcService
-import app.hackeris.hoa.sensor.DEFAULT_SENSOR_PORT
-import app.hackeris.hoa.sensor.SensorControlService
+import app.hackeris.hoa.hap.ModuleConfig
+import app.hackeris.hoa.logging.BootProfiler
+import app.hackeris.hoa.logging.LogWriter
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.snackbar.Snackbar
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 enum class SortMode {
     NAME, TIME_DESC, TIME_ASC
@@ -40,15 +51,23 @@ enum class SortMode {
 class MainActivity : AppCompatActivity() {
 
     private lateinit var installer: HapInstaller
-    private lateinit var hapList: ListView
+    private lateinit var toolbar: MaterialToolbar
+    private lateinit var installProgress: LinearProgressIndicator
+    private lateinit var hapList: RecyclerView
+    private lateinit var emptyState: View
+    private lateinit var emptyIcon: ImageView
+    private lateinit var emptyTitle: TextView
     private lateinit var emptyHint: TextView
-    private lateinit var installButton: Button
+    private lateinit var emptyInstallButton: MaterialButton
+    private lateinit var installButton: ExtendedFloatingActionButton
     private var searchView: SearchView? = null
     private var sortMenu: Menu? = null
 
     private val hapAdapter = HapListAdapter()
     private var allHaps = listOf<InstalledHap>()
     private var installedHaps = listOf<InstalledHap>()
+    private var activeSlotsByModule = emptyMap<String, Int>()
+    private var activeSlotsByBundle = emptyMap<String, Int>()
     private var sortMode = SortMode.TIME_ASC
     private var searchQuery = ""
 
@@ -59,29 +78,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        app.hackeris.hoa.logging.BootProfiler.beginPhase("main_activity_create")
+        BootProfiler.beginPhase("main_activity_create")
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         installer = HapInstaller(this)
+        toolbar = findViewById(R.id.main_toolbar)
+        setSupportActionBar(toolbar)
+
+        installProgress = findViewById(R.id.install_progress)
         hapList = findViewById(R.id.hap_list)
+        emptyState = findViewById(R.id.empty_state)
+        emptyIcon = findViewById(R.id.empty_icon)
+        emptyTitle = findViewById(R.id.empty_title)
         emptyHint = findViewById(R.id.empty_hint)
+        emptyInstallButton = findViewById(R.id.empty_install_button)
         installButton = findViewById(R.id.install_button)
 
+        hapList.layoutManager = LinearLayoutManager(this)
         hapList.adapter = hapAdapter
-        hapList.setOnItemClickListener { _, _, position, _ ->
-            val hap = installedHaps[position]
-            launchHap(hap)
-        }
-        hapList.setOnItemLongClickListener { _, view, position, _ ->
-            val hap = installedHaps[position]
-            showLongPressMenu(view, hap)
-            true
-        }
 
-        installButton.setOnClickListener {
-            openHapPicker()
-        }
+        installButton.setOnClickListener { openHapPicker() }
+        emptyInstallButton.setOnClickListener { openHapPicker() }
 
         LogWriter.e(TAG, "========== HOA MainActivity START ==========")
 
@@ -91,7 +109,7 @@ class MainActivity : AppCompatActivity() {
         // First-launch disclaimer
         val prefs = getSharedPreferences("hoa_prefs", MODE_PRIVATE)
         if (!prefs.getBoolean("first_launch_done", false)) {
-            AlertDialog.Builder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.first_launch_title))
                 .setMessage(getString(R.string.first_launch_msg))
                 .setCancelable(false)
@@ -101,9 +119,15 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-        registerReceiver(hapInstallReceiver, IntentFilter("app.hackeris.hoa.HAP_INSTALLED"))
-        app.hackeris.hoa.logging.BootProfiler.endPhase("main_activity_create")
-        app.hackeris.hoa.logging.BootProfiler.persistAsync(filesDir)
+        ContextCompat.registerReceiver(
+            this,
+            hapInstallReceiver,
+            IntentFilter("app.hackeris.hoa.HAP_INSTALLED"),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        DevServiceDefaults.ensureDefaultsAndStartServices(this)
+        BootProfiler.endPhase("main_activity_create")
+        BootProfiler.persistAsync(filesDir)
     }
 
     override fun onDestroy() {
@@ -155,7 +179,31 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshHapList() {
         allHaps = installer.getInstalledHaps()
+
+        val moduleSlots = HashMap<String, Int>()
+        val bundleSlots = HashMap<String, Int>()
+        for (status in ProcessSlotManager.getSlotStatus(this)) {
+            if (status.state == "free") continue
+            val bundle = status.bundleName ?: continue
+            bundleSlots.putIfAbsent(bundle, status.slot)
+            val module = status.moduleName
+            if (!module.isNullOrBlank()) {
+                moduleSlots.putIfAbsent("$bundle.$module", status.slot)
+            }
+        }
+        activeSlotsByModule = moduleSlots
+        activeSlotsByBundle = bundleSlots
+
+        updateToolbarSubtitle()
         filterAndSort()
+    }
+
+    private fun updateToolbarSubtitle() {
+        toolbar.subtitle = if (allHaps.isNotEmpty()) {
+            resources.getQuantityString(R.plurals.main_subtitle_app_count, allHaps.size, allHaps.size)
+        } else {
+            getString(R.string.main_subtitle_default)
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -183,60 +231,16 @@ class MainActivity : AppCompatActivity() {
         sortMenu = menu.findItem(R.id.action_sort_menu).subMenu
         sortMenu?.findItem(sortModeToItemId())?.isChecked = true
 
-        // Set initial HDC toggle title
-        val hdcItem = menu.findItem(R.id.action_hdc)
-        hdcItem.setTitle(if (isHdcRunning()) R.string.menu_hdc_stop else R.string.menu_hdc_start)
-
-        // Set initial Sensor Control toggle title
-        val sensorItem = menu.findItem(R.id.action_sensor_control)
-        sensorItem.setTitle(
-            if (isSensorControlRunning()) R.string.menu_sensor_control_stop
-            else R.string.menu_sensor_control_start
-        )
-
-        // Set initial HAP Control toggle title
-        val hapControlItem = menu.findItem(R.id.action_hap_control)
-        hapControlItem.setTitle(
-            if (isHapControlRunning()) R.string.menu_hap_control_stop
-            else R.string.menu_hap_control_start
-        )
-
         return true
     }
 
-    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val newMode = when (item.itemId) {
             R.id.action_sort_name -> SortMode.NAME
             R.id.action_sort_time_desc -> SortMode.TIME_DESC
             R.id.action_sort_time_asc -> SortMode.TIME_ASC
-            R.id.action_permissions -> {
-                showPermissionsDialog()
-                return true
-            }
-            R.id.action_feedback -> {
-                showFeedbackDialog()
-                return true
-            }
-            R.id.action_check_update -> {
-                UpdateChecker.check(this) { result ->
-                    UpdateChecker.showResult(this, result)
-                }
-                return true
-            }
-            R.id.action_hdc -> {
-                toggleHdc(item)
-                return true
-            }
-            R.id.action_sensor_control -> {
-                toggleSensorControl(item)
-                return true
-            }
             R.id.action_settings -> {
                 startActivity(Intent(this, SettingsActivity::class.java))
-                return true
-            }
-            R.id.action_hap_control -> {
-                toggleHapControl(item)
                 return true
             }
             else -> return super.onOptionsItemSelected(item)
@@ -279,15 +283,21 @@ class MainActivity : AppCompatActivity() {
 
         if (installedHaps.isEmpty()) {
             hapList.visibility = View.GONE
-            emptyHint.visibility = View.VISIBLE
-            emptyHint.text = if (allHaps.isEmpty()) {
-                getString(R.string.hint_no_haps)
+            emptyState.visibility = View.VISIBLE
+            if (allHaps.isEmpty()) {
+                emptyIcon.setImageResource(R.drawable.ic_apps)
+                emptyTitle.setText(R.string.empty_no_haps_title)
+                emptyHint.setText(R.string.empty_no_haps_hint)
+                emptyInstallButton.visibility = View.VISIBLE
             } else {
-                getString(R.string.hint_no_search_results)
+                emptyIcon.setImageResource(R.drawable.ic_search_off)
+                emptyTitle.setText(R.string.empty_no_search_title)
+                emptyHint.setText(R.string.empty_no_search_hint)
+                emptyInstallButton.visibility = View.GONE
             }
         } else {
             hapList.visibility = View.VISIBLE
-            emptyHint.visibility = View.GONE
+            emptyState.visibility = View.GONE
         }
     }
 
@@ -296,19 +306,21 @@ class MainActivity : AppCompatActivity() {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
         }
+        @Suppress("DEPRECATION")
         startActivityForResult(intent, REQUEST_PICK_HAP)
     }
 
     @Deprecated("Use Activity Result API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_PICK_HAP && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             val name = queryFileName(uri)
             if (name != null && !name.endsWith(".hap", ignoreCase = true) && !name.endsWith(".app", ignoreCase = true)) {
-                com.google.android.material.snackbar.Snackbar.make(
+                Snackbar.make(
                     findViewById(android.R.id.content),
                     R.string.err_not_hap_file,
-                    com.google.android.material.snackbar.Snackbar.LENGTH_SHORT
+                    Snackbar.LENGTH_SHORT
                 ).show()
                 return
             }
@@ -326,23 +338,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setInstallBusy(busy: Boolean, labelRes: Int = R.string.btn_install_hap) {
+        installProgress.visibility = if (busy) View.VISIBLE else View.GONE
+        installButton.isEnabled = !busy
+        installButton.text = getString(labelRes)
+        emptyInstallButton.isEnabled = !busy
+    }
+
     private fun previewAndInstallHap(uri: Uri) {
-        installButton.isEnabled = false
-        installButton.text = getString(R.string.btn_extracting)
+        setInstallBusy(true, R.string.btn_extracting)
 
         Thread {
             try {
-                val tmpFile = java.io.File(cacheDir, "hap_preview_${System.currentTimeMillis()}")
+                val tmpFile = File(cacheDir, "hap_preview_${System.currentTimeMillis()}")
                 contentResolver.openInputStream(uri)?.use { input ->
                     tmpFile.outputStream().use { out -> input.copyTo(out) }
                 } ?: throw IllegalStateException("Cannot open selected file")
 
                 var hapPath: String
-                var config: app.hackeris.hoa.hap.ModuleConfig
+                var config: ModuleConfig
                 try {
                     config = HapBundleLoader().previewConfig(tmpFile.absolutePath)
                     hapPath = tmpFile.absolutePath
-                } catch (e: app.hackeris.hoa.hap.HapParseException) {
+                } catch (e: HapParseException) {
                     if (!HapBundleLoader().isAppPackage(tmpFile.absolutePath)) throw e
                     hapPath = HapBundleLoader().unwrapSingleHap(tmpFile.absolutePath)
                     tmpFile.delete()
@@ -351,9 +369,12 @@ class MainActivity : AppCompatActivity() {
 
                 val finalHapPath = hapPath
                 runOnUiThread {
-                    installButton.isEnabled = true
-                    installButton.text = getString(R.string.btn_install_hap)
-                    showInstallPreviewDialog(java.io.File(finalHapPath), config)
+                    setInstallBusy(false)
+                    if (!isFinishing && !isDestroyed) {
+                        showInstallPreviewDialog(File(finalHapPath), config)
+                    } else {
+                        File(finalHapPath).delete()
+                    }
                 }
             } catch (e: Exception) {
                 LogWriter.e(TAG, "HAP preview failed", e)
@@ -361,16 +382,13 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(
                         this, getString(R.string.toast_install_failed_fmt, e.message), Toast.LENGTH_LONG
                     ).show()
-                    installButton.isEnabled = true
-                    installButton.text = getString(R.string.btn_install_hap)
+                    setInstallBusy(false)
                 }
             }
         }.start()
     }
 
-    private fun showInstallPreviewDialog(
-        tmpFile: java.io.File, config: app.hackeris.hoa.hap.ModuleConfig
-    ) {
+    private fun showInstallPreviewDialog(tmpFile: File, config: ModuleConfig) {
         val sb = StringBuilder()
 
         fun row(label: String, value: String) {
@@ -378,12 +396,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         row(getString(R.string.label_bundle_name), config.bundleName.ifEmpty { "—" })
-        row(getString(R.string.label_module),
-            "${config.name} (${config.type})")
-        row(getString(R.string.label_version),
-            "${config.versionName} (${config.versionCode})")
-        row(getString(R.string.label_sdk),
-            "target=${config.targetApiVersion}  min=${config.minApiVersion}")
+        row(getString(R.string.label_module), "${config.name} (${config.type})")
+        row(getString(R.string.label_version), "${config.versionName} (${config.versionCode})")
+        row(getString(R.string.label_sdk), "target=${config.targetApiVersion}  min=${config.minApiVersion}")
 
         if (config.requestPermissions.isNotEmpty()) {
             sb.append("\n").append(getString(R.string.label_permissions))
@@ -399,19 +414,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val contentView = android.widget.TextView(this).apply {
+        val px24 = (24 * resources.displayMetrics.density).toInt()
+        val px12 = (12 * resources.displayMetrics.density).toInt()
+        val px4 = (4 * resources.displayMetrics.density).toInt()
+        val contentView = TextView(this).apply {
             text = sb.toString().trimEnd()
             textSize = 14f
-            @Suppress("DEPRECATION")
-            setTextColor(getColor(android.R.color.primary_text_light))
-            setPadding(40, 24, 40, 8)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.hoa_on_surface))
+            setPadding(px24, px12, px24, px4)
             setLineSpacing(4f, 1f)
         }
-        val scrollView = android.widget.ScrollView(this).apply {
+        val scrollView = ScrollView(this).apply {
             addView(contentView)
         }
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.dialog_install_preview_title))
             .setView(scrollView)
             .setPositiveButton(getString(R.string.btn_install)) { _, _ ->
@@ -424,9 +441,8 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun doInstall(tmpFile: java.io.File) {
-        installButton.isEnabled = false
-        installButton.text = getString(R.string.btn_installing)
+    private fun doInstall(tmpFile: File) {
+        setInstallBusy(true, R.string.btn_installing)
 
         Thread {
             try {
@@ -436,8 +452,7 @@ class MainActivity : AppCompatActivity() {
                         this, getString(R.string.toast_installed_fmt, result.bundleName), Toast.LENGTH_SHORT
                     ).show()
                     refreshHapList()
-                    installButton.isEnabled = true
-                    installButton.text = getString(R.string.btn_install_hap)
+                    setInstallBusy(false)
                 }
             } catch (e: Exception) {
                 LogWriter.e(TAG, "HAP install failed", e)
@@ -445,8 +460,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(
                         this, getString(R.string.toast_install_failed_fmt, e.message), Toast.LENGTH_LONG
                     ).show()
-                    installButton.isEnabled = true
-                    installButton.text = getString(R.string.btn_install_hap)
+                    setInstallBusy(false)
                 }
             } finally {
                 tmpFile.delete()
@@ -465,7 +479,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun launchHap(hap: InstalledHap) {
         if (ProcessSlotManager.launchHap(this, hap.bundleName, hap.moduleName, hap.mainAbility) < 0) {
-            AlertDialog.Builder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.dialog_no_slots_title))
                 .setMessage(getString(R.string.dialog_no_slots_msg, ProcessSlotManager.MAX_SLOTS))
                 .setPositiveButton(android.R.string.ok, null)
@@ -473,8 +487,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showLongPressMenu(anchor: View, hap: InstalledHap) {
-        val popup = android.widget.PopupMenu(this, anchor)
+    private fun showItemMenu(anchor: View, hap: InstalledHap) {
+        val popup = PopupMenu(this, anchor)
         popup.menu.add(0, MENU_APP_INFO, 0, getString(R.string.btn_app_info))
         popup.menu.add(0, MENU_ADD_TO_HOME, 1, getString(R.string.btn_add_to_home))
         popup.menu.add(0, MENU_UNINSTALL, 2, getString(R.string.btn_uninstall))
@@ -490,7 +504,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmUninstall(hap: InstalledHap) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.dialog_uninstall_title))
             .setMessage(getString(R.string.dialog_uninstall_msg, hap.bundleName, hap.moduleName))
             .setPositiveButton(getString(R.string.btn_uninstall)) { _, _ ->
@@ -548,244 +562,97 @@ class MainActivity : AppCompatActivity() {
     }
 
     // Loads the HAP icon bitmap for the shortcut.
-    private fun loadHapIconBitmap(hap: InstalledHap): android.graphics.Bitmap? {
+    private fun loadHapIconBitmap(hap: InstalledHap): Bitmap? {
         return HapBundleLoader.loadHapIcon(hap.contentDir, hap.moduleConfig)
     }
 
-    private class CachedIcon(val bitmap: android.graphics.Bitmap?)
+    private class CachedIcon(val bitmap: Bitmap?)
 
-    private inner class HapListAdapter : BaseAdapter() {
-        private val iconCache = java.util.concurrent.ConcurrentHashMap<String, CachedIcon>()
-        private val labelCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private inner class HapViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val iconView: ImageView = view.findViewById(R.id.hap_icon)
+        val bundleNameView: TextView = view.findViewById(R.id.hap_bundle_name)
+        val moduleInfoView: TextView = view.findViewById(R.id.hap_module_info)
+        val abilityInfoView: TextView = view.findViewById(R.id.hap_ability_info)
+        val runningBadgeView: TextView = view.findViewById(R.id.hap_running_badge)
+        val moreButton: ImageButton = view.findViewById(R.id.hap_more_button)
+        var boundKey: String? = null
+    }
 
-        override fun getCount() = installedHaps.size
-        override fun getItem(position: Int) = installedHaps[position]
-        override fun getItemId(position: Int) = position.toLong()
+    private inner class HapListAdapter : RecyclerView.Adapter<HapViewHolder>() {
+        private val iconCache = ConcurrentHashMap<String, CachedIcon>()
+        private val labelCache = ConcurrentHashMap<String, String>()
 
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView ?: layoutInflater.inflate(R.layout.item_hap, parent, false)
+        override fun getItemCount(): Int = installedHaps.size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): HapViewHolder {
+            val view = LayoutInflater.from(parent.context).inflate(R.layout.item_hap, parent, false)
+            return HapViewHolder(view)
+        }
+
+        override fun onBindViewHolder(holder: HapViewHolder, position: Int) {
             val hap = installedHaps[position]
-
             val cacheKey = "${hap.bundleName}.${hap.moduleName}"
+            holder.boundKey = cacheKey
+
             val displayLabel = labelCache.getOrPut(cacheKey) {
                 HapBundleLoader.resolveLabel(hap.contentDir, hap.moduleConfig)
             }
-            view.findViewById<TextView>(R.id.hap_bundle_name).text = displayLabel
-            view.findViewById<TextView>(R.id.hap_module_info).text =
+            holder.bundleNameView.text = displayLabel
+            holder.moduleInfoView.text =
                 "${hap.moduleName} | ${hap.moduleConfig.type} | v${hap.moduleConfig.versionName}"
-            view.findViewById<TextView>(R.id.hap_ability_info).text =
-                if (hap.mainAbility.isNotBlank()) getString(R.string.label_ability_fmt, hap.mainAbility) else getString(R.string.label_no_ability)
+            holder.abilityInfoView.text = if (hap.mainAbility.isNotBlank()) {
+                getString(R.string.label_ability_fmt, hap.mainAbility)
+            } else {
+                getString(R.string.label_no_ability)
+            }
 
-            val iconView = view.findViewById<android.widget.ImageView>(R.id.hap_icon)
+            val activeSlot = activeSlotsByModule[cacheKey] ?: activeSlotsByBundle[hap.bundleName]
+            if (activeSlot != null) {
+                holder.runningBadgeView.visibility = View.VISIBLE
+                holder.runningBadgeView.text = getString(R.string.badge_running_slot_fmt, activeSlot)
+            } else {
+                holder.runningBadgeView.visibility = View.GONE
+            }
+
+            holder.itemView.setOnClickListener { launchHap(hap) }
+            holder.itemView.setOnLongClickListener { view ->
+                showItemMenu(view, hap)
+                true
+            }
+            holder.moreButton.setOnClickListener { anchor ->
+                showItemMenu(anchor, hap)
+            }
+
             val cached = iconCache[cacheKey]
             if (cached != null) {
-                if (cached.bitmap != null) {
-                    iconView.setImageBitmap(cached.bitmap)
-                } else {
-                    iconView.setImageResource(android.R.drawable.sym_def_app_icon)
-                }
+                bindIcon(holder.iconView, cached.bitmap)
             } else {
-                iconView.setImageResource(android.R.drawable.sym_def_app_icon)
+                bindIcon(holder.iconView, null)
                 iconExecutor.execute {
-                    val bitmap = loadHapIcon(hap)
+                    val bitmap = HapBundleLoader.loadHapIcon(hap.contentDir, hap.moduleConfig)
                     iconCache[cacheKey] = CachedIcon(bitmap)
                     runOnUiThread {
-                        if (installedHaps.getOrNull(position) == hap && bitmap != null) {
-                            iconView.setImageBitmap(bitmap)
+                        if (holder.boundKey == cacheKey && bitmap != null) {
+                            bindIcon(holder.iconView, bitmap)
                         }
                     }
                 }
             }
-
-            return view
         }
 
-        private fun loadHapIcon(hap: InstalledHap): android.graphics.Bitmap? {
-            return HapBundleLoader.loadHapIcon(hap.contentDir, hap.moduleConfig)
-        }
-    }
-
-    private fun showPermissionsDialog() {
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.dialog_permissions_title))
-            .setMessage(getString(R.string.dialog_permissions_msg))
-            .setPositiveButton(getString(R.string.dialog_permissions_go)) { _, _ ->
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = android.net.Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun showFeedbackDialog() {
-        val items = arrayOf(
-            getString(R.string.dialog_feedback_export_logs),
-            getString(R.string.dialog_feedback_gitcode),
-            getString(R.string.dialog_feedback_github)
-        )
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.dialog_feedback_title))
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> {
-                        Toast.makeText(this, getString(R.string.toast_logs_exporting), Toast.LENGTH_SHORT).show()
-                        LogCollector.export(
-                            this,
-                            onComplete = { path ->
-                                runOnUiThread {
-                                    AlertDialog.Builder(this)
-                                        .setTitle(getString(R.string.toast_logs_exported))
-                                        .setMessage(path)
-                                        .setPositiveButton(getString(R.string.dialog_share)) { _, _ ->
-                                            LogCollector.share(this, path)
-                                        }
-                                        .setNegativeButton(android.R.string.ok, null)
-                                        .show()
-                                }
-                            },
-                            onError = { error ->
-                                runOnUiThread {
-                                    Toast.makeText(this, getString(R.string.toast_logs_export_failed, error), Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        )
-                    }
-                    1 -> startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://gitcode.com/harmony-on-android/HOA/issues")))
-                    2 -> startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/harmony-on-android/HOA/issues")))
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun toggleHdc(item: android.view.MenuItem) {
-        if (isHdcRunning()) {
-            stopService(Intent(this, HdcService::class.java))
-            item.setTitle(R.string.menu_hdc_start)
-            Toast.makeText(this, R.string.toast_hdc_stopped, Toast.LENGTH_SHORT).show()
-        } else {
-            showPortDialog(
-                prefKey = HdcService.KEY_PORT,
-                defaultPort = DEFAULT_PORT,
-                titleRes = R.string.dialog_hdc_port_title,
-                messageRes = R.string.dialog_hdc_port_msg,
-                invalidRes = R.string.toast_hdc_invalid_port
-            ) { port ->
-                startCompatForegroundService(Intent(this, HdcService::class.java))
-                item.setTitle(R.string.menu_hdc_stop)
-                Toast.makeText(this, getString(R.string.toast_hdc_started, port), Toast.LENGTH_SHORT).show()
+        private fun bindIcon(iconView: ImageView, bitmap: Bitmap?) {
+            if (bitmap != null) {
+                iconView.scaleType = ImageView.ScaleType.CENTER_CROP
+                iconView.imageTintList = null
+                iconView.setImageBitmap(bitmap)
+            } else {
+                iconView.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                iconView.imageTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(this@MainActivity, R.color.hoa_on_surface_variant)
+                )
+                iconView.setImageResource(R.drawable.ic_apps)
             }
         }
-    }
-
-    private fun toggleSensorControl(item: android.view.MenuItem) {
-        if (isSensorControlRunning()) {
-            stopService(Intent(this, SensorControlService::class.java))
-            item.setTitle(R.string.menu_sensor_control_start)
-            Toast.makeText(this, R.string.toast_sensor_stopped, Toast.LENGTH_SHORT).show()
-        } else {
-            showPortDialog(
-                prefKey = SensorControlService.KEY_PORT,
-                defaultPort = DEFAULT_SENSOR_PORT,
-                titleRes = R.string.dialog_sensor_port_title,
-                messageRes = R.string.dialog_sensor_port_msg,
-                invalidRes = R.string.toast_sensor_invalid_port
-            ) { port ->
-                val svcIntent = Intent(this, SensorControlService::class.java).apply {
-                    putExtra(SensorControlService.EXTRA_PORT, port)
-                }
-                startCompatForegroundService(svcIntent)
-                item.setTitle(R.string.menu_sensor_control_stop)
-                Toast.makeText(this, getString(R.string.toast_sensor_started, port), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun toggleHapControl(item: android.view.MenuItem) {
-        if (isHapControlRunning()) {
-            stopService(Intent(this, HapControlService::class.java))
-            item.setTitle(R.string.menu_hap_control_start)
-            Toast.makeText(this, R.string.toast_hap_control_stopped, Toast.LENGTH_SHORT).show()
-        } else {
-            showPortDialog(
-                prefKey = HapControlService.KEY_PORT,
-                defaultPort = DEFAULT_HAP_CONTROL_PORT,
-                titleRes = R.string.dialog_hap_control_port_title,
-                messageRes = R.string.dialog_hap_control_port_msg,
-                invalidRes = R.string.toast_hap_control_invalid_port
-            ) { port ->
-                val svcIntent = Intent(this, HapControlService::class.java).apply {
-                    putExtra(HapControlService.EXTRA_PORT, port)
-                }
-                startCompatForegroundService(svcIntent)
-                item.setTitle(R.string.menu_hap_control_stop)
-                Toast.makeText(this, getString(R.string.toast_hap_control_started, port), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun startCompatForegroundService(intent: Intent) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
-        }
-    }
-
-    private fun showPortDialog(
-        prefKey: String,
-        defaultPort: Int,
-        titleRes: Int,
-        messageRes: Int,
-        invalidRes: Int,
-        onStart: (Int) -> Unit
-    ) {
-        val prefs = getSharedPreferences("hoa_prefs", MODE_PRIVATE)
-        val currentPort = prefs.getInt(prefKey, defaultPort)
-        val input = android.widget.EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText(currentPort.toString())
-            setSelection(text.length)
-        }
-        val px16 = (16 * resources.displayMetrics.density).toInt()
-        val container = android.widget.FrameLayout(this).apply {
-            setPadding(px16, 0, px16, 0)
-            addView(input)
-        }
-        AlertDialog.Builder(this)
-            .setTitle(titleRes)
-            .setMessage(messageRes)
-            .setView(container)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val port = input.text.toString().toIntOrNull()
-                if (port != null && port in 1024..65535) {
-                    prefs.edit().putInt(prefKey, port).apply()
-                    onStart(port)
-                } else {
-                    Toast.makeText(this, invalidRes, Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun isHdcRunning(): Boolean = isServiceRunning(HdcService::class.java.name)
-
-    private fun isSensorControlRunning(): Boolean = isServiceRunning(SensorControlService::class.java.name)
-
-    private fun isHapControlRunning(): Boolean = isServiceRunning(HapControlService::class.java.name)
-
-    private fun isServiceRunning(className: String): Boolean {
-        val manager = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
-        @Suppress("DEPRECATION")
-        for (service in manager.getRunningServices(Int.MAX_VALUE)) {
-            if (className == service.service.className) {
-                return true
-            }
-        }
-        return false
     }
 
     companion object {
@@ -794,7 +661,7 @@ class MainActivity : AppCompatActivity() {
         private const val MENU_APP_INFO = 1
         private const val MENU_ADD_TO_HOME = 2
         private const val MENU_UNINSTALL = 3
-        private val iconExecutor = java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
+        private val iconExecutor = Executors.newFixedThreadPool(2) { r ->
             Thread(r, "hoa-icon-loader").apply { isDaemon = true }
         }
     }
