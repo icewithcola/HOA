@@ -286,11 +286,14 @@ if ! $SO_ONLY && ! $ABC_ONLY; then
         "$ARKUI_BUILD/obj/interface/sdk/systemres_fonts" \
         "$SYSRES_FONTS_DIR"
 
-    # C5. ICU 国际化数据 (重命名 74l → 72l 以匹配运行时预期)
+    # C5. ICU 按运行时版本查找数据文件，保留构建产物的文件名。
     log "--- C5: ICU 数据 ---"
     copy_file \
         "$ARKUI_BUILD/icu_data/out/icudt74l.dat" \
-        "$SYSRES_ROOT/icudt72l.dat"
+        "$SYSRES_ROOT/icudt74l.dat"
+    if ! $DRY_RUN; then
+        rm -f "$SYSRES_ROOT/icudt72l.dat"
+    fi
 
     # C6. stub.an — ArkTS 运行时桩文件
     log "--- C6: stub.an ---"

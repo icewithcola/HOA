@@ -556,7 +556,7 @@ object ElfPatchCache {
         }
 
         val rawSoFiles = libsDir.walkTopDown()
-            .filter { it.isFile && it.extension == "so" && it.parentFile?.name == abi }
+            .filter { it.isFile && it.parentFile?.name == abi && HapBundleLoader.isNativeLibraryName(it.name) }
             .sortedBy { it.name }
             .toList()
 
@@ -648,7 +648,7 @@ object ElfPatchCache {
 
             // Re-scan disk to capture post-patch sizes & mtimes for EVERY .so in the ABI dir
             val postPatchDiskFiles = libsDir.walkTopDown()
-                .filter { it.isFile && it.extension == "so" && it.parentFile?.name == abi }
+                .filter { it.isFile && it.parentFile?.name == abi && HapBundleLoader.isNativeLibraryName(it.name) }
                 .sortedBy { it.name }
                 .toList()
             val stamps = postPatchDiskFiles.map { f ->
@@ -797,7 +797,7 @@ object ElfPatchCache {
             return ModuleCacheInfo(false, 0, false, null, null, 0)
         }
         val soFiles = abiDir.listFiles()
-            ?.filter { it.isFile && it.extension == "so" }
+            ?.filter { it.isFile && HapBundleLoader.isNativeLibraryName(it.name) }
             ?.sortedBy { it.name }
             ?: emptyList()
         if (soFiles.isEmpty()) {

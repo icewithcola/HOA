@@ -859,6 +859,12 @@ class HapBundleLoader {
         private const val META_CACHE_SCHEMA_VERSION = 1
         private const val MAX_MEMORY_META_CACHE = 64
         private const val MAX_MEMORY_INDEX_CACHE = 16
+        private val NATIVE_LIBRARY_NAME = Regex("""[^/]*\.so(?:\.[0-9]+)*""")
+
+        internal fun isNativeLibraryName(name: String): Boolean = NATIVE_LIBRARY_NAME.matches(name)
+
+        internal fun isNativeLibraryEntry(name: String): Boolean =
+            name.startsWith("libs/") && isNativeLibraryName(name.substringAfterLast('/'))
 
         // OpenHarmony ResType constants
         const val RES_TYPE_ANY = -1

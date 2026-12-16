@@ -255,7 +255,7 @@ class HapDetailActivity : AppCompatActivity() {
         val libsDir = File(contentDir, "libs/arm64-v8a")
         if (!libsDir.isDirectory) return emptyList()
         return libsDir.listFiles()
-            ?.filter { it.name.endsWith(".so") }
+            ?.filter { HapBundleLoader.isNativeLibraryName(it.name) }
             ?.sortedBy { it.name }
             ?.map { it.name to it.length() }
             ?: emptyList()

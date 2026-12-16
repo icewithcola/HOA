@@ -24,14 +24,63 @@
  */
 interface EnvTypeMap {
   'system.arkui.breakpoint': WindowSizeLayoutBreakpoint;
-  'system.window.size': WindowSizeVpEnv;
-  'system.window.size.px': WindowSizePxEnv;
+  'system.window.size': SizeInVp;
+  'system.window.size.px': Size;
   'system.window.avoidarea': WindowAvoidAreaVpEnv;
   'system.window.avoidarea.px': WindowAvoidAreaPxEnv;
   'system.window.focused': WindowFocusedEnv;
   'system.window.highlighted': WindowHighlightedEnv;
   'system.window.density.system': SystemDensityEnv;
   'system.window.displayid': DisplayIdEnv;
+}
+
+interface WindowSizeSource {
+  getWindowProperties(): { windowRect: Size };
+  on(event: 'windowSizeChange', callback: (size: Size) => void): void;
+  off(event: 'windowSizeChange', callback: (size: Size) => void): void;
+}
+
+// ArkUI-X exposes the window rect and resize events through its window module.
+@ObservedV2
+class WindowSizeEnv<T extends Size | SizeInVp> implements IEnvironmentValue<T> {
+  @Trace value: T;
+  private readonly window: WindowSizeSource;
+  private readonly onResize = ({ width, height }: Size): void => {
+    this.update(this.convert(width, height));
+  };
+
+  constructor(context: UIContext, private readonly convert: (width: number, height: number) => T) {
+    this.window = requireNapi('window').findWindow(context.getWindowName());
+    const { width, height } = this.window.getWindowProperties().windowRect;
+    this.value = this.convert(width, height);
+    this.window.on('windowSizeChange', this.onResize);
+  }
+
+  update(newValue: T): void {
+    this.value = newValue;
+  }
+
+  destroy(): void {
+    this.window.off('windowSizeChange', this.onResize);
+  }
+}
+
+class CrossWindowSizeVpEnv extends WindowSizeEnv<SizeInVp> {
+  constructor(context: UIContext) {
+    super(context, (width, height) => ({ widthVp: context.px2vp(width), heightVp: context.px2vp(height) }));
+  }
+
+  get widthVp(): number { return this.value.widthVp; }
+  get heightVp(): number { return this.value.heightVp; }
+}
+
+class CrossWindowSizePxEnv extends WindowSizeEnv<Size> {
+  constructor(context: UIContext) {
+    super(context, (width, height) => ({ width, height }));
+  }
+
+  get width(): number { return this.value.width; }
+  get height(): number { return this.value.height; }
 }
 
 /**
@@ -61,22 +110,12 @@ const envFactoryMap: {
     return new WindowSizeLayoutBreakpoint(context);
   },
   'system.window.size': (context: UIContext) => {
-    const WindowSizeVpEnv = requireNapi('window.windowsizeenv').WindowSizeVpEnv;
-    if (typeof WindowSizeVpEnv !== 'function') {
-      // internal error
-      throw new BusinessError(REQUIRE_INTERNAL_ERROR, 'WindowSizeVpEnv not found (requireNapi failed).');
-    }
-    stateMgmtConsole.debug(`create WindowSizeVpEnv.`);
-    return new WindowSizeVpEnv(context);
+    const WindowSizeVpEnv = requireNapi('window.windowsizeenv')?.WindowSizeVpEnv;
+    return typeof WindowSizeVpEnv === 'function' ? new WindowSizeVpEnv(context) : new CrossWindowSizeVpEnv(context);
   },
   'system.window.size.px': (context: UIContext) => {
-    const WindowSizePxEnv = requireNapi('window.windowsizeenv').WindowSizePxEnv;
-    if (typeof WindowSizePxEnv !== 'function') {
-      // internal error
-      throw new BusinessError(REQUIRE_INTERNAL_ERROR, 'WindowSizePxEnv not found (requireNapi failed).');
-    }
-    stateMgmtConsole.debug(`create WindowSizePxEnv.`);
-    return new WindowSizePxEnv(context);
+    const WindowSizePxEnv = requireNapi('window.windowsizeenv')?.WindowSizePxEnv;
+    return typeof WindowSizePxEnv === 'function' ? new WindowSizePxEnv(context) : new CrossWindowSizePxEnv(context);
   },
   'system.window.avoidarea': (context: UIContext) => {
     const WindowAvoidAreaVpEnv = requireNapi('window.windowavoidareaenv').WindowAvoidAreaVpEnv;

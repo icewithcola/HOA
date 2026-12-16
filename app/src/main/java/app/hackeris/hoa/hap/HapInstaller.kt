@@ -139,6 +139,7 @@ class HapInstaller internal constructor(
                     continue
                 }
 
+                val isNativeLibrary = HapBundleLoader.isNativeLibraryEntry(name)
                 when {
                     name == "pkgContextInfo.json" -> {
                         pkgContextJson = HapBundleLoader.readZipEntryText(zip, entry)
@@ -170,7 +171,7 @@ class HapInstaller internal constructor(
                             indexBytes = captureBuf.toByteArray()
                         }
                     }
-                    shouldExtractEntry(name) -> {
+                    isNativeLibrary || shouldExtractEntry(name) -> {
                         val outFile = HapBundleLoader.resolveSafeEntryFile(stagingDir, name)
                         outFile.parentFile?.mkdirs()
                         zip.getInputStream(entry).use { input ->
@@ -178,7 +179,7 @@ class HapInstaller internal constructor(
                                 HapBundleLoader.copyWithBuffer(input, out, buffer)
                             }
                         }
-                        if (name.startsWith("libs/") && name.endsWith(".so")) {
+                        if (isNativeLibrary) {
                             extractedSoFiles.add(outFile)
                         }
                     }
@@ -254,7 +255,6 @@ class HapInstaller internal constructor(
     private fun shouldExtractEntry(name: String): Boolean {
         return (name.startsWith("ets/") && name.endsWith(".abc")) ||
             name.startsWith("resources/") ||
-            (name.startsWith("libs/") && name.endsWith(".so")) ||
             name.startsWith("assets/js/")
     }
 
