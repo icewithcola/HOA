@@ -14,6 +14,9 @@
 .cxx
 local.properties
 .local
+.env
+.env.*
+!.env.example
 
 .claude
 .temp
