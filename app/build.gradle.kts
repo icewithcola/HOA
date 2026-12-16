@@ -15,8 +15,14 @@ android {
         //   versionName = YY.M.D.B  (年.月.日.当日构建次数)
         //   versionCode = YYMMDDBB  (年年月月日日次次，共 9 位)
         // 示例: 26.5.29.1 → 260529001 (2026-05-29 第 1 次构建)
-        versionCode = 260705001
-        versionName = "26.7.5.1"
+        val hoaVersionCode = providers.gradleProperty("hoaVersionCode").orNull?.toIntOrNull()
+            ?: System.getenv("HOA_VERSION_CODE")?.toIntOrNull()
+            ?: 260705001
+        val hoaVersionName = providers.gradleProperty("hoaVersionName").orNull
+            ?: System.getenv("HOA_VERSION_NAME")
+            ?: "26.7.5.1"
+        versionCode = hoaVersionCode
+        versionName = hoaVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -27,6 +33,15 @@ android {
         externalNativeBuild {
             cmake {
                 arguments += listOf("-DANDROID_STL=c++_static")
+                providers.gradleProperty("hoaCompilerLauncher").orNull?.let { launcher ->
+                    arguments += listOf(
+                        "-DCMAKE_C_COMPILER_LAUNCHER=$launcher",
+                        "-DCMAKE_CXX_COMPILER_LAUNCHER=$launcher"
+                    )
+                }
+                if (providers.gradleProperty("hoaPortableNativeCache").orNull == "true") {
+                    arguments += "-DHOA_PORTABLE_CCACHE=ON"
+                }
             }
         }
     }
@@ -40,10 +55,18 @@ android {
 
     signingConfigs {
         create("shared") {
-            storeFile = file("hoa.jks")
-            storePassword = "hoa123456"
-            keyAlias = "hoa"
-            keyPassword = "hoa123456"
+            val ksPath = providers.gradleProperty("hoaKeystorePath").orNull
+                ?: System.getenv("HOA_KEYSTORE_PATH")
+            storeFile = if (!ksPath.isNullOrBlank()) rootProject.file(ksPath) else file("hoa.jks")
+            storePassword = providers.gradleProperty("hoaKeystorePassword").orNull
+                ?: System.getenv("HOA_KEYSTORE_PASSWORD")
+                ?: "hoa123456"
+            keyAlias = providers.gradleProperty("hoaKeyAlias").orNull
+                ?: System.getenv("HOA_KEY_ALIAS")
+                ?: "hoa"
+            keyPassword = providers.gradleProperty("hoaKeyPassword").orNull
+                ?: System.getenv("HOA_KEY_PASSWORD")
+                ?: "hoa123456"
         }
     }
 

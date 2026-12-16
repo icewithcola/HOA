@@ -1,6 +1,7 @@
 NDK       ?= $(ANDROID_NDK_HOME)
 LLVM      := $(NDK)/toolchains/llvm/prebuilt/linux-x86_64
 CC        := $(LLVM)/bin/aarch64-linux-android26-clang
+CCACHE    ?=
 SYSROOT   := $(LLVM)/sysroot
 MUSL      ?= $(MUSL)
 SRCDIR    := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
@@ -44,6 +45,10 @@ CFLAGS_COMMON := \
     -fdata-sections \
     -Wno-unused-parameter \
     -Wno-implicit-function-declaration
+
+ifeq ($(HOA_PORTABLE_CCACHE),true)
+CFLAGS_COMMON += "-ffile-prefix-map=$(CCACHE_BASEDIR)=."
+endif
 
 LDFLAGS := \
     -shared \
@@ -262,7 +267,7 @@ $(GENHDIR)/version.h: | $(GENHDIR)
 # musl C sources
 $(OBJDIR)/musl/%.o: $(MUSL)/%.c $(GENERATED)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS_COMMON) $(CFLAGS_MUSL) -c -o $@ $<
+	$(CCACHE) $(CC) $(CFLAGS_COMMON) $(CFLAGS_MUSL) -c -o $@ $<
 
 # musl assembly sources
 $(OBJDIR)/musl/%.o: $(MUSL)/%.s
@@ -272,7 +277,7 @@ $(OBJDIR)/musl/%.o: $(MUSL)/%.s
 # bridge C sources (NDK headers only)
 $(OBJDIR)/bridge/%.o: $(SRCDIR)/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS_COMMON) $(CFLAGS_BRIDGE) -c -o $@ $<
+	$(CCACHE) $(CC) $(CFLAGS_COMMON) $(CFLAGS_BRIDGE) -c -o $@ $<
 
 clean:
 	rm -rf $(OBJDIR) $(TARGET)

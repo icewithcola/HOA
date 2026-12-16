@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.18.1)
 project("hoa_native_stubs")
 
+if(HOA_PORTABLE_CCACHE)
+    get_filename_component(HOA_PROJECT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." REALPATH)
+    add_compile_options("-ffile-prefix-map=${HOA_PROJECT_ROOT}=.")
+endif()
+
 # libace_napi.z.so — OHOS NAPI stub
 # Re-exports NAPI symbols from libarkui_android.so at runtime.
 # SONAME must be "libace_napi.z.so" to match OHOS HAP DT_NEEDED.

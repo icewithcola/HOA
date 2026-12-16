@@ -26,4 +26,8 @@ if [ ! -d "$MUSL" ]; then
     exit 1
 fi
 
-exec make -f Makefile.musl_bridge -j"$(nproc)" all NDK="$NDK" MUSL="$MUSL"
+make_args=(all NDK="$NDK" MUSL="$MUSL")
+if [ "${HOA_PORTABLE_CCACHE:-false}" = "true" ]; then
+    make_args+=(OBJDIR="$PWD/obj/portable")
+fi
+exec make -f Makefile.musl_bridge -j"$(nproc)" "${make_args[@]}"
