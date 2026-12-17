@@ -1,6 +1,10 @@
 NDK       ?= $(ANDROID_NDK_HOME)
-LLVM      := $(NDK)/toolchains/llvm/prebuilt/linux-x86_64
+# Prebuilt host tag depends on the build host (linux-x86_64 in CI/Docker, darwin-x86_64 on macOS).
+HOST_TAG  ?= $(shell uname -s | tr 'A-Z' 'a-z')-x86_64
+LLVM      := $(NDK)/toolchains/llvm/prebuilt/$(HOST_TAG)
 CC        := $(LLVM)/bin/aarch64-linux-android26-clang
+# Resolve the installed clang resource dir instead of hardcoding the version.
+CLANG_RES := $(shell $(CC) --target=aarch64-linux-android26 --print-resource-dir 2>/dev/null || echo $(LLVM)/lib/clang/19)
 CCACHE    ?=
 SYSROOT   := $(LLVM)/sysroot
 MUSL      ?= $(MUSL)
@@ -65,7 +69,7 @@ LDLIBS := \
     -lm \
     -ldl \
     -llog \
-    $(LLVM)/lib/clang/19/lib/linux/libclang_rt.builtins-aarch64-android.a
+    $(CLANG_RES)/lib/linux/libclang_rt.builtins-aarch64-android.a
 
 ASFLAGS := \
     --target=aarch64-linux-android26 \

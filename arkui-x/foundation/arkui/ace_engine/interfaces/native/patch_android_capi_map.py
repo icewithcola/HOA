@@ -13,6 +13,14 @@ import sys
 MARKER = "OH_ArkUI_*;"
 BLOCK = """    extern "C" {
       OH_ArkUI_*;
+      OH_NativeXComponent_*;
+      GetArkUIAnyFullNodeAPI;
+      GetArkUIDrawableDescriptor;
+    };
+"""
+
+OLD_BLOCK = """    extern "C" {
+      OH_ArkUI_*;
       GetArkUIAnyFullNodeAPI;
       GetArkUIDrawableDescriptor;
     };
@@ -34,6 +42,11 @@ def main() -> int:
                 print(f"version script has no local:* sentinel: {map_path}", file=sys.stderr)
                 return 1
             text = text.replace(needle, BLOCK + needle, 1)
+            map_path.write_text(text, encoding="utf-8")
+        elif "OH_NativeXComponent_*;" not in text:
+            # Older stamp state: the block exists but predates the
+            # OH_NativeXComponent_* export. Upgrade it in place.
+            text = text.replace(OLD_BLOCK, BLOCK, 1)
             map_path.write_text(text, encoding="utf-8")
     stamp_path.write_text("ok\n", encoding="utf-8")
     return 0

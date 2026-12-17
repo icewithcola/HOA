@@ -531,6 +531,8 @@ typedef struct {
 typedef struct OH_Drawing_Canvas {
     OH_Drawing_Bitmap *bitmap;
     OH_Drawing_Bitmap *ownedBitmap; /* for PixelMap or Surface backed canvas */
+#define HOA_LAYER_CACHE_SIZE 4
+    OH_Drawing_Bitmap *layerCache[HOA_LAYER_CACHE_SIZE]; /* reusable SaveLayer targets */
     OH_Drawing_PixelMap *boundPixelMap;
     HoaCanvasState stack[HOA_CANVAS_MAX_STACK];
     int stackDepth;
@@ -3593,6 +3595,28 @@ bool OH_Drawing_BitmapReadPixels(OH_Drawing_Bitmap *b, const OH_Drawing_Image_In
         .pixels = (uint8_t *)dstPixels,
         .ownsPixels = false,
     };
+    // Fast path: same color format and no horizontal offset/clipping — copy
+    // whole rows instead of running read_pixel_argb + write_pixel_argb per pixel.
+    bool sameFormat = (dstWrap.colorFormat == b->colorFormat);
+    int32_t bpp = 0;
+    switch (b->colorFormat) {
+        case COLOR_FORMAT_ALPHA_8: bpp = 1; break;
+        case COLOR_FORMAT_RGB_565:
+        case COLOR_FORMAT_ARGB_4444: bpp = 2; break;
+        default: bpp = 4; break;
+    }
+    bool fullRowInBounds = sameFormat && srcX >= 0 && srcY >= 0 &&
+                           (int64_t)srcX + dstInfo->width <= (int64_t)b->width &&
+                           (int64_t)srcY + dstInfo->height <= (int64_t)b->height;
+    if (fullRowInBounds) {
+        size_t rowBytes = (size_t)dstInfo->width * (size_t)bpp;
+        for (int32_t dy = 0; dy < dstInfo->height; dy++) {
+            const uint8_t *srow = b->pixels + (size_t)(srcY + dy) * b->rowBytes + (size_t)srcX * bpp;
+            uint8_t *drow = dstWrap.pixels + (size_t)dy * dstWrap.rowBytes;
+            memcpy(drow, srow, rowBytes);
+        }
+        return true;
+    }
     for (int32_t dy = 0; dy < dstInfo->height; dy++) {
         int32_t sy = srcY + dy;
         if (sy < 0 || sy >= (int32_t)b->height) continue;
@@ -4752,6 +4776,45 @@ static inline void canvas_plot_clipped(OH_Drawing_Canvas *c, int32_t x, int32_t 
     write_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y, out);
 }
 
+// ── Solid span fill fast path ──
+//
+// CanvasClear / DrawColor / solid Brush fills used a per-pixel
+// read_pixel_argb + blend_argb + write_pixel_argb round trip (format switch
+// + blend math per pixel).  For opaque SRC / SRC_OVER with RGBA_8888 (the
+// common case) write the 32-bit pattern directly across the span; for other
+// modes/formats still loop but skip the bounds re-check and format switch.
+static void canvas_fill_span_solid(OH_Drawing_Canvas *c, int32_t x0, int32_t y, int32_t x1,
+                                  uint32_t srcColor, int32_t blendMode)
+{
+    OH_Drawing_Bitmap *b = c->bitmap;
+    if (!b || !b->pixels || x1 <= x0) return;
+    bool opaque_src = (blendMode == BLEND_MODE_SRC) ||
+                      (blendMode == BLEND_MODE_SRC_OVER && ((srcColor >> 24) == 0xFFu));
+    if (opaque_src && b->colorFormat == COLOR_FORMAT_RGBA_8888) {
+        uint8_t r = (uint8_t)(srcColor >> 16), g = (uint8_t)(srcColor >> 8);
+        uint8_t bl = (uint8_t)srcColor, a = (uint8_t)(srcColor >> 24);
+        uint32_t px = ((uint32_t)r) | ((uint32_t)g << 8) | ((uint32_t)bl << 16) | ((uint32_t)a << 24);
+        uint8_t *row = b->pixels + (size_t)y * b->rowBytes;
+        uint32_t *dst = (uint32_t *)(row + (size_t)x0 * 4);
+        for (int32_t x = x0; x < x1; x++) *dst++ = px;
+        return;
+    }
+    if (opaque_src && b->colorFormat == COLOR_FORMAT_BGRA_8888) {
+        uint8_t r = (uint8_t)(srcColor >> 16), g = (uint8_t)(srcColor >> 8);
+        uint8_t bl = (uint8_t)srcColor, a = (uint8_t)(srcColor >> 24);
+        uint32_t px = ((uint32_t)bl) | ((uint32_t)g << 8) | ((uint32_t)r << 16) | ((uint32_t)a << 24);
+        uint8_t *row = b->pixels + (size_t)y * b->rowBytes;
+        uint32_t *dst = (uint32_t *)(row + (size_t)x0 * 4);
+        for (int32_t x = x0; x < x1; x++) *dst++ = px;
+        return;
+    }
+    for (int32_t x = x0; x < x1; x++) {
+        uint32_t dst = read_pixel_argb(b, (uint32_t)x, (uint32_t)y);
+        uint32_t out = blend_argb(srcColor, dst, blendMode);
+        write_pixel_argb(b, (uint32_t)x, (uint32_t)y, out);
+    }
+}
+
 static void raster_segment_thick(OH_Drawing_Canvas *c, float x1, float y1, float x2, float y2,
                                  const OH_Drawing_Pen *pen, int32_t cl, int32_t ct, int32_t cr, int32_t cb)
 {
@@ -4869,14 +4932,30 @@ static void blit_bitmap_rect(OH_Drawing_Canvas *c, const OH_Drawing_Bitmap *src,
     float dw = dr.right - dr.left, dh = dr.bottom - dr.top;
     float sw = sr.right - sr.left, sh = sr.bottom - sr.top;
 
+    // The inverse map is affine (w is 1 for all non-perspective matrices), so
+    // the local-coordinate multiply can be stepped per column instead of
+    // running the 3x3 matrix multiply for every pixel.
+    const float *im = invM.m;
+    bool perspective = (im[6] != 0.0f || im[7] != 0.0f || (im[8] != 0.0f && im[8] != 1.0f));
+    float row_x = im[0] * ((float)minX + 0.5f) + im[1] * ((float)minY + 0.5f) + im[2];
+    float row_y = im[3] * ((float)minX + 0.5f) + im[4] * ((float)minY + 0.5f) + im[5];
+
     for (int32_t y = minY; y < maxY; y++) {
+        float lp_x = row_x;
+        float lp_y = row_y;
         for (int32_t x = minX; x < maxX; x++) {
-            OH_Drawing_Point2D dp = {(float)x + 0.5f, (float)y + 0.5f};
-            OH_Drawing_Point2D lp;
-            OH_Drawing_MatrixMapPoints(&invM, &dp, &lp, 1);
-            if (lp.x < dr.left || lp.x >= dr.right || lp.y < dr.top || lp.y >= dr.bottom) continue;
-            float u = (lp.x - dr.left) / dw;
-            float v = (lp.y - dr.top) / dh;
+            if (perspective) {
+                OH_Drawing_Point2D dp = {(float)x + 0.5f, (float)y + 0.5f};
+                OH_Drawing_Point2D lp;
+                OH_Drawing_MatrixMapPoints(&invM, &dp, &lp, 1);
+                lp_x = lp.x; lp_y = lp.y;
+            } else {
+                lp_x += im[0];
+                lp_y += im[3];
+            }
+            if (lp_x < dr.left || lp_x >= dr.right || lp_y < dr.top || lp_y >= dr.bottom) continue;
+            float u = (lp_x - dr.left) / dw;
+            float v = (lp_y - dr.top) / dh;
             float sxF = sr.left + u * sw;
             float syF = sr.top + v * sh;
             uint32_t px = 0;
@@ -4923,6 +5002,9 @@ static void blit_bitmap_rect(OH_Drawing_Canvas *c, const OH_Drawing_Bitmap *src,
             if (filter && filter->colorFilter) px = apply_color_filter(filter->colorFilter, px);
             canvas_plot_clipped(c, x, y, px, blendMode, cl, ct, cr, cb);
         }
+        // Advance the row start by the y-step of the affine map.
+        row_x += im[1];
+        row_y += im[4];
     }
 }
 
@@ -4955,13 +5037,21 @@ void OH_Drawing_CanvasDestroy(OH_Drawing_Canvas *c)
     if (!c) return;
     for (int i = 0; i < c->stackDepth; i++) {
         if (c->stack[i].isLayer) {
-            OH_Drawing_BitmapDestroy(c->stack[i].layerBitmap);
+            OH_Drawing_Bitmap *lb = c->stack[i].layerBitmap;
+            bool cached = false;
+            for (int j = 0; j < HOA_LAYER_CACHE_SIZE; j++) {
+                if (c->layerCache[j] == lb) { cached = true; break; }
+            }
+            if (lb && !cached) OH_Drawing_BitmapDestroy(lb);
             brush_release_owned(&c->stack[i].layerBrush);
         }
     }
     pen_release_owned(&c->pen);
     brush_release_owned(&c->brush);
     if (c->ownedBitmap) OH_Drawing_BitmapDestroy(c->ownedBitmap);
+    for (int i = 0; i < HOA_LAYER_CACHE_SIZE; i++) {
+        if (c->layerCache[i]) OH_Drawing_BitmapDestroy(c->layerCache[i]);
+    }
     free(c);
 }
 
@@ -5018,10 +5108,33 @@ void OH_Drawing_CanvasSaveLayer(OH_Drawing_Canvas *c, const OH_Drawing_Rect *bou
     OH_Drawing_CanvasSave(c);
     HoaCanvasState *st = canvas_top(c);
     if (c->bitmap && c->bitmap->width > 0 && c->bitmap->height > 0) {
-        OH_Drawing_Bitmap *layer = OH_Drawing_BitmapCreate();
+        // Nested SaveLayers each need their own target (restore order means a
+        // shared scratch slot would clobber an outer layer).  Keep a per-canvas
+        // free-list of layer bitmaps keyed by geometry instead of
+        // calloc/free'ing a fresh full-frame buffer on every save/restore.
+        OH_Drawing_Bitmap *layer = NULL;
+        for (int i = 0; i < HOA_LAYER_CACHE_SIZE; i++) {
+            OH_Drawing_Bitmap *cand = c->layerCache[i];
+            if (!cand) continue;
+            if (cand->width == c->bitmap->width && cand->height == c->bitmap->height &&
+                cand->colorFormat == c->bitmap->colorFormat && cand->alphaFormat == c->bitmap->alphaFormat) {
+                c->layerCache[i] = NULL;
+                layer = cand;
+                break;
+            }
+        }
         if (layer) {
-            OH_Drawing_BitmapFormat fmt = {c->bitmap->colorFormat, c->bitmap->alphaFormat};
-            OH_Drawing_BitmapBuild(layer, c->bitmap->width, c->bitmap->height, &fmt);
+            // Zeroed again for the SRC_OVER transparent-skip semantics.
+            if (layer->pixels)
+                memset(layer->pixels, 0, (size_t)layer->rowBytes * (size_t)layer->height);
+        } else {
+            layer = OH_Drawing_BitmapCreate();
+            if (layer) {
+                OH_Drawing_BitmapFormat fmt = {c->bitmap->colorFormat, c->bitmap->alphaFormat};
+                OH_Drawing_BitmapBuild(layer, c->bitmap->width, c->bitmap->height, &fmt);
+            }
+        }
+        if (layer) {
             st->isLayer = true;
             st->layerBitmap = layer;
             st->savedBitmap = c->bitmap;
@@ -5065,22 +5178,62 @@ void OH_Drawing_CanvasRestore(OH_Drawing_Canvas *c)
             if (y0 < 0) y0 = 0;
             if (x1 > mw) x1 = mw;
             if (y1 > mh) y1 = mh;
-            for (int32_t y = y0; y < y1; y++) {
-                for (int32_t x = x0; x < x1; x++) {
-                    uint32_t src = read_pixel_argb(layer, (uint32_t)x, (uint32_t)y);
-                    if (src == 0 && lb.blendMode == BLEND_MODE_SRC_OVER) continue;
-                    if (lb.alphaF < 0.9999f) {
-                        uint32_t a = (uint32_t)((float)((src >> 24) & 0xff) * lb.alphaF + 0.5f);
-                        src = (src & 0x00FFFFFFu) | (a << 24);
+            // Composite rect in parent space: a truncated layer bounds got
+            // (x1-x0, y1-y0) so use the actual overlap.
+            bool identity = (lb.blendMode == BLEND_MODE_SRC_OVER) &&
+                            (lb.alphaF >= 0.9999f) &&
+                            (!lb.filter || !lb.filter->colorFilter) &&
+                            (layer->colorFormat == parent->colorFormat);
+            if (identity) {
+                int32_t bpp = (parent->colorFormat == COLOR_FORMAT_ALPHA_8) ? 1 :
+                              ((parent->colorFormat == COLOR_FORMAT_RGB_565 ||
+                                parent->colorFormat == COLOR_FORMAT_ARGB_4444) ? 2 : 4);
+                size_t copyBytes = (size_t)(x1 - x0) * (size_t)bpp;
+                for (int32_t y = y0; y < y1; y++) {
+                    const uint8_t *srow = layer->pixels + (size_t)y * layer->rowBytes + (size_t)x0 * bpp;
+                    uint8_t *drow = parent->pixels + (size_t)y * parent->rowBytes + (size_t)x0 * bpp;
+                    // SRC_OVER with skip-transparent semantics: only copy
+                    // nonzero 32-bit pixels (a layer pixel of 0 means untouched).
+                    if (bpp == 4) {
+                        const uint32_t *s32 = (const uint32_t *)srow;
+                        uint32_t *d32 = (uint32_t *)drow;
+                        for (size_t i = 0; i < (size_t)(x1 - x0); i++) {
+                            if (s32[i] != 0u) d32[i] = s32[i];
+                        }
+                    } else {
+                        memcpy(drow, srow, copyBytes);
                     }
-                    if (lb.filter && lb.filter->colorFilter) src = apply_color_filter(lb.filter->colorFilter, src);
-                    uint32_t dst = read_pixel_argb(parent, (uint32_t)x, (uint32_t)y);
-                    write_pixel_argb(parent, (uint32_t)x, (uint32_t)y, blend_argb(src, dst, lb.blendMode));
+                }
+            } else {
+                for (int32_t y = y0; y < y1; y++) {
+                    for (int32_t x = x0; x < x1; x++) {
+                        uint32_t src = read_pixel_argb(layer, (uint32_t)x, (uint32_t)y);
+                        if (src == 0 && lb.blendMode == BLEND_MODE_SRC_OVER) continue;
+                        if (lb.alphaF < 0.9999f) {
+                            uint32_t a = (uint32_t)((float)((src >> 24) & 0xff) * lb.alphaF + 0.5f);
+                            src = (src & 0x00FFFFFFu) | (a << 24);
+                        }
+                        if (lb.filter && lb.filter->colorFilter) src = apply_color_filter(lb.filter->colorFilter, src);
+                        uint32_t dst = read_pixel_argb(parent, (uint32_t)x, (uint32_t)y);
+                        write_pixel_argb(parent, (uint32_t)x, (uint32_t)y, blend_argb(src, dst, lb.blendMode));
+                    }
                 }
             }
         }
         brush_release_owned(&lb);
-        OH_Drawing_BitmapDestroy(layer);
+        // Recycle the layer bitmap for a later SaveLayer instead of freeing it
+        // (a fresh full-frame calloc + page faults per frame otherwise).
+        bool cached = false;
+        if (layer) {
+            for (int i = 0; i < HOA_LAYER_CACHE_SIZE; i++) {
+                if (!c->layerCache[i]) {
+                    c->layerCache[i] = layer;
+                    cached = true;
+                    break;
+                }
+            }
+        }
+        if (!cached && layer) OH_Drawing_BitmapDestroy(layer);
     } else {
         c->stackDepth--;
     }
@@ -5292,9 +5445,7 @@ void OH_Drawing_CanvasClear(OH_Drawing_Canvas *c, uint32_t color)
     int32_t cl, ct, cr, cb;
     canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
     for (int32_t y = ct; y < cb; y++) {
-        for (int32_t x = cl; x < cr; x++) {
-            write_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y, color);
-        }
+        canvas_fill_span_solid(c, cl, y, cr, color, BLEND_MODE_SRC);
     }
 }
 
@@ -5305,9 +5456,7 @@ int32_t OH_Drawing_CanvasDrawColor(OH_Drawing_Canvas *c, uint32_t color, int32_t
     int32_t cl, ct, cr, cb;
     canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
     for (int32_t y = ct; y < cb; y++) {
-        for (int32_t x = cl; x < cr; x++) {
-            canvas_plot_clipped(c, x, y, color, blendMode, cl, ct, cr, cb);
-        }
+        canvas_fill_span_solid(c, cl, y, cr, color, blendMode);
     }
     return OH_DRAWING_SUCCESS;
 }
@@ -5406,10 +5555,16 @@ void OH_Drawing_CanvasDrawRect(OH_Drawing_Canvas *c, const OH_Drawing_Rect *rect
         if (x1 > cr) x1 = cr;
         if (y1 > cb) y1 = cb;
         for (int32_t y = y0; y < y1; y++) {
-            for (int32_t x = x0; x < x1; x++) {
-                uint32_t col = eval_paint_color(c->brush.color, c->brush.shader, c->brush.filter,
-                                                (float)x + 0.5f, (float)y + 0.5f);
-                canvas_plot_clipped(c, x, y, col, c->brush.blendMode, cl, ct, cr, cb);
+            if (!c->brush.shader) {
+                uint32_t col = eval_paint_color(c->brush.color, NULL, c->brush.filter,
+                                                (float)x0 + 0.5f, (float)y + 0.5f);
+                canvas_fill_span_solid(c, x0, y, x1, col, c->brush.blendMode);
+            } else {
+                for (int32_t x = x0; x < x1; x++) {
+                    uint32_t col = eval_paint_color(c->brush.color, c->brush.shader, c->brush.filter,
+                                                    (float)x + 0.5f, (float)y + 0.5f);
+                    canvas_plot_clipped(c, x, y, col, c->brush.blendMode, cl, ct, cr, cb);
+                }
             }
         }
         return;

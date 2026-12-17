@@ -208,7 +208,13 @@ private:
 #define ARK_LOG(level, component) common::Log::LogIsLoggable(Level::level, component) && \
                                   common::HiLog<LOG_##level, (component)>()
 #elif defined(ENABLE_ANLOG)
-#define ARK_LOG(level, component) common::AndroidLog<(Level::level)>()
+// HOA: the upstream ENABLE_ANLOG branch dropped the level/component guard,
+// so every LOG_ECMA(DEBUG/INFO/...) built an ostringstream and wrote to
+// logcat unconditionally (100+ call sites, some per-promise-job).  Restore
+// the guard so the default Log::level_ (ERROR) filters debug/info out and
+// no stream is constructed for them.
+#define ARK_LOG(level, component) common::Log::LogIsLoggable(Level::level, (component)) && \
+                                  common::AndroidLog<(Level::level)>()
 #else
 #if defined(OHOS_UNIT_TEST)
 #define ARK_LOG(level, component) ((Level::level >= Level::INFO) ||                      \

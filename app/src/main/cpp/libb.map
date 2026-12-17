@@ -109,6 +109,7 @@
         /* bridge API */
         __musl_bridge_self;
         __musl_bridge_register;
+        __musl_bridge_unregister;
 
         /* mman */
         shm_open;
@@ -118,6 +119,7 @@
         Java_app_hackeris_hoa_hap_ElfPatcher_patchSo;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchGot;
         Java_app_hackeris_hoa_hap_ElfPatcher_nativeLoad;
+        Java_app_hackeris_hoa_hap_ElfPatcher_nativeLoadDirect;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchRunpath;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchLibcxx;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals;

@@ -192,39 +192,46 @@ open class HoaAbilityActivity : StageActivity() {
             setTitle(bundleName)
             return
         }
-
-        var displayName = bundleName
-
-        try {
-            val json = JSONObject(moduleJsonFile.readText())
-            val appObj = json.optJSONObject("app")
-            val rawLabel = appObj?.optString("label", "") ?: ""
-            if (rawLabel.isNotBlank()) {
-                if (rawLabel.startsWith("\$string:")) {
-                    val key = rawLabel.removePrefix("\$string:")
-                    val moduleDir = File(filesDir, "hap/$fullModuleName")
-                    val resolved = app.hackeris.hoa.hap.HapBundleLoader.parseStringFromIndex(moduleDir, key)
-                    if (resolved != null) displayName = resolved
-                } else {
-                    displayName = rawLabel
+        // module.json parsing, resources.index lookup and icon decoding are
+        // disk + decode work; do them off the UI thread so the first frame is
+        // not delayed, then apply title/icon on the main thread.
+        taskDescriptionExecutor.execute {
+            var displayName = bundleName
+            try {
+                val json = JSONObject(moduleJsonFile.readText())
+                val appObj = json.optJSONObject("app")
+                val rawLabel = appObj?.optString("label", "") ?: ""
+                if (rawLabel.isNotBlank()) {
+                    if (rawLabel.startsWith("\$string:")) {
+                        val key = rawLabel.removePrefix("\$string:")
+                        val moduleDir = File(filesDir, "hap/$fullModuleName")
+                        val resolved = app.hackeris.hoa.hap.HapBundleLoader.parseStringFromIndex(moduleDir, key)
+                        if (resolved != null) displayName = resolved
+                    } else {
+                        displayName = rawLabel
+                    }
                 }
+            } catch (e: Exception) {
+                LogWriter.e(TAG, "applyHapTaskDescription failed", e)
             }
-        } catch (e: Exception) {
-            LogWriter.e(TAG, "applyHapTaskDescription failed", e)
-        }
 
-        val bitmap = app.hackeris.hoa.hap.HapBundleLoader.loadHapIcon(
-            File(filesDir, "hap/$fullModuleName")
-        )
+            val bitmap = app.hackeris.hoa.hap.HapBundleLoader.loadHapIcon(
+                File(filesDir, "hap/$fullModuleName")
+            )
 
-        setTitle(displayName)
-        @Suppress("DEPRECATION")
-        if (bitmap != null) {
-            setTaskDescription(ActivityManager.TaskDescription(displayName, bitmap))
-        } else {
-            setTaskDescription(ActivityManager.TaskDescription(displayName))
+            val finalName = displayName
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                setTitle(finalName)
+                @Suppress("DEPRECATION")
+                if (bitmap != null) {
+                    setTaskDescription(ActivityManager.TaskDescription(finalName, bitmap))
+                } else {
+                    setTaskDescription(ActivityManager.TaskDescription(finalName))
+                }
+                LogWriter.d(TAG, "applyHapTaskDescription: title=$finalName icon=${bitmap != null}")
+            }
         }
-        LogWriter.d(TAG, "applyHapTaskDescription: title=$displayName icon=${bitmap != null}")
     }
 
     // ============================================================
@@ -301,6 +308,11 @@ open class HoaAbilityActivity : StageActivity() {
     companion object {
         private const val TAG = "HOA.Ability"
         private var activeActivityRef: java.lang.ref.WeakReference<android.app.Activity>? = null
+
+        // Single background worker for task-description (manifest/index/icon) work.
+        private val taskDescriptionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "hoa-task-desc").apply { isDaemon = true }
+        }
 
         @JvmStatic
         fun setKeepScreenOn(on: Boolean) {

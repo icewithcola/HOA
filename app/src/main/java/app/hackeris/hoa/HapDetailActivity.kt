@@ -28,6 +28,7 @@ class HapDetailActivity : AppCompatActivity() {
     private lateinit var detailContainer: LinearLayout
     private var cachedLabel: String = ""
     private var cachedConfig: app.hackeris.hoa.hap.ModuleConfig? = null
+    private var cachedSizeBytes: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,13 +74,9 @@ class HapDetailActivity : AppCompatActivity() {
     }
 
     private fun loadConfig(): app.hackeris.hoa.hap.ModuleConfig? {
-        val jsonFile = File(contentDir, "module.json")
-        return try {
-            HapBundleLoader().parseModuleJson(jsonFile.readText())
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to load module.json", e)
-            null
-        }
+        // Use the shared metadata cache instead of re-reading and re-parsing
+        // module.json on every open/resume.
+        return HapBundleLoader.loadOrParseModuleConfig(contentDir)
     }
 
     private fun buildContent(
@@ -281,11 +278,13 @@ class HapDetailActivity : AppCompatActivity() {
 
     // ---- UI helpers ----
 
+    // Theme-aware colors: values/colors.xml (light) + values-night/colors.xml (dark)
+    // keep these readable on the dark surface background.
     private val textColorPrimary by lazy {
-        @Suppress("DEPRECATION") getColor(android.R.color.primary_text_light)
+        @Suppress("DEPRECATION") getColor(R.color.hoa_on_surface)
     }
     private val sectionColor by lazy {
-        @Suppress("DEPRECATION") getColor(android.R.color.holo_blue_dark)
+        @Suppress("DEPRECATION") getColor(R.color.hoa_primary)
     }
 
     private fun addText(container: LinearLayout, text: String, size: Float, bold: Boolean = false, color: Int? = null) {
@@ -349,7 +348,12 @@ class HapDetailActivity : AppCompatActivity() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun formatSize(dir: File): String = formatBytes(dirSize(dir))
+    private fun formatSize(dir: File): String {
+        // dirSize walks every file in the extracted HAP (including ~80 MB libs)
+        // and used to run on the UI thread on every resume; cache it per page.
+        val size = cachedSizeBytes ?: dirSize(dir).also { cachedSizeBytes = it }
+        return formatBytes(size)
+    }
 
     private fun dirSize(dir: File): Long {
         if (!dir.isDirectory) return dir.length()
