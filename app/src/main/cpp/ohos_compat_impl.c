@@ -34,6 +34,8 @@
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <dlfcn.h>
+#include <sys/syscall.h>
+#include <sys/uio.h>
 #include <errno.h>
 #include <netdb.h>
 #include <pthread.h>
@@ -3179,10 +3181,15 @@ typedef struct Rcp_HeaderEntry {
     struct Rcp_HeaderEntry *next;
 } Rcp_HeaderEntry;
 
+/* ktor's cinterop reads Rcp_Headers as a two-pointer struct: +0 is the head
+ * entry, +8 is a tail/count.  Keep the layout, and guard mutations with a
+ * process-wide mutex instead of an embedded one. */
 typedef struct Rcp_Headers {
-    pthread_mutex_t mu;
     Rcp_HeaderEntry *head;
+    void *aux;
 } Rcp_Headers;
+
+static pthread_mutex_t g_rcp_headers_mu = PTHREAD_MUTEX_INITIALIZER;
 
 typedef struct {
     const char *buffer;
@@ -3212,14 +3219,22 @@ typedef struct Rcp_Request {
     void *onStatusCodeUserCtx;
 } Rcp_Request;
 
+/* Layout must match the OHOS Rcp_Response the ktor cinterop reads:
+ *   +0x10 statusCode, +0x18 headers, +0x20 body.buffer/length, +0x38 timeInfo */
 typedef struct Rcp_Response {
-    Rcp_Request *request;
-    int32_t statusCode;
-    Rcp_Headers *headers;
-    Rcp_Buffer body;
-    void *effectiveUrl;
-    void *timeInfo;
-    void (*destroyResponse)(struct Rcp_Response *response);
+    void *field_00;
+    void *field_08;
+    int32_t statusCode;            /* 0x10 */
+    int32_t pad_14;
+    Rcp_Headers *headers;          /* 0x18 */
+    Rcp_Buffer body;               /* 0x20 (buffer), 0x28 (length) */
+    void *effectiveUrl;            /* 0x30 */
+    void *timeInfo;                /* 0x38 */
+    void (*destroyResponse)(struct Rcp_Response *response);  /* 0x40 */
+    /* ktor's executeAsync also reads +0x50 (and possibly +0x48/+0x58) as
+     * optional callbacks; keep them zero so the "if (fn) fn(resp)" checks
+     * skip instead of jumping into heap garbage. */
+    void *reserved[8];                                        /* 0x48..0x88 */
 } Rcp_Response;
 
 typedef struct {
@@ -3249,17 +3264,17 @@ static void rcp_free_values(Rcp_HeaderValue *v)
 EXPORT Rcp_Headers *HMS_Rcp_CreateHeaders(void)
 {
     Rcp_Headers *h = (Rcp_Headers *)calloc(1, sizeof(*h));
-    if (h) pthread_mutex_init(&h->mu, NULL);
+    
     return h;
 }
 
 EXPORT void HMS_Rcp_DestroyHeaders(Rcp_Headers *headers)
 {
     if (!headers) return;
-    pthread_mutex_lock(&headers->mu);
+    pthread_mutex_lock(&g_rcp_headers_mu);
     Rcp_HeaderEntry *e = headers->head;
     headers->head = NULL;
-    pthread_mutex_unlock(&headers->mu);
+    pthread_mutex_unlock(&g_rcp_headers_mu);
     while (e) {
         Rcp_HeaderEntry *nx = e->next;
         free(e->key);
@@ -3267,23 +3282,22 @@ EXPORT void HMS_Rcp_DestroyHeaders(Rcp_Headers *headers)
         free(e);
         e = nx;
     }
-    pthread_mutex_destroy(&headers->mu);
     free(headers);
 }
 
 EXPORT uint32_t HMS_Rcp_SetHeaderValue(Rcp_Headers *headers, const char *name, const char *value)
 {
     if (!headers || !name || !value) return 401;
-    pthread_mutex_lock(&headers->mu);
+    pthread_mutex_lock(&g_rcp_headers_mu);
     for (Rcp_HeaderEntry *e = headers->head; e; e = e->next) {
         if (strcasecmp(e->key, name) == 0) {
             Rcp_HeaderValue *nv = (Rcp_HeaderValue *)calloc(1, sizeof(*nv));
-            if (!nv) { pthread_mutex_unlock(&headers->mu); return 1007900001u; }
+            if (!nv) { pthread_mutex_unlock(&g_rcp_headers_mu); return 1007900001u; }
             nv->value = strdup(value);
-            if (!nv->value) { free(nv); pthread_mutex_unlock(&headers->mu); return 1007900001u; }
+            if (!nv->value) { free(nv); pthread_mutex_unlock(&g_rcp_headers_mu); return 1007900001u; }
             rcp_free_values(e->value);
             e->value = nv;
-            pthread_mutex_unlock(&headers->mu);
+            pthread_mutex_unlock(&g_rcp_headers_mu);
             return 0;
         }
     }
@@ -3291,27 +3305,27 @@ EXPORT uint32_t HMS_Rcp_SetHeaderValue(Rcp_Headers *headers, const char *name, c
     Rcp_HeaderValue *nv = (Rcp_HeaderValue *)calloc(1, sizeof(*nv));
     if (!ne || !nv) {
         free(ne); free(nv);
-        pthread_mutex_unlock(&headers->mu);
+        pthread_mutex_unlock(&g_rcp_headers_mu);
         return 1007900001u;
     }
     ne->key = strdup(name);
     nv->value = strdup(value);
     if (!ne->key || !nv->value) {
         free(ne->key); free(nv->value); free(ne); free(nv);
-        pthread_mutex_unlock(&headers->mu);
+        pthread_mutex_unlock(&g_rcp_headers_mu);
         return 1007900001u;
     }
     ne->value = nv;
     ne->next = headers->head;
     headers->head = ne;
-    pthread_mutex_unlock(&headers->mu);
+    pthread_mutex_unlock(&g_rcp_headers_mu);
     return 0;
 }
 
 EXPORT Rcp_HeaderValue *HMS_Rcp_GetHeaderValue(Rcp_Headers *headers, const char *name)
 {
     if (!headers || !name) return NULL;
-    pthread_mutex_lock(&headers->mu);
+    pthread_mutex_lock(&g_rcp_headers_mu);
     Rcp_HeaderValue *res = NULL;
     for (Rcp_HeaderEntry *e = headers->head; e; e = e->next) {
         if (strcasecmp(e->key, name) == 0) {
@@ -3319,33 +3333,53 @@ EXPORT Rcp_HeaderValue *HMS_Rcp_GetHeaderValue(Rcp_Headers *headers, const char 
             break;
         }
     }
-    pthread_mutex_unlock(&headers->mu);
+    pthread_mutex_unlock(&g_rcp_headers_mu);
     return res;
+}
+
+/* A plausible heap pointer: above the mmap floor and 8-byte aligned. */
+static inline int rcp_ptr_ok(const void *p)
+{
+    uintptr_t v = (uintptr_t)p;
+    return v >= 0x10000 && (v & 7) == 0;
 }
 
 EXPORT Rcp_HeaderEntry *HMS_Rcp_GetHeaderEntries(Rcp_Headers *headers)
 {
     if (!headers) return NULL;
-    pthread_mutex_lock(&headers->mu);
+    pthread_mutex_lock(&g_rcp_headers_mu);
     Rcp_HeaderEntry *copyHead = NULL, *copyTail = NULL;
-    for (Rcp_HeaderEntry *e = headers->head; e; e = e->next) {
+    int guard = 0;
+    for (Rcp_HeaderEntry *e = headers->head; e && guard++ < 512; ) {
+        if (!rcp_ptr_ok(e)) break;
+        Rcp_HeaderEntry *enext = e->next;
         Rcp_HeaderEntry *ne = (Rcp_HeaderEntry *)calloc(1, sizeof(*ne));
         if (!ne) break;
-        ne->key = strdup(e->key);
+        ne->key = (e->key && rcp_ptr_ok(e->key)) ? strdup(e->key) : NULL;
         Rcp_HeaderValue *vtail = NULL;
-        for (Rcp_HeaderValue *v = e->value; v; v = v->next) {
+        int vguard = 0;
+        for (Rcp_HeaderValue *v = e->value; v && vguard++ < 256; ) {
+            if (!rcp_ptr_ok(v)) break;
+            Rcp_HeaderValue *vnext = v->next;
             Rcp_HeaderValue *nv = (Rcp_HeaderValue *)calloc(1, sizeof(*nv));
             if (!nv) break;
-            nv->value = strdup(v->value);
+            nv->value = (v->value && rcp_ptr_ok(v->value)) ? strdup(v->value) : NULL;
             if (!ne->value) ne->value = nv;
             else vtail->next = nv;
             vtail = nv;
+            v = vnext;
         }
         if (!copyHead) copyHead = ne;
         else copyTail->next = ne;
         copyTail = ne;
+        if (guard <= 16) {
+            LOGW("GetHeaderEntries: key='%s' val='%s'",
+                 ne->key ? ne->key : "(null)",
+                 (ne->value && ne->value->value) ? ne->value->value : "(null)");
+        }
+        e = enext;
     }
-    pthread_mutex_unlock(&headers->mu);
+    pthread_mutex_unlock(&g_rcp_headers_mu);
     return copyHead;
 }
 
@@ -3364,18 +3398,18 @@ EXPORT char **HMS_Rcp_GetHeaderNames(Rcp_Headers *headers, uint32_t *count)
 {
     if (count) *count = 0;
     if (!headers || !count) return NULL;
-    pthread_mutex_lock(&headers->mu);
+    pthread_mutex_lock(&g_rcp_headers_mu);
     uint32_t n = 0;
     for (Rcp_HeaderEntry *e = headers->head; e; e = e->next) n++;
-    if (n == 0) { pthread_mutex_unlock(&headers->mu); return NULL; }
+    if (n == 0) { pthread_mutex_unlock(&g_rcp_headers_mu); return NULL; }
     char **arr = (char **)calloc(n, sizeof(char *));
-    if (!arr) { pthread_mutex_unlock(&headers->mu); return NULL; }
+    if (!arr) { pthread_mutex_unlock(&g_rcp_headers_mu); return NULL; }
     uint32_t i = 0;
     for (Rcp_HeaderEntry *e = headers->head; e && i < n; e = e->next) {
         arr[i++] = strdup(e->key);
     }
     *count = i;
-    pthread_mutex_unlock(&headers->mu);
+    pthread_mutex_unlock(&g_rcp_headers_mu);
     return arr;
 }
 
@@ -3404,6 +3438,16 @@ EXPORT uint32_t HMS_Rcp_SetHeaders(Rcp_Request *request, Rcp_Headers *headers)
 typedef struct Rcp_RequestOwnership {
     Rcp_Request *req;
     char *owned_url;
+    /* callbacks registered through HMS_Rcp_SetRequestOn*Callback; kept here
+     * because the caller's Rcp_Request layout differs from ours. */
+    void (*onBinary)(void *usrCtx, const char *data, uint32_t len);
+    void *onBinaryCtx;
+    void (*onStatus)(void *usrCtx, uint32_t statusCode);
+    void *onStatusCtx;
+    /* The caller (Kotlin cinterop) rewrites the Rcp_Request header words in
+     * place, which clobbers our `url` field offset.  Keep an immutable copy
+     * of the URL here and resolve it by request pointer. */
+    char *url_copy;
     struct Rcp_RequestOwnership *next;
 } Rcp_RequestOwnership;
 
@@ -3417,10 +3461,40 @@ static void rcp_owned_add(Rcp_Request *req, char *url)
     if (!o) return;
     o->req = req;
     o->owned_url = url;
+    o->url_copy = url ? strdup(url) : NULL;
     pthread_mutex_lock(&g_rcp_owned_mu);
     o->next = g_rcp_owned;
     g_rcp_owned = o;
     pthread_mutex_unlock(&g_rcp_owned_mu);
+}
+
+/* Look up the callbacks registered for a request (side table, layout-safe). */
+static void rcp_owned_callbacks(Rcp_Request *req,
+    void (**onBin)(void *, const char *, uint32_t), void **binCtx,
+    void (**onStat)(void *, uint32_t), void **statCtx)
+{
+    *onBin = NULL; *binCtx = NULL; *onStat = NULL; *statCtx = NULL;
+    pthread_mutex_lock(&g_rcp_owned_mu);
+    for (Rcp_RequestOwnership *o = g_rcp_owned; o; o = o->next) {
+        if (o->req == req) {
+            *onBin = o->onBinary; *binCtx = o->onBinaryCtx;
+            *onStat = o->onStatus; *statCtx = o->onStatusCtx;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&g_rcp_owned_mu);
+}
+
+/* Resolve the URL recorded at HMS_Rcp_CreateRequest time for a request. */
+static const char *rcp_owned_url(Rcp_Request *req)
+{
+    const char *res = NULL;
+    pthread_mutex_lock(&g_rcp_owned_mu);
+    for (Rcp_RequestOwnership *o = g_rcp_owned; o; o = o->next) {
+        if (o->req == req) { res = o->url_copy; break; }
+    }
+    pthread_mutex_unlock(&g_rcp_owned_mu);
+    return res;
 }
 
 static int rcp_owned_take(Rcp_Request *req, char **url_out)
@@ -3433,6 +3507,7 @@ static int rcp_owned_take(Rcp_Request *req, char **url_out)
         if (o->req == req) {
             *pp = o->next;
             if (url_out) *url_out = o->owned_url;
+            free(o->url_copy);
             free(o);
             found = 1;
             break;
@@ -3445,7 +3520,9 @@ static int rcp_owned_take(Rcp_Request *req, char **url_out)
 
 EXPORT Rcp_Request *HMS_Rcp_CreateRequest(const char *url)
 {
-    if (!url) return NULL;
+    if (!url) { LOGW("HMS_Rcp_CreateRequest(NULL)"); return NULL; }
+    LOGW("HMS_Rcp_CreateRequest('%s')", url);
+    /* (register) */
     Rcp_Request *req = (Rcp_Request *)calloc(1, sizeof(*req));
     if (!req) return NULL;
     uint32_t seq = atomic_fetch_add(&g_rcp_req_seq, 1);
@@ -3455,6 +3532,7 @@ EXPORT Rcp_Request *HMS_Rcp_CreateRequest(const char *url)
     req->method = "GET";
     atomic_init(&req->cancelled, false);
     rcp_owned_add(req, req->url);
+    LOGW("HMS_Rcp_CreateRequest -> req=%p url=%p '%s'", (void*)req, (void*)req->url, req->url);
     return req;
 }
 
@@ -3478,6 +3556,14 @@ EXPORT uint32_t HMS_Rcp_SetRequestOnBinaryDataRecvCallback(Rcp_Request *request,
     if (!request) return 401;
     request->onBinaryDataRecv = cb;
     request->onBinaryDataUserCtx = usrCtx;
+    pthread_mutex_lock(&g_rcp_owned_mu);
+    int found = 0;
+    for (Rcp_RequestOwnership *o = g_rcp_owned; o; o = o->next) {
+        if (o->req == request) { o->onBinary = cb; o->onBinaryCtx = usrCtx; found = 1; break; }
+    }
+    pthread_mutex_unlock(&g_rcp_owned_mu);
+    LOGW("Rcp SetOnBinaryDataRecv cb=%p ctx=%p req=%p found=%d", (void*)cb, usrCtx,
+         (void*)request, found);
     return 0;
 }
 
@@ -3487,6 +3573,11 @@ EXPORT uint32_t HMS_Rcp_SetRequestOnStatusCodeReceiveCallback(Rcp_Request *reque
     if (!request) return 401;
     request->onStatusCodeRecv = cb;
     request->onStatusCodeUserCtx = usrCtx;
+    pthread_mutex_lock(&g_rcp_owned_mu);
+    for (Rcp_RequestOwnership *o = g_rcp_owned; o; o = o->next) {
+        if (o->req == request) { o->onStatus = cb; o->onStatusCtx = usrCtx; break; }
+    }
+    pthread_mutex_unlock(&g_rcp_owned_mu);
     return 0;
 }
 
@@ -3550,13 +3641,106 @@ EXPORT void HMS_Rcp_DestroyResponse(Rcp_Response *response)
     rcp_destroy_response_impl(response);
 }
 
-static bool parse_http_url(const char *url, char *host, size_t hostSz, char *port, size_t portSz, const char **outPath)
+/* ── TLS (HTTPS) support via the bundled OpenSSL ─────────────────────────
+ *
+ * HAP networking (RCP / Ktor) is HTTPS-only in practice, so the RCP bridge
+ * must speak TLS.  libssl_openssl.so ships with HOA; resolve it lazily so a
+ * missing library degrades to plain HTTP instead of crashing.
+ */
+typedef struct ssl_ctx_st SSL_CTX;
+typedef struct ssl_st SSL;
+static struct {
+    int inited;
+    void *ssl_handle;
+    SSL_CTX *(*TLS_client_method)(void);
+    SSL_CTX *(*SSL_CTX_new)(const void *method);
+    void (*SSL_CTX_free)(SSL_CTX *ctx);
+    SSL *(*SSL_new)(SSL_CTX *ctx);
+    void (*SSL_free)(SSL *ssl);
+    int (*SSL_set_fd)(SSL *ssl, int fd);
+    int (*SSL_connect)(SSL *ssl);
+    int (*SSL_read)(SSL *ssl, void *buf, int num);
+    int (*SSL_write)(SSL *ssl, const void *buf, int num);
+    int (*SSL_get_error)(const SSL *ssl, int ret);
+    int (*SSL_ctrl)(SSL *ssl, int cmd, long larg, void *parg);
+    int (*SSL_shutdown)(SSL *ssl);
+    SSL_CTX *ctx;
+} g_tls;
+
+#define HOA_SSL_CTRL_SET_TLSEXT_HOSTNAME 55
+#define HOA_SSL_CTRL_SET_SNI 1
+
+static void hoa_tls_init(void)
 {
-    if (!url || strncasecmp(url, "http://", 7) != 0) return false;
-    const char *p = url + 7;
+    if (g_tls.inited) return;
+    g_tls.inited = 1;
+    g_tls.ssl_handle = dlopen("libssl_openssl.so", RTLD_LAZY);
+    if (!g_tls.ssl_handle) {
+        LOGW("dlopen(libssl_openssl.so) failed: %s", dlerror());
+        return;
+    }
+#define LOAD_TLS(name) g_tls.name = (typeof(g_tls.name))dlsym(g_tls.ssl_handle, #name)
+    LOAD_TLS(TLS_client_method);
+    LOAD_TLS(SSL_CTX_new);
+    LOAD_TLS(SSL_CTX_free);
+    LOAD_TLS(SSL_new);
+    LOAD_TLS(SSL_free);
+    LOAD_TLS(SSL_set_fd);
+    LOAD_TLS(SSL_connect);
+    LOAD_TLS(SSL_read);
+    LOAD_TLS(SSL_write);
+    LOAD_TLS(SSL_get_error);
+    LOAD_TLS(SSL_ctrl);
+    LOAD_TLS(SSL_shutdown);
+#undef LOAD_TLS
+    if (!g_tls.TLS_client_method || !g_tls.SSL_CTX_new) {
+        LOGW("libssl_openssl.so missing TLS entry points");
+        return;
+    }
+    /* TLS_client_method() returns the static method pointer directly in
+     * OpenSSL 3.x; some builds expose it as function returning const. */
+    void *method = (void *)g_tls.TLS_client_method();
+    g_tls.ctx = g_tls.SSL_CTX_new(method);
+    LOGD("OpenSSL TLS ready (ctx=%p)", (void *)g_tls.ctx);
+}
+
+/* Read/write helpers that transparently use TLS when enabled. */
+typedef struct {
+    int fd;
+    SSL *ssl;
+} RcpStream;
+
+static ssize_t rcp_stream_write(RcpStream *st, const void *buf, size_t len)
+{
+    if (st->ssl) return (ssize_t)g_tls.SSL_write(st->ssl, buf, (int)len);
+    return send(st->fd, buf, len, 0);
+}
+
+static ssize_t rcp_stream_read(RcpStream *st, void *buf, size_t len)
+{
+    if (st->ssl) return (ssize_t)g_tls.SSL_read(st->ssl, buf, (int)len);
+    return recv(st->fd, buf, len, 0);
+}
+
+static bool parse_http_url(const char *url, char *host, size_t hostSz,
+                           char *port, size_t portSz, const char **outPath,
+                           int *outHttps)
+{
+    if (!url) return false;
+    int is_https = 0;
+    if (strncasecmp(url, "http://", 7) == 0) {
+        url += 7;
+    } else if (strncasecmp(url, "https://", 8) == 0) {
+        url += 8;
+        is_https = 1;
+    } else {
+        return false;
+    }
+    const char *p = url;
     const char *slash = strchr(p, '/');
     const char *hostEnd = slash ? slash : (p + strlen(p));
     const char *colon = (const char *)memchr(p, ':', (size_t)(hostEnd - p));
+    if (outHttps) *outHttps = is_https;
     if (colon) {
         size_t hlen = (size_t)(colon - p);
         size_t plen = (size_t)(hostEnd - (colon + 1));
@@ -3567,7 +3751,7 @@ static bool parse_http_url(const char *url, char *host, size_t hostSz, char *por
         size_t hlen = (size_t)(hostEnd - p);
         if (hlen == 0 || hlen >= hostSz) return false;
         memcpy(host, p, hlen); host[hlen] = '\0';
-        snprintf(port, portSz, "80");
+        snprintf(port, portSz, "%d", is_https ? 443 : 80);
     }
     *outPath = slash ? slash : "/";
     return true;
@@ -3605,10 +3789,35 @@ static bool send_all_fd(int fd, const void *buf, size_t len)
     return true;
 }
 
+static bool send_all_stream(RcpStream *st, const void *buf, size_t len)
+{
+    const uint8_t *p = (const uint8_t *)buf;
+    size_t sent = 0;
+    while (sent < len) {
+        ssize_t w = rcp_stream_write(st, p + sent, len - sent);
+        if (w < 0) {
+            if (errno == EINTR) continue;
+            return false;
+        }
+        if (w == 0) return false;
+        sent += (size_t)w;
+    }
+    return true;
+}
+
 EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *request, uint32_t *errCode)
 {
-    if (!session || !request || !request->url) {
+    if (!session || !request) {
         if (errCode) *errCode = 401;
+        return NULL;
+    }
+    /* Prefer the URL recorded at CreateRequest time: the Kotlin side writes
+     * the Rcp_Request header directly through cinterop and its layout does
+     * not match our struct, which clobbers the `url` member. */
+    const char *req_url = rcp_owned_url(request);
+    if (!req_url || !req_url[0]) req_url = request->url;
+    if (!req_url || !req_url[0]) {
+        if (errCode) *errCode = 1007900003u;
         return NULL;
     }
     if (atomic_load(&session->cancelled) || atomic_load(&request->cancelled)) {
@@ -3618,7 +3827,10 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
 
     char host[256], port[16];
     const char *path = "/";
-    if (!parse_http_url(request->url, host, sizeof(host), port, sizeof(port), &path)) {
+    int is_https = 0;
+    if (!parse_http_url(req_url, host, sizeof(host), port, sizeof(port),
+                        &path, &is_https)) {
+        LOGW("Rcp fetch: bad URL '%s' req=%p", req_url ? req_url : "(null)", (void*)request);
         if (errCode) *errCode = 1007900003u;
         return NULL;
     }
@@ -3651,15 +3863,77 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
         return NULL;
     }
 
-    const char *method = (request->method && request->method[0]) ? request->method : "GET";
+    /* Establish TLS for https:// requests (all HAP traffic is HTTPS). */
+    RcpStream stream = { .fd = fd, .ssl = NULL };
+    if (is_https) {
+        hoa_tls_init();
+        if (!g_tls.ctx) {
+            LOGW("Rcp fetch: no TLS context for %s", request->url);
+            close(fd);
+            if (errCode) *errCode = 1007900003u;
+            return NULL;
+        }
+        SSL *ssl = g_tls.SSL_new(g_tls.ctx);
+        if (!ssl) {
+            close(fd);
+            if (errCode) *errCode = 1007900001u;
+            return NULL;
+        }
+        g_tls.SSL_set_fd(ssl, fd);
+        /* SNI: libssl_openssl's SSL_ctrl(SSL_CTRL_SET_TLSEXT_HOSTNAME). */
+        if (g_tls.SSL_ctrl)
+            g_tls.SSL_ctrl(ssl, HOA_SSL_CTRL_SET_TLSEXT_HOSTNAME,
+                           0 /* TLSEXT_NAMETYPE_host_name */, host);
+        if (g_tls.SSL_connect(ssl) != 1) {
+            int e = g_tls.SSL_get_error(ssl, 0);
+            LOGW("TLS handshake failed for %s:%s (ssl err %d)", host, port, e);
+            g_tls.SSL_free(ssl);
+            close(fd);
+            if (errCode) *errCode = 1007900003u;
+            return NULL;
+        }
+        stream.ssl = ssl;
+    }
+
+    /* method/content may be stored at different offsets by the Kotlin
+     * cinterop side: fall back to scanning the request object for a
+     * plausible "GET"/"POST" pointer, and for a body buffer. */
+    /* The Kotlin cinterop side writes Rcp_Request using the OHOS NDK header
+     * layout, which differs from our struct: method/headers/content live at
+     * +0x28/+0x30/+0x38 (id occupies the first 0x28 bytes).  Prefer those
+     * offsets when they hold plausible pointers and fall back to our own
+     * struct fields otherwise. */
+    const char *method = NULL;
+    Rcp_Headers *headers = NULL;
+    Rcp_RequestContent *content = NULL;
+    {
+        unsigned char *raw = (unsigned char *)request;
+        uintptr_t p_m = 0, p_h = 0, p_c = 0;
+        memcpy(&p_m, raw + 0x28, 8);
+        memcpy(&p_h, raw + 0x30, 8);
+        memcpy(&p_c, raw + 0x38, 8);
+        if (rcp_ptr_ok((void *)p_m) && p_m) method = (const char *)p_m;
+        if (rcp_ptr_ok((void *)p_h) && p_h) headers = (Rcp_Headers *)p_h;
+        if (rcp_ptr_ok((void *)p_c) && p_c) content = (Rcp_RequestContent *)p_c;
+    }
+    if (!headers) headers = request->headers;
+    if (!content) content = request->content;
+    if (!method || (memcmp(method, "GET", 3) && memcmp(method, "POST", 4) &&
+                    memcmp(method, "PUT", 3) && memcmp(method, "DELETE", 6) &&
+                    memcmp(method, "HEAD", 4))) {
+        method = "GET";
+    }
+    uint32_t bodyLen = (content && content->data.buffer) ? content->data.length : 0;
+    LOGW("Rcp fetch %s %s:%s bodyLen=%u hdrs=%p content=%p", method, host, port, bodyLen,
+         (void*)headers, (void*)content);
     char reqHdr[4096];
     size_t hlen = 0;
     bool hdrOk = append_hdr(reqHdr, sizeof(reqHdr), &hlen,
                             "%s %s HTTP/1.1\r\nHost: %s:%s\r\nConnection: close\r\n",
                             method, path, host, port);
-    if (hdrOk && request->headers) {
-        pthread_mutex_lock(&request->headers->mu);
-        for (Rcp_HeaderEntry *e = request->headers->head; e; e = e->next) {
+    if (hdrOk && headers) {
+        pthread_mutex_lock(&g_rcp_headers_mu);
+        for (Rcp_HeaderEntry *e = headers->head; e; e = e->next) {
             if (e->key && e->value && e->value->value) {
                 if (!append_hdr(reqHdr, sizeof(reqHdr), &hlen, "%s: %s\r\n", e->key, e->value->value)) {
                     hdrOk = false;
@@ -3667,9 +3941,8 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
                 }
             }
         }
-        pthread_mutex_unlock(&request->headers->mu);
+        pthread_mutex_unlock(&g_rcp_headers_mu);
     }
-    uint32_t bodyLen = (request->content && request->content->data.buffer) ? request->content->data.length : 0;
     if (hdrOk && bodyLen > 0) {
         hdrOk = append_hdr(reqHdr, sizeof(reqHdr), &hlen, "Content-Length: %u\r\n", bodyLen);
     }
@@ -3682,8 +3955,9 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
         return NULL;
     }
 
-    if (!send_all_fd(fd, reqHdr, hlen) ||
-        (bodyLen > 0 && !send_all_fd(fd, request->content->data.buffer, bodyLen))) {
+    if (!send_all_stream(&stream, reqHdr, hlen) ||
+        (bodyLen > 0 && !send_all_stream(&stream, content->data.buffer, bodyLen))) {
+        if (stream.ssl) { g_tls.SSL_shutdown(stream.ssl); g_tls.SSL_free(stream.ssl); }
         close(fd);
         if (errCode) *errCode = 1007900055u;
         return NULL;
@@ -3700,14 +3974,23 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
             if (!nr) break;
             raw = nr;
         }
-        ssize_t r = recv(fd, raw + rawLen, rawCap - rawLen - 1, 0);
+        ssize_t r = rcp_stream_read(&stream, raw + rawLen, rawCap - rawLen - 1);
         if (r <= 0) break;
         rawLen += (size_t)r;
     }
+    if (stream.ssl) { g_tls.SSL_shutdown(stream.ssl); g_tls.SSL_free(stream.ssl); }
     close(fd);
     raw[rawLen] = '\0';
 
     /* Parse HTTP status & headers */
+    if (rawLen > 0) {
+        char peek[160];
+        size_t n = rawLen < sizeof(peek) - 1 ? rawLen : sizeof(peek) - 1;
+        memcpy(peek, raw, n); peek[n] = 0;
+        for (size_t i = 0; i < n; i++)
+            if (peek[i] == '\r' || peek[i] == '\n') peek[i] = '|';
+        LOGW("Rcp resp %zu bytes for %s: %s", rawLen, req_url, peek);
+    }
     const char *hdrEnd = strstr(raw, "\r\n\r\n");
     size_t bodyOff = hdrEnd ? (size_t)(hdrEnd - raw + 4) : rawLen;
     int statusCode = 0;
@@ -3715,13 +3998,16 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
         const char *sp = strchr(raw, ' ');
         if (sp) statusCode = atoi(sp + 1);
     }
-    if (request->onStatusCodeRecv && statusCode > 0) {
-        request->onStatusCodeRecv(request->onStatusCodeUserCtx, (uint32_t)statusCode);
+    {
+        void (*onBin)(void *, const char *, uint32_t); void *binCtx;
+        void (*onStat)(void *, uint32_t); void *statCtx;
+        rcp_owned_callbacks(request, &onBin, &binCtx, &onStat, &statCtx);
+        if (onStat && statusCode > 0)
+            onStat(statCtx, (uint32_t)statusCode);
     }
 
     Rcp_Response *resp = (Rcp_Response *)calloc(1, sizeof(*resp));
     if (!resp) { free(raw); if (errCode) *errCode = 1007900001u; return NULL; }
-    resp->request = request;
     resp->statusCode = statusCode;
     resp->headers = HMS_Rcp_CreateHeaders();
     resp->destroyResponse = rcp_destroy_response_impl;
@@ -3753,8 +4039,22 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
         bodyCopy[respBodyLen] = '\0';
         resp->body.buffer = bodyCopy;
         resp->body.length = (uint32_t)respBodyLen;
-        if (request->onBinaryDataRecv && respBodyLen > 0) {
-            request->onBinaryDataRecv(request->onBinaryDataUserCtx, bodyCopy, (uint32_t)respBodyLen);
+        {
+            void (*onBin)(void *, const char *, uint32_t); void *binCtx;
+            void (*onStat)(void *, uint32_t); void *statCtx;
+            rcp_owned_callbacks(request, &onBin, &binCtx, &onStat, &statCtx);
+            if (onBin && respBodyLen > 0) {
+                /* OHOS Rcp_OnBinaryReceiveCallback is
+                 *   void (*)(void *usrCtx, Rcp_Buffer *buffer)
+                 * i.e. x1 is a pointer to {const char *buffer; uint32_t length}
+                 * (the ktor lambda reads [x1+8] for the length and [x1] for
+                 * the data pointer).  Passing (data, len) directly made the
+                 * lambda read arbitrary bytes as the length. */
+                Rcp_Buffer rb = { bodyCopy, (uint32_t)respBodyLen };
+                LOGW("Rcp onBin cb=%p ctx=%p buf=%p data=%p len=%zu", (void*)onBin,
+                     binCtx, (void*)&rb, (void*)bodyCopy, respBodyLen);
+                onBin(binCtx, (const char *)&rb, (uint32_t)respBodyLen);
+            }
         }
     }
     free(raw);
@@ -3774,6 +4074,8 @@ static void *rcp_async_thread(void *arg)
     uint32_t err = 0;
     Rcp_Response *resp = HMS_Rcp_FetchSync(task->session, task->request, &err);
     if (task->cb.responseCallback) {
+        LOGW("Rcp async cb=%p usrCtx=%p resp=%p err=%u",
+             (void*)task->cb.responseCallback, task->cb.usrCtx, (void*)resp, err);
         task->cb.responseCallback(task->cb.usrCtx, resp, err);
     } else if (resp) {
         rcp_destroy_response_impl(resp);
