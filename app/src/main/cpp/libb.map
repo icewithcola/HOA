@@ -133,6 +133,7 @@
         psignal;
         raise;
         setitimer;
+        sysconf;
         sigaction;
         sigaddset;
         sigaltstack;
