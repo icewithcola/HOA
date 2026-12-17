@@ -19,6 +19,7 @@ int elf_load_with_deps(const char *path);
 int elf_load_with_deps_ex(const char *path,
                           char *err_buf, size_t err_buf_sz,
                           char *needed_buf, size_t needed_buf_sz);
+int elf_load_direct_ex(const char *path, char *err_buf, size_t err_buf_sz);
 int elf_patch_libcxx(const char *path);
 int elf_patch_signals(const char *path);
 
@@ -118,6 +119,29 @@ Java_app_hackeris_hoa_hap_ElfPatcher_nativeLoad(JNIEnv *env, jclass cls, jstring
                                     needed_buf, sizeof(needed_buf));
     if (ret != 0) {
         report_native_load_failure(env, cls, cpath, err_buf, needed_buf);
+    }
+
+    (*env)->ReleaseStringUTFChars(env, path, cpath);
+    return ret;
+}
+
+/*
+ * Fast-path load used by the warm ELF cache: the cached topological order
+ * guarantees dependencies are already loaded, so skip the NOLOAD probe and
+ * DT_NEEDED re-parse and do one dlopen(RTLD_NOW | RTLD_GLOBAL).
+ * Returns 0 on success, -1 on failure (dlerror captured for diagnostics).
+ */
+JNIEXPORT jint JNICALL
+Java_app_hackeris_hoa_hap_ElfPatcher_nativeLoadDirect(JNIEnv *env, jclass cls, jstring path)
+{
+    if (path == NULL) return -1;
+    const char *cpath = (*env)->GetStringUTFChars(env, path, NULL);
+    if (cpath == NULL) return -1;
+
+    char err_buf[512];
+    int ret = elf_load_direct_ex(cpath, err_buf, sizeof(err_buf));
+    if (ret != 0) {
+        report_native_load_failure(env, cls, cpath, err_buf, "");
     }
 
     (*env)->ReleaseStringUTFChars(env, path, cpath);

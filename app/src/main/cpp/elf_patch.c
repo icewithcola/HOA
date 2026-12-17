@@ -407,6 +407,28 @@ static int elf_load_with_deps_rec(const char *path,
     return 0;
 }
 
+// Direct load: a single dlopen(RTLD_NOW | RTLD_GLOBAL) with no NOLOAD probe and
+// no DT_NEEDED re-parse.  Intended for cached topological-order loading
+// (ElfPatchCache warm path), where dependencies are already loaded in order.
+// Returns 0 on success, -1 on failure (err_buf receives dlerror()).
+int elf_load_direct_ex(const char *path, char *err_buf, size_t err_buf_sz)
+{
+    if (err_buf != NULL && err_buf_sz > 0) err_buf[0] = '\0';
+    if (path == NULL || path[0] == '\0') {
+        if (err_buf != NULL && err_buf_sz > 0)
+            snprintf(err_buf, err_buf_sz, "empty library path");
+        return -1;
+    }
+    void *handle = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
+    if (handle == NULL) {
+        const char *e = dlerror();
+        if (err_buf != NULL && err_buf_sz > 0)
+            snprintf(err_buf, err_buf_sz, "%s", e ? e : "dlopen failed");
+        return -1;
+    }
+    return 0;
+}
+
 int elf_load_with_deps_ex(const char *path,
                           char *err_buf, size_t err_buf_sz,
                           char *needed_buf, size_t needed_buf_sz)

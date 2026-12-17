@@ -12,21 +12,30 @@
 
 // ── Futex-based spinlock (pure kernel call, no libc TLS dependency) ──
 static int table_lock = 0;
+static volatile int table_waiters = 0;
 
 static void lock_table(void)
 {
-    while (__atomic_exchange_n(&table_lock, 1, __ATOMIC_ACQUIRE))
-        syscall(SYS_futex, &table_lock, FUTEX_WAIT_PRIVATE, 1, 0, 0, 0);
+    int spins = 0;
+    while (__atomic_exchange_n(&table_lock, 1, __ATOMIC_ACQUIRE)) {
+        if (++spins > 64) {
+            __atomic_fetch_add(&table_waiters, 1, __ATOMIC_SEQ_CST);
+            syscall(SYS_futex, &table_lock, FUTEX_WAIT_PRIVATE, 1, 0, 0, 0);
+            __atomic_fetch_sub(&table_waiters, 1, __ATOMIC_SEQ_CST);
+        }
+    }
 }
 
 static void unlock_table(void)
 {
     __atomic_store_n(&table_lock, 0, __ATOMIC_RELEASE);
-    syscall(SYS_futex, &table_lock, FUTEX_WAKE_PRIVATE, 1, 0, 0, 0);
+    // Only pay for the futex syscall when someone actually slept on the lock.
+    if (__atomic_load_n(&table_waiters, __ATOMIC_SEQ_CST))
+        syscall(SYS_futex, &table_lock, FUTEX_WAKE_PRIVATE, 1, 0, 0, 0);
 }
 
 // ── Global table: gettid() → struct pthread * ───────────────────────
-#define MAX_SELF_ENTRIES 1024
+#define MAX_SELF_ENTRIES 4096
 
 static struct {
     pid_t tid;
@@ -34,6 +43,55 @@ static struct {
 } self_table[MAX_SELF_ENTRIES];
 
 static volatile int self_count = 0;
+
+// ── Per-thread fast cache keyed by TPIDR_EL0 ─────────────────────────
+//
+// Every musl thread here is created through bionic's pthread_create (see
+// clone_bridge.c), so each one has a distinct, stable TPIDR_EL0 for its
+// lifetime.  Reading TPIDR_EL0 is a single `mrs` (no syscall) — caching the
+// resolved struct pthread under that key turns the hot __pthread_self()
+// (formerly gettid() svc + O(n) scan) into a couple of loads.
+#define SELF_CACHE_SIZE 256
+// One 128-bit slot per entry; written under the table lock / with a release
+// store of the pointer last so a concurrent reader sees a consistent pair.
+static struct {
+    uintptr_t tp;
+    struct pthread *self;
+} self_cache[SELF_CACHE_SIZE];
+
+static inline unsigned self_cache_slot(uintptr_t tp)
+{
+    return (unsigned)((tp >> 4) ^ (tp >> 12)) & (SELF_CACHE_SIZE - 1);
+}
+
+static inline void self_cache_put(uintptr_t tp, struct pthread *self)
+{
+    unsigned slot = self_cache_slot(tp);
+    // Publish the pointer first, then the key; readers validate the key and
+    // re-check self->self == self.
+    __atomic_store_n(&self_cache[slot].self, self, __ATOMIC_RELEASE);
+    __atomic_store_n(&self_cache[slot].tp, tp, __ATOMIC_RELEASE);
+}
+
+static inline void self_cache_clear(uintptr_t tp)
+{
+    unsigned slot = self_cache_slot(tp);
+    if (__atomic_load_n(&self_cache[slot].tp, __ATOMIC_ACQUIRE) == tp) {
+        __atomic_store_n(&self_cache[slot].tp, 0, __ATOMIC_RELEASE);
+        __atomic_store_n(&self_cache[slot].self, NULL, __ATOMIC_RELEASE);
+    }
+}
+
+static inline uintptr_t read_tp(void)
+{
+#if defined(__aarch64__)
+    uintptr_t tp;
+    __asm__ __volatile__("mrs %0, tpidr_el0" : "=r"(tp));
+    return tp;
+#else
+    return 0;
+#endif
+}
 
 // ── struct pthread and offset constants ───────────────────────────────
 //
@@ -120,16 +178,52 @@ void __musl_bridge_register(struct pthread *self)
     }
 
     lock_table();
-    if (self_count < MAX_SELF_ENTRIES) {
-        self_table[self_count].tid  = self->tid;
-        self_table[self_count].self = self;
+    int n = __atomic_load_n(&self_count, __ATOMIC_RELAXED);
+    if (n < MAX_SELF_ENTRIES) {
+        self_table[n].tid  = self->tid;
+        self_table[n].self = self;
         __atomic_fetch_add(&self_count, 1, __ATOMIC_RELEASE);
+    } else {
+        // Table full: recycle the oldest slot rather than dropping the entry
+        // (dropping it meant every later __pthread_self() call on this thread
+        // took the slow allocate-and-never-register path).
+        static unsigned next_evict = 0;
+        unsigned idx = __atomic_fetch_add(&next_evict, 1, __ATOMIC_RELAXED) % MAX_SELF_ENTRIES;
+        self_table[idx].tid  = self->tid;
+        self_table[idx].self = self;
+    }
+    unlock_table();
+
+    uintptr_t tp = read_tp();
+    if (tp) self_cache_put(tp, self);
+}
+
+// Drop the current thread's cache slot and table entries on exit so a
+// recycled tid / reused TLS pointer never resolves to a stale pthread.
+//
+// NEVER dereferences any struct pthread: musl calls this from
+// __pthread_exit *after* a detached thread's struct pthread has already been
+// munmapped.  Everything here is keyed by TPIDR_EL0 and gettid().
+void __musl_bridge_unregister(void)
+{
+    uintptr_t tp = read_tp();
+    if (tp) self_cache_clear(tp);
+    pid_t tid = (pid_t)syscall(SYS_gettid);
+    lock_table();
+    int n = __atomic_load_n(&self_count, __ATOMIC_ACQUIRE);
+    for (int i = n - 1; i >= 0; i--) {
+        if (self_table[i].tid == tid) {
+            self_table[i].tid = 0;
+            self_table[i].self = NULL;
+        }
     }
     unlock_table();
 }
 
-// Unified __pthread_self(): raw gettid syscall + table lookup.
-// On first call from a bionic thread, allocates a musl struct pthread.
+// Unified __pthread_self():
+//   fast path: TPIDR_EL0-keyed cache (no syscall)
+//   slow path: raws gettid() syscall + table lookup; on first call from a
+//              bionic thread, allocates a musl struct pthread.
 //
 // Uses syscall(SYS_gettid) instead of bionic's gettid() because bionic's
 // gettid() reads the cached tid from bionic's pthread_internal_t via
@@ -138,14 +232,26 @@ void __musl_bridge_register(struct pthread *self)
 // parent's tid — causing the table lookup to return the wrong pthread.
 struct pthread *__musl_bridge_self(void)
 {
+    uintptr_t tp = read_tp();
+    if (tp) {
+        unsigned slot = self_cache_slot(tp);
+        if (__atomic_load_n(&self_cache[slot].tp, __ATOMIC_ACQUIRE) == tp) {
+            struct pthread *cached = __atomic_load_n(&self_cache[slot].self, __ATOMIC_ACQUIRE);
+            if (cached && cached->self == cached)
+                return cached;
+        }
+    }
+
     pid_t tid = (pid_t)syscall(SYS_gettid);
 
     // Lock-free read: table is append-only, self_count is monotonic.
     // Scan backwards so the most recent entry for a recycled tid wins.
     int n = __atomic_load_n(&self_count, __ATOMIC_ACQUIRE);
     for (int i = n - 1; i >= 0; i--) {
-        if (self_table[i].tid == tid) {
-            return validate_self(self_table[i].self, tid, i);
+        if (self_table[i].tid == tid && self_table[i].self != NULL) {
+            struct pthread *found = validate_self(self_table[i].self, tid, i);
+            if (found && tp) self_cache_put(tp, found);
+            if (found) return found;
         }
     }
 
@@ -187,12 +293,20 @@ struct pthread *__musl_bridge_self(void)
     ((volatile unsigned char *)(new_self))[OFF_CANCELASYNC] = 0;
 
     lock_table();
-    if (self_count < MAX_SELF_ENTRIES) {
-        self_table[self_count].tid  = tid;
-        self_table[self_count].self = new_self;
+    int idx_new = __atomic_load_n(&self_count, __ATOMIC_RELAXED);
+    if (idx_new < MAX_SELF_ENTRIES) {
+        self_table[idx_new].tid  = tid;
+        self_table[idx_new].self = new_self;
         __atomic_fetch_add(&self_count, 1, __ATOMIC_RELEASE);
+    } else {
+        static unsigned next_evict2 = 0;
+        unsigned idx = __atomic_fetch_add(&next_evict2, 1, __ATOMIC_RELAXED) % MAX_SELF_ENTRIES;
+        self_table[idx].tid  = tid;
+        self_table[idx].self = new_self;
     }
     unlock_table();
+
+    if (tp) self_cache_put(tp, new_self);
 
     return validate_self(new_self, tid, -1);
 }

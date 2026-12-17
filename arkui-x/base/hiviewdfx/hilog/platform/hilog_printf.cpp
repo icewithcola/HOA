@@ -16,8 +16,12 @@
 #include "hilog/log.h"
 #include "interface/native/log.h"
 
-static int g_logLevel = LOG_LEVEL_MIN;
-static int g_preferStrategy = UNSET_LOGLEVEL;
+// Default to INFO: previously g_logLevel=LOG_LEVEL_MIN with UNSET strategy made
+// HiLogIsLoggable return true for LOG_DEBUG, so per-frame ROSEN_LOGD lines in
+// the render/surface path were formatted and written to logcat every frame.
+// Apps can still raise/lower this with HiLogSetAppLogLevel / SetMinLogLevel.
+static int g_logLevel = LOG_INFO;
+static int g_preferStrategy = PREFER_CLOSE_LOG;
 
 static OHOS::Ace::LogLevel ConvertLogLevel(LogLevel level)
 {

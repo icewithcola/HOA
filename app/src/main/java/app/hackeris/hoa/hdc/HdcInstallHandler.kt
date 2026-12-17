@@ -83,7 +83,9 @@ class HdcInstallHandler(private val daemon: HdcDaemon) {
             val payload = TransferPayload.fromBytes(headerBytes)
             val fileData = data.copyOfRange(PAYLOAD_PREFIX_RESERVE, data.size)
             val pct = if (state.fileSize > 0) (state.received + fileData.size) * 100 / state.fileSize else 0
-            daemon.log("CMD_APP_DATA: chunk#${state.chunks + 1} idx=${payload.index} compType=${payload.compressType} compSize=${payload.compressSize} unCompSize=${payload.uncompressSize} fileDataSize=${fileData.size} progress=$pct%")
+            if (HdcSession.TRACE_PACKETS || HdcSession.shouldLogProgress(state.received, fileData.size, state.fileSize)) {
+                daemon.log("CMD_APP_DATA: chunk#${state.chunks + 1} idx=${payload.index} compType=${payload.compressType} compSize=${payload.compressSize} unCompSize=${payload.uncompressSize} fileDataSize=${fileData.size} progress=$pct%")
+            }
             fos.write(fileData)
             val newReceived = state.received + fileData.size
             val updatedState = state.copy(received = newReceived, chunks = state.chunks + 1)

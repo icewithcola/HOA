@@ -104,6 +104,79 @@ static void *ffrt_thread_entry(void *arg)
     return NULL;
 }
 
+/* ── Worker pool ─────────────────────────────────────────────────────────
+ *
+ * Previously every ffrt_submit_base / ffrt_submit_h_base (and every
+ * ffrt_queue_submit, which forwards to it) spawned a brand-new detached
+ * pthread.  A thread creation here costs a clone + stack mmap + the
+ * clone_bridge futex handshake + pthread registration, so any significant
+ * event/post traffic paid tens of microseconds per submission.  Use a small
+ * fixed pool instead: workers are created lazily and park on a condvar.
+ */
+#define FFRT_POOL_MAX_WORKERS 4
+
+typedef struct ffrt_pool_node {
+    ffrt_run_ctx_t *ctx;
+    struct ffrt_pool_node *next;
+} ffrt_pool_node_t;
+
+static pthread_mutex_t g_pool_mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_pool_cv = PTHREAD_COND_INITIALIZER;
+static ffrt_pool_node_t *g_pool_head = NULL;
+static ffrt_pool_node_t *g_pool_tail = NULL;
+static int g_pool_workers = 0;
+static int g_pool_idle = 0;
+
+static void *ffrt_pool_worker(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        pthread_mutex_lock(&g_pool_mu);
+        while (!g_pool_head) {
+            g_pool_idle++;
+            pthread_cond_wait(&g_pool_cv, &g_pool_mu);
+            g_pool_idle--;
+        }
+        ffrt_pool_node_t *node = g_pool_head;
+        g_pool_head = node->next;
+        if (!g_pool_head) g_pool_tail = NULL;
+        pthread_mutex_unlock(&g_pool_mu);
+
+        ffrt_run_ctx_t *ctx = node->ctx;
+        free(node);
+        ffrt_thread_entry(ctx);
+    }
+    return NULL;
+}
+
+static int ffrt_pool_submit(ffrt_run_ctx_t *ctx)
+{
+    ffrt_pool_node_t *node = (ffrt_pool_node_t *)calloc(1, sizeof(*node));
+    if (!node) return -1;
+    node->ctx = ctx;
+
+    pthread_mutex_lock(&g_pool_mu);
+    node->next = NULL;
+    if (g_pool_tail) g_pool_tail->next = node;
+    else g_pool_head = node;
+    g_pool_tail = node;
+
+    // Grow the pool while there is work and no idle worker to pick it up.
+    if (g_pool_idle == 0 && g_pool_workers < FFRT_POOL_MAX_WORKERS) {
+        pthread_t th;
+        pthread_attr_t pattr;
+        pthread_attr_init(&pattr);
+        pthread_attr_setdetachstate(&pattr, PTHREAD_CREATE_DETACHED);
+        if (pthread_create(&th, &pattr, ffrt_pool_worker, NULL) == 0) {
+            g_pool_workers++;
+        }
+        pthread_attr_destroy(&pattr);
+    }
+    pthread_cond_signal(&g_pool_cv);
+    pthread_mutex_unlock(&g_pool_mu);
+    return 0;
+}
+
 void ffrt_submit_base(ffrt_function_header_t *f, const ffrt_deps_t *in_deps,
                       const ffrt_deps_t *out_deps, const ffrt_task_attr_t *attr)
 {
@@ -116,18 +189,11 @@ void ffrt_submit_base(ffrt_function_header_t *f, const ffrt_deps_t *in_deps,
         return;
     }
     ctx->fn = f;
-    pthread_t th;
-    pthread_attr_t pattr;
-    pthread_attr_init(&pattr);
-    pthread_attr_setdetachstate(&pattr, PTHREAD_CREATE_DETACHED);
-    if (pthread_create(&th, &pattr, ffrt_thread_entry, ctx) != 0) {
-        pthread_attr_destroy(&pattr);
+    if (ffrt_pool_submit(ctx) != 0) {
         free(ctx);
         if (f->exec) f->exec(f);
         if (f->destroy) f->destroy(f);
-        return;
     }
-    pthread_attr_destroy(&pattr);
 }
 
 ffrt_task_handle_t ffrt_submit_h_base(ffrt_function_header_t *f, const ffrt_deps_t *in_deps,
@@ -149,8 +215,8 @@ ffrt_task_handle_t ffrt_submit_h_base(ffrt_function_header_t *f, const ffrt_deps
     }
     ctx->fn = f;
     ctx->handle = h;
-    if (pthread_create(&h->thread, NULL, ffrt_thread_entry, ctx) == 0) {
-        h->joinable = true;
+    if (ffrt_pool_submit(ctx) == 0) {
+        h->joinable = false;
     } else {
         free(ctx);
         if (f->exec) f->exec(f);
