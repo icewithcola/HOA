@@ -219,6 +219,7 @@ BRIDGE_SRCS := \
     $(SRCDIR)/popen_bridge.c \
     $(SRCDIR)/netconn_bridge.c \
     $(SRCDIR)/abort_bridge.c \
+    $(SRCDIR)/sysconf_bridge.c \
     $(SRCDIR)/cxa_probe.c \
     $(SRCDIR)/hoa_hook.c \
 
