@@ -62,6 +62,7 @@
 #define HOA_MAX_APP_FRAMEWORK_LEN  64
 #define HOA_MAX_SURFACE_SLOTS      256
 #define HOA_WINDOW_BUFFER_POOL_CAP 4
+#define HOA_WINDOW_MAX_METADATA_KEYS 4
 
 /* NativeWindowOperation enum values from external_window.h */
 enum {
@@ -248,6 +249,13 @@ struct NativeWindow {
     float sdr_white_point_brightness;
     int32_t scaling_mode;
     bool buffer_hold;
+
+    /* OH_NativeBuffer_ColorSpace / OH_NativeBuffer_MetadataKey state */
+    int32_t color_space;
+    struct {
+        uint8_t *data;
+        int32_t size;
+    } metadata[HOA_WINDOW_MAX_METADATA_KEYS];
 
     /* Cached ANativeWindow applied state to avoid redundant Binder/JNI/BufferQueue calls */
     bool geometry_applied;
@@ -714,6 +722,12 @@ static void destroy_native_window_now(OHNativeWindow *win)
         win->pool[i] = NULL;
     }
     win->pool_count = 0;
+
+    for (int32_t i = 0; i < HOA_WINDOW_MAX_METADATA_KEYS; i++) {
+        free(win->metadata[i].data);
+        win->metadata[i].data = NULL;
+        win->metadata[i].size = 0;
+    }
 
     if (win->anw != NULL) {
         anw_release(win->anw);
@@ -1502,5 +1516,80 @@ int32_t OH_NativeWindow_PreAllocBuffers(OHNativeWindow *window, uint32_t allocBu
     if (window->anw != NULL) {
         anw_try_allocate(window->anw);
     }
+    return HOA_GSERROR_OK;
+}
+
+int32_t OH_NativeWindow_SetColorSpace(OHNativeWindow *window, int32_t colorSpace)
+{
+    if (window == NULL || window->magic != HOA_NATIVE_OBJECT_MAGIC_WINDOW ||
+        colorSpace < 0 || colorSpace > 31) {
+        return HOA_SURFACE_ERROR_INVALID_PARAM;
+    }
+    pthread_mutex_lock(&window->lock);
+    window->color_space = colorSpace;
+    pthread_mutex_unlock(&window->lock);
+    return HOA_GSERROR_OK;
+}
+
+int32_t OH_NativeWindow_GetColorSpace(OHNativeWindow *window, int32_t *colorSpace)
+{
+    if (window == NULL || window->magic != HOA_NATIVE_OBJECT_MAGIC_WINDOW ||
+        colorSpace == NULL) {
+        return HOA_SURFACE_ERROR_INVALID_PARAM;
+    }
+    pthread_mutex_lock(&window->lock);
+    *colorSpace = window->color_space;
+    pthread_mutex_unlock(&window->lock);
+    return HOA_GSERROR_OK;
+}
+
+int32_t OH_NativeWindow_SetMetadataValue(
+    OHNativeWindow *window, int32_t metadataKey, int32_t size, uint8_t *metadata)
+{
+    if (window == NULL || window->magic != HOA_NATIVE_OBJECT_MAGIC_WINDOW ||
+        metadata == NULL || size <= 0) {
+        return HOA_SURFACE_ERROR_INVALID_PARAM;
+    }
+    if (metadataKey < 0 || metadataKey >= HOA_WINDOW_MAX_METADATA_KEYS) {
+        return HOA_SURFACE_ERROR_NOT_SUPPORT;
+    }
+    uint8_t *copy = (uint8_t *)malloc((size_t)size);
+    if (copy == NULL) {
+        return HOA_SURFACE_ERROR_NO_MEM;
+    }
+    memcpy(copy, metadata, (size_t)size);
+    pthread_mutex_lock(&window->lock);
+    free(window->metadata[metadataKey].data);
+    window->metadata[metadataKey].data = copy;
+    window->metadata[metadataKey].size = size;
+    pthread_mutex_unlock(&window->lock);
+    return HOA_GSERROR_OK;
+}
+
+int32_t OH_NativeWindow_GetMetadataValue(
+    OHNativeWindow *window, int32_t metadataKey, int32_t *size, uint8_t **metadata)
+{
+    if (window == NULL || window->magic != HOA_NATIVE_OBJECT_MAGIC_WINDOW ||
+        size == NULL || metadata == NULL) {
+        return HOA_SURFACE_ERROR_INVALID_PARAM;
+    }
+    if (metadataKey < 0 || metadataKey >= HOA_WINDOW_MAX_METADATA_KEYS) {
+        return HOA_SURFACE_ERROR_NOT_SUPPORT;
+    }
+    pthread_mutex_lock(&window->lock);
+    int32_t stored = window->metadata[metadataKey].size;
+    if (stored <= 0 || window->metadata[metadataKey].data == NULL) {
+        pthread_mutex_unlock(&window->lock);
+        return HOA_SURFACE_ERROR_BUF_STATE_INV;
+    }
+    uint8_t *out = (uint8_t *)malloc((size_t)stored);
+    if (out == NULL) {
+        pthread_mutex_unlock(&window->lock);
+        return HOA_SURFACE_ERROR_NO_MEM;
+    }
+    memcpy(out, window->metadata[metadataKey].data, (size_t)stored);
+    *size = stored;
+    *metadata = out;
+    pthread_mutex_unlock(&window->lock);
     return HOA_GSERROR_OK;
 }
