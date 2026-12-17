@@ -123,6 +123,15 @@
     <string name="dialog_hap_control_port_msg">Enter the TCP/HTTP port for external HAP installation and launching (1024–65535)</string>
     <string name="toast_hap_control_invalid_port">Invalid port (1024–65535)</string>
 
+    <!-- Debug control -->
+    <string name="menu_debug_control_start">Start Debug Control</string>
+    <string name="menu_debug_control_stop">Stop Debug Control</string>
+    <string name="toast_debug_control_started">Debug control listening on port %1$d</string>
+    <string name="toast_debug_control_stopped">Debug control stopped</string>
+    <string name="dialog_debug_control_port_title">Debug Control Port</string>
+    <string name="dialog_debug_control_port_msg">Enter the TCP/HTTP port for component tree dump &amp; page screenshot (1024–65535)</string>
+    <string name="toast_debug_control_invalid_port">Invalid port (1024–65535)</string>
+
     <!-- Settings -->
     <string name="menu_settings">Settings</string>
     <string name="settings_title">Settings</string>

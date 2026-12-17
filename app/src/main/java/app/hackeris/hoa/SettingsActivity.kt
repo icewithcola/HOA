@@ -25,6 +25,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.pm.PackageInfoCompat
 import app.hackeris.hoa.control.DEFAULT_HAP_CONTROL_PORT
 import app.hackeris.hoa.control.HapControlService
+import app.hackeris.hoa.debug.DebugControlService
+import app.hackeris.hoa.debug.DEFAULT_DEBUG_PORT
 import app.hackeris.hoa.hap.ElfPatchCache
 import app.hackeris.hoa.hdc.DEFAULT_PORT
 import app.hackeris.hoa.hdc.HdcService
@@ -335,6 +337,22 @@ class SettingsActivity : AppCompatActivity() {
                 switchView = findViewById(R.id.switch_hap_control_service),
                 badgeView = findViewById(R.id.badge_hap_control_status),
                 portButton = findViewById(R.id.btn_hap_control_port)
+            ),
+            ServiceRowSpec(
+                serviceClass = DebugControlService::class.java,
+                enabledPrefKey = DevServiceDefaults.PREF_DEBUG_CONTROL_ENABLED,
+                prefKey = DebugControlService.KEY_PORT,
+                defaultPort = DEFAULT_DEBUG_PORT,
+                extraPortKey = DebugControlService.EXTRA_PORT,
+                supportsLivePortRebind = true,
+                portTitleRes = R.string.dialog_debug_control_port_title,
+                portMsgRes = R.string.dialog_debug_control_port_msg,
+                portInvalidRes = R.string.toast_debug_control_invalid_port,
+                startedToastRes = R.string.toast_debug_control_started,
+                stoppedToastRes = R.string.toast_debug_control_stopped,
+                switchView = findViewById(R.id.switch_debug_control_service),
+                badgeView = findViewById(R.id.badge_debug_control_status),
+                portButton = findViewById(R.id.btn_debug_control_port)
             )
         )
 

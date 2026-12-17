@@ -7,6 +7,8 @@ import android.os.Build
 import android.util.Log
 import app.hackeris.hoa.control.DEFAULT_HAP_CONTROL_PORT
 import app.hackeris.hoa.control.HapControlService
+import app.hackeris.hoa.debug.DebugControlService
+import app.hackeris.hoa.debug.DEFAULT_DEBUG_PORT
 import app.hackeris.hoa.hdc.DEFAULT_PORT
 import app.hackeris.hoa.hdc.HdcService
 import app.hackeris.hoa.logging.PrivateLogSettings
@@ -22,6 +24,7 @@ object DevServiceDefaults {
     const val PREF_HDC_ENABLED = "dev_hdc_enabled"
     const val PREF_SENSOR_ENABLED = "dev_sensor_control_enabled"
     const val PREF_HAP_CONTROL_ENABLED = "dev_hap_control_enabled"
+    const val PREF_DEBUG_CONTROL_ENABLED = "dev_debug_control_enabled"
     const val PREF_PRIVATE_LOGS_INITIALIZED = "dev_private_logs_initialized"
 
     private data class ServiceSpec(
@@ -53,6 +56,13 @@ object DevServiceDefaults {
             portKey = HapControlService.KEY_PORT,
             defaultPort = DEFAULT_HAP_CONTROL_PORT,
             extraPortKey = HapControlService.EXTRA_PORT
+        ),
+        ServiceSpec(
+            serviceClass = DebugControlService::class.java,
+            enabledKey = PREF_DEBUG_CONTROL_ENABLED,
+            portKey = DebugControlService.KEY_PORT,
+            defaultPort = DEFAULT_DEBUG_PORT,
+            extraPortKey = DebugControlService.EXTRA_PORT
         )
     )
 

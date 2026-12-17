@@ -3,6 +3,7 @@ package app.hackeris.hoa
 import android.app.ActivityManager
 import android.os.Bundle
 import android.util.Log
+import app.hackeris.hoa.debug.HoaDebugAgent
 import app.hackeris.hoa.hap.ElfPatchCache
 import app.hackeris.hoa.logging.BootProfiler
 import app.hackeris.hoa.logging.LogWriter
@@ -77,6 +78,16 @@ open class HoaAbilityActivity : StageActivity() {
             BootProfiler.endPhase("stage_activity_init", ok = stageOk)
         }
 
+        // Attach the per-process debug agent (component tree dump + screenshot)
+        // so the main-process DebugControlServer can inspect this HAP page.
+        if (slot >= 0) {
+            try {
+                HoaDebugAgent.attach(slot, this, bundleName, moduleName, abilityName)
+            } catch (e: Throwable) {
+                LogWriter.w(TAG, "HoaDebugAgent.attach failed: ${e.message}")
+            }
+        }
+
         BootProfiler.endPhase("ability_onCreate", detail = "$bundleName/$moduleName", ok = stageOk)
         BootProfiler.persistAsync(filesDir)
         LogWriter.i(TAG, "========== HoaAbilityActivity onCreate END ==========")
@@ -95,11 +106,13 @@ open class HoaAbilityActivity : StageActivity() {
 
     override fun onResume() {
         activeActivityRef = java.lang.ref.WeakReference(this)
+        HoaDebugAgent.current()?.setResumed(true)
         Log.d(TAG, "onResume — UIAbility.onForeground() should fire")
         super.onResume()
     }
 
     override fun onPause() {
+        HoaDebugAgent.current()?.setResumed(false)
         Log.d(TAG, "onPause — UIAbility.onBackground() should fire")
         super.onPause()
     }
@@ -139,6 +152,7 @@ open class HoaAbilityActivity : StageActivity() {
     // ================================================================
     override fun onDestroy() {
         LogWriter.i(TAG, "onDestroy — isChangingConfigurations=$isChangingConfigurations")
+        HoaDebugAgent.detach(this)
         val slot = intent.getIntExtra("PROCESS_SLOT", -1)
         if (slot >= 0) {
             ProcessSlotManager.releaseSlot(this, slot)
