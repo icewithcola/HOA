@@ -287,6 +287,7 @@ void hoa_hook_logger(struct hoa_hook *h, uintptr_t *regs)
              fv[3], ((const uint32_t *)&fv[3])[0]);
     log_object("x0", (uintptr_t)regs[0]);
     log_object("x1", (uintptr_t)regs[1]);
+    log_object("x2", (uintptr_t)regs[2]);
     /* trampoline stores x29/x30 at sp+192/sp+200 (see kTrampWords). */
     uintptr_t *pair = (uintptr_t *)((char *)regs + 192);
     HOOK_LOG(ANDROID_LOG_INFO, "  fp=%p lr=%p sp=%p",
