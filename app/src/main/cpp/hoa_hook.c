@@ -211,6 +211,39 @@ static int safe_read(uintptr_t addr, void *buf, size_t n)
  * if its header points at another object (typeinfo / vtable), dump that too.
  * Everything goes through safe_read, so bad pointers just print nothing.
  */
+/*
+ * Kotlin/Native String layout (new MM, aarch64), verified against
+ * Kotlin_String_getStringLength (ldr w0,[x0,#8]) and Kotlin_String_get
+ * (ldrh w0,[x0+0x10+idx*2]):
+ *   +0x00 typeinfo, +0x08 length (int32), +0x0c flags/pad,
+ *   +0x10 chars inline, UTF-16LE.
+ */
+static void log_kotlin_string(const char *tag, uintptr_t p)
+{
+    uint32_t len = 0;
+    if (!safe_read(p + 8, &len, sizeof(len)))
+        return;
+    if (len == 0 || len > 96)
+        return;
+    unsigned char raw[96 * 2];
+    size_t n = (size_t)len * 2;
+    if (!safe_read(p + 0x10, raw, n))
+        return;
+    char out[200];
+    size_t o = 0;
+    for (size_t i = 0; i < len && o + 4 < sizeof(out); i++) {
+        uint16_t c = (uint16_t)(raw[2 * i] | (raw[2 * i + 1] << 8));
+        if (c < 0x20 || c > 0x7e) {
+            out[o++] = '\\';
+            out[o++] = '?';
+            continue;
+        }
+        out[o++] = (char)c;
+    }
+    out[o] = 0;
+    HOOK_LOG(ANDROID_LOG_INFO, "  %s str(len=%u)=\"%s\"", tag, len, out);
+}
+
 static void log_object(const char *tag, uintptr_t p)
 {
     if (p < 0x10000)
@@ -224,6 +257,7 @@ static void log_object(const char *tag, uintptr_t p)
              (unsigned long)w[2], (unsigned long)w[3],
              (unsigned long)w[4], (unsigned long)w[5],
              (unsigned long)w[6], (unsigned long)w[7]);
+    log_kotlin_string(tag, p);
 }
 
 __attribute__((used))

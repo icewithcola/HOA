@@ -30,11 +30,14 @@ mkdir -p lib/arm64-v8a
 cp "$JNI/libb.so" lib/arm64-v8a/libb.so
 zip -q "$WORK/unsigned.apk" lib/arm64-v8a/libb.so
 
-# libohos_compat.so: prefer the fresh CMake/ninja build output when present
-if [ -f "$CXX_OBJ/libohos_compat.so" ]; then
-    cp "$CXX_OBJ/libohos_compat.so" lib/arm64-v8a/libohos_compat.so
-    zip -q "$WORK/unsigned.apk" lib/arm64-v8a/libohos_compat.so
-fi
+# libohos_compat.so / libnative_drawing.so: prefer the fresh CMake/ninja build
+# outputs when present (native-only iteration without a full Gradle build).
+for so in libohos_compat.so libnative_drawing.so; do
+    if [ -f "$CXX_OBJ/$so" ]; then
+        cp "$CXX_OBJ/$so" "lib/arm64-v8a/$so"
+        zip -q "$WORK/unsigned.apk" "lib/arm64-v8a/$so"
+    fi
+done
 
 "$BT/zipalign" -f -p 4 "$WORK/unsigned.apk" "$WORK/aligned.apk"
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:hoa123456 \
