@@ -1,4 +1,5 @@
-import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 plugins {
     alias(libs.plugins.android.application)
@@ -14,16 +15,18 @@ android {
         minSdk = 30
         targetSdk = 33
         // 版本号编制规则:
-        //   versionName = YY.M.D.B  (年.月.日.当日构建次数)
-        //   versionCode = YYMMDDBB  (年年月月日日次次，共 9 位)
-        // 示例: 26.5.29.1 → 260529001 (2026-05-29 第 1 次构建)
-        val defaultBuildDate = LocalDate.now()
-        val defaultYy = defaultBuildDate.year % 100
+        //   release.sh 发布: versionName = YY.M.D.B, versionCode = YYMMDDBBB (B 为当日发布序号)
+        //   本地默认构建:    versionName = YY.M.D.HHMM, versionCode = YYMMDDTTT (TTT = 当日秒数 / 87, 000..993)
+        val defaultBuildDateTime = LocalDateTime.now()
+        val defaultYy = defaultBuildDateTime.year % 100
+        val defaultTimeSlot = defaultBuildDateTime.toLocalTime().toSecondOfDay() / 87
         val defaultVersionCode = defaultYy * 10_000_000 +
-            defaultBuildDate.monthValue * 100_000 +
-            defaultBuildDate.dayOfMonth * 1_000 +
-            1
-        val defaultVersionName = "${defaultYy}.${defaultBuildDate.monthValue}.${defaultBuildDate.dayOfMonth}.1"
+            defaultBuildDateTime.monthValue * 100_000 +
+            defaultBuildDateTime.dayOfMonth * 1_000 +
+            defaultTimeSlot
+        val defaultTimeLabel = defaultBuildDateTime.format(DateTimeFormatter.ofPattern("HHmm"))
+        val defaultVersionName =
+            "${defaultYy}.${defaultBuildDateTime.monthValue}.${defaultBuildDateTime.dayOfMonth}.${defaultTimeLabel}"
         val hoaVersionCode = providers.gradleProperty("hoaVersionCode").orNull?.toIntOrNull()
             ?: System.getenv("HOA_VERSION_CODE")?.toIntOrNull()
             ?: defaultVersionCode
