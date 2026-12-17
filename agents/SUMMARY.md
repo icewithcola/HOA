@@ -1,119 +1,94 @@
-# OHOS HAP on Android — 技术调研文件索引
+# HOA `agents/` 技术文档全景索引
 
-> **当前状态** (2026-06-10): ArkUI-X weekly_20260518 移植完成，7 个仓库定向适配，HDS mock、FilePicker JAR 补齐、musl bridge 完成、HDC daemon 可用、Pure-ABC 模块从手动编译融入 GN 构建体系并迁移到 plugins、stateMgmt 构建可靠化、TextInput 光标定位修复。详见 [PROGRESS.md](PROGRESS.md)。
-
-## 项目目标
-
-在 Android 上直接运行 OpenHarmony 原生 HAP 包，参考 ArkUI-X 构建方案和 OHOS 原生运行机制。
-
-## 参考源码
-
-- ArkUI-X: ArkUI-X 源码 (build.sh at root)
-- OpenHarmony: OHOS 源码
+> **AI 开发主入口请优先阅读** [`README.md`](README.md)（任务场景路由、基线校准与开发约束）及根目录 [`CLAUDE.md`](../CLAUDE.md)。  
+> 本索引汇总 `agents/` 下全部 **39 篇** 文档，按专题归类并标注当前参考价值。
 
 ---
 
-## 文件索引
+## 一、核心原则与文档时效说明
 
-### 核心加载流程
-
-- [arkui-x-script-loading.md](arkui-x-script-loading.md) — ArkUI-X 完整的 6 层调用链，RunScriptBuffer 路径，Plan A 失败分析
-- [ohos-script-loading.md](ohos-script-loading.md) — OpenHarmony 原生 8 阶段加载流程，双路径分流 (Path A OhmUrl / Path B 文件路径)
-- [ohos-hap-boot-flow.md](ohos-hap-boot-flow.md) — OHOS 完整启动流程 (AppSpawn → MainThread → JsRuntime → ArkCompiler → JsUIAbility)
-
-### 构建系统
-
-- [arkui-x-android-build.md](arkui-x-android-build.md) — ArkUI-X APK 结构和 libarkui_android.so 构建分析，符号导出，关键源码路径
-- [arkui-x-android-init.md](arkui-x-android-init.md) — Activity.onCreate() 到首帧的 8 阶段初始化序列
-- [jni-bridge-analysis.md](jni-bridge-analysis.md) — **JNI 桥接层完整分析**：两个 JNI 渠道、LoadModule/DispatchOnCreate 双路径、参数转换链、instanceName 格式
-
-### 核心不兼容点
-
-- [why-patch-needed.md](why-patch-needed.md) — **为什么需要改代码**：代码相同但运行时条件不同（三路分支命中、Bundle/ES Module 模式、双维度 record 差异），不改代码的替代方案权衡
-- [module-record-mismatch.md](module-record-mismatch.md) — OHOS HAP 与 ArkUI-X 的 ABC record 命名差异，Plan A 失败根因
-- [abc-path-routing.md](abc-path-routing.md) — ParseAbcPathAndOhmUrl 三路分支路由，GetOutEntryPoint 平台差异
-- [srcEntry-to-entrypoint-chain.md](srcEntry-to-entrypoint-chain.md) — **srcEntry→entryPoint 完整转换链**：OHOS vs ArkUI-X 逐行源码追踪、record 名双维度差异（bundleName + src/main/）、Patch 策略调整
-
-### 运行时子系统
-
-- [bundle-vs-esmodule.md](bundle-vs-esmodule.md) — **Bundle vs ES Module 双模式**：源码决策链（两层判断）、行为差异表、历史原因、对 HAP-on-Android 的影响
-- [ecmavm-creation.md](ecmavm-creation.md) — EcmaVM 创建与配置，Bundle vs ES Module 模式，预加载机制
-- [napi-module-resolution.md](napi-module-resolution.md) — @ohos:/@bundle:/@native:/@app: 模块前缀解析，NativeModuleManager 加载
-- [napi-module-registration.md](napi-module-registration.md) — **NAPI 模块注册机制**：静态注册/动态加载、Android 路径规则、三种 stub 注入方式
-- [symbol-visibility-control.md](symbol-visibility-control.md) — **符号可见性控制**：linker version script 机制、为何 dlsym 不可见
-- [hap-resource-integration.md](hap-resource-integration.md) — **HAP 读取与资源集成**：已有的 HapParser + minizip、ReadRawFileFromHap、resources.index 流程
-- [platform-abstraction-layer.md](platform-abstraction-layer.md) — 7 个平台抽象层: Asset, 路径, 窗口, 文件系统, 进程模型, 模块路由, 系统模块
-
-### Stage 模型与编译流水线
-
-- [stage-model-architecture.md](stage-model-architecture.md) — Stage 模型架构: 组件类型、生命周期、单引擎共享设计、进程/线程模型、Context 体系、Android 映射关系
-- [ohos-build-pipeline.md](ohos-build-pipeline.md) — HAP 编译流水线: 源码→abc 过程、module.json5 srcEntry 格式、record 名构造规则、ArkCompiler 四子系统架构
-
-### ABC 字节码与构建系统
-
-- [abc-bytecode-format.md](abc-bytecode-format.md) — PANDA ABC 二进制格式、VM 加载执行流水线、es2panda 编译管线、NAPI 桥接原理、跨平台执行条件
-- [arkui-x-build-system.md](arkui-x-build-system.md) — ArkUI-X GN 构建架构、仓库组织（直接复用 OHOS 核心代码）、平台动态发现机制、分层设计原则
-- [hms-hds-stub.md](hms-hds-stub.md) — **HDS Stub 解决方案（已实施）**：嵌入式 ABC mock（ViewPU 组合 HdsActionBar）+ ReplaceModuleThroughFeature 重定向，覆盖 ES import 和 HSP record 双路径；ABC-only 模式、export default 关键发现、SDK 声明 vs 编译器白名单双来源分析
-- [hms-api-coverage.md](hms-api-coverage.md) — **HMS API 覆盖分析**：对照 SDK 174 个 HMS 声明，5 个已 stub（覆盖 ~36 API）、按难度分类未覆盖的 ~138 API、优先级建议
-- [sample-in-harmonyos-analysis.md](sample-in-harmonyos-analysis.md) — **sample_in_harmonyos 分析**：华为官方代码工坊 App 的 API 覆盖分析，30+ `@kit.*` API 按 HOA 支持状态分类，含短期/中期建议路线
-- [pure-abc-module-build.md](pure-abc-module-build.md) — **Pure-ABC 模块构建集成**：settings/fileio/environment 从手动编译→GN deps 链修复→plugins 迁移的完整过程、当前架构、新增模块流程、JS stub 写法规范
-- [test-hap-analysis.md](test-hap-analysis.md) — 测试 HAP 样本完整分析: 内部结构、3 个模块记录、10 个外部依赖分类（@ohos: / @native: / L-class）、复杂度评估
-
-### 渲染
-
-- [arkui-rendering-android.md](arkui-rendering-android.md) — Virtual Rosen Window, SurfaceView/Skia 渲染管线, UIContent 实现
-
-### 构建产物分析
-
-- [libarkui-android-contents.md](libarkui-android-contents.md) — libarkui_android.so 完整构建内容分析：依赖树、各层模块拆解、符号可见性、对 HAP-on-Android 的启示
-
-### 验证与评估
-
-- [information-gap-analysis.md](information-gap-analysis.md) — 信息充分性评估：8 项交叉验证结果、6 个信息缺口及影响等级、补充探索优先级
-- [api-coverage.md](api-coverage.md) — **OHOS API 兼容性分析**：对照 OHOS SDK 619 个 API 声明文件，梳理 ArkUI-X 已支持的 152 个模块、缺失的 P0/P1/P2 级 API 及扩展建议
-
-### 技术方案
-
-- [technical-plan.md](technical-plan.md) — **完整技术方案与落地路线**: 总体策略、核心阻塞点分析（含 srcEntry→record 名映射）、代码修改方案、构建方案、6 阶段实施路线、风险缓解与替代方案
+1. **实时架构与构建状态以当前源码及 [`../CLAUDE.md`](../CLAUDE.md) 为准**：仓库已演进为 Monorepo（`app/` + `arkui-x/`），包含完整的 `ohos_compat`、`napi_shims`（纯 C 与 Kotlin JSON-RPC bridge）、多种 NDK 桥接库、`libb.so`（musl ABI bridge）、10 进程槽位（`:hap0`–`:hap9`）及 `8710`–`8714` 控制协议。
+2. **区分原理与历史快照**：
+   - `[现行导向]` / `[现行原理]` / `[专题指南]`：对 ArkCompiler、ArkUI-X、Stage 模型、ViewV2/Pure-ABC、musl ABI 的机制解析与实施模式长期有效。
+   - `[覆盖率基线]`：基于特定时间点 SDK 盘点，开发前需先核对 [`../app/CMakeLists.txt`](../app/CMakeLists.txt) 与 `arkui-x/plugins/` 最新实现。
+   - `[历史方案]`：2026-05 至 2026-06 阶段性调研与排障日志，保留用于追溯设计决策原因。
 
 ---
 
-## 关键发现速览
+## 二、全量文档索引（共 39 篇）
 
-1. **ArkUI-X 直接复用 OHOS 核心代码** — 不是 fork，而是指向 OHOS 固定 tag，arkcompiler/ace_engine 等核心组件代码完全相同，差异仅在 Android/iOS adapter 层
-2. **阻塞点是入口路由，不是文件格式** — ABC 格式是跨平台标准 (PANDA)，.abc 文件能被 ArkVM 在 Android 上加载；问题在于 `GetOutEntryPoint` 加 bundleName 前缀导致 record 名不匹配
-3. **测试 HAP 仅 10 个外部依赖** — 1 个已有 (hilog)、3 个内建 (@native:)、4 个需移植 (UIAbility 等)、2 个可延后 stub；已验证 modules.abc 仅 12KB，3 个 record
-4. **OHOS HAP 路径含 src/main/** — `entry/src/main/ets/entryability/EntryAbility`，与 ArkUI-X 路径前缀不同，加剧 entryPoint 不匹配
-5. **Stage 模型单引擎共享** — 多个 ability 共享一个 ArkTS 引擎实例，Android 端只需一个 EcmaVM，简化了集成
-6. **需自己构建 .so** — `ExecuteModuleBuffer` 在 libarkui_android.so 中是 hidden 符号，dlsym 不可访问，必须基于 OHOS 源码 + ArkUI-X adapter 层自行编译
-7. **HMS 组件可通过嵌入式 ABC mock 解决** — `@hms:` 前缀模块虽为华为专有 SDK，但通过 ABC-only 模式的 ViewPU 组合组件可提供功能等价替代，无需真实 HMS SDK
+### 1. 导向、规划与演进记录
+
+- [`README.md`](README.md) `[现行导向]` — **AI 开发导向与知识库指南**（当前基线校准、开发黄金法则、6 大任务场景路由、全量导航）
+- [`SUMMARY.md`](SUMMARY.md) `[现行导向]` — 本文件，`agents/` 全量技术文档分类索引
+- [`PROGRESS.md`](PROGRESS.md) `[历史方案]` — 2026-05 至 2026-06-13 项目演进里程碑与典型疑难问题排障记录
+- [`PLAN.md`](PLAN.md) `[历史方案]` — 早期总体技术方案、双维度 record 阻塞点分析、Plan A/B 对比
+- [`technical-plan.md`](technical-plan.md) `[历史方案]` — 早期完整技术方案与 6 阶段落地规划
+
+### 2. 核心不兼容点与模块路由
+
+- [`srcEntry-to-entrypoint-chain.md`](srcEntry-to-entrypoint-chain.md) `[现行原理]` — `srcEntry → entryPoint` 逐行源码追踪、record 名双维度差异（`bundleName` + `src/main/`）
+- [`abc-path-routing.md`](abc-path-routing.md) `[现行原理]` — `ParseAbcPathAndOhmUrl` 三路分支路由与 `GetOutEntryPoint` 平台差异
+- [`module-record-mismatch.md`](module-record-mismatch.md) `[现行原理]` — OHOS HAP 与 ArkUI-X 的 ABC record 命名差异及 `AdaptOldIsaRecord` 误截断根因
+- [`why-patch-needed.md`](why-patch-needed.md) `[现行原理]` — 代码相同但运行时条件不同的根因论证（与不改源码方案权衡）
+
+### 3. 脚本加载、EcmaVM 与 ABC 字节码
+
+- [`arkui-x-script-loading.md`](arkui-x-script-loading.md) `[现行原理]` — ArkUI-X 6 层加载调用链、`RunScriptBuffer` 路径与 Plan A 失败分析
+- [`ohos-script-loading.md`](ohos-script-loading.md) `[现行原理]` — OpenHarmony 原生 8 阶段加载流程与双路径分流（OhmUrl vs 文件路径）
+- [`ohos-hap-boot-flow.md`](ohos-hap-boot-flow.md) `[现行原理]` — OHOS 原生启动全流程（`AppSpawn` → `MainThread` → `JsRuntime` → `JsUIAbility`）
+- [`bundle-vs-esmodule.md`](bundle-vs-esmodule.md) `[现行原理]` — Bundle vs ES Module 双模式决策链与行为差异
+- [`ecmavm-creation.md`](ecmavm-creation.md) `[现行原理]` — `EcmaVM` 创建、配置项与预加载机制
+- [`abc-bytecode-format.md`](abc-bytecode-format.md) `[现行原理]` — PANDA `.abc` 二进制格式、`es2panda` 编译管线与跨平台执行条件
+- [`ohos-build-pipeline.md`](ohos-build-pipeline.md) `[现行原理]` — HAP 编译流水线（源码 → `.abc`、`module.json5`、`record` 命名规则）
+
+### 4. ArkUI-X Android 架构、JNI 与渲染
+
+- [`jni-bridge-analysis.md`](jni-bridge-analysis.md) `[现行原理]` — 两个 JNI 桥接渠道、`LoadModule`/`DispatchOnCreate` 与 `instanceName` 格式
+- [`arkui-x-android-init.md`](arkui-x-android-init.md) `[现行原理]` — `Activity.onCreate()` 到首帧渲染的 8 阶段初始化序列
+- [`stage-model-architecture.md`](stage-model-architecture.md) `[现行原理]` — Stage 模型架构、单引擎共享设计、Context 与 Android 映射关系
+- [`platform-abstraction-layer.md`](platform-abstraction-layer.md) `[现行原理]` — 7 个平台抽象层（Asset/路径/窗口/文件系统/进程/路由/系统模块）差异
+- [`arkui-rendering-android.md`](arkui-rendering-android.md) `[现行原理]` — Virtual Rosen Window、`SurfaceView`/Skia 渲染管线与 `UIContent`
+- [`hap-resource-integration.md`](hap-resource-integration.md) `[现行原理]` — `HapParser` + minizip 读取、`ReadRawFileFromHap` 与 `resources.index` 流程
+- [`arkui-x-build-system.md`](arkui-x-build-system.md) `[现行原理]` — ArkUI-X GN 构建体系、平台动态发现机制与分层原则
+
+### 5. ArkTS / NAPI / HMS Stub 开发专题
+
+- [`napi-module-resolution.md`](napi-module-resolution.md) `[现行原理]` — `@ohos:`/`@bundle:`/`@native:`/`@app:` 模块前缀解析与 `NativeModuleManager`
+- [`napi-module-registration.md`](napi-module-registration.md) `[专题指南]` — 静态注册/动态加载、Android 路径规则与三种 stub 注入方式
+- [`symbol-visibility-control.md`](symbol-visibility-control.md) `[现行原理]` — linker version script（`.map`）符号可见性控制与 `dlsym` 不可见根因
+- [`pure-abc-module-build.md`](pure-abc-module-build.md) `[专题指南]` — Pure-ABC 模块融入 `plugins/` + GN `ohos_abc` 全流程及扁平 `export default` 规范
+- [`hms-hds-stub.md`](hms-hds-stub.md) `[专题指南]` — HDS Stub 方案：嵌入式 ABC、`ReplaceModuleThroughFeature` 重定向与 `ViewV2` 实现规范
+- [`ets-to-js.md`](ets-to-js.md) `[专题指南]` — ETS → JS 转译模式对照（`ViewPU`、`SynchedProperty*`、`observeComponentCreation2` 等）
+
+### 6. Native `.so` 与 NDK 兼容性
+
+- [`native-so-compat.md`](native-so-compat.md) `[专题指南]` — `libb.so`（musl ABI bridge）架构、`gettid()` 映射、`malloc_bridge` TLS-swap、`signal_bridge` 与构建策略
+- [`native-so-compat-analysis.md`](native-so-compat-analysis.md) `[专题指南]` — bionic 与 musl 源码交叉验证（`tpidr_el0`、`struct pthread` 偏移、scudo TLS slot 等）
+- [`harmonyos-ndk-api.md`](harmonyos-ndk-api.md) `[覆盖率基线]` — HarmonyOS 6.x NDK native C/C++ API 全景（OHOS 97 域 + HMS 20 域）
+
+### 7. API 覆盖率盘点
+
+- [`api-coverage.md`](api-coverage.md) `[覆盖率基线]` — 对照 OHOS SDK API 22（619 个声明）的 ArkUI-X 支持与缺失分析（P0/P1/P2）
+- [`hms-api-coverage.md`](hms-api-coverage.md) `[覆盖率基线]` — 对照 HMS SDK（174 个声明）的覆盖分析与 stub 优先级分类
+- [`sample-in-harmonyos-analysis.md`](sample-in-harmonyos-analysis.md) `[覆盖率基线]` — 官方「HarmonyOS 代码工坊」App 的 30+ `@kit.*` API 支持分析
+
+### 8. 早期样本与可行性调研
+
+- [`arkui-x-android-build.md`](arkui-x-android-build.md) `[历史方案]` — 标准 ArkUI-X APK 结构、`libarkui_android.so` 构建与导出符号分析
+- [`libarkui-android-contents.md`](libarkui-android-contents.md) `[历史方案]` — `libarkui_android.so` 依赖树、模块拆解与符号可见性分析
+- [`information-gap-analysis.md`](information-gap-analysis.md) `[历史方案]` — 早期 8 项源码交叉验证结论与 6 项信息缺口追踪
+- [`test-hap-analysis.md`](test-hap-analysis.md) `[历史方案]` — 初始测试 HAP 样本（`entry-default-unsigned.hap`）结构与依赖分析
 
 ---
 
-## Plan 方案说明
+## 三、关联文档与实机 Skills
 
-### Plan A: 直接调用现有 libarkui_android.so (已否决)
-
-**思路**: 通过 `dlsym` 调用已导出的 `RunScriptForAbc` 或 `RunScriptBuffer`，将 OHOS HAP 的 modules.abc 传入 ArkUI-X 的运行时执行，无需自己构建 .so。
-
-**失败原因** (详见 `arkui-x-script-loading.md` §10):
-1. `RunScriptForAbc` 使用 `ExecuteTypes::NAPI`，跳过 `ParseAbcEntryPoint` 的所有路由逻辑
-2. `ExecuteModuleBuffer`（正确的执行函数）是 **hidden** 符号，`dlsym` 不可见
-3. `GetOutEntryPoint` 会添加 `bundleName` 前缀，导致 entryPoint 与 OHOS HAP 的 ABC record 名不匹配
-4. `AdaptOldIsaRecord` 错误截断 OHOS 格式的 entryPoint
-
-### Plan B (替代方案): 从 ETS 源码重编译为 ArkUI-X 格式 ABC
-
-**思路**: 不放直接运行已编译的 HAP 包，而是获取 ETS 源码，用 ArkUI-X 的 es2abc 工具链重新编译成 ArkUI-X 兼容格式的 .abc，再打包到 ArkUI-X 构建产物中运行。
-
-**优点**: 不需要修改运行时代码。
-
-**缺点**: 需要 ETS 源码；本质上是"用 ArkUI-X 重组一个 App"而不是"直接运行已编译的 HAP"；与项目目标不符。
-
-### 当前方案 (已实施): 基于 ArkUI-X 6.1-Release 构建自定义运行时
-
-**思路**: 以 ArkUI-X 6.1-Release 的 Android 构建体系为基础，对运行时中模块路由、record 名解析、渲染管线初始化的关键路径做定向适配，使其兼容 OHOS HAP 格式。
-
-**实施范围**: 7 个仓库，10 个 cherry-pick + 12 个 manual commit。详见 [ARKUI-X_PATCHES.md](../docs/ARKUI-X_PATCHES.md)。
-
-核心解决：ABC record 名双维度适配（SDK 5.0/6.0）、模块名拼接一致性（SplicingModuleName）、RSUIDirector 创建（6.1 白屏修复）、多实例渲染（RSClient + MultiInstance）、HMS HDS 组件 mock（嵌入式 ABC + module_resolver 重定向）。
+- **仓库根级指引**：[`../AGENTS.md`](../AGENTS.md)、[`../CLAUDE.md`](../CLAUDE.md)、[`../README.md`](../README.md)
+- **构建与补丁文档**：[`../docs/BUILD.md`](../docs/BUILD.md)、[`../docs/docker-build.md`](../docs/docker-build.md)、[`../docs/ARKUI-X_PATCHES.md`](../docs/ARKUI-X_PATCHES.md)
+- **调试与控制协议**：[`../docs/control-protocol.md`](../docs/control-protocol.md)、[`../docs/debug-control-protocol.md`](../docs/debug-control-protocol.md)
+- **AI 实机操作 Skills**：
+  - [`.agents/skills/hoa-hap-control/SKILL.md`](../.agents/skills/hoa-hap-control/SKILL.md)（8712：HAP 上传/安装/启动/槽位/卸载）
+  - [`.agents/skills/hoa-debug-control/SKILL.md`](../.agents/skills/hoa-debug-control/SKILL.md)（8714：ArkUI FrameNode 组件树与截图）
+  - [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](../.agents/skills/hoa-deviceinfo-control/SKILL.md)（8713：DeviceInfo SHM 动态覆写）
+  - [`.agents/skills/hoa-control/SKILL.md`](../.agents/skills/hoa-control/SKILL.md)（8711：虚拟传感器/振动/HiLog 隐私开关）

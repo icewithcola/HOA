@@ -288,8 +288,11 @@ HOA 提供原生 HAP 页面调试通道（TCP 8714）：dump 当前页面的 Ark
 ## 相关文档
 
 - `README.md` — 项目概述、支持能力、已知限制
+- `AGENTS.md` — AI Agent 入口导航与开发约束
+- `agents/README.md` — AI 开发导向、任务路由与 39 篇技术文档分类指南
+- `agents/SUMMARY.md` — `agents/` 全量技术文档索引
 - `docs/BUILD.md` — 完整构建文档 (前提条件、分步构建、常见工作流)
 - `docs/docker-build.md` — Docker 构建工作流 (`hoa-builder:ubuntu22` 增量编译、签名、单测与安装)
 - `docs/ARKUI-X_PATCHES.md` — ArkUI-X 源码修改说明
-- `agents/PROGRESS.md` — 项目进展 (已验证能力清单)
-- `agents/PLAN.md` — 技术方案
+- `agents/PROGRESS.md` — 项目进展 (早期里程碑与排障记录)
+- `agents/PLAN.md` — 早期技术方案
