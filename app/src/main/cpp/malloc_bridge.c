@@ -692,8 +692,11 @@ void *__libc_calloc(size_t m, size_t n)
 // fall through to bionic's scudo directly, bypassing the TLS swap and
 // causing tagged-pointer mismatches on worker threads.
 
+extern void hoa_abrt_recheck(void);
+
 void *malloc(size_t n)
 {
+    hoa_abrt_recheck();
     uintptr_t s;
     enter_bionic_alloc(&s);
 #ifdef MALLOC_CANARY_DEBUG
@@ -707,6 +710,32 @@ void *malloc(size_t n)
 
 void free(void *p)
 {
+    hoa_abrt_recheck();
+    /*
+     * Scudo rejects 8-byte-aligned (non 16-aligned) pointers in free() with
+     * "misaligned pointer when deallocating" and aborts.  bionic's free()
+     * would report the same, so when we see such a pointer log where it came
+     * from before handing it to bionic.
+     */
+    if (p && (((uintptr_t)p) & 0xf) != 0) {
+        // Some producers legitimately return 8-byte-aligned blocks; do not
+        // abort ourselves, just make the caller visible in logcat.
+        void *bt[16];
+        int n = backtrace(bt, 16);
+        BRIDGE_LOG("free(%p) MISALIGNED (mod16=%lu) caller trace:", p,
+                   (unsigned long)((uintptr_t)p & 0xf));
+        for (int k = 1; k < n && k < 10; k++) {
+            Dl_info info;
+            if (dladdr(bt[k], &info) && info.dli_sname) {
+                BRIDGE_LOG("  #%02d %p %s (%s+0x%lx)", k, bt[k], info.dli_sname,
+                           info.dli_fname ? info.dli_fname : "",
+                           (unsigned long)bt[k] - (unsigned long)info.dli_saddr);
+            } else {
+                BRIDGE_LOG("  #%02d %p", k, bt[k]);
+            }
+        }
+    }
+
     uintptr_t s;
     enter_bionic_alloc(&s);
 #ifdef MALLOC_CANARY_DEBUG

@@ -467,3 +467,111 @@ static void __abort_bridge_init(void)
         }
     }
 }
+
+/* ── 4. SIGABRT crash site logging ────────────────────────────────────────
+ *
+ * Scudo's abort() (and other bionic-internal aborts) bypass the musl abort()
+ * bridge, so the HOA-BT backtrace never runs for them.  We install our own
+ * SIGABRT handler via a raw rt_sigaction syscall (kernel struct layout --
+ * libb.so's sigaction interposition uses musl's 40-byte layout, which would
+ * mis-install a bionic-layout struct).
+ */
+extern void __restore_rt(void);
+
+struct hoa_k_sigaction {
+    void (*handler)(int);
+    unsigned long flags;
+    void (*restorer)(void);
+    unsigned long mask;
+};
+
+static int hoa_install_abrt_raw(void (*handler)(int, siginfo_t *, void *))
+{
+    struct hoa_k_sigaction ksa;
+    memset(&ksa, 0, sizeof(ksa));
+    ksa.handler = (void (*)(int))handler;
+    ksa.flags = 0x00000004 /* SA_SIGINFO */ | 0x04000000 /* SA_RESTORER */ |
+                0x10000000 /* SA_RESTART */;
+    ksa.restorer = __restore_rt;
+    ksa.mask = 0;
+    long r = syscall(134 /* SYS_rt_sigaction */, SIGABRT,
+                     &ksa, 0, sizeof(unsigned long));
+    return (int)r;
+}
+
+static volatile int in_abrt_log;
+
+static void hoa_sigabrt_log(int sig, siginfo_t *si, void *ucv)
+{
+    (void)sig;
+    if (__atomic_exchange_n(&in_abrt_log, 1, __ATOMIC_ACQ_REL) != 0) {
+        syscall(SYS_exit_group, 134);
+    }
+    ucontext_t *uc = (ucontext_t *)ucv;
+    uintptr_t pc = (uintptr_t)uc->uc_mcontext.pc;
+    uintptr_t lr = (uintptr_t)uc->uc_mcontext.regs[30];
+    uintptr_t fp = (uintptr_t)uc->uc_mcontext.regs[29];
+    uintptr_t sp = (uintptr_t)uc->uc_mcontext.sp;
+
+    __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+                        "SIGABRT si_code=%d addr=%p pc=%p lr=%p fp=%p sp=%p",
+                        si ? si->si_code : 0, si ? si->si_addr : NULL,
+                        (void *)pc, (void *)lr, (void *)fp, (void *)sp);
+
+    struct pc_match m = { .pc = lr ? lr - 4 : 0, .found = 0 };
+    if (m.pc) {
+        dl_iterate_phdr(match_pc_cb, &m);
+        if (m.found)
+            log_frame("  crash-lr ", 0, m.pc, &m);
+    }
+
+    /* Bounded frame chain walk (stack bounds read from sp, no pthread calls). */
+    uintptr_t lo = sp & ~(uintptr_t)0xfff;
+    uintptr_t hi = sp + 0x10000;
+    uintptr_t cur = fp;
+    for (int depth = 0; cur && (cur & 7) == 0 && depth < 24; depth++) {
+        if (cur < lo || cur + 16 > hi)
+            break;
+        uintptr_t next = *(const uintptr_t *)cur;
+        uintptr_t ra = strip_pac(*(const uintptr_t *)(cur + 8));
+        if (!ra)
+            break;
+        struct pc_match fm = { .pc = ra - 4, .found = 0 };
+        dl_iterate_phdr(match_pc_cb, &fm);
+        if (fm.found)
+            log_frame("  crash-bt ", depth, fm.pc, &fm);
+        if (next <= cur || (next - cur) > 0x100000)
+            break;
+        cur = next;
+    }
+
+    /* Restore default and re-raise so debuggerd still dumps the tombstone. */
+    struct hoa_k_sigaction dfl;
+    memset(&dfl, 0, sizeof(dfl));
+    syscall(134, SIGABRT, &dfl, 0, sizeof(unsigned long));
+    syscall(SYS_tgkill, getpid(), syscall(SYS_gettid), SIGABRT);
+    syscall(SYS_exit_group, 134);
+}
+
+__attribute__((constructor(200)))
+static void __sigabrt_crashlog_init(void)
+{
+    hoa_install_abrt_raw(hoa_sigabrt_log);
+}
+
+/* Re-install our SIGABRT crash logger whenever another library (e.g. Bugly)
+ * overwrites it.  Called cheaply from the malloc bridge (no threads needed,
+ * so it is safe during early dlopen). */
+static unsigned abrt_recheck_counter;
+
+void hoa_abrt_recheck(void)
+{
+    if ((++abrt_recheck_counter & 0xfff) != 0)
+        return;
+    struct hoa_k_sigaction cur;
+    memset(&cur, 0, sizeof(cur));
+    if (syscall(134, SIGABRT, 0, &cur, sizeof(unsigned long)) == 0 &&
+        (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigabrt_log) {
+        hoa_install_abrt_raw(hoa_sigabrt_log);
+    }
+}

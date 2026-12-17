@@ -165,6 +165,9 @@
         hoa_sigmask;
         hoa_sg;
 
+        /* C++ ABI (libc++abi) unifier for HAP .so files */
+        hoa_cxa_probe_install;
+
         /* sigsetjmp — musl jmp_buf layout differs from bionic */
         sigsetjmp;
         siglongjmp;

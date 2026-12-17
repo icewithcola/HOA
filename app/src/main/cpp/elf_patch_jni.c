@@ -93,6 +93,20 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     __android_log_print(ANDROID_LOG_INFO, "BRIDGE-GOT",
                         "patchGot(%s): patched %d GOT entries",
                         basename, n);
+
+    /*
+     * Unify the C++ ABI (libc++abi) across the HAP: some HAP .so files
+     * statically link their own copy (libmmkv.so exports __cxa_throw,
+     * __gxx_personality_v0, _Unwind_RaiseException, ...).  With RTLD_GLOBAL
+     * loading, undefined references in one .so bind to whichever copy was
+     * resolved first, so an exception thrown through one libc++abi runtime
+     * cannot be caught by a frame linked against another (std::terminate).
+     * Rebind all such slots to the isolated OHOS libc++_shared.so
+     * (libcpp_n1_oh.so) so every HAP .so shares one exception runtime.
+     */
+    extern int hoa_cxa_probe_install(const char *so_basename);
+    hoa_cxa_probe_install(basename);
+
     (*env)->ReleaseStringUTFChars(env, path, cpath);
     return n;
 }

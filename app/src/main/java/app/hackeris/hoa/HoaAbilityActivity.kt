@@ -186,7 +186,22 @@ open class HoaAbilityActivity : StageActivity() {
         if (rootView != null) {
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
                 val statusBars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
-                view.setPadding(0, statusBars.top, 0, 0)
+                /*
+                 * Align the inset padding to a whole dp boundary.  Android reports
+                 * insets in physical px (e.g. 115px on a 3x-density screen =
+                 * 38.3333dp); passing that through verbatim gives the ArkUI surface
+                 * a fractional dp height (840 - 38.3333 = 801.6667dp).  HAPs that
+                 * compute layout with integer-rounded dp (e.g. a 752dp pager
+                 * inside a 752.6667dp list) then derive a negative padding and
+                 * crash.  Rounding up to the next whole dp
+                 * keeps the content area integer-aligned and still fully clears
+                 * the system bar.
+                 */
+                val density = view.resources.displayMetrics.density
+                val topPx = if (density > 0f)
+                    (kotlin.math.ceil(statusBars.top / density).toInt() * density).toInt()
+                else statusBars.top
+                view.setPadding(0, topPx, 0, 0)
                 insets
             }
         }
