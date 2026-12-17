@@ -29,11 +29,16 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.provider.MediaStore.MediaColumns;
 import android.webkit.MimeTypeMap;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -158,7 +163,7 @@ public class PhotoPlugin {
             ALog.e(TAG, "mContext is null");
             return false;
         }
-        if (Build.VERSION.SDK_INT >= VERSION_T_API_LEVEL) {
+        if (Build.VERSION.SDK_INT >= VERSION_Q_API_LEVEL) {
             return true;
         }
         PackageManager pm = mContext.getPackageManager();
@@ -522,6 +527,117 @@ public class PhotoPlugin {
             return null;
         }
         return mimeType;
+    }
+
+    /**
+     * Write raw bytes into a created MediaStore URI.
+     *
+     * @param uriStr MediaStore content URI string
+     * @param data   bytes to write
+     * @return true if succeeded
+     */
+    public boolean writeAssetBytes(String uriStr, byte[] data) {
+        if (mContext == null || uriStr == null || uriStr.isEmpty() || data == null) {
+            ALog.e(TAG, "writeAssetBytes invalid arguments");
+            return false;
+        }
+        if (mResolver == null) {
+            mResolver = mContext.getContentResolver();
+        }
+        try (OutputStream os = mResolver.openOutputStream(Uri.parse(uriStr))) {
+            if (os == null) {
+                ALog.e(TAG, "writeAssetBytes: openOutputStream returned null for " + uriStr);
+                return false;
+            }
+            os.write(data);
+            os.flush();
+            return true;
+        } catch (IOException | SecurityException | IllegalArgumentException e) {
+            ALog.e(TAG, "writeAssetBytes error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Copy file bytes from a file path or URI into a created MediaStore URI.
+     *
+     * @param uriStr     target MediaStore content URI string
+     * @param sourcePath source file path or file:// or content:// URI
+     * @return true if succeeded
+     */
+    public boolean writeAssetFromFile(String uriStr, String sourcePath) {
+        if (mContext == null || uriStr == null || uriStr.isEmpty() || sourcePath == null || sourcePath.isEmpty()) {
+            ALog.e(TAG, "writeAssetFromFile invalid arguments");
+            return false;
+        }
+        if (mResolver == null) {
+            mResolver = mContext.getContentResolver();
+        }
+        InputStream is = null;
+        try {
+            if (sourcePath.startsWith("content://")) {
+                is = mResolver.openInputStream(Uri.parse(sourcePath));
+            } else {
+                String path = sourcePath;
+                if (path.startsWith("file://")) {
+                    path = Uri.parse(path).getPath();
+                }
+                if (path == null || path.isEmpty()) {
+                    return false;
+                }
+                is = new FileInputStream(new File(path));
+            }
+            if (is == null) {
+                return false;
+            }
+            try (OutputStream os = mResolver.openOutputStream(Uri.parse(uriStr))) {
+                if (os == null) {
+                    return false;
+                }
+                byte[] buffer = new byte[16384];
+                int read;
+                while ((read = is.read(buffer)) != -1) {
+                    os.write(buffer, 0, read);
+                }
+                os.flush();
+                return true;
+            }
+        } catch (IOException | SecurityException | IllegalArgumentException e) {
+            ALog.e(TAG, "writeAssetFromFile error: " + e.getMessage());
+            return false;
+        } finally {
+            if (is != null) {
+                try {
+                    is.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    /**
+     * Open a writable file descriptor for a created MediaStore URI.
+     *
+     * @param uriStr target MediaStore content URI string
+     * @return detached fd, or -1 on error
+     */
+    public int openAssetWriteFd(String uriStr) {
+        if (mContext == null || uriStr == null || uriStr.isEmpty()) {
+            return -1;
+        }
+        if (mResolver == null) {
+            mResolver = mContext.getContentResolver();
+        }
+        try {
+            ParcelFileDescriptor pfd = mResolver.openFileDescriptor(Uri.parse(uriStr), "rw");
+            if (pfd == null) {
+                return -1;
+            }
+            return pfd.detachFd();
+        } catch (IOException | SecurityException | IllegalArgumentException e) {
+            ALog.e(TAG, "openAssetWriteFd error: " + e.getMessage());
+            return -1;
+        }
     }
 
     /**

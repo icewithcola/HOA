@@ -64,18 +64,18 @@ class InnerEventPool : public DelayedRefSingleton<InnerEventPool> {
     DECLARE_DELAYED_REF_SINGLETON(InnerEventPool);
 
 public:
-    InnerEvent::Pointer Get()
+    InnerEvent::Pointer Get(const char* debugTag = nullptr)
     {
         size_t newPeakUsingCount = 0;
+        InnerEvent::Pointer pooledEvent(nullptr, nullptr);
 
         {
             // Check whether pool is empty.
             std::lock_guard<std::mutex> lock(poolLock_);
             ++usingCount_;
             if (!events_.empty()) {
-                auto event = std::move(events_.back());
+                pooledEvent = std::move(events_.back());
                 events_.pop_back();
-                return InnerEvent::Pointer(event.release(), Drop);
             }
 
             // Update peak using events count.
@@ -92,9 +92,13 @@ public:
 
         // Print the new peak using count of inner events
         if (newPeakUsingCount > 0) {
-            HILOG_INFO("Peak using count of inner events is up to %{public}zu", newPeakUsingCount);
+            HILOG_INFO("Peak using count of inner events is up to %{public}zu (tag=%{public}s)",
+                newPeakUsingCount, debugTag ? debugTag : "none");
         }
 
+        if (pooledEvent) {
+            return InnerEvent::Pointer(pooledEvent.release(), Drop);
+        }
         // Allocate new memory, while pool is empty.
         return InnerEvent::Pointer(new InnerEvent, Drop);
     }
@@ -154,13 +158,13 @@ InnerEventPool::~InnerEventPool()
 
 InnerEvent::Pointer InnerEvent::Get()
 {
-    auto event = InnerEventPool::GetInstance().Get();
+    auto event = InnerEventPool::GetInstance().Get("empty");
     return event;
 }
 
 InnerEvent::Pointer InnerEvent::Get(uint32_t innerEventId, int64_t param)
 {
-    auto event = InnerEventPool::GetInstance().Get();
+    auto event = InnerEventPool::GetInstance().Get("u32_id");
     if (event != nullptr) {
         event->innerEventId_ = innerEventId;
         event->param_ = param;
@@ -170,7 +174,7 @@ InnerEvent::Pointer InnerEvent::Get(uint32_t innerEventId, int64_t param)
 
 InnerEvent::Pointer InnerEvent::Get(const EventId& innerEventId, int64_t param)
 {
-    auto event = InnerEventPool::GetInstance().Get();
+    auto event = InnerEventPool::GetInstance().Get("event_id");
     if (event != nullptr) {
         event->innerEventId_ = innerEventId;
         event->param_ = param;
@@ -193,7 +197,7 @@ InnerEvent::Pointer InnerEvent::Get(const Callback& callback, const std::string&
         return InnerEvent::Pointer(nullptr, nullptr);
     }
 
-    auto event = InnerEventPool::GetInstance().Get();
+    auto event = InnerEventPool::GetInstance().Get(name.c_str());
     if (event != nullptr) {
         event->taskCallback_ = callback;
         event->taskName_ = name;

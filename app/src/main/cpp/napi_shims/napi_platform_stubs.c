@@ -319,12 +319,406 @@ HOA_NAPI_REGISTER_MODULE("identifier.oaid", OaidInit)
 
 #elif defined(HOA_MOD_CACHE_DOWNLOAD)
 
+#define HOA_CD_URL_MAX 8192
+#define HOA_CD_MAX_LISTENERS 512
+#define HOA_CD_FIRE_BATCH 64
+
+typedef enum {
+    HOA_CD_EVENT_SUCCESS = 0,
+    HOA_CD_EVENT_ERROR = 1
+} HoaCdEventKind;
+
+typedef struct {
+    int active;
+    HoaCdEventKind kind;
+    uint64_t seq;
+    napi_env env;
+    char *url;
+    napi_ref cb_ref;
+} HoaCdListener;
+
+typedef struct HoaCdPendingTask {
+    napi_env env;
+    char *url;
+    int cancelled;
+    int valid_url;
+    struct HoaCdPendingTask *next;
+} HoaCdPendingTask;
+
+static pthread_mutex_t g_cd_mutex = PTHREAD_MUTEX_INITIALIZER;
+static HoaCdListener g_cd_listeners[HOA_CD_MAX_LISTENERS];
+static uint64_t g_cd_seq = 0;
+static HoaCdPendingTask *g_cd_pending_head = 0;
+
+static char *cd_alloc_url(napi_env env, napi_value value, size_t *out_len)
+{
+    napi_valuetype type = napi_undefined;
+    size_t len = 0;
+    char *buf = 0;
+    if (value == 0 || napi_typeof(env, value, &type) != napi_ok || type != napi_string) {
+        return 0;
+    }
+    buf = (char *)malloc(HOA_CD_URL_MAX + 1);
+    if (buf == 0) {
+        return 0;
+    }
+    if (napi_get_value_string_utf8(env, value, buf, HOA_CD_URL_MAX + 1, &len) != napi_ok) {
+        free(buf);
+        return 0;
+    }
+    if (out_len != 0) {
+        *out_len = len;
+    }
+    return buf;
+}
+
+static char *cd_strdup(const char *src)
+{
+    size_t len = src ? strlen(src) : 0;
+    char *copy = (char *)malloc(len + 1);
+    if (copy != 0) {
+        if (len > 0) {
+            memcpy(copy, src, len);
+        }
+        copy[len] = '\0';
+    }
+    return copy;
+}
+
+static void cd_release_listener_unlocked(HoaCdListener *slot)
+{
+    if (slot->active) {
+        if (slot->cb_ref != 0 && slot->env != 0) {
+            napi_delete_reference(slot->env, slot->cb_ref);
+        }
+        free(slot->url);
+        memset(slot, 0, sizeof(*slot));
+    }
+}
+
+static napi_value cd_register_listener(napi_env env, napi_callback_info info, HoaCdEventKind kind)
+{
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    napi_value undefined = 0;
+    char *url = 0;
+    int free_idx = -1;
+    int oldest_idx = -1;
+    uint64_t oldest_seq = UINT64_MAX;
+    int duplicate = 0;
+
+    napi_get_undefined(env, &undefined);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 2 || !hoa_napi_is_function(env, argv[1])) {
+        return undefined;
+    }
+    url = cd_alloc_url(env, argv[0], 0);
+    if (url == 0) {
+        return undefined;
+    }
+
+    pthread_mutex_lock(&g_cd_mutex);
+    for (int i = 0; i < HOA_CD_MAX_LISTENERS; ++i) {
+        HoaCdListener *slot = &g_cd_listeners[i];
+        if (!slot->active) {
+            if (free_idx < 0) {
+                free_idx = i;
+            }
+            continue;
+        }
+        if (slot->env == env && slot->seq < oldest_seq) {
+            oldest_seq = slot->seq;
+            oldest_idx = i;
+        }
+        if (slot->env == env && slot->kind == kind && strcmp(slot->url, url) == 0) {
+            napi_value existing = 0;
+            int same = 0;
+            if (napi_get_reference_value(env, slot->cb_ref, &existing) == napi_ok &&
+                existing != 0 &&
+                napi_strict_equals(env, existing, argv[1], &same) == napi_ok &&
+                same) {
+                duplicate = 1;
+                break;
+            }
+        }
+    }
+
+    if (!duplicate) {
+        int target = (free_idx >= 0) ? free_idx : oldest_idx;
+        if (target >= 0) {
+            napi_ref ref = 0;
+            if (free_idx < 0) {
+                cd_release_listener_unlocked(&g_cd_listeners[target]);
+            }
+            if (napi_create_reference(env, argv[1], 1, &ref) == napi_ok && ref != 0) {
+                g_cd_listeners[target].active = 1;
+                g_cd_listeners[target].kind = kind;
+                g_cd_listeners[target].seq = ++g_cd_seq;
+                g_cd_listeners[target].env = env;
+                g_cd_listeners[target].url = url;
+                g_cd_listeners[target].cb_ref = ref;
+                url = 0;
+            }
+        }
+    }
+    pthread_mutex_unlock(&g_cd_mutex);
+    free(url);
+    return undefined;
+}
+
+static napi_value cd_unregister_listener(napi_env env, napi_callback_info info, HoaCdEventKind kind)
+{
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    napi_value undefined = 0;
+    char *url = 0;
+    int has_cb = 0;
+
+    napi_get_undefined(env, &undefined);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1) {
+        return undefined;
+    }
+    url = cd_alloc_url(env, argv[0], 0);
+    if (url == 0) {
+        return undefined;
+    }
+    has_cb = (argc >= 2 && hoa_napi_is_function(env, argv[1]));
+
+    pthread_mutex_lock(&g_cd_mutex);
+    for (int i = 0; i < HOA_CD_MAX_LISTENERS; ++i) {
+        HoaCdListener *slot = &g_cd_listeners[i];
+        if (!slot->active || slot->env != env || slot->kind != kind || strcmp(slot->url, url) != 0) {
+            continue;
+        }
+        if (has_cb) {
+            napi_value existing = 0;
+            int same = 0;
+            if (napi_get_reference_value(env, slot->cb_ref, &existing) == napi_ok &&
+                existing != 0 &&
+                napi_strict_equals(env, existing, argv[1], &same) == napi_ok &&
+                same) {
+                cd_release_listener_unlocked(slot);
+            }
+        } else {
+            cd_release_listener_unlocked(slot);
+        }
+    }
+    pthread_mutex_unlock(&g_cd_mutex);
+    free(url);
+    return undefined;
+}
+
+static napi_value CacheDownloadOnSuccess(napi_env env, napi_callback_info info)
+{
+    return cd_register_listener(env, info, HOA_CD_EVENT_SUCCESS);
+}
+
+static napi_value CacheDownloadOnError(napi_env env, napi_callback_info info)
+{
+    return cd_register_listener(env, info, HOA_CD_EVENT_ERROR);
+}
+
+static napi_value CacheDownloadOffSuccess(napi_env env, napi_callback_info info)
+{
+    return cd_unregister_listener(env, info, HOA_CD_EVENT_SUCCESS);
+}
+
+static napi_value CacheDownloadOffError(napi_env env, napi_callback_info info)
+{
+    return cd_unregister_listener(env, info, HOA_CD_EVENT_ERROR);
+}
+
+static napi_value CacheDownloadComplete(napi_env env, napi_callback_info info)
+{
+    void *data = 0;
+    HoaCdPendingTask *task = 0;
+    napi_value undefined = 0;
+    napi_value callbacks[HOA_CD_FIRE_BATCH];
+    size_t count = 0;
+    int cancelled = 1;
+    int valid_url = 0;
+
+    napi_get_undefined(env, &undefined);
+    napi_get_cb_info(env, info, 0, 0, 0, &data);
+    task = (HoaCdPendingTask *)data;
+    if (task == 0) {
+        return undefined;
+    }
+
+    pthread_mutex_lock(&g_cd_mutex);
+    for (HoaCdPendingTask **pp = &g_cd_pending_head; *pp != 0; pp = &(*pp)->next) {
+        if (*pp == task) {
+            *pp = task->next;
+            break;
+        }
+    }
+    cancelled = task->cancelled;
+    valid_url = task->valid_url;
+    if (!cancelled && task->url != 0) {
+        HoaCdEventKind want = valid_url ? HOA_CD_EVENT_SUCCESS : HOA_CD_EVENT_ERROR;
+        for (int i = 0; i < HOA_CD_MAX_LISTENERS && count < HOA_CD_FIRE_BATCH; ++i) {
+            HoaCdListener *slot = &g_cd_listeners[i];
+            napi_value fn = 0;
+            if (!slot->active || slot->env != env || slot->kind != want || strcmp(slot->url, task->url) != 0) {
+                continue;
+            }
+            if (napi_get_reference_value(env, slot->cb_ref, &fn) == napi_ok && hoa_napi_is_function(env, fn)) {
+                callbacks[count++] = fn;
+            }
+        }
+    }
+    pthread_mutex_unlock(&g_cd_mutex);
+
+    if (!cancelled && count > 0) {
+        napi_value err_obj = 0;
+        if (!valid_url) {
+            napi_create_object(env, &err_obj);
+            hoa_napi_set_int(env, err_obj, "errorCode", 0xFF);
+            hoa_napi_set_str(env, err_obj, "message", "Invalid URL");
+        }
+        for (size_t i = 0; i < count; ++i) {
+            if (valid_url) {
+                napi_call_function(env, undefined, callbacks[i], 0, 0, 0);
+            } else {
+                napi_call_function(env, undefined, callbacks[i], 1, &err_obj, 0);
+            }
+        }
+    }
+
+    free(task->url);
+    free(task);
+    return undefined;
+}
+
+static napi_value CacheDownloadDownload(napi_env env, napi_callback_info info)
+{
+    size_t argc = 2;
+    napi_value argv[2] = {0, 0};
+    napi_value undefined = 0;
+    size_t url_len = 0;
+    char *url = 0;
+    HoaCdPendingTask *task = 0;
+    napi_deferred deferred = 0;
+    napi_value promise = 0;
+    napi_value then_fn = 0;
+    napi_value complete_fn = 0;
+
+    napi_get_undefined(env, &undefined);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1) {
+        return undefined;
+    }
+    url = cd_alloc_url(env, argv[0], &url_len);
+    if (url == 0) {
+        return undefined;
+    }
+
+    task = (HoaCdPendingTask *)calloc(1, sizeof(*task));
+    if (task == 0) {
+        free(url);
+        return undefined;
+    }
+    task->env = env;
+    task->url = cd_strdup(url);
+    task->valid_url = (url_len > 0 && strstr(url, "://") != 0) ? 1 : 0;
+    free(url);
+    if (task->url == 0) {
+        free(task);
+        return undefined;
+    }
+
+    pthread_mutex_lock(&g_cd_mutex);
+    task->next = g_cd_pending_head;
+    g_cd_pending_head = task;
+    pthread_mutex_unlock(&g_cd_mutex);
+
+    if (napi_create_promise(env, &deferred, &promise) != napi_ok ||
+        napi_resolve_deferred(env, deferred, undefined) != napi_ok ||
+        napi_get_named_property(env, promise, "then", &then_fn) != napi_ok ||
+        !hoa_napi_is_function(env, then_fn) ||
+        napi_create_function(env, "cacheDownloadComplete", HOA_NAPI_AUTO_LENGTH,
+                             CacheDownloadComplete, task, &complete_fn) != napi_ok ||
+        napi_call_function(env, promise, then_fn, 1, &complete_fn, 0) != napi_ok) {
+        pthread_mutex_lock(&g_cd_mutex);
+        for (HoaCdPendingTask **pp = &g_cd_pending_head; *pp != 0; pp = &(*pp)->next) {
+            if (*pp == task) {
+                *pp = task->next;
+                break;
+            }
+        }
+        pthread_mutex_unlock(&g_cd_mutex);
+        free(task->url);
+        free(task);
+    }
+    return undefined;
+}
+
+static napi_value CacheDownloadCancel(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value argv[1] = {0};
+    napi_value undefined = 0;
+    char *url = 0;
+
+    napi_get_undefined(env, &undefined);
+    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    if (argc < 1) {
+        return undefined;
+    }
+    url = cd_alloc_url(env, argv[0], 0);
+    if (url == 0) {
+        return undefined;
+    }
+    pthread_mutex_lock(&g_cd_mutex);
+    for (HoaCdPendingTask *p = g_cd_pending_head; p != 0; p = p->next) {
+        if (p->env == env && p->url != 0 && strcmp(p->url, url) == 0) {
+            p->cancelled = 1;
+        }
+    }
+    pthread_mutex_unlock(&g_cd_mutex);
+    free(url);
+    return undefined;
+}
+
 static napi_value CacheDownloadInit(napi_env env, napi_value exports)
 {
-    hoa_napi_set_fn(env, exports, "download", ReturnEmptyObjectAsync);
-    hoa_napi_set_fn(env, exports, "cancel", ReturnUndefined);
+    napi_value ssl_type = 0;
+    napi_value cache_strategy = 0;
+    napi_value error_code = 0;
+
+    napi_create_object(env, &ssl_type);
+    hoa_napi_set_str(env, ssl_type, "TLS", "TLS");
+    hoa_napi_set_str(env, ssl_type, "TLCP", "TLCP");
+    napi_set_named_property(env, exports, "SslType", ssl_type);
+
+    napi_create_object(env, &cache_strategy);
+    hoa_napi_set_int(env, cache_strategy, "FORCE", 0);
+    hoa_napi_set_int(env, cache_strategy, "LAZY", 1);
+    napi_set_named_property(env, exports, "CacheStrategy", cache_strategy);
+
+    napi_create_object(env, &error_code);
+    hoa_napi_set_int(env, error_code, "DNS", 0x00);
+    hoa_napi_set_int(env, error_code, "TCP", 0x10);
+    hoa_napi_set_int(env, error_code, "SSL", 0x20);
+    hoa_napi_set_int(env, error_code, "HTTP", 0x30);
+    hoa_napi_set_int(env, error_code, "OTHERS", 0xFF);
+    napi_set_named_property(env, exports, "ErrorCode", error_code);
+
+    hoa_napi_set_fn(env, exports, "download", CacheDownloadDownload);
+    hoa_napi_set_fn(env, exports, "cancel", CacheDownloadCancel);
     hoa_napi_set_fn(env, exports, "setMemoryCacheSize", ReturnUndefined);
     hoa_napi_set_fn(env, exports, "setFileCacheSize", ReturnUndefined);
+    hoa_napi_set_fn(env, exports, "getDownloadInfo", ReturnUndefined);
+    hoa_napi_set_fn(env, exports, "setDownloadInfoListSize", ReturnUndefined);
+    hoa_napi_set_fn(env, exports, "clearMemoryCache", ReturnUndefined);
+    hoa_napi_set_fn(env, exports, "clearFileCache", ReturnUndefined);
+    hoa_napi_set_fn(env, exports, "onDownloadSuccess", CacheDownloadOnSuccess);
+    hoa_napi_set_fn(env, exports, "onDownloadError", CacheDownloadOnError);
+    hoa_napi_set_fn(env, exports, "offDownloadSuccess", CacheDownloadOffSuccess);
+    hoa_napi_set_fn(env, exports, "offDownloadError", CacheDownloadOffError);
+    hoa_napi_set_fn(env, exports, "setGlobalRetryOptions", ReturnUndefined);
+    hoa_napi_set_fn(env, exports, "setGlobalTimeoutOptions", ReturnUndefined);
     return exports;
 }
 

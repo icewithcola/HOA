@@ -53,6 +53,16 @@ static napi_value InitLastExitReasonObject(napi_env env)
     return object;
 }
 
+static napi_value InitContinueStateObject(napi_env env)
+{
+    napi_value object;
+    NAPI_CALL(env, napi_create_object(env, &object));
+
+    NAPI_CALL(env, SetEnumItem(env, object, "ACTIVE", 0));
+    NAPI_CALL(env, SetEnumItem(env, object, "INACTIVE", 1));
+    return object;
+}
+
 static napi_value AbilityConstantInit(napi_env env, napi_value exports)
 {
     napi_value launchReason = InitLaunchReasonObject(env);
@@ -67,9 +77,16 @@ static napi_value AbilityConstantInit(napi_env env, napi_value exports)
         return nullptr;
     }
 
+    napi_value continueState = InitContinueStateObject(env);
+    if (continueState == nullptr) {
+        HILOG_ERROR("failed to create continue state object");
+        return nullptr;
+    }
+
     napi_property_descriptor exportObjs[] = {
         DECLARE_NAPI_PROPERTY("LaunchReason", launchReason),
         DECLARE_NAPI_PROPERTY("LastExitReason", lastExitReason),
+        DECLARE_NAPI_PROPERTY("ContinueState", continueState),
     };
     napi_status status = napi_define_properties(env, exports, sizeof(exportObjs) / sizeof(exportObjs[0]), exportObjs);
     if (status != napi_ok) {

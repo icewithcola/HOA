@@ -20,11 +20,14 @@
 #include "event_list.h"
 #include "http_async_work.h"
 #include "http_exec.h"
+#include "http_exec_interface.h"
 #ifdef ANDROID_PLATFORM
 #include "http_jni.h"
 #endif
 #include "module_template.h"
 #include "netstack_log.h"
+#include <mutex>
+#include <unordered_map>
 #ifdef ANDROID_PLATFORM
 #include "plugin_utils.h"
 #endif
@@ -50,10 +53,79 @@ static constexpr const char *DELETE_ASYNC_WORK_NAME = "ExecDelete";
 
 static constexpr const char *HTTP_MODULE_NAME = "net.http";
 
+static std::mutex g_interceptorMapMutex;
+static std::unordered_map<EventManager *, std::map<std::string, napi_ref>> g_managerInterceptors;
+
+void SetManagerInterceptorRefs(EventManager *manager, napi_env env, const std::map<std::string, napi_ref> &refs)
+{
+    if (manager == nullptr) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(g_interceptorMapMutex);
+    auto it = g_managerInterceptors.find(manager);
+    if (it != g_managerInterceptors.end()) {
+        if (env != nullptr) {
+            for (const auto &kv : it->second) {
+                if (kv.second != nullptr) {
+                    napi_delete_reference(env, kv.second);
+                }
+            }
+        }
+        it->second.clear();
+    }
+    g_managerInterceptors[manager] = refs;
+}
+
+void ClearManagerInterceptorRefs(EventManager *manager, napi_env env)
+{
+    if (manager == nullptr) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(g_interceptorMapMutex);
+    auto it = g_managerInterceptors.find(manager);
+    if (it == g_managerInterceptors.end()) {
+        return;
+    }
+    if (env != nullptr) {
+        for (const auto &kv : it->second) {
+            if (kv.second != nullptr) {
+                napi_delete_reference(env, kv.second);
+            }
+        }
+    }
+    g_managerInterceptors.erase(it);
+}
+
+bool GetManagerInterceptorRef(EventManager *manager, const std::string &type, napi_ref &outRef)
+{
+    outRef = nullptr;
+    if (manager == nullptr) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_interceptorMapMutex);
+    auto it = g_managerInterceptors.find(manager);
+    if (it == g_managerInterceptors.end()) {
+        return false;
+    }
+    auto refIt = it->second.find(type);
+    if (refIt == it->second.end() || refIt->second == nullptr) {
+        return false;
+    }
+    outRef = refIt->second;
+    return true;
+}
+
+bool HasManagerInterceptorRef(EventManager *manager, const std::string &type)
+{
+    napi_ref ref = nullptr;
+    return GetManagerInterceptorRef(manager, type, ref);
+}
+
 napi_value HttpModuleExports::InitHttpModule(napi_env env, napi_value exports)
 {
     DefineHttpRequestClass(env, exports);
     DefineHttpResponseCacheClass(env, exports);
+    DefineHttpInterceptorChainClass(env, exports);
     InitHttpProperties(env, exports);
     NapiUtils::SetEnvValid(env);
     napi_add_env_cleanup_hook(env, NapiUtils::HookForEnvCleanup, env);
@@ -64,10 +136,11 @@ napi_value HttpModuleExports::InitHttpModule(napi_env env, napi_value exports)
 napi_value HttpModuleExports::CreateHttp(napi_env env, napi_callback_info info)
 {
     return ModuleTemplate::NewInstanceWithSharedManager(
-        env, info, INTERFACE_HTTP_REQUEST, [](napi_env, void *data, void *) {
+        env, info, INTERFACE_HTTP_REQUEST, [](napi_env finalizeEnv, void *data, void *) {
             NETSTACK_LOGI("http request handle is finalized");
             auto sharedManager = reinterpret_cast<std::shared_ptr<EventManager>*>(data);
             if (sharedManager != nullptr && *sharedManager != nullptr) {
+                ClearManagerInterceptorRefs((*sharedManager).get(), finalizeEnv);
                 delete sharedManager;
             }
         });
@@ -112,6 +185,45 @@ void HttpModuleExports::DefineHttpResponseCacheClass(napi_env env, napi_value ex
         DECLARE_NAPI_FUNCTION(HttpResponseCache::FUNCTION_DELETE, HttpResponseCache::Delete),
     };
     ModuleTemplate::DefineClass(env, exports, properties, INTERFACE_HTTP_RESPONSE_CACHE);
+}
+
+void HttpModuleExports::DefineHttpInterceptorChainClass(napi_env env, napi_value exports)
+{
+    std::initializer_list<napi_property_descriptor> properties = {
+        DECLARE_NAPI_FUNCTION(HttpInterceptorChain::FUNCTION_GETCHAIN, HttpInterceptorChain::GetChain),
+        DECLARE_NAPI_FUNCTION(HttpInterceptorChain::FUNCTION_ADDCHAIN, HttpInterceptorChain::AddChain),
+        DECLARE_NAPI_FUNCTION(HttpInterceptorChain::FUNCTION_APPLY, HttpInterceptorChain::Apply),
+    };
+    ModuleTemplate::DefineClassNew(
+        env, exports, properties, INTERFACE_HTTP_INTERCEPTOR_CHAIN,
+        [](napi_env env, napi_callback_info info) -> napi_value {
+            HttpInterceptorChain *chain = new (std::nothrow) HttpInterceptorChain(env);
+            napi_value thisVal = nullptr;
+            napi_get_cb_info(env, info, nullptr, nullptr, &thisVal, nullptr);
+            if (chain != nullptr && thisVal != nullptr) {
+                napi_wrap(
+                    env, thisVal, reinterpret_cast<void *>(chain),
+                    [](napi_env, void *data, void *) { delete static_cast<HttpInterceptorChain *>(data); },
+                    nullptr, nullptr);
+            }
+            return thisVal;
+        });
+
+    std::initializer_list<napi_property_descriptor> typeProperties = {
+        DECLARE_NAPI_STATIC_PROPERTY(HttpConstant::INTERCEPTOR_INITIAL_REQUEST,
+            NapiUtils::CreateStringUtf8(env, HttpConstant::INTERCEPTOR_INITIAL_REQUEST)),
+        DECLARE_NAPI_STATIC_PROPERTY(HttpConstant::INTERCEPTOR_REDIRECTION,
+            NapiUtils::CreateStringUtf8(env, HttpConstant::INTERCEPTOR_REDIRECTION)),
+        DECLARE_NAPI_STATIC_PROPERTY(HttpConstant::INTERCEPTOR_CACHE_CHECKED,
+            NapiUtils::CreateStringUtf8(env, HttpConstant::INTERCEPTOR_READ_CACHE)),
+        DECLARE_NAPI_STATIC_PROPERTY(HttpConstant::INTERCEPTOR_NETWORK_CONNECT,
+            NapiUtils::CreateStringUtf8(env, HttpConstant::INTERCEPTOR_CONNECT_NETWORK)),
+        DECLARE_NAPI_STATIC_PROPERTY(HttpConstant::INTERCEPTOR_FINAL_RESPONSE,
+            NapiUtils::CreateStringUtf8(env, HttpConstant::INTERCEPTOR_FINAL_RESPONSE)),
+    };
+    napi_value interceptorType = NapiUtils::CreateObject(env);
+    NapiUtils::DefineProperties(env, interceptorType, typeProperties);
+    NapiUtils::SetNamedProperty(env, exports, HttpConstant::INTERCEPTOR_TYPE, interceptorType);
 }
 
 void HttpModuleExports::InitHttpProperties(napi_env env, napi_value exports)
@@ -298,6 +410,7 @@ napi_value HttpModuleExports::HttpRequest::Destroy(napi_env env, napi_callback_i
         }
         manager->SetEventDestroy(true);
         manager->DeleteEventReference(env);
+        ClearManagerInterceptorRefs(manager.get(), env);
     }
     return NapiUtils::GetUndefined(env);
 }
@@ -331,6 +444,139 @@ napi_value HttpModuleExports::HttpResponseCache::Delete(napi_env env, napi_callb
 {
     return ModuleTemplate::InterfaceWithSharedManager<BaseContext>(
         env, info, DELETE_ASYNC_WORK_NAME, nullptr, HttpAsyncWork::ExecDelete, HttpAsyncWork::DeleteCallback);
+}
+
+napi_value HttpModuleExports::HttpInterceptorChain::GetChain(napi_env env, napi_callback_info info)
+{
+    napi_value thisVal = nullptr;
+    napi_status status = napi_get_cb_info(env, info, nullptr, nullptr, &thisVal, nullptr);
+    if (status != napi_ok || thisVal == nullptr) {
+        NETSTACK_LOGE("Failed to get cb info in GetChain");
+        return NapiUtils::CreateArray(env, 0);
+    }
+    HttpInterceptorChain *chain = nullptr;
+    status = napi_unwrap(env, thisVal, reinterpret_cast<void **>(&chain));
+    if (status != napi_ok || chain == nullptr) {
+        NETSTACK_LOGE("Failed to unwrap HttpInterceptorChain in GetChain");
+        return NapiUtils::CreateArray(env, 0);
+    }
+    if (chain->chain_.empty()) {
+        return NapiUtils::CreateArray(env, 0);
+    }
+    napi_value result = NapiUtils::CreateArray(env, chain->chain_.size());
+    for (size_t i = 0; i < chain->chain_.size(); ++i) {
+        HttpInterceptor *interceptor = chain->chain_[i];
+        if (interceptor == nullptr) {
+            return NapiUtils::CreateArray(env, 0);
+        }
+        NapiUtils::SetArrayElement(env, result, i, interceptor->GetInstance(env));
+    }
+    return result;
+}
+
+napi_value HttpModuleExports::HttpInterceptorChain::AddChain(napi_env env, napi_callback_info info)
+{
+    napi_value rs = NapiUtils::GetBoolean(env, false);
+    size_t argc = 1;
+    napi_value args[1] = {nullptr};
+    napi_value thisVal = nullptr;
+    napi_status status = napi_get_cb_info(env, info, &argc, args, &thisVal, nullptr);
+    if (status != napi_ok || argc != 1) {
+        NapiUtils::ThrowError(env, "2300801", "Parameter type not supported by the interceptor");
+        return rs;
+    }
+
+    HttpInterceptorChain *chain = nullptr;
+    status = napi_unwrap(env, thisVal, reinterpret_cast<void **>(&chain));
+    if (status != napi_ok || chain == nullptr) {
+        NapiUtils::ThrowError(env, "2300999", "Internal error");
+        return rs;
+    }
+
+    if (!NapiUtils::IsArray(env, args[0])) {
+        NapiUtils::ThrowError(env, "2300801", "Parameter type not supported by the interceptor");
+        return rs;
+    }
+
+    uint32_t length = NapiUtils::GetArrayLength(env, args[0]);
+    for (uint32_t i = 0; i < length; ++i) {
+        napi_value interceptor = NapiUtils::GetArrayElement(env, args[0], i);
+        std::string type = NapiUtils::GetStringPropertyUtf8(env, interceptor, "interceptorType");
+        if (type.empty()) {
+            NapiUtils::ThrowError(env, "2300999", "Internal error");
+            return rs;
+        }
+        for (const auto *existing : chain->chain_) {
+            if (existing != nullptr && existing->interceptorType_ == type) {
+                NapiUtils::ThrowError(env, "2300802", "Duplicated interceptor type in the chain");
+                return rs;
+            }
+        }
+        HttpInterceptor *newInterceptor = new (std::nothrow) HttpInterceptor(env, type, interceptor);
+        if (newInterceptor == nullptr) {
+            NapiUtils::ThrowError(env, "2300999", "Internal error");
+            return rs;
+        }
+        chain->chain_.push_back(newInterceptor);
+    }
+    return NapiUtils::GetBoolean(env, true);
+}
+
+napi_value HttpModuleExports::HttpInterceptorChain::Apply(napi_env env, napi_callback_info info)
+{
+    napi_value rs = NapiUtils::GetBoolean(env, false);
+    size_t argc = 1;
+    napi_value args[1] = {nullptr};
+    napi_value thisVal = nullptr;
+    napi_status status = napi_get_cb_info(env, info, &argc, args, &thisVal, nullptr);
+    if (status != napi_ok || argc != 1) {
+        NapiUtils::ThrowError(env, "2300801", "Parameter type not supported by the interceptor");
+        return rs;
+    }
+
+    HttpInterceptorChain *chain = nullptr;
+    status = napi_unwrap(env, thisVal, reinterpret_cast<void **>(&chain));
+    if (status != napi_ok || chain == nullptr) {
+        NapiUtils::ThrowError(env, "2300999", "Internal error");
+        return rs;
+    }
+
+    if (chain->chain_.empty()) {
+        return rs;
+    }
+
+    if (NapiUtils::GetValueType(env, args[0]) != napi_object) {
+        NapiUtils::ThrowError(env, "2300801", "Parameter type not supported by the interceptor");
+        return rs;
+    }
+
+    std::shared_ptr<EventManager> *sharedManager = nullptr;
+    status = napi_unwrap(env, args[0], reinterpret_cast<void **>(&sharedManager));
+    if (status != napi_ok || sharedManager == nullptr || *sharedManager == nullptr) {
+        NapiUtils::ThrowError(env, "2300999", "Internal error");
+        return rs;
+    }
+
+    auto manager = *sharedManager;
+    std::map<std::string, napi_ref> refs;
+    for (HttpInterceptor *interceptor : chain->chain_) {
+        if (interceptor == nullptr) {
+            for (const auto &kv : refs) {
+                if (kv.second != nullptr) {
+                    napi_delete_reference(env, kv.second);
+                }
+            }
+            NapiUtils::ThrowError(env, "2300999", "Internal error");
+            return rs;
+        }
+        napi_value instance = interceptor->GetInstance(env);
+        napi_ref ref = nullptr;
+        if (napi_create_reference(env, instance, 1, &ref) == napi_ok && ref != nullptr) {
+            refs.emplace(interceptor->interceptorType_, ref);
+        }
+    }
+    SetManagerInterceptorRefs(manager.get(), env, refs);
+    return NapiUtils::GetBoolean(env, true);
 }
 
 static napi_module g_httpModule = {

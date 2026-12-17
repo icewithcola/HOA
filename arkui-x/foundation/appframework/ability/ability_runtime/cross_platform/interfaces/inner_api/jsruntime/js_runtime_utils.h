@@ -323,6 +323,8 @@ std::unique_ptr<NapiAsyncTask> CreateAsyncTaskWithLastParam(napi_env env, napi_v
 
 std::unique_ptr<NapiAsyncTask> CreateAsyncTaskWithLastParam(napi_env env, napi_value lastParam,
     nullptr_t, nullptr_t, napi_value* result);
+
+void HandleUncaughtExceptionIfPending(napi_env env);
 } // namespace AbilityRuntime
 } // namespace OHOS
 #endif // OHOS_ABILITY_RUNTIME_JS_RUNTIME_UTILS_H

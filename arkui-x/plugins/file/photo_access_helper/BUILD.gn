@@ -32,6 +32,7 @@ template("plugin_photo_access_helper_static") {
       "napi/photo/src/fetch_result.cpp",
       "napi/photo/src/file_asset.cpp",
       "napi/photo/src/file_asset_napi.cpp",
+      "napi/photo/src/media_asset_change_request_napi.cpp",
       "napi/photo/src/media_column.cpp",
       "napi/photo/src/media_file_utils.cpp",
       "napi/photo/src/media_library_napi.cpp",

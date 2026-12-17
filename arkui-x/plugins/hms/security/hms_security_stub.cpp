@@ -140,11 +140,7 @@ extern "C" __attribute__((constructor)) void RegisterUserAuth()
 
 REGISTER_MODULE(0, "distributedDeviceManager")
 REGISTER_MODULE(1, "data.cloudData")
-REGISTER_MODULE(2, "security.asset")
 REGISTER_MODULE(3, "file.cloudSync")
-REGISTER_MODULE(4, "file.fileuri")
-REGISTER_MODULE(5, "app.form.formProvider")
-REGISTER_MODULE(6, "app.form.formBindingData")
 REGISTER_MODULE(7, "arkui.ArcList")
 REGISTER_MODULE(8, "arkui.advanced.ArcButton")
 // @hms

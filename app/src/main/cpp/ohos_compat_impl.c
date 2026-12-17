@@ -3151,6 +3151,8 @@ typedef struct Rcp_Request {
     atomic_bool cancelled;
     void (*onBinaryDataRecv)(void *usrCtx, const char *data, uint32_t len);
     void *onBinaryDataUserCtx;
+    void (*onStatusCodeRecv)(void *usrCtx, uint32_t statusCode);
+    void *onStatusCodeUserCtx;
 } Rcp_Request;
 
 typedef struct Rcp_Response {
@@ -3359,6 +3361,15 @@ EXPORT uint32_t HMS_Rcp_SetRequestOnBinaryDataRecvCallback(Rcp_Request *request,
     if (!request) return 401;
     request->onBinaryDataRecv = cb;
     request->onBinaryDataUserCtx = usrCtx;
+    return 0;
+}
+
+EXPORT uint32_t HMS_Rcp_SetRequestOnStatusCodeReceiveCallback(Rcp_Request *request,
+    void (*cb)(void *, uint32_t), void *usrCtx)
+{
+    if (!request) return 401;
+    request->onStatusCodeRecv = cb;
+    request->onStatusCodeUserCtx = usrCtx;
     return 0;
 }
 
@@ -3587,6 +3598,9 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
         const char *sp = strchr(raw, ' ');
         if (sp) statusCode = atoi(sp + 1);
     }
+    if (request->onStatusCodeRecv && statusCode > 0) {
+        request->onStatusCodeRecv(request->onStatusCodeUserCtx, (uint32_t)statusCode);
+    }
 
     Rcp_Response *resp = (Rcp_Response *)calloc(1, sizeof(*resp));
     if (!resp) { free(raw); if (errCode) *errCode = 1007900001u; return NULL; }
@@ -3666,5 +3680,13 @@ EXPORT uint32_t HMS_Rcp_Fetch(Rcp_Session *session, Rcp_Request *request,
         return 1007900001u;
     }
     pthread_detach(th);
+    return 0;
+}
+
+/* ── 13. libdevice_security_mode.z (HMS_DSM_*) ───────────────────────────── */
+
+EXPORT int32_t HMS_DSM_GetDeviceSecurityMode(void)
+{
+    /* DSM_NORMAL_MODE = 0 */
     return 0;
 }

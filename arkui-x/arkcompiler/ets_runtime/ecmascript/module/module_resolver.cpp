@@ -158,6 +158,9 @@ void ModuleResolver::ReplaceModuleThroughFeature(JSThread *thread, CString &requ
     if (requestName.find("com.huawei.hmos.hdscomponent") != CString::npos) {
         requestName = "@hms:hds.hdsBaseComponent";
     }
+    if (requestName.find("com.huawei.hmsapp.hiai.hsp") != CString::npos) {
+        requestName = "@hms:ai.aiCaption";
+    }
 }
 
 JSHandle<JSTaggedValue> ModuleResolver::ResolveSharedImportedModuleWithMerge(JSThread *thread,

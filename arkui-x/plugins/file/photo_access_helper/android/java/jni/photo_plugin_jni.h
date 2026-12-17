@@ -42,6 +42,9 @@ public:
     static std::shared_ptr<Media::ResultSet> queryAlbum(const NativeRdb::RdbPredicates &queryArgs,
         std::vector<std::string> &selectionArgs, std::vector<std::string> &projection);
     static std::string CreatePhoto(int photoType, const std::string &extension, const std::string &title);
+    static bool WriteAssetBytes(const std::string &uri, const uint8_t *data, size_t size);
+    static bool WriteAssetFromFile(const std::string &uri, const std::string &srcPath);
+    static int32_t OpenAssetWriteFd(const std::string &uri);
     static bool checkPermission();
     static bool CheckWritePermission();
     static std::string GetMimeTypeFromExtension(const std::string &extension);

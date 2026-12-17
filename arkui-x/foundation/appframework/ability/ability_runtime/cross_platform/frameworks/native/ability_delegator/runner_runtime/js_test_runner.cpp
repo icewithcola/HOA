@@ -156,7 +156,10 @@ void JsTestRunner::CallObjectMethod(const char *name, napi_value const *argv, si
             HILOG_ERROR("CallRequest func is %{public}s", func == nullptr ? "nullptr" : "not func");
             return;
         }
-        napi_call_function(env, CreateJsUndefined(env), func, argc, argv, nullptr);
+        if (napi_call_function(env, CreateJsUndefined(env), func, argc, argv, nullptr) == napi_pending_exception) {
+            HILOG_ERROR("JsTestRunner::CallObjectMethod '%{public}s' threw uncaught JS exception", name);
+            HandleUncaughtExceptionIfPending(env);
+        }
         return;
     }
 
@@ -175,7 +178,10 @@ void JsTestRunner::CallObjectMethod(const char *name, napi_value const *argv, si
         ReportStatus("Failed to get " + std::string(name) + " from Test Runner object");
         return;
     }
-    napi_call_function(env, obj, methodOnCreate, argc, argv, nullptr);
+    if (napi_call_function(env, obj, methodOnCreate, argc, argv, nullptr) == napi_pending_exception) {
+        HILOG_ERROR("JsTestRunner::CallObjectMethod '%{public}s' threw uncaught JS exception", name);
+        HandleUncaughtExceptionIfPending(env);
+    }
 }
 
 void JsTestRunner::ReportFinished(const std::string &msg)

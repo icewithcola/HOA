@@ -676,7 +676,7 @@ abstract class ViewV2 extends PUV2ViewBase implements IView, IPropertySubscriber
             // avoid the incompatible change that move set function before updateFunc.
             this.updateFuncByElmtId.delete(elmtId);
             UINodeRegisterProxy.ElementIdToOwningViewPU_.delete(elmtId);
-            stateMgmtConsole.applicationError(`${this.debugInfo__()} has error in update func: ${(error as Error).message}`);
+            stateMgmtConsole.applicationError(`${this.debugInfo__()} has error in update func: ${(error as Error).message}${(error as Error)?.stack ? '\n' + (error as Error).stack : ''}`);
             throw error;
         }
         stateMgmtConsole.debug(`${this.debugInfo__()} is initial rendering elmtId ${elmtId}, tag: ${_componentName}, and updateFuncByElmtId size :${this.updateFuncByElmtId.size}`);

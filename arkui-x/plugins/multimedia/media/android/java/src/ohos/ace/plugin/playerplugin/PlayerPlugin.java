@@ -20,6 +20,7 @@ import android.media.MediaDataSource;
 import android.media.MediaFormat;
 import android.media.MediaPlayer;
 import android.media.PlaybackParams;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Surface;
@@ -147,6 +148,8 @@ public class PlayerPlugin {
      */
     private Map<Long, MediaDataSourceImpl> mediaDataSourceMap;
 
+    private Context mContext;
+
     /**
      * PlayerPlugin
      *
@@ -157,6 +160,7 @@ public class PlayerPlugin {
             ALog.e(LOG_TAG, "context is null");
             return;
         }
+        mContext = context;
         mediaPlayerMap = new ConcurrentHashMap<Long, MediaPlayer>();
         mediaDataSourceMap = new HashMap<Long, MediaDataSourceImpl>();
         runTimeUpdate();
@@ -401,6 +405,47 @@ public class PlayerPlugin {
             notifyInfo(id, PLAYER_INFO_TYPE_STATE_CHANGE, PLAYER_STATE_INITIALIZED);
         } catch (IOException ex) {
             ALog.e(LOG_TAG, "setDataSourceWithUrl IOException:" + ex.getMessage());
+        }
+    }
+
+    /**
+     * setDataSourceWithUrlAndHeaders set the MediaPlayer data source with url and HTTP headers
+     *
+     * @param id           the key of MediaPlayer
+     * @param url          the url or file path
+     * @param headerKeys   header keys
+     * @param headerValues header values
+     */
+    public void setDataSourceWithUrlAndHeaders(long id, String url, String[] headerKeys, String[] headerValues) {
+        MediaPlayer mp = getMediaPlayerById(id);
+        if (mp == null) {
+            return;
+        }
+        try {
+            if (headerKeys != null && headerValues != null && headerKeys.length > 0 && mContext != null) {
+                Map<String, String> headers = new HashMap<String, String>();
+                int count = Math.min(headerKeys.length, headerValues.length);
+                for (int i = 0; i < count; i++) {
+                    if (headerKeys[i] != null && headerValues[i] != null) {
+                        headers.put(headerKeys[i], headerValues[i]);
+                    }
+                }
+                if (!headers.isEmpty()) {
+                    Uri uri = Uri.parse(url);
+                    if (uri.getScheme() == null) {
+                        uri = Uri.fromFile(new File(url));
+                    }
+                    mp.setDataSource(mContext, uri, headers);
+                } else {
+                    mp.setDataSource(url);
+                }
+            } else {
+                mp.setDataSource(url);
+            }
+            notifyInfo(id, PLAYER_INFO_TYPE_STATE_CHANGE, PLAYER_STATE_INITIALIZED);
+        } catch (IOException | IllegalArgumentException | SecurityException ex) {
+            ALog.e(LOG_TAG, "setDataSourceWithUrlAndHeaders exception:" + ex.getMessage());
+            nativeOnError(id, MediaPlayer.MEDIA_ERROR_UNKNOWN);
         }
     }
 

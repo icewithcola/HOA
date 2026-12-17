@@ -580,84 +580,207 @@ __decorate([Param], HdsSideBar.prototype, "scaleContentEnabled", void 0);
 // content.menu) and delegate to Navigation.title() for the title text.
 // Menu buttons are not yet supported (ArkUI-X Navigation lacks the
 // titleBar menu rendering path).
-var _navNoop = function () { return undefined; };
+var _navNoop = function () { return this; };
 
 function _hdsUnwrapMenuItem(item) {
-    if (item && item.content && typeof item.content === 'object') {
+    if (!item || typeof item !== 'object') {
+        return item;
+    }
+    if (item.content && typeof item.content === 'object') {
         var c = item.content;
-        if (!item.value && c.label !== undefined) item.value = c.label;
-        if (!item.icon && c.icon !== undefined) item.icon = c.icon;
-        if (!item.action && c.action !== undefined) item.action = c.action;
-        if (!item.isEnabled && c.isEnabled !== undefined) item.isEnabled = c.isEnabled;
+        var mapped = Object.assign({}, item);
+        if (mapped.value === undefined && c.label !== undefined) mapped.value = c.label;
+        if (mapped.icon === undefined && c.icon !== undefined) mapped.icon = c.icon;
+        if (mapped.symbolIcon === undefined && c.symbolIcon !== undefined) mapped.symbolIcon = c.symbolIcon;
+        if (mapped.action === undefined && c.action !== undefined) mapped.action = c.action;
+        if (mapped.isEnabled === undefined && c.isEnabled !== undefined) mapped.isEnabled = c.isEnabled;
+        return mapped;
     }
     return item;
 }
 
-function _hdsUnwrapTitleBar(config) {
-    if (config && config.content && typeof config.content === 'object') {
-        var c = config.content;
-        if (c.title && typeof c.title === 'object') {
-            if (c.title.mainTitle !== undefined) config.mainTitle = c.title.mainTitle;
-        }
-        if (c.menu && c.menu.value && Array.isArray(c.menu.value)) {
-            for (var i = 0; i < c.menu.value.length; i++) {
-                _hdsUnwrapMenuItem(c.menu.value[i]);
+function _hdsExtractTitleBar(config) {
+    var titleArg = undefined;
+    var hasTitle = false;
+    var menuArg = undefined;
+    var hasMenu = false;
+    var titleBarOpts = undefined;
+
+    if (!config || typeof config !== 'object') {
+        return { hasTitle, titleArg, hasMenu, menuArg, titleBarOpts };
+    }
+
+    var content = (config.content && typeof config.content === 'object') ? config.content : undefined;
+    var titleObj = (content && content.title && typeof content.title === 'object') ? content.title : undefined;
+    var mainTitle = titleObj ? titleObj.mainTitle : config.mainTitle;
+    var subTitle = titleObj ? titleObj.subTitle : config.subTitle;
+
+    if (mainTitle !== undefined && subTitle !== undefined) {
+        titleArg = { main: mainTitle, sub: subTitle };
+        hasTitle = true;
+    } else if (mainTitle !== undefined) {
+        titleArg = mainTitle;
+        hasTitle = true;
+    } else if (subTitle !== undefined) {
+        titleArg = { main: '', sub: subTitle };
+        hasTitle = true;
+    } else if (titleObj && typeof titleObj.builder === 'function') {
+        titleArg = { builder: titleObj.builder };
+        hasTitle = true;
+    }
+
+    var menuObj = (content && content.menu && typeof content.menu === 'object') ? content.menu : undefined;
+    if (menuObj && Array.isArray(menuObj.value)) {
+        menuArg = menuObj.value.map(_hdsUnwrapMenuItem);
+        hasMenu = true;
+    } else if (menuObj && typeof menuObj.builder === 'function') {
+        menuArg = { builder: menuObj.builder };
+        hasMenu = true;
+    } else if (Array.isArray(config.menuItems)) {
+        menuArg = config.menuItems.map(_hdsUnwrapMenuItem);
+        hasMenu = true;
+    }
+
+    if (config.style && typeof config.style === 'object') {
+        var styleSrc = config.style.originalStyle || config.style.scrollEffectStyle;
+        if (styleSrc && typeof styleSrc === 'object') {
+            if (styleSrc.backgroundColor !== undefined || styleSrc.backgroundBlurStyle !== undefined) {
+                titleBarOpts = {};
+                if (styleSrc.backgroundColor !== undefined) {
+                    titleBarOpts.backgroundColor = styleSrc.backgroundColor;
+                }
+                if (styleSrc.backgroundBlurStyle !== undefined) {
+                    titleBarOpts.backgroundBlurStyle = styleSrc.backgroundBlurStyle;
+                }
             }
-            config.menuItems = c.menu.value;
         }
     }
-    return config;
+
+    return { hasTitle, titleArg, hasMenu, menuArg, titleBarOpts };
 }
 
-// titleBar shim — attach .titleBar() to Navigation.prototype.
-// Converts HDS titleBar config format (content.title, content.menu[])
-// to ArkUI .title() and Navigation.menus().
+function _applyHdsTitleBar(target, config) {
+    var parsed = _hdsExtractTitleBar(config);
+    if (parsed.hasTitle && typeof target.title === 'function') {
+        if (parsed.titleBarOpts !== undefined) {
+            target.title(parsed.titleArg, parsed.titleBarOpts);
+        } else {
+            target.title(parsed.titleArg);
+        }
+    }
+    if (parsed.hasMenu && typeof target.menus === 'function') {
+        target.menus(parsed.menuArg);
+    }
+    return target;
+}
+
+function _createHdsComponentProxy(target, extraMethods) {
+    return new Proxy(target, {
+        get: function (t, prop, receiver) {
+            if (extraMethods && prop in extraMethods) {
+                return extraMethods[prop];
+            }
+            if (prop in t) {
+                return t[prop];
+            }
+            if (typeof prop === 'symbol') {
+                return undefined;
+            }
+            return _navNoop;
+        }
+    });
+}
+
 if (Navigation.prototype) {
     Navigation.prototype.titleBar = function (config) {
-        _hdsUnwrapTitleBar(config);
-        if (config && config.content && config.content.title &&
-            config.content.title.mainTitle !== undefined) {
-            this.title(config.content.title.mainTitle);
-        } else if (config && config.mainTitle !== undefined) {
-            this.title(config.mainTitle);
-        }
-        if (config && config.menuItems && config.menuItems.length > 0) {
-            Navigation.menus(config.menuItems);
-        }
+        return _applyHdsTitleBar(this, config);
     };
 }
 
-var _HdsNavigationProxy = {
-    get: function (target, prop, receiver) {
-        if (prop in target) return target[prop];
-        if (typeof prop === 'symbol') return undefined;
-        if (prop === 'titleBar') {
-            return function (config) {
-                return Navigation.prototype.titleBar.call(this, config);
-            };
+export const HdsNavigation = _createHdsComponentProxy(Navigation, {
+    titleBar: function (config) {
+        return _applyHdsTitleBar(this, config);
+    },
+    titleMode: function (mode) {
+        // ArkUI NavigationTitleMode supports FREE(0), FULL(1), MINI(2); map MODAL(3) -> MINI(2)
+        var mapped = (mode === 3) ? 2 : mode;
+        return Navigation.titleMode(mapped);
+    },
+    navDestination: function (arg) {
+        if (typeof arg === 'function') {
+            return Navigation.navDestination({ builder: arg });
         }
-        return _navNoop;
+        return Navigation.navDestination(arg);
     }
-};
-export const HdsNavigation = new Proxy(Navigation, _HdsNavigationProxy);
-// HdsNavDestination = NavDestination + prototype.titleBar shim.
+});
+// HdsNavDestination = NavDestination + prototype.titleBar shim + Proxy fallback.
 // Known limitation: NavDestination only renders when a direct child of
 // Navigation.  Inside a Column (BaseTitle/DrawerTitle pattern) it is
 // invisible in ArkUI-X — this is a framework-level constraint.
 if (NavDestination.prototype) {
     NavDestination.prototype.titleBar = function (config) {
-        _hdsUnwrapTitleBar(config);
-        if (config && config.content && config.content.title &&
-            config.content.title.mainTitle !== undefined) {
-            this.title(config.content.title.mainTitle);
-        } else if (config && config.mainTitle !== undefined) {
-            this.title(config.mainTitle);
-        }
-        return this;
+        return _applyHdsTitleBar(this, config);
     };
 }
-export const HdsNavDestination = NavDestination;
-export const HdsTabs = Tabs;
+export const HdsNavDestination = _createHdsComponentProxy(NavDestination, {
+    titleBar: function (config) {
+        return _applyHdsTitleBar(this, config);
+    },
+    bindToScrollable: function (scroller) {
+        if (scroller === undefined || scroller === null) {
+            return NavDestination.bindToScrollable();
+        }
+        return NavDestination.bindToScrollable(Array.isArray(scroller) ? scroller : [scroller]);
+    }
+});
+
+var _activeTabsControllers = [];
+export const HdsTabs = _createHdsComponentProxy(Tabs, {
+    create: function (params) {
+        var ctrl = (params && typeof params === 'object') ? params.controller : undefined;
+        _activeTabsControllers.push(ctrl || null);
+        return Tabs.create(params);
+    },
+    barFloatingStyle: function (style) {
+        var ctrl = _activeTabsControllers.length > 0
+            ? _activeTabsControllers[_activeTabsControllers.length - 1]
+            : null;
+        if (ctrl && style && typeof style === 'object' && style.miniBar && typeof style.miniBar === 'object') {
+            ctrl._miniBarConfig = style.miniBar;
+            if (style.miniBar.miniBarStyle !== undefined) {
+                ctrl._miniBarStyle = style.miniBar.miniBarStyle;
+            }
+            if (typeof style.miniBar.onBarStyleChange === 'function') {
+                ctrl._onBarStyleChange = style.miniBar.onBarStyleChange;
+            }
+        }
+        if (!style || typeof style !== 'object') {
+            return Tabs.barFloatingStyle(style);
+        }
+        var mapped = {};
+        if (style.barWidth !== undefined) mapped.barWidth = style.barWidth;
+        if (style.barSideMargin !== undefined) mapped.barSideMargin = style.barSideMargin;
+        if (style.barBottomMargin !== undefined) mapped.barBottomMargin = style.barBottomMargin;
+        if (style.adaptToHandedness !== undefined) mapped.adaptToHandedness = style.adaptToHandedness;
+        if (style.maskColor !== undefined) {
+            mapped.maskColor = style.maskColor;
+        } else if (style.gradientMask && style.gradientMask.maskColor !== undefined) {
+            mapped.maskColor = style.gradientMask.maskColor;
+        }
+        if (style.maskHeight !== undefined) {
+            mapped.maskHeight = style.maskHeight;
+        } else if (style.gradientMask && style.gradientMask.maskHeight !== undefined) {
+            mapped.maskHeight = style.gradientMask.maskHeight;
+        }
+        return Tabs.barFloatingStyle(mapped);
+    },
+    pop: function () {
+        if (_activeTabsControllers.length > 0) {
+            _activeTabsControllers.pop();
+        }
+        return Tabs.pop();
+    }
+});
 export const HdsListItemCard = ListItem;
 export const HdsListItem = ListItem;
 
@@ -868,9 +991,24 @@ export class HdsTabsModifier extends HdsTabsAttribute {
 // HdsTabsController — extends TabsController (global from ArkUI)
 // =========================================================================
 export class HdsTabsController extends TabsController {
+    constructor() {
+        super();
+        this._miniBarConfig = undefined;
+        this._miniBarStyle = 1; // HdsBarStyle.EXPAND
+        this._onBarStyleChange = undefined;
+    }
     bindScroller(value, scroller, parentScroller) { }
     unbindScroller(scroller) { }
-    applyMiniBarStyle(style) { }
+    applyMiniBarStyle(style) {
+        this._miniBarStyle = style;
+        if (typeof this._onBarStyleChange === 'function') {
+            try {
+                this._onBarStyleChange(style);
+            } catch (e) {
+                console.log('HdsTabsController.applyMiniBarStyle callback failed: ' + e);
+            }
+        }
+    }
     applyHideAnimation(mode) { }
     applyShowAnimation(mode) { }
 }
@@ -1007,6 +1145,11 @@ export const HdsBarStyle = {
     COLLAPSE: 0,
     EXPAND: 1,
 };
+// HdsBarLayoutMode (SDK: hdsBaseComponent)
+export const HdsBarLayoutMode = {
+    HORIZONTAL: 0,
+    VERTICAL: 1,
+};
 // HdsTabsBarChangeMode (SDK: hdsBaseComponent)
 export const HdsTabsBarChangeMode = {
     NORMAL: 0,
@@ -1050,31 +1193,152 @@ export function HdsListItemCardInstance() { }
 export function bleedIconStyle(builder) { }
 // hdsEffect namespace — visual effects (pressShadow, pointLight, shaderEffect)
 // SDK: @hms.hds.hdsBaseComponent.d.ets lines 23–685
-class _ShaderEffectController {
-    constructor() { }
-    play() { }
-    pause() { }
-    resume() { }
+export const PressShadowType = { NONE: 0, BLEND_GRADIENT: 1, BLEND_WHITE: 2 };
+export const PointLightSourceType = { NONE: 0, SOFT: 1, BRIGHT: 2 };
+export const PointLightIlluminatedType = {
+    NONE: 0,
+    BORDER: 1,
+    CONTENT: 2,
+    BORDER_CONTENT: 3,
+    DEFAULT_FEATHERING_BORDER: 20,
+};
+export const EffectType = { DUAL_EDGE_FLOW_LIGHT: 0, UV_BACKGROUND_FLOW_LIGHT: 1 };
+export const FrameRateType = { FRAME_RATE_15: 15, FRAME_RATE_30: 30, FRAME_RATE_60: 60 };
+
+export class ShaderEffectController {
+    constructor() {
+        this._params = undefined;
+        this._playing = false;
+    }
+    play() { this._playing = true; }
+    pause() { this._playing = false; }
+    resume() { this._playing = true; }
     reverse() { }
-    stop() { }
-    setEffectParams(params) { }
+    stop() { this._playing = false; }
+    setEffectParams(params) { this._params = params; }
 }
-class _HdsEffectBuilder {
-    constructor() { }
-    pressShadow(type) { return this; }
-    pointLight(value) { return this; }
-    shaderEffect(params) { return this; }
+
+export class HdsEffectBuilder {
+    constructor() {
+        this._pressShadow = undefined;
+        this._pointLight = undefined;
+        this._shaderEffect = undefined;
+    }
+    pressShadow(type) { this._pressShadow = type; return this; }
+    pointLight(value) { this._pointLight = value; return this; }
+    shaderEffect(params) { this._shaderEffect = params; return this; }
     buildEffect() { return {}; }
 }
+
 export const hdsEffect = {
-    PressShadowType: { NONE: 0, BLEND_GRADIENT: 1, BLEND_WHITE: 2 },
-    PointLightSourceType: { NONE: 0, SOFT: 1, BRIGHT: 2 },
-    PointLightIlluminatedType: { NONE: 0, BORDER: 1, CONTENT: 2, BORDER_CONTENT: 3, DEFAULT_FEATHERING_BORDER: 20 },
-    EffectType: { DUAL_EDGE_FLOW_LIGHT: 0, UV_BACKGROUND_FLOW_LIGHT: 1 },
-    FrameRateType: { FRAME_RATE_15: 15, FRAME_RATE_30: 30, FRAME_RATE_60: 60 },
-    ShaderEffectController: _ShaderEffectController,
-    HdsEffectBuilder: _HdsEffectBuilder,
+    PressShadowType,
+    PointLightSourceType,
+    PointLightIlluminatedType,
+    EffectType,
+    FrameRateType,
+    ShaderEffectController,
+    HdsEffectBuilder,
 };
+
+// =========================================================================
+// HdsVisualComponent (@hms:hds.HdsVisualComponent)
+// =========================================================================
+export const HdsSceneType = {
+    DUAL_EDGE_FLOW_LIGHT_WITH_BACKGROUND_MASK: 0,
+    DUAL_EDGE_FLOW_LIGHT: 1,
+    UV_BACKGROUND_FLOW_LIGHT: 2,
+};
+
+export class HdsSceneController {
+    constructor() {
+        this._sceneParams = undefined;
+        this._sceneType = undefined;
+        this._frameRate = undefined;
+        this._playing = false;
+        this._readyFired = false;
+    }
+    setSceneParams(params) { this._sceneParams = params; }
+    play() { this._playing = true; }
+    pause() { this._playing = false; }
+    resume() { this._playing = true; }
+    reverse() { }
+    stop() { this._playing = false; }
+}
+
+export const HdsVisualComponent = _createHdsComponentProxy(Stack, {
+    create: function () {
+        return Stack.create();
+    },
+    scene: function (sceneType, controller, onReadyCb, frameRate) {
+        if (controller && typeof controller === 'object') {
+            controller._sceneType = sceneType;
+            controller._frameRate = frameRate;
+        }
+        if (typeof onReadyCb === 'function' && (!controller || !controller._readyFired)) {
+            if (controller && typeof controller === 'object') {
+                controller._readyFired = true;
+            }
+            Promise.resolve().then(function () {
+                try {
+                    onReadyCb();
+                } catch (e) {
+                    console.log('HdsVisualComponent onReady callback failed: ' + e);
+                }
+            });
+        }
+        return this;
+    }
+});
+export function HdsVisualComponentAttribute() { }
+export function HdsVisualComponentInstance() { }
+
+// =========================================================================
+// AI Caption stubs (redirected from com.huawei.hmsapp.hiai.hsp/aiCaptionHsp)
+// =========================================================================
+export class AICaptionController {
+    constructor() {
+        return new Proxy(this, {
+            get(target, prop) {
+                if (prop in target) {
+                    return target[prop];
+                }
+                if (typeof prop === 'symbol') {
+                    return undefined;
+                }
+                return function () { return undefined; };
+            }
+        });
+    }
+    writeAudio() {}
+    destroy() {}
+}
+
+export class AICaptionComponent extends ViewPU {
+    constructor(parent, params, __localStorage, elmtId = -1, paramsLambda, extraInfo) {
+        super(parent, __localStorage, elmtId, extraInfo);
+        this.setInitiallyProvidedValue(params);
+        this.finalizeConstruction();
+    }
+    setInitiallyProvidedValue(params) {}
+    updateStateVars(params) {}
+    purgeVariableDependenciesOnRecycle() {}
+    aboutToBeDeleted() {
+        SubscriberManager.Get().delete(this.id__());
+        this.aboutToBeDeletedInternal();
+    }
+    rerender() {
+        this.updateDirtyElements();
+    }
+    initialRender() {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width(0);
+            Column.height(0);
+            Column.visibility(Visibility.None);
+        }, Column);
+        Column.pop();
+    }
+}
 
 // =========================================================================
 // Default export (required by GetExportObjectFromBuffer("default"))
@@ -1089,6 +1353,9 @@ export default {
     HdsTabs,
     HdsListItemCard,
     HdsListItem,
+    // AI Caption stubs
+    AICaptionComponent,
+    AICaptionController,
     // Prefix
     PrefixItem,
     PrefixImage,
@@ -1144,6 +1411,7 @@ export default {
     TitleSize,
     IconSize,
     HdsBarStyle,
+    HdsBarLayoutMode,
     HdsTabsBarChangeMode,
     HdsAnimationMode,
     ExtendBarMode,
@@ -1159,4 +1427,17 @@ export default {
     HdsListItemCardInstance,
     bleedIconStyle,
     hdsEffect,
+    PressShadowType,
+    PointLightSourceType,
+    PointLightIlluminatedType,
+    EffectType,
+    FrameRateType,
+    ShaderEffectController,
+    HdsEffectBuilder,
+    // HdsVisualComponent
+    HdsVisualComponent,
+    HdsVisualComponentAttribute,
+    HdsVisualComponentInstance,
+    HdsSceneController,
+    HdsSceneType,
 };

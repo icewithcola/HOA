@@ -43,6 +43,7 @@ public:
     static int32_t GetSpeed(long key, Media::PlaybackRateMode &mode);
     static int32_t SelectBitRate(long key, uint32_t bitRate);
     static int32_t setDataSource(long key, std::string path);
+    static int32_t setDataSource(long key, const std::string &path, const std::map<std::string, std::string> &headers);
     static int32_t setDataSource(long key, int32_t fd, int64_t offset, int64_t size);
     static int32_t setDataSource(long key, const std::shared_ptr<Media::IMediaDataSource> &dataSrc);
     static int32_t SetSurface(long key, int32_t instanceId, long id);

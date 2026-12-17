@@ -17,8 +17,10 @@
 
 #include "hilog.h"
 #include "js_ability_context.h"
+#include "js_callee.h"
 #include "js_data_struct_converter.h"
 #include "js_runtime.h"
+#include "js_runtime_utils.h"
 #include "js_window_stage.h"
 #include "napi_common_want.h"
 #include "window_view_adapter.h"
@@ -63,7 +65,14 @@ std::shared_ptr<Ability> JsAbility::Create(const std::unique_ptr<Runtime>& runti
 
 JsAbility::JsAbility(JsRuntime& jsRuntime) : jsRuntime_(jsRuntime) {}
 
-JsAbility::~JsAbility() = default;
+JsAbility::~JsAbility()
+{
+    if (jsCallee_ != nullptr) {
+        jsCallee_->Clear(jsRuntime_.GetNapiEnv());
+        jsCallee_.reset();
+    }
+    jsCalleeObj_.reset();
+}
 
 void JsAbility::Init(const std::shared_ptr<AppExecFwk::AbilityInfo>& abilityInfo)
 {
@@ -148,6 +157,18 @@ void JsAbility::Init(const std::shared_ptr<AppExecFwk::AbilityInfo>& abilityInfo
     abilityContext->Bind(jsRuntime_, shellContextRef_.get());
     napi_set_named_property(env, obj, "context", contextObj);
 
+    jsCallee_ = std::make_shared<JsCallee>();
+    napi_value calleeObj = CreateJsCallee(env, jsCallee_);
+    if (calleeObj != nullptr) {
+        napi_ref calleeRef = nullptr;
+        if (napi_create_reference(env, calleeObj, 1, &calleeRef) == napi_ok && calleeRef != nullptr) {
+            jsCalleeObj_ = std::shared_ptr<NativeReference>(reinterpret_cast<NativeReference*>(calleeRef));
+        }
+        napi_set_named_property(env, obj, "callee", calleeObj);
+    } else {
+        HILOG_ERROR("Failed to create calleeObj");
+    }
+
     napi_wrap(
         env,
         contextObj,
@@ -183,7 +204,11 @@ void JsAbility::CallObjectMethod(const char* name, napi_value const* argv, size_
         HILOG_ERROR("Failed to get '%{public}s' from Ability object", name);
         return;
     }
-    napi_call_function(env, obj, methodOnCreate, argc, argv, nullptr);
+    napi_status status = napi_call_function(env, obj, methodOnCreate, argc, argv, nullptr);
+    if (status == napi_pending_exception) {
+        HILOG_ERROR("JsAbility::CallObjectMethod '%{public}s' threw uncaught JS exception", name);
+        HandleUncaughtExceptionIfPending(env);
+    }
 }
 
 void JsAbility::CallPostPerformStart()
@@ -507,6 +532,15 @@ void JsAbility::OnAbilityResult(int32_t requestCode, int32_t resultCode, const A
         return;
     }
     abilityContext->OnAbilityResult(requestCode, resultCode, resultWant);
+}
+
+bool JsAbility::DispatchCallee(const std::string& method, const std::string& payload, std::string* replyPayload)
+{
+    if (jsCallee_ == nullptr) {
+        HILOG_WARN("JsAbility::DispatchCallee jsCallee_ is nullptr");
+        return false;
+    }
+    return jsCallee_->Dispatch(jsRuntime_.GetNapiEnv(), method, payload, replyPayload);
 }
 } // namespace Platform
 } // namespace AbilityRuntime

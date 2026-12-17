@@ -29,6 +29,7 @@
 #include "datashare_predicates.h"
 #include "datashare_values_bucket.h"
 #include "fetch_result.h"
+#include "media_asset_change_request_napi.h"
 #include "uv.h"
 
 using namespace std;
@@ -142,6 +143,7 @@ struct MediaLibraryAsyncContext : public NapiError {
     int32_t hiddenAlbumFetchMode = -1;
     std::string formId;
     MediaType mediaType;
+    std::shared_ptr<MediaAssetChangeRequestData> changeRequestData;
 };
 
 struct MediaLibraryInitContext : public NapiError  {

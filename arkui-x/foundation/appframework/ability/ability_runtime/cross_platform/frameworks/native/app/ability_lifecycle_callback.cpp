@@ -65,12 +65,17 @@ void JsAbilityLifecycleCallback::CallJsMethodInnerCommon(const std::string& meth
             return;
         }
 
+        napi_status callStatus = napi_ok;
         if (!isWindowStage) {
             napi_value argv[] = { nativeAbilityObj };
-            napi_call_function(env_, obj, method, ArraySize(argv), argv, nullptr);
+            callStatus = napi_call_function(env_, obj, method, ArraySize(argv), argv, nullptr);
         } else {
             napi_value argv[] = { nativeAbilityObj, nativeWindowStageObj };
-            napi_call_function(env_, obj, method, ArraySize(argv), argv, nullptr);
+            callStatus = napi_call_function(env_, obj, method, ArraySize(argv), argv, nullptr);
+        }
+        if (callStatus == napi_pending_exception) {
+            HILOG_ERROR("JsAbilityLifecycleCallback '%{public}s' threw uncaught JS exception", methodName.c_str());
+            HandleUncaughtExceptionIfPending(env_);
         }
     }
 }

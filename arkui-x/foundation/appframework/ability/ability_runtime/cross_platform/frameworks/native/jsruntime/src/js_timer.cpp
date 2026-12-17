@@ -70,7 +70,11 @@ public:
         napi_env env = jsRuntime_.GetNapiEnv();
         napi_value result = nullptr;
         napi_get_undefined(env, &result);
-        napi_call_function(env, result, jsFunction_->GetNapiValue(), args_.size(), args_.data(), nullptr);
+        if (napi_call_function(env, result, jsFunction_->GetNapiValue(), args_.size(), args_.data(), nullptr) ==
+            napi_pending_exception) {
+            HILOG_ERROR("JsTimer callback threw uncaught JS exception");
+            HandleUncaughtExceptionIfPending(env);
+        }
     }
 
     void PushArgs(const std::shared_ptr<NativeReference>& ref)
@@ -121,17 +125,14 @@ napi_value StartTimeoutOrInterval(napi_env env, napi_callback_info info, bool is
     env = reinterpret_cast<napi_env>(engine);
 
     int64_t delayTime = 0;
-    if (argc < MIN_SIZE || !CheckTypeForNapiValue(env, argv[1], napi_number)) {
-        JsTimer task(jsRuntime, jsFunction, name, delayTime, isInterval);
-        jsRuntime.PostTask(task, name, delayTime);
-        return CreateJsValue(env, callbackId);
+    if (argc >= MIN_SIZE && CheckTypeForNapiValue(env, argv[1], napi_number)) {
+        napi_get_value_int64(env, argv[1], &delayTime);
     }
-    napi_get_value_int64(env, argv[1], &delayTime);
     JsTimer task(jsRuntime, jsFunction, name, delayTime, isInterval);
     for (size_t index = 2; index < argc; ++index) {
-        napi_ref ref = nullptr;
-        napi_create_reference(env, argv[index], 1, &ref);
-        task.PushArgs(std::shared_ptr<NativeReference>(reinterpret_cast<NativeReference*>(ref)));
+        napi_ref argRef = nullptr;
+        napi_create_reference(env, argv[index], 1, &argRef);
+        task.PushArgs(std::shared_ptr<NativeReference>(reinterpret_cast<NativeReference*>(argRef)));
     }
     jsRuntime.PostTask(task, name, delayTime);
     return CreateJsValue(env, callbackId);

@@ -107,6 +107,7 @@ napi_value MediaLibraryNapi::PhotoAccessHelperInit(napi_env env, napi_value expo
             DECLARE_NAPI_FUNCTION("release", JSRelease),
             DECLARE_NAPI_FUNCTION("getAlbums", PhotoAccessGetPhotoAlbums),
             DECLARE_NAPI_FUNCTION("getPhotoIndex", PhotoAccessGetPhotoIndex),
+            DECLARE_NAPI_FUNCTION("applyChanges", JSApplyChanges),
         }
     };
     MediaLibraryNapiUtils::NapiDefineClass(env, exports, info);
@@ -1044,6 +1045,62 @@ napi_value MediaLibraryNapi::CreateMediaTypeUserFileEnum(napi_env env)
 {
     const int32_t startIdx = 1;
     return CreateNumberEnumProperty(env, mediaTypesUserFileEnum, sMediaTypeEnumRef_, startIdx);
+}
+
+static void JSApplyChangesExecute(napi_env env, void *data)
+{
+    (void)env;
+    auto *context = static_cast<MediaLibraryAsyncContext *>(data);
+    if (context == nullptr) {
+        return;
+    }
+    int32_t errCode = 0;
+    if (!MediaAssetChangeRequestNapi::ApplyChangesSync(context->changeRequestData, errCode)) {
+        context->error = (errCode != 0) ? errCode : JS_INNER_FAIL;
+    }
+}
+
+static void JSApplyChangesCompleteCallback(napi_env env, napi_status status, void *data)
+{
+    (void)status;
+    auto *context = static_cast<MediaLibraryAsyncContext *>(data);
+    CHECK_NULL_PTR_RETURN_VOID(context, "Async context is null");
+
+    auto jsContext = make_unique<JSAsyncContextOutput>();
+    jsContext->status = false;
+    napi_get_undefined(env, &jsContext->data);
+
+    if (context->error != ERR_DEFAULT) {
+        context->HandleError(env, jsContext->error);
+    } else {
+        jsContext->status = true;
+        napi_get_undefined(env, &jsContext->error);
+    }
+
+    if (context->work != nullptr) {
+        MediaLibraryNapiUtils::InvokeJSAsyncMethod(env, context->deferred, context->callbackRef,
+            context->work, *jsContext);
+    }
+    delete context;
+}
+
+napi_value MediaLibraryNapi::JSApplyChanges(napi_env env, napi_callback_info info)
+{
+    unique_ptr<MediaLibraryAsyncContext> asyncContext = make_unique<MediaLibraryAsyncContext>();
+    asyncContext->resultNapiType = ResultNapiType::TYPE_PHOTOACCESS_HELPER;
+
+    constexpr size_t minArgs = ARGS_ONE;
+    constexpr size_t maxArgs = ARGS_TWO;
+    CHECK_ARGS(env, MediaLibraryNapiUtils::AsyncContextSetObjectInfo(env, info, asyncContext, minArgs, maxArgs),
+        JS_ERR_PARAMETER_INVALID);
+
+    MediaAssetChangeRequestNapi *changeReq = nullptr;
+    napi_status status = napi_unwrap(env, asyncContext->argv[PARAM0], reinterpret_cast<void **>(&changeReq));
+    NAPI_ASSERT(env, status == napi_ok && changeReq != nullptr, "Failed to unwrap MediaChangeRequest");
+    asyncContext->changeRequestData = changeReq->GetRequestData();
+
+    return MediaLibraryNapiUtils::NapiCreateAsyncWork(env, asyncContext, "JSApplyChanges",
+        JSApplyChangesExecute, JSApplyChangesCompleteCallback);
 }
 } // namespace Media
 } // namespace OHOS

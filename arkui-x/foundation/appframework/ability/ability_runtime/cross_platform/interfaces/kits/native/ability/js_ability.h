@@ -30,6 +30,7 @@ namespace OHOS {
 namespace AbilityRuntime {
 class JsRuntime;
 namespace Platform {
+class JsCallee;
 
 using Want = AAFwk::Want;
 
@@ -51,6 +52,7 @@ public:
     std::unique_ptr<NativeReference> CreateJsWindowStage();
     void OnConfigurationUpdate(const Configuration& configuration) override;
     void OnAbilityResult(int32_t requestCode, int32_t resultCode, const AAFwk::Want& resultWant) override;
+    bool DispatchCallee(const std::string& method, const std::string& payload, std::string* replyPayload = nullptr);
 
 private:
     void CallObjectMethod(const char* name, napi_value const* argv = nullptr, size_t argc = 0);
@@ -60,6 +62,8 @@ private:
     std::shared_ptr<NativeReference> jsAbilityObj_;
     std::shared_ptr<NativeReference> shellContextRef_;
     std::shared_ptr<NativeReference> jsWindowStageObj_;
+    std::shared_ptr<JsCallee> jsCallee_;
+    std::shared_ptr<NativeReference> jsCalleeObj_;
     bool isDispatchOnWindowStageCreated_ = false;
     std::string moduleName_;
 };

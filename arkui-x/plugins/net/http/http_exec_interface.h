@@ -16,10 +16,21 @@
 #ifndef PLUGINS_NET_HTTP_HTTP_EXEC_INTERFACE_H
 #define PLUGINS_NET_HTTP_HTTP_EXEC_INTERFACE_H
 
+#include <map>
+#include <string>
 #include "http_request_options.h"
 #include "http_response.h"
+#include "napi/native_api.h"
+
+namespace OHOS::NetStack {
+class EventManager;
+}
 
 namespace OHOS::NetStack::Http {
+void SetManagerInterceptorRefs(EventManager *manager, napi_env env, const std::map<std::string, napi_ref> &refs);
+void ClearManagerInterceptorRefs(EventManager *manager, napi_env env);
+bool GetManagerInterceptorRef(EventManager *manager, const std::string &type, napi_ref &outRef);
+bool HasManagerInterceptorRef(EventManager *manager, const std::string &type);
 using WritingBodyCallback = std::function<size_t(const void* data, size_t size, void* userData)>;
 
 using WritingHeaderCallback = std::function<size_t(const void* data, size_t size, void* userData)>;

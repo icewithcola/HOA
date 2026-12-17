@@ -45,6 +45,9 @@ struct {
     jmethodID checkPermission;
     jmethodID checkWritePermission;
     jmethodID createPhoto;
+    jmethodID writeAssetBytes;
+    jmethodID writeAssetFromFile;
+    jmethodID openAssetWriteFd;
     jmethodID getMimeTypeFromExtension;
     jobject globalRef;
 } g_pluginClass;
@@ -94,6 +97,18 @@ void PhotoPluginJni::NativeInit(JNIEnv* env, jobject jobj)
     g_pluginClass.createPhoto = env->GetMethodID(cls, "createPhoto",
         "(ILjava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
     CHECK_NULL_VOID(g_pluginClass.createPhoto);
+
+    g_pluginClass.writeAssetBytes = env->GetMethodID(cls, "writeAssetBytes",
+        "(Ljava/lang/String;[B)Z");
+    CHECK_NULL_VOID(g_pluginClass.writeAssetBytes);
+
+    g_pluginClass.writeAssetFromFile = env->GetMethodID(cls, "writeAssetFromFile",
+        "(Ljava/lang/String;Ljava/lang/String;)Z");
+    CHECK_NULL_VOID(g_pluginClass.writeAssetFromFile);
+
+    g_pluginClass.openAssetWriteFd = env->GetMethodID(cls, "openAssetWriteFd",
+        "(Ljava/lang/String;)I");
+    CHECK_NULL_VOID(g_pluginClass.openAssetWriteFd);
 
     g_pluginClass.getMimeTypeFromExtension = env->GetMethodID(cls, "getMimeTypeFromExtension",
         "(Ljava/lang/String;)Ljava/lang/String;");
@@ -301,6 +316,92 @@ std::string PhotoPluginJni::CreatePhoto(int photoType, const std::string &extens
     env->DeleteLocalRef(jExtension);
     env->DeleteLocalRef(jTitle);
     return result;
+}
+
+bool PhotoPluginJni::WriteAssetBytes(const std::string &uri, const uint8_t *data, size_t size)
+{
+    auto env = ARKUI_X_Plugin_GetJniEnv();
+    if (!env || !g_pluginClass.globalRef || !g_pluginClass.writeAssetBytes || data == nullptr) {
+        LOGE("WriteAssetBytes invalid state");
+        return false;
+    }
+
+    jstring jUri = StringToJavaString(env, uri);
+    jbyteArray jData = env->NewByteArray(static_cast<jsize>(size));
+    if (jUri == nullptr || jData == nullptr) {
+        if (jUri != nullptr) {
+            env->DeleteLocalRef(jUri);
+        }
+        if (jData != nullptr) {
+            env->DeleteLocalRef(jData);
+        }
+        return false;
+    }
+    env->SetByteArrayRegion(jData, 0, static_cast<jsize>(size), reinterpret_cast<const jbyte *>(data));
+    jboolean ok = env->CallBooleanMethod(g_pluginClass.globalRef, g_pluginClass.writeAssetBytes, jUri, jData);
+    if (env->ExceptionCheck()) {
+        LOGE("Java exception occurred in WriteAssetBytes");
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        ok = JNI_FALSE;
+    }
+    env->DeleteLocalRef(jUri);
+    env->DeleteLocalRef(jData);
+    return ok == JNI_TRUE;
+}
+
+bool PhotoPluginJni::WriteAssetFromFile(const std::string &uri, const std::string &srcPath)
+{
+    auto env = ARKUI_X_Plugin_GetJniEnv();
+    if (!env || !g_pluginClass.globalRef || !g_pluginClass.writeAssetFromFile) {
+        LOGE("WriteAssetFromFile invalid state");
+        return false;
+    }
+
+    jstring jUri = StringToJavaString(env, uri);
+    jstring jSrc = StringToJavaString(env, srcPath);
+    if (jUri == nullptr || jSrc == nullptr) {
+        if (jUri != nullptr) {
+            env->DeleteLocalRef(jUri);
+        }
+        if (jSrc != nullptr) {
+            env->DeleteLocalRef(jSrc);
+        }
+        return false;
+    }
+    jboolean ok = env->CallBooleanMethod(g_pluginClass.globalRef, g_pluginClass.writeAssetFromFile, jUri, jSrc);
+    if (env->ExceptionCheck()) {
+        LOGE("Java exception occurred in WriteAssetFromFile");
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        ok = JNI_FALSE;
+    }
+    env->DeleteLocalRef(jUri);
+    env->DeleteLocalRef(jSrc);
+    return ok == JNI_TRUE;
+}
+
+int32_t PhotoPluginJni::OpenAssetWriteFd(const std::string &uri)
+{
+    auto env = ARKUI_X_Plugin_GetJniEnv();
+    if (!env || !g_pluginClass.globalRef || !g_pluginClass.openAssetWriteFd) {
+        LOGE("OpenAssetWriteFd invalid state");
+        return -1;
+    }
+
+    jstring jUri = StringToJavaString(env, uri);
+    if (jUri == nullptr) {
+        return -1;
+    }
+    jint fd = env->CallIntMethod(g_pluginClass.globalRef, g_pluginClass.openAssetWriteFd, jUri);
+    if (env->ExceptionCheck()) {
+        LOGE("Java exception occurred in OpenAssetWriteFd");
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        fd = -1;
+    }
+    env->DeleteLocalRef(jUri);
+    return static_cast<int32_t>(fd);
 }
 
 bool PhotoPluginJni::checkPermission() {

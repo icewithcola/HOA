@@ -376,7 +376,10 @@ void JsAbilityContext::ConfigurationUpdated(
 
     HILOG_INFO("JsAbilityContext call onUpdateConfiguration.");
     napi_value argv[] = { CreateJsConfiguration(env, *config) };
-    napi_call_function(env, object, method, 1, argv, nullptr);
+    if (napi_call_function(env, object, method, 1, argv, nullptr) == napi_pending_exception) {
+        HILOG_ERROR("JsAbilityContext::ConfigurationUpdated threw uncaught JS exception");
+        HandleUncaughtExceptionIfPending(env);
+    }
 }
 
 napi_value JsAbilityContext::ReportDrawnCompleted(napi_env env, napi_callback_info info)

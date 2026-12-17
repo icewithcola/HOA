@@ -42,6 +42,24 @@ public:
     virtual void startPhotoPicker(std::string &type) = 0;
     virtual std::string InsertExt(int photoType, const std::string &extension,
         const std::string &title, int &errCode) = 0;
+    virtual bool WriteAssetBytes(const std::string &uri, const uint8_t *data, size_t size)
+    {
+        (void)uri;
+        (void)data;
+        (void)size;
+        return false;
+    }
+    virtual bool WriteAssetFromFile(const std::string &uri, const std::string &srcPath)
+    {
+        (void)uri;
+        (void)srcPath;
+        return false;
+    }
+    virtual int32_t OpenAssetWriteFd(const std::string &uri)
+    {
+        (void)uri;
+        return -1;
+    }
     virtual std::string GetMimeTypeFromExtension(const std::string &extension) = 0;
 };
 }

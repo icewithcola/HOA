@@ -16,6 +16,7 @@
 #include "photo_album_napi.h"
 #include "fetch_file_result_napi.h"
 #include "file_asset_napi.h"
+#include "media_asset_change_request_napi.h"
 #include "media_library_napi.h"
 #include "plugin_utils.h"
 #include "photo_picker_napi.h"
@@ -38,6 +39,7 @@ static napi_value PhotoAccessHelperExport(napi_env env, napi_value exports)
     FetchFileResultNapi::PhotoAccessHelperInit(env, exports);
     FileAssetNapi::PhotoAccessHelperInit(env, exports);
     PhotoAlbumNapi::PhotoAccessInit(env, exports);
+    MediaAssetChangeRequestNapi::Init(env, exports);
     return exports;
 }
 
