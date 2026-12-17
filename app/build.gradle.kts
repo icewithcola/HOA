@@ -1,3 +1,5 @@
+import java.time.LocalDate
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -15,12 +17,19 @@ android {
         //   versionName = YY.M.D.B  (年.月.日.当日构建次数)
         //   versionCode = YYMMDDBB  (年年月月日日次次，共 9 位)
         // 示例: 26.5.29.1 → 260529001 (2026-05-29 第 1 次构建)
+        val defaultBuildDate = LocalDate.now()
+        val defaultYy = defaultBuildDate.year % 100
+        val defaultVersionCode = defaultYy * 10_000_000 +
+            defaultBuildDate.monthValue * 100_000 +
+            defaultBuildDate.dayOfMonth * 1_000 +
+            1
+        val defaultVersionName = "${defaultYy}.${defaultBuildDate.monthValue}.${defaultBuildDate.dayOfMonth}.1"
         val hoaVersionCode = providers.gradleProperty("hoaVersionCode").orNull?.toIntOrNull()
             ?: System.getenv("HOA_VERSION_CODE")?.toIntOrNull()
-            ?: 260705001
+            ?: defaultVersionCode
         val hoaVersionName = providers.gradleProperty("hoaVersionName").orNull
             ?: System.getenv("HOA_VERSION_NAME")
-            ?: "26.7.5.1"
+            ?: defaultVersionName
         versionCode = hoaVersionCode
         versionName = hoaVersionName
 
