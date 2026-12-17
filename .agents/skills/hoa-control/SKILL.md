@@ -1,19 +1,36 @@
 ---
-name: hoa-sensor-control
+name: hoa-control
 description: >-
-  Controls HOA accelerometer, gyroscope, and orientation simulation, vibrator passthrough,
-  and HiLog private argument visibility over TCP/HTTP (default port 8711).
-  Use for sensor-driven HAP testing, vibration events, or reading and changing
-  whether new HAP logs show original values for private HiLog arguments.
+  Controls HOA's port-8711 control server over TCP/HTTP: virtual accelerometer / gyroscope /
+  orientation simulation (scripts/sensor_ctl.py), vibrator event inspection and passthrough switch
+  (scripts/vibrator_ctl.py), and HiLog private-argument visibility / show_private_logs
+  (scripts/log_ctl.py). Use for sensor-driven HAP testing, vibration debugging, or toggling whether
+  new HAP logs show original values for private HiLog arguments. One shared port, three separate
+  CLI scripts, one protocol reference: docs/control-protocol.md.
 ---
 
-# HOA Sensor Control
+# HOA Control (port 8711)
 
-HOA exposes a dual-protocol TCP/HTTP server (`SensorControlService`, default port `8711`) that writes sensor overrides into a lock-free shared-memory file (`filesDir/hoa_sensor_state.shm`). Running HAP worker processes (`:hap0`–`:hap9`) read these overrides immediately in both the C NDK layer (`libohsensor.so` / `OH_Sensor_*`) and the ArkTS NAPI layer (`libsensor_napi.so` / `@ohos.sensor` / `@kit.SensorServiceKit`).
+HOA exposes one dual-protocol TCP/HTTP server (`SensorControlService` / `SensorControlServer`, default port
+`8711`) that backs three independent control domains. **The port and wire protocol are shared, but each domain
+has its own CLI script** — never use one script's commands for another domain:
+
+| Domain | CLI script | Sections below |
+| :--- | :--- | :--- |
+| Virtual sensors (accel / gyro / orientation) | `scripts/sensor_ctl.py` | §2–§3 |
+| Vibrator events & passthrough switch | `scripts/vibrator_ctl.py` | §4 |
+| HiLog private argument visibility | `scripts/log_ctl.py` | §5 |
+
+Full wire protocol (TCP plain text, JSON-lines, HTTP endpoints, error schema, SHM architecture):
+[`docs/control-protocol.md`](../../../docs/control-protocol.md).
+
+All three scripts accept `--host` (default `127.0.0.1`) and `--port` (default `8711`) **before** the subcommand and
+share `scripts/control_client.py` for transport only.
 
 ## 1. Prerequisites & Startup
 
-Start the foreground sensor control service on the Android device (or via HOA's toolbar menu **Start Sensor Control** / **启动传感器控制**), forward the port over ADB, and verify connectivity:
+Start the foreground control service on the Android device (or via HOA's toolbar menu **Start Sensor Control** /
+**启动传感器控制**), forward the port over ADB, and verify connectivity:
 
 ```bash
 # Start SensorControlService on port 8711 (optional --ei port <1024..65535>)
@@ -24,13 +41,19 @@ adb shell am start-foreground-service \
 # Forward device port to host
 adb forward tcp:8711 tcp:8711
 
-# Verify connectivity
+# Verify connectivity (any of the three scripts)
 python3 scripts/sensor_ctl.py ping
 ```
 
-> **Note**: If the device and host are on the same network, you can target the device IP directly with `--host <device-ip>` instead of `adb forward`.
+> **Note**: If the device and host are on the same network, target the device IP directly with `--host <device-ip>`
+> instead of `adb forward`.
 
-## 2. Supported Sensors & Coordinate Conventions
+## 2. Sensors — Supported Values & Conventions
+
+`scripts/sensor_ctl.py` writes sensor overrides into a lock-free shared-memory file
+(`filesDir/hoa_sensor_state.shm`). Running HAP worker processes (`:hap0`–`:hap9`) read these overrides immediately in
+both the C NDK layer (`libohsensor.so` / `OH_Sensor_*`) and the ArkTS NAPI layer (`libsensor_napi.so` / `@ohos.sensor`
+/ `@kit.SensorServiceKit`).
 
 | Sensor | OHOS `SensorId` | Aliases | Unit | Hardware Fallback Default |
 | :--- | :--- | :--- | :--- | :--- |
@@ -70,6 +93,8 @@ Orientation angles (`alpha`, `beta`, `gamma` in degrees):
 | **Orientation landscape right** | `python3 scripts/sensor_ctl.py set orientation 0 0 90` |
 
 ## 3. Controlling Sensors
+
+Subcommands of `scripts/sensor_ctl.py`: `ping`, `list`, `get`, `set`, `mode`, `reset`, `demo`.
 
 ### Option A: Python CLI (`scripts/sensor_ctl.py`)
 
@@ -116,32 +141,36 @@ curl -s -X POST http://127.0.0.1:8711/reset
 
 ### Option C: Persistent TCP Line / JSON Stream
 
-For high-frequency injection without per-request HTTP overhead, open one TCP socket to port `8711` and send newline-delimited commands (plain text or JSON); see [protocol.md](./references/protocol.md) for the full wire specification.
+For high-frequency injection without per-request HTTP overhead, open one TCP socket to port `8711` and send
+newline-delimited commands (plain text or JSON); see [`docs/control-protocol.md`](../../../docs/control-protocol.md)
+for the full wire specification.
 
-## 4. Vibrator Passthrough Inspection & Settings Toggle
+## 4. Vibrator — Passthrough Inspection & Settings Toggle
 
-HOA records every HAP vibration (`@ohos.vibrator` / `@kit.SensorServiceKit` / `libohvibrator.z.so`) in a cross-process event store (`filesDir/hoa_vibrator_state.json`) regardless of whether Android hardware vibration passthrough is enabled in Settings.
+HOA records every HAP vibration (`@ohos.vibrator` / `@kit.SensorServiceKit` / `libohvibrator.z.so`) in a
+cross-process event store (`filesDir/hoa_vibrator_state.json`) regardless of whether Android hardware vibration
+passthrough is enabled in Settings.
 
 - **Passthrough ON (default)**: vibration events are recorded AND forwarded to Android's `Vibrator`.
 - **Passthrough OFF**: vibration events are still recorded (`"triggered": true`, `"androidVibrated": false`), while the physical Android phone stays silent.
 
-### Option A: Python CLI (`scripts/sensor_ctl.py`)
+Use `scripts/vibrator_ctl.py` (subcommands: `status`, `events`, `clear`, `setting`):
 
 ```bash
 # Query vibration trigger status and recorded events (optionally filter after a sequence number)
-python3 scripts/sensor_ctl.py vibrator status
-python3 scripts/sensor_ctl.py vibrator events --since-seq 5 --limit 20
+python3 scripts/vibrator_ctl.py status
+python3 scripts/vibrator_ctl.py events --since-seq 5 --limit 20
 
 # Clear recorded vibration events and reset trigger counters
-python3 scripts/sensor_ctl.py vibrator clear
+python3 scripts/vibrator_ctl.py clear
 
 # Read or change the "Vibrator Passthrough" switch in HOA Settings
-python3 scripts/sensor_ctl.py vibrator setting
-python3 scripts/sensor_ctl.py vibrator setting off
-python3 scripts/sensor_ctl.py vibrator setting on
+python3 scripts/vibrator_ctl.py setting
+python3 scripts/vibrator_ctl.py setting off
+python3 scripts/vibrator_ctl.py setting on
 ```
 
-### Option B: HTTP REST (`curl`)
+HTTP equivalents (`curl`):
 
 ```bash
 # Check if vibration was triggered (check data.triggered / data.triggeredSinceSeq / data.events)
@@ -166,19 +195,25 @@ curl -s -X POST http://127.0.0.1:8711/settings \
 
 ## 5. HiLog Private Arguments
 
-The HOA Settings switch **Show private HiLog values** is off by default. Toggling it affects new ArkTS HiLog and native `OH_LOG_Print` output in Logcat, including in HAPs already running. The setting persists after HOA restarts.
+The HOA Settings switch **Show private HiLog values** is off by default. Toggling it affects new ArkTS HiLog and
+native `OH_LOG_Print` output in Logcat, including in HAPs already running. The setting persists after HOA restarts.
+
+Use `scripts/log_ctl.py` (subcommand: `private-logs [on|off]`, omitted = read current setting):
 
 ```bash
-python3 scripts/sensor_ctl.py private-logs
-python3 scripts/sensor_ctl.py private-logs on
-python3 scripts/sensor_ctl.py private-logs off
+python3 scripts/log_ctl.py private-logs
+python3 scripts/log_ctl.py private-logs on
+python3 scripts/log_ctl.py private-logs off
 ```
 
-Check `data.showPrivateLogs` in the response. See [protocol.md](./references/protocol.md) for HTTP and TCP commands.
+Check `data.showPrivateLogs` in the response. HTTP/TCP commands (`setting get|set show_private_logs`,
+`GET`/`POST /settings` with `{"showPrivateLogs": true|false}`) are documented in
+[`docs/control-protocol.md`](../../../docs/control-protocol.md).
 
 ## 6. Verification & Cleanup
 
-1. **Verify injection**: Every `set` or `batch` response returns JSON with `"ok": true`. Confirm `"mode": "mock"`, expected `"values"` (`[x, y, z]` or `[alpha, beta, gamma]`), and an incremented `"updateCount"`.
+1. **Verify injection**: Every `set` or `batch` response returns JSON with `"ok": true`. Confirm `"mode": "mock"`,
+   expected `"values"` (`[x, y, z]` or `[alpha, beta, gamma]`), and an incremented `"updateCount"`.
 2. **Verify HAP delivery**: Check logcat if debugging HAP callbacks:
    ```bash
    adb logcat -d | grep -iE "HOA\.Sensor|SensorControl"
@@ -192,5 +227,7 @@ Check `data.showPrivateLogs` in the response. See [protocol.md](./references/pro
 
 ## Further Reference
 
-- Full wire protocol (plain text TCP, JSON-lines, HTTP endpoints, error schema, SHM architecture): [protocol.md](./references/protocol.md)
-- CLI tool source: [sensor_ctl.py](../../../scripts/sensor_ctl.py)
+- Full wire protocol (plain text TCP, JSON-lines, HTTP endpoints, error schema, SHM architecture):
+  [`docs/control-protocol.md`](../../../docs/control-protocol.md)
+- CLI sources: [sensor_ctl.py](../../../scripts/sensor_ctl.py), [vibrator_ctl.py](../../../scripts/vibrator_ctl.py),
+  [log_ctl.py](../../../scripts/log_ctl.py), shared transport [control_client.py](../../../scripts/control_client.py)

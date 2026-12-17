@@ -104,19 +104,16 @@ Agent 可在启动「传感器控制」并转发默认端口后查询或修改�
 
 ```bash
 adb forward tcp:8711 tcp:8711
-python3 scripts/sensor_ctl.py private-logs
-python3 scripts/sensor_ctl.py private-logs on
-python3 scripts/sensor_ctl.py private-logs off
+python3 scripts/log_ctl.py private-logs
+python3 scripts/log_ctl.py private-logs on
+python3 scripts/log_ctl.py private-logs off
 ```
 
 HTTP 客户端可用 `GET /settings` 读取 `data.showPrivateLogs`，并用 `POST /settings` 提交 `{"showPrivateLogs":true}` 或 `{"showPrivateLogs":false}`。
 
-## 社区
+## 致谢
 
-- **获取 HAP**：可前往 [sydxky.cn](https://sydxky.cn/) 下载 HAP 应用包。由于 HOA 尚在开发中，大部分 HAP 暂无法正常运行，仅建议用于测试。
-- **QQ 群**：欢迎加入交流群讨论。
-
-<img src="media/qq_qrcode.jpg" alt="QQ群二维码" width="280">
+HOA 的早期版本来自上游 HOA 项目（作者 hackeris），感谢其为项目打下的基础；也感谢 ArkUI-X 与 OpenHarmony 社区的开源贡献。
 
 ## 相关文档
 

@@ -114,6 +114,13 @@ object ElfPatcher {
     external fun nativeLoad(path: String): Int
 
     /**
+     * Fast-path load for cached topological order: a single dlopen(RTLD_GLOBAL)
+     * without the RTLD_NOLOAD probe or DT_NEEDED re-parse. Returns 0 on success.
+     */
+    @JvmStatic
+    external fun nativeLoadDirect(path: String): Int
+
+    /**
      * Patch DT_RUNPATH (and DT_RPATH) of an ELF .so to "$ORIGIN"
      * so that DT_NEEDED dependencies resolve from the same directory.
      * Returns true if a RUNPATH/RPATH was found and patched.
@@ -354,6 +361,7 @@ interface ElfNativeOps {
     fun patchRunpath(path: String): Boolean
     fun patchSignals(path: String): Int
     fun nativeLoad(path: String): Int
+    fun nativeLoadDirect(path: String): Int = nativeLoad(path)
     fun patchGot(path: String): Int
     fun getLastFailure(path: String): ElfPatcher.NativeLoadFailure?
     fun clearFailure(path: String)
@@ -365,6 +373,7 @@ object DefaultElfNativeOps : ElfNativeOps {
     override fun patchRunpath(path: String): Boolean = ElfPatcher.patchRunpath(path)
     override fun patchSignals(path: String): Int = ElfPatcher.patchSignals(path)
     override fun nativeLoad(path: String): Int = ElfPatcher.nativeLoad(path)
+    override fun nativeLoadDirect(path: String): Int = ElfPatcher.nativeLoadDirect(path)
     override fun patchGot(path: String): Int = ElfPatcher.patchGot(path)
     override fun getLastFailure(path: String): ElfPatcher.NativeLoadFailure? = ElfPatcher.getLastFailure(path)
     override fun clearFailure(path: String) = ElfPatcher.clearFailure(path)
@@ -688,7 +697,15 @@ object ElfPatchCache {
                 val soFile = iter.next()
                 ops.clearFailure(soFile.absolutePath)
                 val t0 = System.nanoTime()
-                val ret = ops.nativeLoad(soFile.absolutePath)
+                // Warm cache hit: topological order is already known, so skip the
+                // NOLOAD probe + DT_NEEDED re-parse via nativeLoadDirect; fall
+                // back to the full dependency walk if the direct load fails.
+                val ret = if (isCacheValid) {
+                    val direct = ops.nativeLoadDirect(soFile.absolutePath)
+                    if (direct == 0) 0 else ops.nativeLoad(soFile.absolutePath)
+                } else {
+                    ops.nativeLoad(soFile.absolutePath)
+                }
                 val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
                 if (ret == 0) {
                     iter.remove()

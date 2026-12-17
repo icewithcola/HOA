@@ -1,4 +1,6 @@
-# HOA Sensor Control Wire Protocol & Architecture Reference
+# HOA Control Port 8711 — Wire Protocol & Architecture Reference
+
+> Single port, three domains, three separate CLI scripts: `scripts/sensor_ctl.py` (sensors), `scripts/vibrator_ctl.py` (vibrator), `scripts/log_ctl.py` (HiLog private visibility). Skill guide: `.agents/skills/hoa-control/SKILL.md`.
 
 `SensorControlServer` listens on TCP port `8711` by default (configurable via `SensorControlService` intent extra `--ei port <N>` or `MainActivity` toolbar menu, valid range `1024..65535`).
 
@@ -155,7 +157,7 @@ Error:
 ## 6. Cross-Process Delivery Architecture
 
 ```text
-External Client (sensor_ctl.py / curl / TCP)
+External Client (sensor_ctl.py / vibrator_ctl.py / log_ctl.py / curl / TCP)
   │  port 8711
   ▼
 Main Process: SensorControlService -> SensorControlServer -> SensorStateStore

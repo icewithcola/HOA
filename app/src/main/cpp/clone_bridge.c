@@ -118,6 +118,8 @@ int __clone(musl_start_t func, void *stack, int flags, void *arg,
 
 _Noreturn void __musl_bridge_exit(void)
 {
+    extern void __musl_bridge_unregister(void);
+    __musl_bridge_unregister();
     if (bionic_pthread_exit) {
         bionic_pthread_exit(NULL);
     }

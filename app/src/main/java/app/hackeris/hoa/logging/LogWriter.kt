@@ -77,7 +77,6 @@ object LogWriter {
     private val writeQueue = LinkedBlockingQueue<WriteTask>(QUEUE_CAPACITY)
     private val writerStarted = AtomicBoolean(false)
 
-    private val dateFormat = ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     private val timeFormat = ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US) }
 
     fun init(filesDir: File) {
@@ -292,10 +291,41 @@ object LogWriter {
         else -> 2
     }
 
+    // Timestamp formatting cache.
+    //
+    // record() is called for every log line during boot (BootProfiler marks,
+    // native-lib load logs, etc.) and previously formatted two SimpleDateF
+    // patterns per call on the caller's thread.  Cache the formatted second
+    // (the millisecond suffix is appended numerically) so repeated lines
+    // within the same second are a cheap array append.
+    private class SecondPrefix(val second: Long, val prefix: String)
+
+    @Volatile
+    private var cachedSecond: SecondPrefix? = null
+
+    private fun timestampFor(nowMs: Long): String {
+        val second = nowMs / 1000L
+        var cached = cachedSecond
+        if (cached == null || cached.second != second) {
+            val date = Date(second * 1000L)
+            cached = SecondPrefix(second, timeFormat.get()!!.format(date))
+            cachedSecond = cached
+        }
+        // cached.prefix is "yyyy-MM-dd HH:mm:ss.SSS" — replace the millisecond field.
+        val prefix = cached.prefix
+        val base = prefix.substring(0, prefix.length - 3)
+        val millis = (nowMs % 1000L).toInt()
+        return buildString(prefix.length) {
+            append(base)
+            if (millis < 100) append('0')
+            if (millis < 10) append('0')
+            append(millis)
+        }
+    }
+
     private fun record(level: String, tag: String, msg: String, tr: Throwable?) {
         val nowMs = System.currentTimeMillis()
-        val nowDate = Date(nowMs)
-        val timestamp = timeFormat.get()!!.format(nowDate)
+        val timestamp = timestampFor(nowMs)
         val fullMsg = if (tr != null) "$msg\n${throwableToString(tr).trimEnd()}" else msg
         val entry = LogEntry(
             seq = seqCounter.incrementAndGet(),
@@ -317,7 +347,7 @@ object LogWriter {
 
         if (logDir != null) {
             ensureWriterThread()
-            val today = dateFormat.get()!!.format(nowDate)
+            val today = timestamp.substring(0, 10)
             val line = buildString(fullMsg.length + tag.length + 32) {
                 append(timestamp)
                 append(' ')

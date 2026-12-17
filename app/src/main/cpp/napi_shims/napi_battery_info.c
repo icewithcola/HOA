@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef struct {
     int32_t soc;
@@ -224,6 +225,42 @@ static pthread_mutex_t g_cfg_mu = PTHREAD_MUTEX_INITIALIZER;
 static HoaBatteryConfigEntry g_cfg[MAX_BATTERY_CONFIGS];
 static size_t g_cfg_count = 0;
 
+// Battery snapshot TTL cache.
+//
+// Each batteryInfo.* getter used to re-scan /sys/class/power_supply
+// (opendir + ~10 open/read/close) on every property read — a JS screen
+// reading several properties paid ~50 syscalls on the UI thread.  Battery
+// state changes slowly, so a short TTL cache is plenty.
+#define BATTERY_SNAPSHOT_TTL_MS 500
+
+static pthread_mutex_t g_snap_mu = PTHREAD_MUTEX_INITIALIZER;
+static HoaBatterySnapshot g_snap_cache;
+static int64_t g_snap_cached_at_ms = 0;
+static int g_snap_valid = 0;
+
+static int64_t now_monotonic_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
+}
+
+static void get_battery_snapshot(HoaBatterySnapshot *out)
+{
+    int64_t now = now_monotonic_ms();
+    pthread_mutex_lock(&g_snap_mu);
+    if (g_snap_valid && now - g_snap_cached_at_ms < BATTERY_SNAPSHOT_TTL_MS) {
+        *out = g_snap_cache;
+        pthread_mutex_unlock(&g_snap_mu);
+        return;
+    }
+    read_battery_snapshot(&g_snap_cache);
+    g_snap_cached_at_ms = now;
+    g_snap_valid = 1;
+    *out = g_snap_cache;
+    pthread_mutex_unlock(&g_snap_mu);
+}
+
 static napi_value GetBatteryIntProp(napi_env env, napi_callback_info info)
 {
     void *data = NULL;
@@ -232,7 +269,7 @@ static napi_value GetBatteryIntProp(napi_env env, napi_callback_info info)
     int32_t field = 0;
     napi_get_cb_info(env, info, NULL, NULL, NULL, &data);
     field = (int32_t)(intptr_t)data;
-    read_battery_snapshot(&snap);
+    get_battery_snapshot(&snap);
     switch (field) {
         case 0: napi_create_int32(env, snap.soc, &res); break;
         case 1: napi_create_int32(env, snap.charging_status, &res); break;

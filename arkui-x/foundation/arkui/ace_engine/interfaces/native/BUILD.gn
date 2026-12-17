@@ -151,8 +151,11 @@ config("ace_static_ndk_export") {
   visibility = [ ":*" ]
   # libarkui_android.map ends with `local: *`. Export the C API anyway so
   # libace_ndk.z.so's DT_NEEDED lookup can see OH_ArkUI_* from Kuikly.
+  # OH_NativeXComponent_* lives in native_interface_xcomponent.cpp, which is
+  # compiled into the same library; HAPs link it through libace_ndk.z.so.
   ldflags = [
     "-Wl,--export-dynamic-symbol,OH_ArkUI_*",
+    "-Wl,--export-dynamic-symbol,OH_NativeXComponent_*",
     "-Wl,--export-dynamic-symbol,GetArkUIAnyFullNodeAPI",
     "-Wl,--export-dynamic-symbol,GetArkUIDrawableDescriptor",
   ]

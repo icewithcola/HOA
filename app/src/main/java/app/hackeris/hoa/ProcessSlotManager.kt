@@ -182,22 +182,29 @@ object ProcessSlotManager {
         } catch (_: Exception) {
             ""
         }
+        var pidToWait: Int? = null
         if (content.isNotBlank() && !content.startsWith(RESERVED_PREFIX)) {
             val (pid, _) = parsePidAndTimestamp(content.substringBefore(SEPARATOR))
             if (pid != null && pid > 0 && pid != Process.myPid() && isProcessAlive(pid)) {
                 Process.killProcess(pid)
-                val deadline = System.currentTimeMillis() + 300L
-                while (isProcessAlive(pid) && System.currentTimeMillis() < deadline) {
-                    try {
-                        Thread.sleep(20L)
-                    } catch (_: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                        break
-                    }
-                }
+                pidToWait = pid
             }
         }
         lockFile.delete()
+
+        // Wait for the process to die *outside* the @Synchronized monitor so a
+        // 300 ms poll never blocks slot allocation or the UI thread.
+        if (pidToWait != null) {
+            val deadline = System.currentTimeMillis() + 300L
+            while (isProcessAlive(pidToWait) && System.currentTimeMillis() < deadline) {
+                try {
+                    Thread.sleep(20L)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    break
+                }
+            }
+        }
         return true
     }
 
