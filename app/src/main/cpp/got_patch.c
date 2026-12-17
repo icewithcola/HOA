@@ -131,3 +131,87 @@ int elf_patch_got_signal(const char *so_basename,
     dl_iterate_phdr(patch_one_library, &ctx);
     return ctx.patched;
 }
+
+/*
+ * Read the *current* value of a GOT/PLT slot for a symbol in an already
+ * loaded .so.  Used to remember the original resolver before redirecting
+ * the slot, so a shim can chain to the real implementation.
+ */
+struct got_read_ctx {
+    const char *so_basename;
+    const char *sym_name;
+    void *value;
+};
+
+static int read_one_library(struct dl_phdr_info *info, size_t size, void *data)
+{
+    (void)size;
+    struct got_read_ctx *ctx = (struct got_read_ctx *)data;
+
+    const char *name = info->dlpi_name;
+    if (!name || !name[0]) return 0;
+    const char *slash = strrchr(name, '/');
+    const char *basename = slash ? slash + 1 : name;
+    if (strcmp(basename, ctx->so_basename) != 0) return 0;
+
+    uintptr_t base = info->dlpi_addr;
+    const Elf64_Phdr *phdr = info->dlpi_phdr;
+    const Elf64_Dyn *dyn = NULL;
+    for (int i = 0; i < info->dlpi_phnum; i++) {
+        if (phdr[i].p_type == PT_DYNAMIC) {
+            dyn = (const Elf64_Dyn *)(base + phdr[i].p_vaddr);
+            break;
+        }
+    }
+    if (!dyn) return 0;
+
+    const Elf64_Sym *dynsym = NULL;
+    const char *dynstr = NULL;
+    const Elf64_Rela *jmprel = NULL;
+    size_t jmprel_sz = 0;
+    const Elf64_Rela *rela = NULL;
+    size_t rela_sz = 0;
+    for (const Elf64_Dyn *d = dyn; d->d_tag != DT_NULL; d++) {
+        switch (d->d_tag) {
+        case DT_SYMTAB:   dynsym    = (const Elf64_Sym  *)(base + d->d_un.d_ptr); break;
+        case DT_STRTAB:   dynstr    = (const char       *)(base + d->d_un.d_ptr); break;
+        case DT_JMPREL:   jmprel    = (const Elf64_Rela *)(base + d->d_un.d_ptr); break;
+        case DT_PLTRELSZ: jmprel_sz = d->d_un.d_val;                            break;
+        case DT_RELA:     rela      = (const Elf64_Rela *)(base + d->d_un.d_ptr); break;
+        case DT_RELASZ:   rela_sz   = d->d_un.d_val;                              break;
+        }
+    }
+    if (!dynsym || !dynstr) return 0;
+
+    if (jmprel && jmprel_sz) {
+        size_t n = jmprel_sz / sizeof(Elf64_Rela);
+        for (size_t i = 0; i < n; i++) {
+            const char *sym = dynstr + dynsym[ELF64_R_SYM(jmprel[i].r_info)].st_name;
+            if (strcmp(sym, ctx->sym_name) != 0) continue;
+            ctx->value = *(void **)(base + jmprel[i].r_offset);
+            return 1;
+        }
+    }
+    if (rela && rela_sz) {
+        size_t n = rela_sz / sizeof(Elf64_Rela);
+        for (size_t i = 0; i < n; i++) {
+            if (ELF64_R_TYPE(rela[i].r_info) != R_AARCH64_GLOB_DAT) continue;
+            const char *sym = dynstr + dynsym[ELF64_R_SYM(rela[i].r_info)].st_name;
+            if (strcmp(sym, ctx->sym_name) != 0) continue;
+            ctx->value = *(void **)(base + rela[i].r_offset);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void *elf_read_got_symbol(const char *so_basename, const char *sym_name)
+{
+    struct got_read_ctx ctx = {
+        .so_basename = so_basename,
+        .sym_name    = sym_name,
+        .value       = NULL,
+    };
+    dl_iterate_phdr(read_one_library, &ctx);
+    return ctx.value;
+}

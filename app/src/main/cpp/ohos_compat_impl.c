@@ -3391,6 +3391,58 @@ EXPORT uint32_t HMS_Rcp_SetHeaders(Rcp_Request *request, Rcp_Headers *headers)
     return 0;
 }
 
+/*
+ * Requests are allocated by this stub in HMS_Rcp_CreateRequest, but apps
+ * can also write fields (url/method/...) into the struct directly through
+ * cinterop, and may hand a request to DestroyRequest whose url points into
+ * caller-managed memory (not a libb
+ * malloc buffer).  Unconditionally free()ing url therefore aborts inside
+ * scudo ("misaligned pointer when deallocating").  Track which requests this
+ * file allocated and only release those, plus the strdup'ed url when it is
+ * one of our own allocations.
+ */
+typedef struct Rcp_RequestOwnership {
+    Rcp_Request *req;
+    char *owned_url;
+    struct Rcp_RequestOwnership *next;
+} Rcp_RequestOwnership;
+
+static Rcp_RequestOwnership *g_rcp_owned;
+static pthread_mutex_t g_rcp_owned_mu = PTHREAD_MUTEX_INITIALIZER;
+
+static void rcp_owned_add(Rcp_Request *req, char *url)
+{
+    Rcp_RequestOwnership *o =
+        (Rcp_RequestOwnership *)calloc(1, sizeof(*o));
+    if (!o) return;
+    o->req = req;
+    o->owned_url = url;
+    pthread_mutex_lock(&g_rcp_owned_mu);
+    o->next = g_rcp_owned;
+    g_rcp_owned = o;
+    pthread_mutex_unlock(&g_rcp_owned_mu);
+}
+
+static int rcp_owned_take(Rcp_Request *req, char **url_out)
+{
+    int found = 0;
+    pthread_mutex_lock(&g_rcp_owned_mu);
+    Rcp_RequestOwnership **pp = &g_rcp_owned;
+    while (*pp) {
+        Rcp_RequestOwnership *o = *pp;
+        if (o->req == req) {
+            *pp = o->next;
+            if (url_out) *url_out = o->owned_url;
+            free(o);
+            found = 1;
+            break;
+        }
+        pp = &o->next;
+    }
+    pthread_mutex_unlock(&g_rcp_owned_mu);
+    return found;
+}
+
 EXPORT Rcp_Request *HMS_Rcp_CreateRequest(const char *url)
 {
     if (!url) return NULL;
@@ -3402,13 +3454,21 @@ EXPORT Rcp_Request *HMS_Rcp_CreateRequest(const char *url)
     if (!req->url) { free(req); return NULL; }
     req->method = "GET";
     atomic_init(&req->cancelled, false);
+    rcp_owned_add(req, req->url);
     return req;
 }
 
 EXPORT void HMS_Rcp_DestroyRequest(Rcp_Request *request)
 {
     if (!request) return;
-    free(request->url);
+    char *owned_url = NULL;
+    int ours = rcp_owned_take(request, &owned_url);
+    if (!ours) {
+        /* Not allocated by this stub (cinterop-constructed request): the
+         * caller owns the memory, so do not free() anything here. */
+        return;
+    }
+    free(owned_url);
     free(request);
 }
 
