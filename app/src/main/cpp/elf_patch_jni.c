@@ -107,6 +107,10 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     extern int hoa_cxa_probe_install(const char *so_basename);
     hoa_cxa_probe_install(basename);
 
+    /* Apply any runtime inline hooks listed in HOA_HOOK_FILE for this .so. */
+    extern int hoa_hook_apply_for(const char *so_basename);
+    hoa_hook_apply_for(basename);
+
     (*env)->ReleaseStringUTFChars(env, path, cpath);
     return n;
 }

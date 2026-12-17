@@ -128,6 +128,7 @@
      `adb shell am force-stop app.hackeris.hoa && adb shell am start -n app.hackeris.hoa/.DevTestActivity -e installHapPath /data/local/tmp/xxx.hap --ez autoLaunch true`
    - 查 UI 树与截图用 **`hoa-debug-control`**（8714，`scripts/debug_ctl.py`）——**ArkUI 内容在 SurfaceView 内渲染，标准 `uiautomator dump` 看不到内部组件，必须用 8714**。
    - 查隐私 HiLog / 模拟传感器 / 查振动用 **`hoa-control`**（8711，`scripts/log_ctl.py` / `sensor_ctl.py` / `vibrator_ctl.py`）。
+  - 观察 HAP 原生 `.so` 函数入口参数 / 排查 native 崩溃与异常值传参用 **`hoa-native-hook`**（adb + `HOA-HOOK`，`scripts/hook_ctl.py`：`set` / `get` / `clear` / `logs` / `resolve`）。
    - 测不同机型/API 兼容用 **`hoa-deviceinfo-control`**（8713，`scripts/deviceinfo_ctl.py`）。
 
 ---

@@ -296,3 +296,4 @@ HOA 提供原生 HAP 页面调试通道（TCP 8714）：dump 当前页面的 Ark
 - `docs/ARKUI-X_PATCHES.md` — ArkUI-X 源码修改说明
 - `agents/PROGRESS.md` — 项目进展 (早期里程碑与排障记录)
 - `agents/PLAN.md` — 早期技术方案
+- `.agents/skills/hoa-native-hook/SKILL.md` — HAP 原生 .so 运行时 inline hook（控制文件 `files/hoa_hooks.txt`，日志 `HOA-HOOK`，CLI `scripts/hook_ctl.py`）

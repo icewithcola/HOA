@@ -168,6 +168,11 @@
         /* C++ ABI (libc++abi) unifier for HAP .so files */
         hoa_cxa_probe_install;
 
+        /* runtime inline hooks for HAP .so probes */
+        hoa_hook_apply_for;
+        hoa_hook_install;
+        hoa_hook_logger;
+
         /* sigsetjmp — musl jmp_buf layout differs from bionic */
         sigsetjmp;
         siglongjmp;
