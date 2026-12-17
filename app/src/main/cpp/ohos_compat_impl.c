@@ -3344,6 +3344,11 @@ static inline int rcp_ptr_ok(const void *p)
     return v >= 0x10000 && (v & 7) == 0;
 }
 
+/* ktor's getHeaders reads the list returned by HMS_Rcp_GetHeaderEntries with
+ * the nested shape: [entry+0] is the key char*, [entry+8] is a pointer to a
+ * Rcp_HeaderValue, whose [value+0] is the value char* (disassembly at
+ * 0x33f64cc then 0x33f6524 -> 0x33f65d4 dereferences twice). [entry+0x10] is
+ * the next entry pointer. */
 EXPORT Rcp_HeaderEntry *HMS_Rcp_GetHeaderEntries(Rcp_Headers *headers)
 {
     if (!headers) return NULL;
@@ -3356,6 +3361,14 @@ EXPORT Rcp_HeaderEntry *HMS_Rcp_GetHeaderEntries(Rcp_Headers *headers)
         Rcp_HeaderEntry *ne = (Rcp_HeaderEntry *)calloc(1, sizeof(*ne));
         if (!ne) break;
         ne->key = (e->key && rcp_ptr_ok(e->key)) ? strdup(e->key) : NULL;
+        /* ktor's response Headers wrapper is case-insensitive but keys it
+         * stores from getHeaders are used verbatim; its lookups (e.g.
+         * "content-type") are lowercase.  OHOS rcp yields lowercase header
+         * names, so normalize here. */
+        if (ne->key) {
+            for (char *q = ne->key; *q; q++)
+                if (*q >= 'A' && *q <= 'Z') *q = (char)(*q - 'A' + 'a');
+        }
         Rcp_HeaderValue *vtail = NULL;
         int vguard = 0;
         for (Rcp_HeaderValue *v = e->value; v && vguard++ < 256; ) {
@@ -3372,11 +3385,6 @@ EXPORT Rcp_HeaderEntry *HMS_Rcp_GetHeaderEntries(Rcp_Headers *headers)
         if (!copyHead) copyHead = ne;
         else copyTail->next = ne;
         copyTail = ne;
-        if (guard <= 16) {
-            LOGW("GetHeaderEntries: key='%s' val='%s'",
-                 ne->key ? ne->key : "(null)",
-                 (ne->value && ne->value->value) ? ne->value->value : "(null)");
-        }
         e = enext;
     }
     pthread_mutex_unlock(&g_rcp_headers_mu);
@@ -3520,8 +3528,7 @@ static int rcp_owned_take(Rcp_Request *req, char **url_out)
 
 EXPORT Rcp_Request *HMS_Rcp_CreateRequest(const char *url)
 {
-    if (!url) { LOGW("HMS_Rcp_CreateRequest(NULL)"); return NULL; }
-    LOGW("HMS_Rcp_CreateRequest('%s')", url);
+    if (!url) return NULL;
     /* (register) */
     Rcp_Request *req = (Rcp_Request *)calloc(1, sizeof(*req));
     if (!req) return NULL;
@@ -3532,7 +3539,6 @@ EXPORT Rcp_Request *HMS_Rcp_CreateRequest(const char *url)
     req->method = "GET";
     atomic_init(&req->cancelled, false);
     rcp_owned_add(req, req->url);
-    LOGW("HMS_Rcp_CreateRequest -> req=%p url=%p '%s'", (void*)req, (void*)req->url, req->url);
     return req;
 }
 
@@ -3562,8 +3568,6 @@ EXPORT uint32_t HMS_Rcp_SetRequestOnBinaryDataRecvCallback(Rcp_Request *request,
         if (o->req == request) { o->onBinary = cb; o->onBinaryCtx = usrCtx; found = 1; break; }
     }
     pthread_mutex_unlock(&g_rcp_owned_mu);
-    LOGW("Rcp SetOnBinaryDataRecv cb=%p ctx=%p req=%p found=%d", (void*)cb, usrCtx,
-         (void*)request, found);
     return 0;
 }
 
@@ -3805,6 +3809,144 @@ static bool send_all_stream(RcpStream *st, const void *buf, size_t len)
     return true;
 }
 
+
+/* ── HTTP transfer decoding (chunked) + gzip body decompression ─────────
+ *
+ * Real HTTP/1.1 servers (gw.weishi.qq.com) answer with
+ *   Transfer-Encoding: chunked
+ * and/or
+ *   Content-Encoding: gzip
+ * OHOS's Rcp stack hands the *decoded* payload to the caller, so we must do
+ * the transfer decoding ourselves before invoking onBinaryDataReceive.
+ *
+ * gzip is inflated through Android's system libz.so (dlopen) so we don't
+ * have to compile zlib into libohos_compat.so.
+ */
+typedef struct {
+    int (*inflateInit2_)(void *strm, int windowBits, const char *version, int stream_size);
+    int (*inflate)(void *strm, int flush);
+    int (*inflateEnd)(void *strm);
+    int (*inflateReset)(void *strm);
+    int inited;
+} HoaZlib;
+
+static HoaZlib g_zl;
+static pthread_mutex_t g_zl_mu = PTHREAD_MUTEX_INITIALIZER;
+
+/* z_stream layout is stable ABI across zlib versions (aarch64): */
+typedef struct {
+    const unsigned char *next_in;
+    unsigned int avail_in;
+    unsigned long total_in;
+    unsigned char *next_out;
+    unsigned int avail_out;
+    unsigned long total_out;
+    const char *msg;
+    void *state;
+    void *(*zalloc)(void *, unsigned int, unsigned int);
+    void (*zfree)(void *, void *);
+    void *opaque;
+    int data_type;
+    unsigned long adler;
+    unsigned long reserved;
+} HoaZStream;
+
+static void hoa_zlib_init(void)
+{
+    if (g_zl.inited) return;
+    pthread_mutex_lock(&g_zl_mu);
+    if (!g_zl.inited) {
+        void *h = dlopen("libz.so", RTLD_NOW | RTLD_GLOBAL);
+        if (h) {
+            g_zl.inflateInit2_ = (int (*)(void *, int, const char *, int))dlsym(h, "inflateInit2_");
+            g_zl.inflate = (int (*)(void *, int))dlsym(h, "inflate");
+            g_zl.inflateEnd = (int (*)(void *))dlsym(h, "inflateEnd");
+            g_zl.inflateReset = (int (*)(void *))dlsym(h, "inflateReset");
+        }
+        g_zl.inited = 1;
+    }
+    pthread_mutex_unlock(&g_zl_mu);
+}
+
+/* gunzip len bytes at in; returns malloc'ed buffer and sets *outLen, or NULL. */
+static char *hoa_gunzip(const char *in, size_t len, size_t *outLen)
+{
+    if (outLen) *outLen = 0;
+    hoa_zlib_init();
+    if (!g_zl.inflateInit2_ || !g_zl.inflate || !g_zl.inflateEnd) return NULL;
+    HoaZStream zs;
+    memset(&zs, 0, sizeof(zs));
+    /* 16 + MAX_WBITS = 15 -> gzip only (windowBits 47 accepts gzip+zlib) */
+    if (g_zl.inflateInit2_(&zs, 47, "1.2.11", (int)sizeof(HoaZStream)) != 0) return NULL;
+    size_t cap = len * 4 + 4096;
+    if (cap < 8192) cap = 8192;
+    char *out = (char *)malloc(cap + 1);
+    if (!out) { g_zl.inflateEnd(&zs); return NULL; }
+    zs.next_in = (const unsigned char *)in;
+    zs.avail_in = (unsigned int)len;
+    size_t total = 0;
+    for (;;) {
+        if (total == cap) {
+            if (cap > 64u * 1024u * 1024u) { free(out); g_zl.inflateEnd(&zs); return NULL; }
+            cap *= 2;
+            char *no = (char *)realloc(out, cap + 1);
+            if (!no) { free(out); g_zl.inflateEnd(&zs); return NULL; }
+            out = no;
+        }
+        zs.next_out = (unsigned char *)out + total;
+        zs.avail_out = (unsigned int)(cap - total);
+        int rc = g_zl.inflate(&zs, 0 /* Z_NO_FLUSH */);
+        total = (size_t)zs.total_out;
+        if (rc == 1 /* Z_STREAM_END */) break;
+        if (rc == 0 /* Z_OK */) continue;
+        if (rc == -5 /* Z_BUF_ERROR */ && zs.avail_in == 0) break;
+        free(out); g_zl.inflateEnd(&zs); return NULL;
+    }
+    g_zl.inflateEnd(&zs);
+    out[total] = '\0';
+    if (outLen) *outLen = total;
+    return out;
+}
+
+/* Decode HTTP/1.1 chunked body.  Returns malloc'ed buffer, sets *outLen. */
+static char *hoa_dechunk(const char *in, size_t len, size_t *outLen)
+{
+    if (outLen) *outLen = 0;
+    char *out = (char *)malloc(len + 1);
+    if (!out) return NULL;
+    size_t o = 0, p = 0;
+    while (p + 1 < len) {
+        /* chunk size line (hex, optional ;ext) */
+        size_t lineEnd = p;
+        while (lineEnd < len && in[lineEnd] != '\r' && in[lineEnd] != '\n') lineEnd++;
+        if (lineEnd == p) break;
+        size_t chunkSize = 0;
+        for (size_t i = p; i < lineEnd; i++) {
+            char c = in[i];
+            int v;
+            if (c >= '0' && c <= '9') v = c - '0';
+            else if (c >= 'a' && c <= 'f') v = c - 'a' + 10;
+            else if (c >= 'A' && c <= 'F') v = c - 'A' + 10;
+            else break; /* ';' or garbage */
+            chunkSize = chunkSize * 16 + (size_t)v;
+        }
+        p = lineEnd;
+        if (p + 1 < len && in[p] == '\r' && in[p + 1] == '\n') p += 2;
+        else if (p < len && in[p] == '\n') p += 1;
+        if (chunkSize == 0) break; /* last chunk */
+        if (p + chunkSize > len) chunkSize = len - p;
+        memcpy(out + o, in + p, chunkSize);
+        o += chunkSize;
+        p += chunkSize;
+        if (p + 1 < len && in[p] == '\r' && in[p + 1] == '\n') p += 2;
+        else if (p < len && in[p] == '\n') p += 1;
+    }
+    if (o == 0) { free(out); return NULL; }
+    out[o] = '\0';
+    if (outLen) *outLen = o;
+    return out;
+}
+
 EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *request, uint32_t *errCode)
 {
     if (!session || !request) {
@@ -3924,8 +4066,6 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
         method = "GET";
     }
     uint32_t bodyLen = (content && content->data.buffer) ? content->data.length : 0;
-    LOGW("Rcp fetch %s %s:%s bodyLen=%u hdrs=%p content=%p", method, host, port, bodyLen,
-         (void*)headers, (void*)content);
     char reqHdr[4096];
     size_t hlen = 0;
     bool hdrOk = append_hdr(reqHdr, sizeof(reqHdr), &hlen,
@@ -3983,14 +4123,6 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
     raw[rawLen] = '\0';
 
     /* Parse HTTP status & headers */
-    if (rawLen > 0) {
-        char peek[160];
-        size_t n = rawLen < sizeof(peek) - 1 ? rawLen : sizeof(peek) - 1;
-        memcpy(peek, raw, n); peek[n] = 0;
-        for (size_t i = 0; i < n; i++)
-            if (peek[i] == '\r' || peek[i] == '\n') peek[i] = '|';
-        LOGW("Rcp resp %zu bytes for %s: %s", rawLen, req_url, peek);
-    }
     const char *hdrEnd = strstr(raw, "\r\n\r\n");
     size_t bodyOff = hdrEnd ? (size_t)(hdrEnd - raw + 4) : rawLen;
     int statusCode = 0;
@@ -4033,10 +4165,39 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
     }
 
     size_t respBodyLen = rawLen > bodyOff ? (rawLen - bodyOff) : 0;
-    char *bodyCopy = (char *)malloc(respBodyLen + 1);
+    char *bodyRaw = (char *)malloc(respBodyLen + 1);
+    if (bodyRaw) {
+        if (respBodyLen > 0) memcpy(bodyRaw, raw + bodyOff, respBodyLen);
+        bodyRaw[respBodyLen] = '\0';
+    }
+    /* transfer decoding: chunked */
+    if (bodyRaw && resp->headers) {
+        Rcp_HeaderValue *te = HMS_Rcp_GetHeaderValue(resp->headers, "Transfer-Encoding");
+        if (te && te->value && strcasestr(te->value, "chunked")) {
+            size_t decLen = 0;
+            char *dec = hoa_dechunk(bodyRaw, respBodyLen, &decLen);
+            if (dec) {
+                free(bodyRaw);
+                bodyRaw = dec;
+                respBodyLen = decLen;
+            }
+        }
+    }
+    /* content decoding: gzip */
+    if (bodyRaw && respBodyLen > 2 && resp->headers) {
+        Rcp_HeaderValue *ce = HMS_Rcp_GetHeaderValue(resp->headers, "Content-Encoding");
+        if (ce && ce->value && strcasestr(ce->value, "gzip")) {
+            size_t gunLen = 0;
+            char *gun = hoa_gunzip(bodyRaw, respBodyLen, &gunLen);
+            if (gun) {
+                free(bodyRaw);
+                bodyRaw = gun;
+                respBodyLen = gunLen;
+            }
+        }
+    }
+    char *bodyCopy = bodyRaw;
     if (bodyCopy) {
-        if (respBodyLen > 0) memcpy(bodyCopy, raw + bodyOff, respBodyLen);
-        bodyCopy[respBodyLen] = '\0';
         resp->body.buffer = bodyCopy;
         resp->body.length = (uint32_t)respBodyLen;
         {
@@ -4051,8 +4212,6 @@ EXPORT Rcp_Response *HMS_Rcp_FetchSync(Rcp_Session *session, Rcp_Request *reques
                  * the data pointer).  Passing (data, len) directly made the
                  * lambda read arbitrary bytes as the length. */
                 Rcp_Buffer rb = { bodyCopy, (uint32_t)respBodyLen };
-                LOGW("Rcp onBin cb=%p ctx=%p buf=%p data=%p len=%zu", (void*)onBin,
-                     binCtx, (void*)&rb, (void*)bodyCopy, respBodyLen);
                 onBin(binCtx, (const char *)&rb, (uint32_t)respBodyLen);
             }
         }
@@ -4074,8 +4233,6 @@ static void *rcp_async_thread(void *arg)
     uint32_t err = 0;
     Rcp_Response *resp = HMS_Rcp_FetchSync(task->session, task->request, &err);
     if (task->cb.responseCallback) {
-        LOGW("Rcp async cb=%p usrCtx=%p resp=%p err=%u",
-             (void*)task->cb.responseCallback, task->cb.usrCtx, (void*)resp, err);
         task->cb.responseCallback(task->cb.usrCtx, resp, err);
     } else if (resp) {
         rcp_destroy_response_impl(resp);

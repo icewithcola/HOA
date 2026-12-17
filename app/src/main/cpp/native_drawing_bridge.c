@@ -40,6 +40,8 @@
 #define LOGD(...) ((void)0)
 #endif
 
+#include "native_drawing_rosen_bridge.h"
+
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
@@ -528,7 +530,10 @@ typedef struct {
     bool isLayer;
 } HoaCanvasState;
 
+#define HOA_CANVAS_MAGIC 0x484F4143u /* "HOAC" */
+
 typedef struct OH_Drawing_Canvas {
+    uint32_t magic;
     OH_Drawing_Bitmap *bitmap;
     OH_Drawing_Bitmap *ownedBitmap; /* for PixelMap or Surface backed canvas */
 #define HOA_LAYER_CACHE_SIZE 4
@@ -4747,6 +4752,61 @@ static inline HoaCanvasState *canvas_top(OH_Drawing_Canvas *c)
     return &c->stack[c->stackDepth - 1];
 }
 
+/*
+ * Foreign (Rosen) canvas detection.
+ *
+ * Apps that draw through the ArkUI NDK custom-event draw callback receive a
+ * pointer from OH_ArkUI_DrawContext_GetCanvas(), which in ArkUI-X is a
+ * OHOS::Rosen::Drawing::Canvas* rather than one of HOA's canvases.  On real
+ * OHOS OH_Drawing_Canvas IS that same type, so the app can legitimately pass
+ * it to OH_Drawing_* functions.  We tag our own objects with a leading magic
+ * word and forward every other pointer to the Rosen bridge (which resolves
+ * the CoreCanvas C++ methods from libarkui_android.so).
+ */
+static inline bool canvas_is_ours(const OH_Drawing_Canvas *c)
+{
+    return c && c->magic == HOA_CANVAS_MAGIC;
+}
+
+static inline bool canvas_is_foreign(const OH_Drawing_Canvas *c)
+{
+    return c && c->magic != HOA_CANVAS_MAGIC;
+}
+
+/* Build a temporary Rosen Path from a HOA OH_Drawing_Path for forwarding. */
+static void *rosen_path_from_hoa_path(const OH_Drawing_Path *p)
+{
+    void *rp = hoa_rosen_path_new();
+    if (!rp) return NULL;
+    hoa_rosen_path_build(rp, p->verbs, (int32_t)p->verbCount,
+                         p->points, (int32_t)p->pointCount, p->fillType);
+    return rp;
+}
+
+/* Extract paint state from a HOA Pen/Brush for forwarding to a Rosen canvas. */
+static inline void forward_pen(OH_Drawing_Canvas *c, const OH_Drawing_Pen *p)
+{
+    if (!p) return;
+    uint32_t col = p->color;
+    if (p->alphaF >= 0.0f && p->alphaF <= 1.0f) {
+        uint32_t a = (uint32_t)(p->alphaF * 255.0f + 0.5f);
+        col = (col & 0x00FFFFFFu) | (a << 24);
+    }
+    hoa_rosen_attach_pen(c, col, p->antiAlias, p->blendMode, p->width,
+                         p->cap, p->join, p->miter);
+}
+
+static inline void forward_brush(OH_Drawing_Canvas *c, const OH_Drawing_Brush *b)
+{
+    if (!b) return;
+    uint32_t col = b->color;
+    if (b->alphaF >= 0.0f && b->alphaF <= 1.0f) {
+        uint32_t a = (uint32_t)(b->alphaF * 255.0f + 0.5f);
+        col = (col & 0x00FFFFFFu) | (a << 24);
+    }
+    hoa_rosen_attach_brush(c, col, b->antiAlias, b->blendMode);
+}
+
 static void canvas_get_dev_clip(OH_Drawing_Canvas *c, int32_t *x0, int32_t *y0, int32_t *x1, int32_t *y1)
 {
     if (!c || !c->bitmap) { *x0 = *y0 = *x1 = *y1 = 0; return; }
@@ -5014,6 +5074,7 @@ OH_Drawing_Canvas *OH_Drawing_CanvasCreate(void)
 {
     OH_Drawing_Canvas *c = (OH_Drawing_Canvas *)calloc(1, sizeof(*c));
     if (c) {
+        c->magic = HOA_CANVAS_MAGIC;
         c->stackDepth = 1;
         mat_identity(&c->stack[0].matrix);
     }
@@ -5064,6 +5125,7 @@ void OH_Drawing_CanvasBind(OH_Drawing_Canvas *c, OH_Drawing_Bitmap *b)
 void OH_Drawing_CanvasAttachPen(OH_Drawing_Canvas *c, const OH_Drawing_Pen *p)
 {
     if (!c || !p) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { forward_pen(c, p); return; }
     pen_copy_into(&c->pen, p);
     c->hasPen = true;
 }
@@ -5071,6 +5133,7 @@ void OH_Drawing_CanvasAttachPen(OH_Drawing_Canvas *c, const OH_Drawing_Pen *p)
 void OH_Drawing_CanvasDetachPen(OH_Drawing_Canvas *c)
 {
     if (!c) return;
+    if (canvas_is_foreign(c)) { hoa_rosen_detach_pen(c); return; }
     pen_release_owned(&c->pen);
     c->hasPen = false;
 }
@@ -5078,6 +5141,7 @@ void OH_Drawing_CanvasDetachPen(OH_Drawing_Canvas *c)
 void OH_Drawing_CanvasAttachBrush(OH_Drawing_Canvas *c, const OH_Drawing_Brush *b)
 {
     if (!c || !b) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { forward_brush(c, b); return; }
     brush_copy_into(&c->brush, b);
     c->hasBrush = true;
 }
@@ -5085,13 +5149,16 @@ void OH_Drawing_CanvasAttachBrush(OH_Drawing_Canvas *c, const OH_Drawing_Brush *
 void OH_Drawing_CanvasDetachBrush(OH_Drawing_Canvas *c)
 {
     if (!c) return;
+    if (canvas_is_foreign(c)) { hoa_rosen_detach_brush(c); return; }
     brush_release_owned(&c->brush);
     c->hasBrush = false;
 }
 
 void OH_Drawing_CanvasSave(OH_Drawing_Canvas *c)
 {
-    if (!c || c->stackDepth >= HOA_CANVAS_MAX_STACK) return;
+    if (!c) return;
+    if (canvas_is_foreign(c)) { hoa_rosen_save(c); return; }
+    if (c->stackDepth >= HOA_CANVAS_MAX_STACK) return;
     HoaCanvasState *prev = &c->stack[c->stackDepth - 1];
     HoaCanvasState *next = &c->stack[c->stackDepth];
     memset(next, 0, sizeof(*next));
@@ -5104,7 +5171,13 @@ void OH_Drawing_CanvasSave(OH_Drawing_Canvas *c)
 
 void OH_Drawing_CanvasSaveLayer(OH_Drawing_Canvas *c, const OH_Drawing_Rect *bounds, const OH_Drawing_Brush *brush)
 {
-    if (!c || c->stackDepth >= HOA_CANVAS_MAX_STACK) return;
+    if (!c) return;
+    if (canvas_is_foreign(c)) {
+        if (brush) forward_brush(c, brush);
+        hoa_rosen_save_layer(c);
+        return;
+    }
+    if (c->stackDepth >= HOA_CANVAS_MAX_STACK) return;
     OH_Drawing_CanvasSave(c);
     HoaCanvasState *st = canvas_top(c);
     if (c->bitmap && c->bitmap->width > 0 && c->bitmap->height > 0) {
@@ -5153,7 +5226,9 @@ void OH_Drawing_CanvasSaveLayer(OH_Drawing_Canvas *c, const OH_Drawing_Rect *bou
 
 void OH_Drawing_CanvasRestore(OH_Drawing_Canvas *c)
 {
-    if (!c || c->stackDepth <= 1) return;
+    if (!c) return;
+    if (canvas_is_foreign(c)) { hoa_rosen_restore(c); return; }
+    if (c->stackDepth <= 1) return;
     HoaCanvasState *st = canvas_top(c);
     if (st->isLayer) {
         OH_Drawing_Bitmap *layer = st->layerBitmap;
@@ -5250,36 +5325,51 @@ void OH_Drawing_CanvasRestoreToCount(OH_Drawing_Canvas *c, uint32_t saveCount)
     }
 }
 
-int32_t OH_Drawing_CanvasGetWidth(OH_Drawing_Canvas *c) { return (c && c->bitmap) ? (int32_t)c->bitmap->width : 0; }
-int32_t OH_Drawing_CanvasGetHeight(OH_Drawing_Canvas *c) { return (c && c->bitmap) ? (int32_t)c->bitmap->height : 0; }
+int32_t OH_Drawing_CanvasGetWidth(OH_Drawing_Canvas *c)
+{
+    if (!c) return 0;
+    if (canvas_is_foreign(c)) return hoa_rosen_get_width(c);
+    return c->bitmap ? (int32_t)c->bitmap->width : 0;
+}
+int32_t OH_Drawing_CanvasGetHeight(OH_Drawing_Canvas *c)
+{
+    if (!c) return 0;
+    if (canvas_is_foreign(c)) return hoa_rosen_get_height(c);
+    return c->bitmap ? (int32_t)c->bitmap->height : 0;
+}
 
 void OH_Drawing_CanvasTranslate(OH_Drawing_Canvas *c, float dx, float dy)
 {
     if (!c) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { hoa_rosen_translate(c, dx, dy); return; }
     OH_Drawing_MatrixPreTranslate(&canvas_top(c)->matrix, dx, dy);
 }
 
 void OH_Drawing_CanvasScale(OH_Drawing_Canvas *c, float sx, float sy)
 {
     if (!c) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { hoa_rosen_scale(c, sx, sy); return; }
     OH_Drawing_MatrixPreScale(&canvas_top(c)->matrix, sx, sy, 0.0f, 0.0f);
 }
 
 void OH_Drawing_CanvasRotate(OH_Drawing_Canvas *c, float degrees, float px, float py)
 {
     if (!c) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { hoa_rosen_rotate(c, degrees, px, py); return; }
     OH_Drawing_MatrixPreRotate(&canvas_top(c)->matrix, degrees, px, py);
 }
 
 void OH_Drawing_CanvasSkew(OH_Drawing_Canvas *c, float sx, float sy)
 {
     if (!c) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { hoa_rosen_skew(c, sx, sy); return; }
     OH_Drawing_MatrixPreSkew(&canvas_top(c)->matrix, sx, sy, 0.0f, 0.0f);
 }
 
 void OH_Drawing_CanvasConcatMatrix(OH_Drawing_Canvas *c, OH_Drawing_Matrix *m)
 {
     if (!c || !m) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { hoa_rosen_concat_matrix(c, m->m); return; }
     OH_Drawing_MatrixPreConcat(&canvas_top(c)->matrix, m);
 }
 
@@ -5292,6 +5382,7 @@ void OH_Drawing_CanvasSetMatrix(OH_Drawing_Canvas *c, OH_Drawing_Matrix *m)
 void OH_Drawing_CanvasResetMatrix(OH_Drawing_Canvas *c)
 {
     if (!c) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { hoa_rosen_reset_matrix(c); return; }
     mat_identity(&canvas_top(c)->matrix);
 }
 
@@ -5303,8 +5394,12 @@ void OH_Drawing_CanvasGetTotalMatrix(OH_Drawing_Canvas *c, OH_Drawing_Matrix *m)
 
 void OH_Drawing_CanvasClipRect(OH_Drawing_Canvas *c, const OH_Drawing_Rect *rect, int32_t clipOp, bool doAntiAlias)
 {
-    (void)doAntiAlias;
     if (!c || !rect) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) {
+        hoa_rosen_clip_rect(c, rect->left, rect->top, rect->right, rect->bottom,
+                            clipOp, doAntiAlias);
+        return;
+    }
     HoaCanvasState *st = canvas_top(c);
     OH_Drawing_Rect devR;
     OH_Drawing_MatrixMapRect(&st->matrix, rect, &devR);
@@ -5342,6 +5437,14 @@ void OH_Drawing_CanvasClipRoundRect(OH_Drawing_Canvas *c, const OH_Drawing_Round
 void OH_Drawing_CanvasClipPath(OH_Drawing_Canvas *c, const OH_Drawing_Path *p, int32_t clipOp, bool aa)
 {
     if (!c || !p) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) {
+        void *rp = rosen_path_from_hoa_path(p);
+        if (rp) {
+            hoa_rosen_clip_path(c, rp, clipOp, aa);
+            hoa_rosen_path_free(rp);
+        }
+        return;
+    }
     OH_Drawing_Rect b;
     OH_Drawing_PathGetBounds((OH_Drawing_Path *)p, &b);
     OH_Drawing_CanvasClipRect(c, &b, clipOp, aa);
@@ -5441,7 +5544,9 @@ int32_t OH_Drawing_CanvasIsOpaque(const OH_Drawing_Canvas *c, bool *isOpaque)
 
 void OH_Drawing_CanvasClear(OH_Drawing_Canvas *c, uint32_t color)
 {
-    if (!c || !c->bitmap || !c->bitmap->pixels) return;
+    if (!c) return;
+    if (canvas_is_foreign(c)) { hoa_rosen_clear(c, color); return; }
+    if (!c->bitmap || !c->bitmap->pixels) return;
     int32_t cl, ct, cr, cb;
     canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
     for (int32_t y = ct; y < cb; y++) {
@@ -5452,6 +5557,7 @@ void OH_Drawing_CanvasClear(OH_Drawing_Canvas *c, uint32_t color)
 int32_t OH_Drawing_CanvasDrawColor(OH_Drawing_Canvas *c, uint32_t color, int32_t blendMode)
 {
     if (!c) return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    if (canvas_is_foreign(c)) { hoa_rosen_draw_color(c, color, blendMode); return OH_DRAWING_SUCCESS; }
     if (!c->bitmap || !c->bitmap->pixels) return OH_DRAWING_SUCCESS;
     int32_t cl, ct, cr, cb;
     canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
@@ -5518,6 +5624,7 @@ void OH_Drawing_CanvasDrawPoints(OH_Drawing_Canvas *c, int32_t mode, uint32_t co
 void OH_Drawing_CanvasDrawLine(OH_Drawing_Canvas *c, float x1, float y1, float x2, float y2)
 {
     if (!c) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) { hoa_rosen_draw_line(c, x1, y1, x2, y2); return; }
     if (!c->bitmap || !c->bitmap->pixels || !c->hasPen) return;
     OH_Drawing_Point2D pts[2] = {{x1, y1}, {x2, y2}};
     OH_Drawing_MatrixMapPoints(&canvas_top(c)->matrix, pts, pts, 2);
@@ -5529,6 +5636,14 @@ void OH_Drawing_CanvasDrawLine(OH_Drawing_Canvas *c, float x1, float y1, float x
 void OH_Drawing_CanvasDrawPath(OH_Drawing_Canvas *c, const OH_Drawing_Path *p)
 {
     if (!c || !p) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) {
+        void *rp = rosen_path_from_hoa_path(p);
+        if (rp) {
+            hoa_rosen_draw_path(c, rp);
+            hoa_rosen_path_free(rp);
+        }
+        return;
+    }
     if (!c->bitmap || !c->bitmap->pixels || (!c->hasBrush && !c->hasPen)) return;
     HoaFlatPath fp;
     flatten_path(p, &canvas_top(c)->matrix, 16, &fp);
@@ -5540,6 +5655,10 @@ void OH_Drawing_CanvasDrawPath(OH_Drawing_Canvas *c, const OH_Drawing_Path *p)
 void OH_Drawing_CanvasDrawRect(OH_Drawing_Canvas *c, const OH_Drawing_Rect *rect)
 {
     if (!c || !rect) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) {
+        hoa_rosen_draw_rect(c, rect->left, rect->top, rect->right, rect->bottom);
+        return;
+    }
     if (!c->bitmap || !c->bitmap->pixels || (!c->hasBrush && !c->hasPen)) return;
     bool stays = false;
     OH_Drawing_MatrixRectStaysRect(&canvas_top(c)->matrix, &stays);
@@ -5579,6 +5698,11 @@ void OH_Drawing_CanvasDrawRect(OH_Drawing_Canvas *c, const OH_Drawing_Rect *rect
 void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas *c, const OH_Drawing_RoundRect *rr)
 {
     if (!c || !rr) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) {
+        hoa_rosen_draw_round_rect(c, rr->rect.left, rr->rect.top, rr->rect.right, rr->rect.bottom,
+                                  rr->radii[0].x, rr->radii[0].y);
+        return;
+    }
     OH_Drawing_Path *p = OH_Drawing_PathCreate();
     if (!p) return;
     OH_Drawing_PathAddRoundRect(p, rr, PATH_DIRECTION_CW);
@@ -5606,6 +5730,7 @@ void OH_Drawing_CanvasDrawCircle(OH_Drawing_Canvas *c, const OH_Drawing_Point *c
         if (!c || !center) set_err(OH_DRAWING_ERROR_INVALID_PARAMETER);
         return;
     }
+    if (canvas_is_foreign(c)) { hoa_rosen_draw_circle(c, center->x, center->y, radius); return; }
     OH_Drawing_Path *p = OH_Drawing_PathCreate();
     if (!p) return;
     OH_Drawing_PathAddCircle(p, center->x, center->y, radius, PATH_DIRECTION_CW);
@@ -5616,6 +5741,10 @@ void OH_Drawing_CanvasDrawCircle(OH_Drawing_Canvas *c, const OH_Drawing_Point *c
 void OH_Drawing_CanvasDrawOval(OH_Drawing_Canvas *c, const OH_Drawing_Rect *rect)
 {
     if (!c || !rect) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return; }
+    if (canvas_is_foreign(c)) {
+        hoa_rosen_draw_oval(c, rect->left, rect->top, rect->right, rect->bottom);
+        return;
+    }
     OH_Drawing_Path *p = OH_Drawing_PathCreate();
     if (!p) return;
     OH_Drawing_PathAddOval(p, rect, PATH_DIRECTION_CW);
@@ -5645,6 +5774,11 @@ int32_t OH_Drawing_CanvasDrawArcWithCenter(OH_Drawing_Canvas *c, const OH_Drawin
 
 void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas *c, const OH_Drawing_Rect *rect, float startAngle, float sweepAngle)
 {
+    if (c && rect && canvas_is_foreign(c)) {
+        hoa_rosen_draw_arc(c, rect->left, rect->top, rect->right, rect->bottom,
+                           startAngle, sweepAngle);
+        return;
+    }
     OH_Drawing_CanvasDrawArcWithCenter(c, rect, startAngle, sweepAngle, false);
 }
 

@@ -337,17 +337,42 @@ target_include_directories(hoa_debug PRIVATE ${HOA_DEBUG_INCLUDES})
 target_link_libraries(hoa_debug PRIVATE dl log)
 
 # libnative_drawing.so — OHOS 2D Drawing C NDK bridge + stubs
+#
+# native_drawing_rosen_bridge.cpp forwards OH_Drawing_Canvas calls that arrive
+# with a foreign ArkUI-X Rosen Drawing::Canvas (from OH_ArkUI_DrawContext_GetCanvas)
+# onto its CoreCanvas C++ methods in libarkui_android.so (see the header for
+# the full story).  It compiles against the Rosen headers in arkui-x/.
+set(HOA_ROSEN_DRAWING_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../arkui-x/foundation/graphic/graphic_2d)
+set(HOA_ARKUI_X_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../arkui-x)
+
 add_library(native_drawing SHARED
     src/main/cpp/native_drawing_bridge.c
     src/main/cpp/native_drawing_stubs.c
+    src/main/cpp/native_drawing_rosen_bridge.cpp
 )
 
 set_target_properties(native_drawing PROPERTIES
     OUTPUT_NAME "native_drawing"
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED ON
     LINK_FLAGS "-Wl,-soname,libnative_drawing.so"
 )
 
-target_link_libraries(native_drawing PRIVATE log m)
+target_include_directories(native_drawing PRIVATE
+    ${HOA_ROSEN_DRAWING_ROOT}/rosen/modules/2d_graphics/include
+    ${HOA_ROSEN_DRAWING_ROOT}/rosen/modules/2d_graphics/src
+    ${HOA_ROSEN_DRAWING_ROOT}/rosen/modules/2d_graphics/src/drawing
+    ${HOA_ROSEN_DRAWING_ROOT}/rosen/modules/2d_graphics/src/drawing/engine_adapter
+    ${HOA_ROSEN_DRAWING_ROOT}/rosen/modules/render_service_base/include
+    ${HOA_ARKUI_X_ROOT}/third_party/skia/m133
+    ${HOA_ARKUI_X_ROOT}/third_party/bounds_checking_function/include
+)
+
+# Link against libarkui_android.so so the Rosen Drawing::* C++ methods used by
+# native_drawing_rosen_bridge.cpp resolve at link time (the .so is present in
+# the APK and loaded by every HAP process anyway).
+target_link_directories(native_drawing PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(native_drawing PRIVATE arkui_android log m)
 
 # libnative_display_manager.so — OHOS DisplayManager C NDK + Android DisplayMetrics JNI bridge
 add_library(native_display_manager SHARED src/main/cpp/native_display_manager_bridge.c)
