@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
+#include <time.h>
 
 #define LOG_TAG "HOA-NETCONN"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
@@ -42,6 +43,18 @@ int32_t OH_NetConn_HasDefaultNet(int32_t *hasDefaultNet)
     if (!hasDefaultNet) {
         return 2100001; /* NETMANAGER_ERR_INVALID_PARAMETER */
     }
+    // Net state is polled by some HAPs and the JNI path costs an
+    // Attach/Detach pair on native threads plus a ConnectivityManager binder
+    // round-trip per call.  Cache the answer for a short window.
+    static int64_t cached_at_ms = -1;
+    static int32_t cached_value = 1;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    int64_t now_ms = (int64_t)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
+    if (cached_at_ms >= 0 && now_ms - cached_at_ms < 1000LL) {
+        *hasDefaultNet = cached_value;
+        return 0;
+    }
     if (g_jvm && g_bridge_cls && g_has_default_net_mid) {
         JNIEnv *env = NULL;
         int attached = 0;
@@ -65,6 +78,8 @@ int32_t OH_NetConn_HasDefaultNet(int32_t *hasDefaultNet)
             if (attached) {
                 (*g_jvm)->DetachCurrentThread(g_jvm);
             }
+            cached_value = *hasDefaultNet;
+            cached_at_ms = now_ms;
             return 0;
         }
     }

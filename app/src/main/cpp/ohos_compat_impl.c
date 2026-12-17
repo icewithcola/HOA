@@ -495,6 +495,47 @@ struct vsync_post_item {
 };
 static struct vsync_post_item *g_post_head = NULL;
 
+// ── Preallocated post pool ──
+//
+// schedule_vsync used to malloc() a post item (and vsync_retain()'s mutex
+// pair) on every frame; free-list them instead.  Also coalesce the wake-pipe
+// write: if a wake is already pending, no need to write another byte.
+#define VSYNC_POST_POOL_SIZE 64
+static struct vsync_post_item g_post_pool[VSYNC_POST_POOL_SIZE];
+static struct vsync_post_item *g_post_free = NULL;
+static int g_post_pool_init = 0;
+static int g_wake_pending = 0;
+
+// Both helpers must be called with g_vsync_mu held.
+// The pool is fixed-size; when exhausted we fall back to malloc/free so the
+// frame path never fails just because more than 64 vsyncs are queued.
+static struct vsync_post_item *vsync_post_alloc_locked(void)
+{
+    if (!g_post_pool_init) {
+        for (int i = 0; i < VSYNC_POST_POOL_SIZE - 1; i++)
+            g_post_pool[i].next = &g_post_pool[i + 1];
+        g_post_pool[VSYNC_POST_POOL_SIZE - 1].next = NULL;
+        g_post_free = &g_post_pool[0];
+        g_post_pool_init = 1;
+    }
+    struct vsync_post_item *it = g_post_free;
+    if (it) {
+        g_post_free = it->next;
+        return it;
+    }
+    return (struct vsync_post_item *)malloc(sizeof(*it));
+}
+
+static void vsync_post_free_locked(struct vsync_post_item *it)
+{
+    if (it >= &g_post_pool[0] && it < &g_post_pool[VSYNC_POST_POOL_SIZE]) {
+        it->next = g_post_free;
+        g_post_free = it;
+    } else {
+        free(it);
+    }
+}
+
 static void vsync_retain(struct OH_NativeVSync *v)
 {
     pthread_mutex_lock(&v->mu);
@@ -587,6 +628,7 @@ static int on_wake_pipe(int fd, int events, void *data)
     pthread_mutex_lock(&g_vsync_mu);
     struct vsync_post_item *list = g_post_head;
     g_post_head = NULL;
+    g_wake_pending = 0;
     AChoreographer *ch = g_choreographer;
     pthread_mutex_unlock(&g_vsync_mu);
 
@@ -600,7 +642,9 @@ static int on_wake_pipe(int fd, int events, void *data)
             int64_t ns = (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec;
             dispatch_vsync_frame(ns, list->vsync);
         }
-        free(list);
+        pthread_mutex_lock(&g_vsync_mu);
+        vsync_post_free_locked(list);
+        pthread_mutex_unlock(&g_vsync_mu);
         list = next;
     }
     return 1;
@@ -641,7 +685,9 @@ static void *vsync_timer_thread(void *arg)
             if (list->vsync) {
                 dispatch_vsync_frame(now_ns, list->vsync);
             }
-            free(list);
+            pthread_mutex_lock(&g_vsync_mu);
+            vsync_post_free_locked(list);
+            pthread_mutex_unlock(&g_vsync_mu);
             list = next;
         }
     }
@@ -720,22 +766,33 @@ static void ensure_vsync_thread(void)
 static bool schedule_vsync(struct OH_NativeVSync *v)
 {
     ensure_vsync_thread();
-    struct vsync_post_item *item = (struct vsync_post_item *)malloc(sizeof(*item));
-    if (!item) return false;
     vsync_retain(v);
-    item->vsync = v;
 
     pthread_mutex_lock(&g_vsync_mu);
+    struct vsync_post_item *item = vsync_post_alloc_locked();
+    if (!item) {
+        pthread_mutex_unlock(&g_vsync_mu);
+        vsync_release(v);
+        return false;
+    }
+    item->vsync = v;
     item->next = g_post_head;
     g_post_head = item;
     bool use_timer = g_vsync_use_timer;
     if (use_timer) {
         pthread_cond_broadcast(&g_vsync_cond);
     }
+    int need_wake = 0;
+#ifdef __ANDROID__
+    if (!use_timer && g_wake_fds[1] >= 0 && !g_wake_pending) {
+        g_wake_pending = 1;
+        need_wake = 1;
+    }
+#endif
     pthread_mutex_unlock(&g_vsync_mu);
 
 #ifdef __ANDROID__
-    if (!use_timer && g_wake_fds[1] >= 0) {
+    if (need_wake) {
         char c = 1;
         ssize_t wr = write(g_wake_fds[1], &c, 1);
         (void)wr;

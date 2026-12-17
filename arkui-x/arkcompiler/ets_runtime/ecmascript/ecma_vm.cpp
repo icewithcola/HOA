@@ -1693,22 +1693,11 @@ void EcmaVM::GetPkgContextInfoListElements(const CString &moduleName, const CStr
     }
     auto pkgContextIt = pkgContextInfoList_.find(moduleName);
     if (pkgContextIt == pkgContextInfoList_.end()) {
-        LOG_ECMA(ERROR) << "HOA-DEBUG GetPkgContextInfoListElements: moduleName=" << moduleName
-                        << " NOT found in pkgContextInfoList_ (size=" << pkgContextInfoList_.size() << ")";
-        for (auto& [k, v] : pkgContextInfoList_) {
-            LOG_ECMA(ERROR) << "HOA-DEBUG GetPkgContextInfoListElements: available key=" << k;
-        }
         return;
     }
     const CMap<CString, CVector<CString>> &pkgList = pkgContextIt->second;
     auto pkgIt = pkgList.find(packageName);
     if (pkgIt == pkgList.end()) {
-        LOG_ECMA(ERROR) << "HOA-DEBUG GetPkgContextInfoListElements: packageName=" << packageName
-                        << " NOT found in inner map for moduleName=" << moduleName
-                        << " (inner size=" << pkgList.size() << ")";
-        for (auto& [k, v] : pkgList) {
-            LOG_ECMA(ERROR) << "HOA-DEBUG GetPkgContextInfoListElements: available pkg=" << k;
-        }
         return;
     }
     resultList = pkgIt->second;

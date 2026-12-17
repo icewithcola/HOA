@@ -101,35 +101,23 @@ JSHandle<JSTaggedValue> CjsModule::Load(JSThread *thread, JSHandle<EcmaString> &
     CString recordName;
     if (jsPandaFile->IsBundlePack()) {
         ModulePathHelper::ResolveCurrentPath(parent, dirname, jsPandaFile);
-        LOG_ECMA(ERROR) << "HOA-DEBUG CjsModule::Load BundlePack: request=" << requestStr
-                        << " filename=" << filename << " dirname=" << dirname;
         // Try npmEntries_ lookup first for ohpm "other" dependencies bundled in modules.abc
         CString outEntryPoint;
         if (jsPandaFile->FindOhmUrlInPF(requestStr, outEntryPoint)) {
-            LOG_ECMA(ERROR) << "HOA-DEBUG CjsModule::Load BundlePack: FindOhmUrlInPF SUCCESS"
-                            << " outEntryPoint=" << outEntryPoint;
             recordName = outEntryPoint;
             requestEntryPoint = outEntryPoint;
         } else {
-            LOG_ECMA(ERROR) << "HOA-DEBUG CjsModule::Load BundlePack: FindOhmUrlInPF FAILED,"
-                            << " fallback to ResolveFilenameFromNative";
             recordName = ResolveFilenameFromNative(thread, dirname, requestStr);
             RETURN_HANDLE_IF_ABRUPT_COMPLETION(JSTaggedValue, thread);
             filename = recordName;
         }
     } else {
-        LOG_ECMA(ERROR) << "HOA-DEBUG CjsModule::Load NON-BundlePack: request=" << requestStr
-                        << " filename=" << filename;
         // Try direct npmEntries_ lookup for SD K 5.0/6.0 &-format records
         CString outEntryPoint;
         if (jsPandaFile->FindOhmUrlInPF(requestStr, outEntryPoint)) {
-            LOG_ECMA(ERROR) << "HOA-DEBUG CjsModule::Load NON-BundlePack: FindOhmUrlInPF SUCCESS"
-                            << " outEntryPoint=" << outEntryPoint;
             recordName = outEntryPoint;
             requestEntryPoint = outEntryPoint;
         } else {
-            LOG_ECMA(ERROR) << "HOA-DEBUG CjsModule::Load NON-BundlePack: FindOhmUrlInPF FAILED,"
-                            << " fallback to ConcatFileNameWithMerge";
             CString currentEntryPoint = EcmaInterpreter::GetCurrentEntryPoint(thread).first;
             requestEntryPoint = ModulePathHelper::ConcatFileNameWithMerge(thread, jsPandaFile, filename,
                                                                           currentEntryPoint, requestStr);

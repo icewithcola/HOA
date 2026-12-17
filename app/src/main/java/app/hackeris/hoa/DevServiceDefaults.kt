@@ -109,18 +109,42 @@ object DevServiceDefaults {
         } catch (e: SecurityException) {
             Log.w(TAG, "Permission denied starting service ${intent.component?.className}", e)
             false
+        } finally {
+            // Service state changed (or a start was attempted): drop the cached
+            // running-services snapshot so the next probe re-reads from the OS.
+            runningServicesSnapshot = null
         }
     }
 
+    // Running-services probe cache.
+    //
+    // getRunningServices(Int.MAX_VALUE) is a binder round-trip that returns
+    // every service the app has ever started.  The settings screen and
+    // MainActivity call this repeatedly in a loop (once per service spec),
+    // so cache the class-name set for a short window.
+    private const val RUNNING_SERVICES_TTL_MS = 500L
+
+    private class RunningServicesSnapshot(val atMs: Long, val names: Set<String>)
+
+    @Volatile
+    private var runningServicesSnapshot: RunningServicesSnapshot? = null
+
     fun isServiceRunning(context: Context, className: String): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val cached = runningServicesSnapshot
+        if (cached != null && now - cached.atMs < RUNNING_SERVICES_TTL_MS) {
+            return className in cached.names
+        }
+
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
             ?: return false
         @Suppress("DEPRECATION")
-        for (service in manager.getRunningServices(Int.MAX_VALUE)) {
-            if (className == service.service.className) {
-                return true
-            }
+        val running = manager.getRunningServices(Int.MAX_VALUE)
+        val names = HashSet<String>(running.size * 2)
+        for (service in running) {
+            names.add(service.service.className)
         }
-        return false
+        runningServicesSnapshot = RunningServicesSnapshot(now, names)
+        return className in names
     }
 }

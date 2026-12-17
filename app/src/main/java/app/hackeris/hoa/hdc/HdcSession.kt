@@ -46,7 +46,7 @@ class HdcSession(
                     break
                 }
                 bufLen += n
-                daemon.log("Read $n bytes, buffer total=$bufLen")
+                if (HdcSession.TRACE_PACKETS) daemon.log("Read $n bytes, buffer total=$bufLen")
 
                 // Parse all complete packets
                 var offset = 0
@@ -85,7 +85,13 @@ class HdcSession(
                     val consumed = packetTotalSize(head)
                     offset += consumed
                     pktCount++
-                    daemon.log("Parsed pkt #$pktCount: cmd=${protect.commandFlag}(${cmdName(protect.commandFlag)}) channelId=${protect.channelId} headSize=${head.headSize.toInt() and 0xFFFF} dataSize=${head.dataSize}")
+                    // Per-packet trace is off by default: a large install streams
+                    // hundreds of thousands of packets and a logcat IPC each
+                    // would serialize the receive loop. Set to true to debug
+                    // protocol issues.
+                    if (HdcSession.TRACE_PACKETS) {
+                        daemon.log("Parsed pkt #$pktCount: cmd=${protect.commandFlag}(${cmdName(protect.commandFlag)}) channelId=${protect.channelId} headSize=${head.headSize.toInt() and 0xFFFF} dataSize=${head.dataSize}")
+                    }
                     handleCommand(protect, data)
                 }
                 // Compact
@@ -235,6 +241,26 @@ class HdcSession(
 
     companion object {
         private const val TAG = "HOA.HDC.Session"
+
+        /**
+         * Enables per-read / per-packet logcat tracing on the HDC receive loop.
+         * Off by default: large HAP/APP installs stream hundreds of thousands of
+         * packets, and a logcat IPC per packet serializes install throughput.
+         */
+        @JvmField
+        val TRACE_PACKETS: Boolean = false
+
+        /**
+         * Throttled progress logging for bulk data transfers: returns true when
+         * the transfer crosses into a new 10% bucket, so a large install emits
+         * ~10 lines instead of one per packet.
+         */
+        fun shouldLogProgress(receivedBefore: Long, chunkSize: Int, totalSize: Long): Boolean {
+            if (totalSize <= 0L) return true
+            val beforePct = (receivedBefore * 10L) / totalSize
+            val afterPct = ((receivedBefore + chunkSize) * 10L) / totalSize
+            return afterPct != beforePct
+        }
 
         /** Scan buffer for 'H' 'W' header bytes. Returns index or -1. */
         private fun findHwSync(buf: ByteArray, start: Int, end: Int): Int {

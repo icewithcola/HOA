@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
 
     private val hapInstallReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            refreshHapList()
+            refreshHapListAsync()
         }
     }
 
@@ -142,7 +142,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshHapList()
+        refreshHapListAsync()
+    }
+
+    /**
+     * Runs [refreshHapList] off the UI thread: it stats every installed HAP and
+     * probes up to 10 slot files + /proc for each running slot.  Results are
+     * applied back on the main thread.
+     */
+    private fun refreshHapListAsync() {
+        listExecutor.execute {
+            val haps = installer.getInstalledHaps()
+            val statuses = ProcessSlotManager.getSlotStatus(this)
+            runOnUiThread { applyHapList(haps, statuses) }
+        }
     }
 
     private fun handleIntent(intent: Intent) {
@@ -178,11 +191,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshHapList() {
-        allHaps = installer.getInstalledHaps()
+        applyHapList(installer.getInstalledHaps(), ProcessSlotManager.getSlotStatus(this))
+    }
+
+    private fun applyHapList(
+        haps: List<InstalledHap>,
+        statuses: List<ProcessSlotManager.SlotStatus>
+    ) {
+        if (isFinishing || isDestroyed) return
+        allHaps = haps
 
         val moduleSlots = HashMap<String, Int>()
         val bundleSlots = HashMap<String, Int>()
-        for (status in ProcessSlotManager.getSlotStatus(this)) {
+        for (status in statuses) {
             if (status.state == "free") continue
             val bundle = status.bundleName ?: continue
             bundleSlots.putIfAbsent(bundle, status.slot)
@@ -451,7 +472,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(
                         this, getString(R.string.toast_installed_fmt, result.bundleName), Toast.LENGTH_SHORT
                     ).show()
-                    refreshHapList()
+                    refreshHapListAsync()
                     setInstallBusy(false)
                 }
             } catch (e: Exception) {
@@ -663,6 +684,9 @@ class MainActivity : AppCompatActivity() {
         private const val MENU_UNINSTALL = 3
         private val iconExecutor = Executors.newFixedThreadPool(2) { r ->
             Thread(r, "hoa-icon-loader").apply { isDaemon = true }
+        }
+        private val listExecutor = Executors.newSingleThreadExecutor { r ->
+            Thread(r, "hoa-hap-list").apply { isDaemon = true }
         }
     }
 }

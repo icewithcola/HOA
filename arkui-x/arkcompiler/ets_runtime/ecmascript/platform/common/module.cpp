@@ -43,17 +43,14 @@ CString GetOutEntryPoint(EcmaVM *vm, const CString &inputFileName)
             CString core = (abcPos != CString::npos) ? result.substr(0, abcPos) : result;
             CString ext = (abcPos != CString::npos) ? ".abc" : "";
             result = PathHelper::NORMALIZED_OHMURL_TAG + core + PathHelper::NORMALIZED_OHMURL_TAG + ext;
-            LOG_ECMA(ERROR) << "HOA-DEBUG: GetOutEntryPoint OHOS SDK5 mode, input=" << inputFileName << ", output=" << result;
             return result;
         }
         // OHOS HAP SDK 6.0+: ABC record names use bundleName/entry/ets/... plain format
         // (no & wrapping, no src/main/ insertion). Same as default mode.
         CString result = base::ConcatToCString(vm->GetBundleName(), PathHelper::SLASH_TAG, inputFileName);
-        LOG_ECMA(ERROR) << "HOA-DEBUG: GetOutEntryPoint OHOS SDK6 mode, input=" << inputFileName << ", output=" << result;
         return result;
     }
     CString defaultResult = base::ConcatToCString(vm->GetBundleName(), PathHelper::SLASH_TAG, inputFileName);
-    LOG_ECMA(ERROR) << "HOA-DEBUG: GetOutEntryPoint default mode, input=" << inputFileName << ", output=" << defaultResult << ", bundleName=" << vm->GetBundleName();
     return defaultResult;
 }
 
