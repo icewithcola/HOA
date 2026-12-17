@@ -249,6 +249,11 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service
+            android:name=".debug.DebugControlService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse" />
+
     </application>
 
 </manifest>

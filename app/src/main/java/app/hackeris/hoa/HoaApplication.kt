@@ -269,7 +269,8 @@ class HoaApplication : StageApplication() {
                 "pixelmap_ndk.z",
                 "crypto_openssl",
                 "ohcrypto",
-                "ffrt.z"
+                "ffrt.z",
+                "hoa_debug"
             )
             val globalFirstLibs = setOf(
                 "ohos_compat",
