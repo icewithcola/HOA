@@ -281,11 +281,13 @@ class HapDetailActivity : AppCompatActivity() {
 
     // ---- UI helpers ----
 
+    // Theme-aware colors: values/colors.xml (light) + values-night/colors.xml (dark)
+    // keep these readable on the dark surface background.
     private val textColorPrimary by lazy {
-        @Suppress("DEPRECATION") getColor(android.R.color.primary_text_light)
+        @Suppress("DEPRECATION") getColor(R.color.hoa_on_surface)
     }
     private val sectionColor by lazy {
-        @Suppress("DEPRECATION") getColor(android.R.color.holo_blue_dark)
+        @Suppress("DEPRECATION") getColor(R.color.hoa_primary)
     }
 
     private fun addText(container: LinearLayout, text: String, size: Float, bold: Boolean = false, color: Int? = null) {
