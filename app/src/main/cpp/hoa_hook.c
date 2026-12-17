@@ -232,10 +232,14 @@ void hoa_hook_logger(struct hoa_hook *h, uintptr_t *regs)
     if (!h)
         return;
 
-    /* regs layout: x0..x7 at bytes 0..63, q0..q7 at bytes 64..191.
-     * memcpy avoids strict-aliasing UB when reinterpreting as float. */
-    float fv[8];
-    memcpy(fv, (const char *)regs + 64, sizeof(fv));
+    /* AAPCS: float args s0..s3 live in the LOW 32 bits of v0..v3, i.e.
+     * at q0[0], q1[0], q2[0], q3[0] -- NOT q0[0], q0[1], q1[0], ...
+     * regs layout: x0..x7 at bytes 0..63, q0..q7 at bytes 64..191 (16B each). */
+    float fv[4];
+    memcpy(&fv[0], (const char *)regs + 64, 4);
+    memcpy(&fv[1], (const char *)regs + 80, 4);   /* v1 low32 = s1 */
+    memcpy(&fv[2], (const char *)regs + 96, 4);   /* v2 low32 = s2 */
+    memcpy(&fv[3], (const char *)regs + 112, 4);  /* v3 low32 = s3 */
     HOOK_LOG(ANDROID_LOG_INFO,
              "HOOK %s %s x0=%p x1=%p x2=%p x3=%p x4=%p x5=%p "
              "x6=%p x7=%p | s0=%.4f(0x%08x) s1=%.4f(0x%08x) "
@@ -249,6 +253,10 @@ void hoa_hook_logger(struct hoa_hook *h, uintptr_t *regs)
              fv[3], ((const uint32_t *)&fv[3])[0]);
     log_object("x0", (uintptr_t)regs[0]);
     log_object("x1", (uintptr_t)regs[1]);
+    /* trampoline stores x29/x30 at sp+192/sp+200 (see kTrampWords). */
+    uintptr_t *pair = (uintptr_t *)((char *)regs + 192);
+    HOOK_LOG(ANDROID_LOG_INFO, "  fp=%p lr=%p sp=%p",
+             (void *)pair[0], (void *)pair[1], (void *)regs);
 }
 
 /* ── hook installation ───────────────────────────────────────────────── */
