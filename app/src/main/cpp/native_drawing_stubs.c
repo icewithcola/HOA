@@ -231,6 +231,7 @@ typedef struct {
     char *text;
     size_t textLen;
     HoATypoStyle *style;
+    HoATextStyle *textStyle;   /* active TextStyle pushed when text was added */
     double *indents;
     int32_t indentCount;
 } HoATypography;
@@ -246,6 +247,7 @@ typedef struct {
     HoATextStyle *pushed[16];
     int32_t pushedCount;
     HoATextStyle *current;
+    HoATextStyle *textStyle;   /* style active when the last AddText ran */
 } HoATypoHandler;
 
 typedef struct {
@@ -535,8 +537,12 @@ static void hoa_typo_ensure(HoATypography *t)
         if (t->style->letterSpacing != 0) fallback.letterSpacing = t->style->letterSpacing;
         if (t->style->wordSpacing != 0) fallback.wordSpacing = t->style->wordSpacing;
         maxLines = t->style->maxLines;
-        if (t->style->textStyle) {
-            HoATextStyle *ts = (HoATextStyle *)t->style->textStyle;
+    }
+    {
+        HoATextStyle *ts = t->textStyle ? t->textStyle
+                          : (t->style && t->style->textStyle
+                                 ? (HoATextStyle *)t->style->textStyle : NULL);
+        if (ts) {
             if (ts->fontSize > 0) fallback.fontSize = ts->fontSize;
             if (ts->fontHeight > 0) fallback.fontHeight = ts->fontHeight;
             fallback.letterSpacing = ts->letterSpacing;
@@ -655,7 +661,7 @@ EXPORT OH_Drawing_TextTab* OH_Drawing_CreateTextTab(OH_Drawing_TextAlign a, floa
 
 EXPORT OH_Drawing_Typography* OH_Drawing_CreateTypography(OH_Drawing_TypographyCreate* a)
 {
-    HoATypography *t = (HoATypography *)hoa_alloc(HOA_TY_MAGIC, sizeof(HoATypography)); if (t && hoa_valid(a, HOA_TH_MAGIC)) { HoATypoHandler *h = (HoATypoHandler *)a; t->style = h->style; t->textLen = h->textLen; t->text = malloc(h->textLen + 1); if (t->text) { memcpy(t->text, h->text, h->textLen); t->text[h->textLen] = 0; } t->dirty = true; } return (OH_Drawing_Typography *)t;
+    HoATypography *t = (HoATypography *)hoa_alloc(HOA_TY_MAGIC, sizeof(HoATypography)); if (t && hoa_valid(a, HOA_TH_MAGIC)) { HoATypoHandler *h = (HoATypoHandler *)a; t->style = h->style; t->textStyle = h->textStyle ? h->textStyle : h->current; t->textLen = h->textLen; t->text = malloc(h->textLen + 1); if (t->text) { memcpy(t->text, h->text, h->textLen); t->text[h->textLen] = 0; } t->dirty = true; } return (OH_Drawing_Typography *)t;
 }
 
 EXPORT OH_Drawing_TypographyCreate* OH_Drawing_CreateTypographyHandler(OH_Drawing_TypographyStyle* a, OH_Drawing_FontCollection* b)
@@ -1900,7 +1906,9 @@ EXPORT double OH_Drawing_TypographyGetLineWidth(OH_Drawing_Typography* a, int b)
 
 EXPORT double OH_Drawing_TypographyGetLongestLine(OH_Drawing_Typography* a)
 {
-    if (!hoa_valid(a, HOA_TY_MAGIC)) return 0.0; hoa_typo_ensure((HoATypography *)a); return ((HoATypography *)a)->longestLine;
+    if (!hoa_valid(a, HOA_TY_MAGIC)) return 0.0;
+    hoa_typo_ensure((HoATypography *)a);
+    return ((HoATypography *)a)->longestLine;
 }
 
 EXPORT double OH_Drawing_TypographyGetLongestLineWithIndent(OH_Drawing_Typography* a)
@@ -1990,7 +1998,7 @@ EXPORT void OH_Drawing_TypographyHandlerAddSymbol(OH_Drawing_TypographyCreate* a
 
 EXPORT void OH_Drawing_TypographyHandlerAddText(OH_Drawing_TypographyCreate* a, const char* b)
 {
-    if (!hoa_valid(a, HOA_TH_MAGIC) || !b) return; HoATypoHandler *h = (HoATypoHandler *)a; size_t n = strlen(b); if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
+    if (!hoa_valid(a, HOA_TH_MAGIC) || !b) return; HoATypoHandler *h = (HoATypoHandler *)a; if (h->current) h->textStyle = h->current; size_t n = strlen(b); if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
 }
 
 EXPORT void OH_Drawing_TypographyHandlerPopTextStyle(OH_Drawing_TypographyCreate* a)
@@ -2015,7 +2023,8 @@ EXPORT bool OH_Drawing_TypographyIsLineUnlimited(OH_Drawing_TypographyStyle* a)
 
 EXPORT void OH_Drawing_TypographyLayout(OH_Drawing_Typography* a, double b)
 {
-    if (!hoa_valid(a, HOA_TY_MAGIC)) return; HoATypography *t = (HoATypography *)a; t->maxWidth = b; t->dirty = true;
+    if (!hoa_valid(a, HOA_TY_MAGIC)) return;
+    HoATypography *t = (HoATypography *)a; t->maxWidth = b; t->dirty = true;
 }
 
 EXPORT OH_Drawing_RectSize OH_Drawing_TypographyLayoutWithConstraintsWithBuffer(OH_Drawing_Typography* a, OH_Drawing_RectSize b, OH_Drawing_Array** c, size_t* d)
