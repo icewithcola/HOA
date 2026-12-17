@@ -92,3 +92,4 @@
   - [`.agents/skills/hoa-debug-control/SKILL.md`](../.agents/skills/hoa-debug-control/SKILL.md)（8714：ArkUI FrameNode 组件树与截图）
   - [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](../.agents/skills/hoa-deviceinfo-control/SKILL.md)（8713：DeviceInfo SHM 动态覆写）
   - [`.agents/skills/hoa-control/SKILL.md`](../.agents/skills/hoa-control/SKILL.md)（8711：虚拟传感器/振动/HiLog 隐私开关）
+  - [`.agents/skills/hoa-native-hook/SKILL.md`](../.agents/skills/hoa-native-hook/SKILL.md)（运行时 inline hook HAP 原生 .so 函数入口，`scripts/hook_ctl.py`）
