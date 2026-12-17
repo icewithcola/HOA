@@ -323,7 +323,7 @@ target_link_libraries(avplayer PRIVATE log)
 # Only the header-only arkoala_api.h is needed; no link-time dependency on
 # libarkui_android.so or ACE C++ symbols.
 set(HOA_DEBUG_INCLUDES
-    ${CMAKE_SOURCE_DIR}/../arkui-x/foundation/arkui/ace_engine
+    ${CMAKE_SOURCE_DIR}/../arkui-x/foundation/arkui/ace_engine/frameworks
     ${CMAKE_SOURCE_DIR}/../arkui-x/foundation/arkui/ace_engine/interfaces/inner_api/ace_kit/include
 )
 add_library(hoa_debug SHARED src/main/cpp/hoa_debug_bridge.cpp)
