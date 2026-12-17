@@ -485,18 +485,96 @@ struct hoa_k_sigaction {
     unsigned long mask;
 };
 
-static int hoa_install_abrt_raw(void (*handler)(int, siginfo_t *, void *))
+/* Saved previous handler per fatal signal so we can hand faults back to their
+ * original owner (ART's libsigchain, which implements implicit null checks in
+ * JIT code by fixing up ucontext and returning). */
+struct hoa_prev_sigaction {
+    void (*handler)(int, siginfo_t *, void *);
+    unsigned long flags;
+    void (*restorer)(void);
+    unsigned long mask;
+    int saved;
+};
+static struct hoa_prev_sigaction g_prev_fatal[32];  /* indexed by signal no. */
+static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv);
+
+static struct hoa_prev_sigaction *hoa_prev_fatal_slot(int sig)
 {
+    if (sig <= 0 || sig >= 32)
+        return NULL;
+    return &g_prev_fatal[sig];
+}
+
+static int hoa_install_sig_raw(int sig, void (*handler)(int, siginfo_t *, void *))
+{
+    struct hoa_k_sigaction prev;
+    memset(&prev, 0, sizeof(prev));
+    syscall(134 /* SYS_rt_sigaction */, sig, 0, &prev, sizeof(unsigned long));
+    struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
+    if (slot && prev.handler &&
+        (void *)prev.handler != (void *)handler && !slot->saved) {
+        /* Freeze the FIRST foreign handler we see: that is ART's sigchain
+         * handler, which implements implicit null checks (Java NPE).  Later
+         * installers (Bugly, etc.) must never replace it, or a benign NPE
+         * turns into a process crash. */
+        slot->handler = (void (*)(int, siginfo_t *, void *))prev.handler;
+        slot->flags = prev.flags;
+        slot->restorer = prev.restorer;
+        slot->mask = prev.mask;
+        slot->saved = 1;
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG_FATAL,
+            "sig=%d prev handler=%p flags=0x%lx (frozen)",
+            sig, (void *)prev.handler, prev.flags);
+    }
+
     struct hoa_k_sigaction ksa;
     memset(&ksa, 0, sizeof(ksa));
     ksa.handler = (void (*)(int))handler;
     ksa.flags = 0x00000004 /* SA_SIGINFO */ | 0x04000000 /* SA_RESTORER */ |
                 0x10000000 /* SA_RESTART */;
-    ksa.restorer = __restore_rt;
+    if (slot && slot->saved) {
+        /* Keep the original owner's flags (notably SA_ONSTACK, which ART's
+         * sigchain relies on) so that running our handler then chaining to
+         * theirs behaves like the original setup. */
+        ksa.flags = slot->flags | 0x04000000;
+    }
+    ksa.restorer = slot && slot->restorer ? slot->restorer : __restore_rt;
     ksa.mask = 0;
-    long r = syscall(134 /* SYS_rt_sigaction */, SIGABRT,
+    long r = syscall(134 /* SYS_rt_sigaction */, sig,
                      &ksa, 0, sizeof(unsigned long));
     return (int)r;
+}
+
+static int hoa_install_abrt_raw(void (*handler)(int, siginfo_t *, void *))
+{
+    return hoa_install_sig_raw(SIGABRT, handler);
+}
+
+/* Only HAP subprocesses (:hapN) run musl-linked native code where debuggerd's
+ * crash_dump64 fails on the huge sparse mappings (no tombstone).  The Android
+ * main process (ART) relies on its own SIGSEGV handling, so don't touch it. */
+static int hoa_in_hap_process(void)
+{
+    static int cached = -1;
+    if (cached >= 0)
+        return cached;
+    cached = 0;
+    int fd = (int)syscall(SYS_openat, -100 /*AT_FDCWD*/, "/proc/self/cmdline", 0, 0);
+    if (fd < 0)
+        return cached;
+    char buf[256];
+    long n = syscall(SYS_read, fd, buf, sizeof(buf) - 1);
+    syscall(SYS_close, fd);
+    if (n <= 0)
+        return cached;
+    for (long i = 0; i + 4 < n; i++) {
+        if (buf[i] == ':' && buf[i + 1] == 'h' && buf[i + 2] == 'a' &&
+            buf[i + 3] == 'p' && buf[i + 4] >= '0' && buf[i + 4] <= '9') {
+            cached = 1;
+            break;
+        }
+    }
+    return cached;
 }
 
 static volatile int in_abrt_log;
@@ -553,10 +631,188 @@ static void hoa_sigabrt_log(int sig, siginfo_t *si, void *ucv)
     syscall(SYS_exit_group, 134);
 }
 
+static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
+{
+    ucontext_t *uc = (ucontext_t *)ucv;
+    uintptr_t pc = (uintptr_t)uc->uc_mcontext.pc;
+    uintptr_t lr = (uintptr_t)uc->uc_mcontext.regs[30];
+    uintptr_t fp = (uintptr_t)uc->uc_mcontext.regs[29];
+    uintptr_t sp = (uintptr_t)uc->uc_mcontext.sp;
+    uintptr_t addr = si ? (uintptr_t)si->si_addr : 0;
+
+    /* Log once per (sig,pc,addr): a fault that the ArkTS/ART signal chain
+     * handles normally re-faults after we hand it back, so don't spam. */
+    static uintptr_t last_pc, last_addr;
+    static int last_sig;
+    int first = !(pc == last_pc && addr == last_addr && sig == last_sig);
+    if (first) {
+        last_pc = pc; last_addr = addr; last_sig = sig;
+        long tid = syscall(SYS_gettid);
+        char comm[32] = "?";
+        {
+            char pth[64];
+            snprintf(pth, sizeof(pth), "/proc/self/task/%ld/comm", tid);
+            int fd = (int)syscall(SYS_openat, -100, pth, 0, 0);
+            if (fd >= 0) {
+                long n = syscall(SYS_read, fd, comm, sizeof(comm) - 1);
+                syscall(SYS_close, fd);
+                if (n > 0) { while (n > 0 && (comm[n-1] == '\n' || comm[n-1] == '\0')) n--; comm[n] = 0; }
+            }
+        }
+        __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+            "SEGV sig=%d code=%d addr=%p pc=%p lr=%p fp=%p sp=%p tid=%ld comm=%s",
+            sig, si ? si->si_code : 0, (void *)addr,
+            (void *)pc, (void *)lr, (void *)fp, (void *)sp, tid, comm);
+        __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+            "  x0=%p x1=%p x2=%p x3=%p x4=%p x5=%p x6=%p x7=%p",
+            (void *)uc->uc_mcontext.regs[0], (void *)uc->uc_mcontext.regs[1],
+            (void *)uc->uc_mcontext.regs[2], (void *)uc->uc_mcontext.regs[3],
+            (void *)uc->uc_mcontext.regs[4], (void *)uc->uc_mcontext.regs[5],
+            (void *)uc->uc_mcontext.regs[6], (void *)uc->uc_mcontext.regs[7]);
+        __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+            "  x8=%p x9=%p x10=%p x11=%p x12=%p x13=%p x14=%p x15=%p",
+            (void *)uc->uc_mcontext.regs[8], (void *)uc->uc_mcontext.regs[9],
+            (void *)uc->uc_mcontext.regs[10], (void *)uc->uc_mcontext.regs[11],
+            (void *)uc->uc_mcontext.regs[12], (void *)uc->uc_mcontext.regs[13],
+            (void *)uc->uc_mcontext.regs[14], (void *)uc->uc_mcontext.regs[15]);
+        __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+            "  x16=%p x17=%p x18=%p x19=%p x20=%p x21=%p x22=%p x23=%p",
+            (void *)uc->uc_mcontext.regs[16], (void *)uc->uc_mcontext.regs[17],
+            (void *)uc->uc_mcontext.regs[18], (void *)uc->uc_mcontext.regs[19],
+            (void *)uc->uc_mcontext.regs[20], (void *)uc->uc_mcontext.regs[21],
+            (void *)uc->uc_mcontext.regs[22], (void *)uc->uc_mcontext.regs[23]);
+        __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+            "  x24=%p x25=%p x26=%p x27=%p x28=%p x29=%p x30=%p",
+            (void *)uc->uc_mcontext.regs[24], (void *)uc->uc_mcontext.regs[25],
+            (void *)uc->uc_mcontext.regs[26], (void *)uc->uc_mcontext.regs[27],
+            (void *)uc->uc_mcontext.regs[28], (void *)uc->uc_mcontext.regs[29],
+            (void *)uc->uc_mcontext.regs[30]);
+        /* Faulting instruction neighbourhood (raw process_vm_readv). */
+        if (pc >= 0x10000) {
+            uint32_t ins[8];
+            struct iovec li = { .iov_base = ins, .iov_len = sizeof(ins) };
+            struct iovec ri = { .iov_base = (void *)(pc - 8),
+                                .iov_len = sizeof(ins) };
+            long got = syscall(SYS_process_vm_readv,
+                               (long)syscall(SYS_getpid),
+                               &li, 1L, &ri, 1L, 0L);
+            if (got == (long)sizeof(ins)) {
+                __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+                    "  code@pc-8: %08x %08x [%08x] %08x %08x %08x %08x %08x",
+                    ins[0], ins[1], ins[2], ins[3], ins[4], ins[5], ins[6],
+                    ins[7]);
+            }
+        }
+        /* Dump the object pointed at by x0 and the fault address (32 bytes
+         * each) with their mapping info: needed to make sense of GC-sweep
+         * null typeinfo faults. */        {
+            uintptr_t x0r = (uintptr_t)uc->uc_mcontext.regs[0];
+            uintptr_t probes[4] = { x0r, addr, x0r & ~(uintptr_t)0xfff,
+                                    x0r > 0x40 ? x0r - 0x40 : 0 };
+            const char *plabel[4] = { "x0", "addr", "x0page", "x0-0x40" };
+            for (int pi = 0; pi < 4; pi++) {
+                uintptr_t pa = probes[pi];
+                if (pa < 0x10000) continue;
+                uint64_t words[4];
+                struct iovec li2 = { .iov_base = words, .iov_len = sizeof(words) };
+                struct iovec ri2 = { .iov_base = (void *)pa, .iov_len = sizeof(words) };
+                long g2 = syscall(SYS_process_vm_readv,
+                                  (long)syscall(SYS_getpid),
+                                  &li2, 1L, &ri2, 1L, 0L);
+                if (g2 > 0) {
+                    __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+                        "  %s mem@%p: %016lx %016lx %016lx %016lx",
+                        plabel[pi], (void *)pa,
+                        (unsigned long)words[0], (unsigned long)words[1],
+                        (unsigned long)words[2], (unsigned long)words[3]);
+                }
+            }
+        }
+        /* Also report which mapping holds pc and lr (via /proc/self/maps). */
+        int mfd = (int)syscall(SYS_openat, -100, "/proc/self/maps", 0, 0);
+        if (mfd >= 0) {
+            char mbuf[4096];
+            long got;
+            while ((got = syscall(SYS_read, mfd, mbuf, sizeof(mbuf) - 1)) > 0) {
+                char *p = mbuf, *end = mbuf + got;
+                while (p < end) {
+                    char *nl = p;
+                    while (nl < end && *nl != '\n') nl++;
+                    *nl = 0;
+                    unsigned long a = 0, b = 0;
+                    int k = 0;
+                    while (p[k] && p[k] != '-') {
+                        char c = p[k];
+                        if (c >= '0' && c <= '9') a = a * 16 + (unsigned long)(c - '0');
+                        else if (c >= 'a' && c <= 'f') a = a * 16 + (unsigned long)(c - 'a' + 10);
+                        k++;
+                    }
+                    if (p[k] == '-') {
+                        k++;
+                        while (p[k] && p[k] != ' ') {
+                            char c = p[k];
+                            if (c >= '0' && c <= '9') b = b * 16 + (unsigned long)(c - '0');
+                            else if (c >= 'a' && c <= 'f') b = b * 16 + (unsigned long)(c - 'a' + 10);
+                            k++;
+                        }
+                        uintptr_t x0v = (uintptr_t)uc->uc_mcontext.regs[0];
+                        if ((pc >= a && pc < b) || (lr >= a && lr < b) ||
+                            (x0v >= a && x0v < b) || (addr >= a && addr < b)) {
+                            __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
+                                "  map: %s", p);
+                        }
+                    }
+                    p = nl + 1;
+                }
+            }
+            syscall(SYS_close, mfd);
+        }
+    }
+
+    /* Hand the fault to the original owner (ART's libsigchain handler) by
+     * calling it directly, keeping OUR handler installed so later faults --
+     * including genuine crashes -- are still reported.  For an implicit null
+     * check in JIT code the ART handler fixes up ucontext and returns; for a
+     * real crash it propagates the fault onwards. */
+    {
+        struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
+        if (slot && slot->saved && slot->handler &&
+            (void *)slot->handler != (void *)SIG_DFL &&
+            (void *)slot->handler != (void *)SIG_IGN) {
+            /* Restore the original owner (libsigchain -> ART handler) and
+             * return.  The faulting instruction retries and the kernel
+             * re-delivers the signal to the real handler, which for a JIT
+             * implicit null check rewrites ucontext and resumes.  Calling
+             * that handler directly does NOT work (it needs the kernel's
+             * hand-off); restoring it is enough, and hoa_abrt_recheck()
+             * re-arms us shortly after so genuine crashes are still logged. */
+            struct hoa_k_sigaction prev;
+            memset(&prev, 0, sizeof(prev));
+            prev.handler = (void (*)(int))slot->handler;
+            prev.flags = slot->flags;
+            prev.restorer = slot->restorer;
+            prev.mask = slot->mask;
+            syscall(134 /* SYS_rt_sigaction */, sig, &prev, 0,
+                    sizeof(unsigned long));
+            return;
+        }
+    }
+    /* No previous handler: pass on the signal the default way. */
+    struct hoa_k_sigaction dfl;
+    memset(&dfl, 0, sizeof(dfl));
+    syscall(134, sig, &dfl, 0, sizeof(unsigned long));
+    syscall(SYS_tgkill, syscall(SYS_getpid), syscall(SYS_gettid), sig);
+    syscall(SYS_exit_group, 128 + sig);
+}
+
 __attribute__((constructor(200)))
 static void __sigabrt_crashlog_init(void)
 {
     hoa_install_abrt_raw(hoa_sigabrt_log);
+    if (hoa_in_hap_process()) {
+        hoa_install_sig_raw(SIGSEGV, hoa_sigsegv_log);
+        hoa_install_sig_raw(SIGBUS, hoa_sigsegv_log);
+    }
 }
 
 /* Re-install our SIGABRT crash logger whenever another library (e.g. Bugly)
@@ -573,5 +829,12 @@ void hoa_abrt_recheck(void)
     if (syscall(134, SIGABRT, 0, &cur, sizeof(unsigned long)) == 0 &&
         (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigabrt_log) {
         hoa_install_abrt_raw(hoa_sigabrt_log);
+    }
+    if (hoa_in_hap_process()) {
+        memset(&cur, 0, sizeof(cur));
+        if (syscall(134, SIGSEGV, 0, &cur, sizeof(unsigned long)) == 0 &&
+            (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigsegv_log) {
+            hoa_install_sig_raw(SIGSEGV, hoa_sigsegv_log);
+        }
     }
 }
