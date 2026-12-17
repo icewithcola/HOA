@@ -140,7 +140,10 @@ void JsAbilityStage::OnCreate() const
         HILOG_ERROR("Failed to get 'onCreate' from AbilityStage object");
         return;
     }
-    napi_call_function(env, obj, methodOnCreate, 0, nullptr, nullptr);
+    if (napi_call_function(env, obj, methodOnCreate, 0, nullptr, nullptr) == napi_pending_exception) {
+        HILOG_ERROR("JsAbilityStage::OnCreate threw uncaught JS exception");
+        HandleUncaughtExceptionIfPending(env);
+    }
     
     auto delegator = AppExecFwk::AbilityDelegatorRegistry::GetAbilityDelegator();
     if (delegator) {
@@ -229,7 +232,10 @@ void JsAbilityStage::OnConfigurationUpdate(const Configuration& configuration)
 
     napi_value argv[] = { CreateJsConfiguration(env, *config) };
     napi_value callResult = nullptr;
-    napi_call_function(env, value, methodOnCreate, ArraySize(argv), argv, &callResult);
+    if (napi_call_function(env, value, methodOnCreate, ArraySize(argv), argv, &callResult) == napi_pending_exception) {
+        HILOG_ERROR("JsAbilityStage::OnConfigurationUpdate threw uncaught JS exception");
+        HandleUncaughtExceptionIfPending(env);
+    }
 }
 
 std::shared_ptr<OHOS::AppExecFwk::DelegatorAbilityStageProperty> JsAbilityStage::CreateStageProperty() const

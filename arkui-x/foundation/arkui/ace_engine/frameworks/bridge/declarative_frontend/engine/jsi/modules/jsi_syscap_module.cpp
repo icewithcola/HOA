@@ -53,6 +53,9 @@ shared_ptr<JsValue> CanIUse(const shared_ptr<JsRuntime>& runtime, const shared_p
     }
 
     std::string syscapString = argv[0]->ToString(runtime);
+    if (syscapString == "SystemCapability.AI.NaturalLanguage.TextProcessing") {
+        return runtime->NewBoolean(true);
+    }
 
     bool ret = Ace::SystemProperties::IsSyscapExist(syscapString.c_str());
     return runtime->NewBoolean(ret);

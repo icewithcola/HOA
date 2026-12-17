@@ -45,6 +45,7 @@ class FetchingDriver implements DataCollectionChangeListener {
   private dataSource: IDataSourcePrefetching | null = dummyDataSource;
   private readonly dataSourceObserver = new DataSourceObserver(this);
   private isPaused: boolean;
+  private retryTimerId: ReturnType<typeof setTimeout> | undefined = undefined;
 
   constructor(
     private readonly fetchedRegistry: FetchedRegistry,
@@ -174,6 +175,10 @@ class FetchingDriver implements DataCollectionChangeListener {
     }
 
     this.isPaused = true;
+    if (this.retryTimerId !== undefined) {
+      clearTimeout(this.retryTimerId);
+      this.retryTimerId = undefined;
+    }
     this.cancel(this.fetches.getAllIndexes());
   }
 
@@ -278,7 +283,12 @@ class FetchingDriver implements DataCollectionChangeListener {
       this.logger.warn(`failed to fetch item at ${itemIndex} ${JSON.stringify(error)}`);
     }
     this.fetches.deleteFetch(fetchId);
-    setTimeout(() => {
+    if (this.isPaused || this.retryTimerId !== undefined) {
+      return;
+    }
+    // Coalesce concurrent fetch failures into a single retry timer to prevent N^k timer storms.
+    this.retryTimerId = setTimeout(() => {
+      this.retryTimerId = undefined;
       this.prefetch(this.fetchedRegistry.getItemsToFetch());
     }, this.afterErrorDelay);
   }

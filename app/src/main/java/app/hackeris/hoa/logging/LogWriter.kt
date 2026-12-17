@@ -118,6 +118,11 @@ object LogWriter {
         record("V", tag, msg, null)
     }
 
+    /** Records a log line directly to the ring buffer and disk file without writing to logcat. */
+    fun fileOnly(level: String, tag: String, msg: String) {
+        record(level, tag, msg, null)
+    }
+
     fun getLogFiles(): List<File> {
         val dir = logDir ?: return emptyList()
         return dir.listFiles()?.filter { it.isFile && it.name.endsWith(".log") }

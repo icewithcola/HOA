@@ -62,6 +62,7 @@ static const char METHOD_GET_TRACKINDEX[] = "getTrackIndex";
 static const char METHOD_GET_TRACKINFO_STRING[] = "getTrackInfoString";
 static const char METHOD_SET_DATASOURCE[] = "setDataSource";
 static const char METHOD_SET_DATASOURCE_WITH_URL[] = "setDataSourceWithUrl";
+static const char METHOD_SET_DATASOURCE_WITH_URL_AND_HEADERS[] = "setDataSourceWithUrlAndHeaders";
 static const char METHOD_SET_DATASOURCE_WITH_FD[] = "setDataSourceWithFd";
 static const char METHOD_IS_LOOPING[] = "isLooping";
 static const char METHOD_SET_LOOPING[] = "setLooping";
@@ -84,6 +85,7 @@ static const char SIGNATURE_GET_PLAYBACKPARAM[] = "(J)I";
 static const char SIGNATURE_SET_VOLUME[] = "(JFF)V";
 static const char SIGNATURE_IS_LOOPING[] = "(J)Z";
 static const char SIGNATURE_SET_DATESOURCE_URL[] = "(JLjava/lang/String;)V";
+static const char SIGNATURE_SET_DATASOURCE_URL_HEADERS[] = "(JLjava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V";
 static const char SIGNATURE_SET_DATESOURCE_FD[] = "(JLjava/lang/String;JJ)V";
 static const char SIGNATURE_SET_LOOPING[] = "(JZ)V";
 static const char SIGNATURE_GET_CURRENT_POSITION[] = "(J)I";
@@ -124,6 +126,7 @@ struct {
     jmethodID getTrackInfoString;
     jmethodID setDataSource;
     jmethodID setDataSourceWithUrl;
+    jmethodID setDataSourceWithUrlAndHeaders;
     jmethodID setDataSourceWithFd;
     jmethodID isLooping;
     jmethodID setLooping;
@@ -224,6 +227,10 @@ void PlayerJni::NativeInit(JNIEnv *env, jobject jobj)
     g_playerpluginClass.setDataSourceWithUrl = env->GetMethodID(
         cls, METHOD_SET_DATASOURCE_WITH_URL, SIGNATURE_SET_DATESOURCE_URL);
     CHECK_AND_RETURN(g_playerpluginClass.setDataSourceWithUrl != nullptr);
+
+    g_playerpluginClass.setDataSourceWithUrlAndHeaders = env->GetMethodID(
+        cls, METHOD_SET_DATASOURCE_WITH_URL_AND_HEADERS, SIGNATURE_SET_DATASOURCE_URL_HEADERS);
+    CHECK_AND_RETURN(g_playerpluginClass.setDataSourceWithUrlAndHeaders != nullptr);
 
     g_playerpluginClass.setDataSourceWithFd = env->GetMethodID(
         cls, METHOD_SET_DATASOURCE_WITH_FD, SIGNATURE_SET_DATESOURCE_FD);
@@ -570,10 +577,76 @@ int32_t PlayerJni::setDataSource(long key, std::string path)
     CHECK_AND_RETURN_RET(g_playerpluginClass.setDataSourceWithUrl != nullptr, Media::MSERR_SERVICE_DIED);
 
     jlong playerId = (jlong)key;
+    jstring jPath = StringToJavaString(env, path);
     env->CallVoidMethod(g_playerpluginClass.globalRef,
-        g_playerpluginClass.setDataSourceWithUrl, playerId, StringToJavaString(env, path));
+        g_playerpluginClass.setDataSourceWithUrl, playerId, jPath);
+    if (jPath != nullptr) {
+        env->DeleteLocalRef(jPath);
+    }
     if (env->ExceptionCheck()) {
         MEDIA_LOGE("PlayerJni JNI: call setDataSource has exception");
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        return Media::MSERR_SERVICE_DIED;
+    }
+
+    return Media::MSERR_OK;
+}
+
+int32_t PlayerJni::setDataSource(long key, const std::string &path, const std::map<std::string, std::string> &headers)
+{
+    if (headers.empty()) {
+        return setDataSource(key, path);
+    }
+    MEDIA_LOGD("PlayerJni setDataSource with headers (count=%{public}zu)", headers.size());
+    auto env = ARKUI_X_Plugin_GetJniEnv();
+    CHECK_AND_RETURN_RET(env != nullptr, Media::MSERR_SERVICE_DIED);
+    CHECK_AND_RETURN_RET(g_playerpluginClass.globalRef != nullptr, Media::MSERR_SERVICE_DIED);
+    CHECK_AND_RETURN_RET(g_playerpluginClass.setDataSourceWithUrlAndHeaders != nullptr, Media::MSERR_SERVICE_DIED);
+
+    jclass stringClass = env->FindClass("java/lang/String");
+    CHECK_AND_RETURN_RET(stringClass != nullptr, Media::MSERR_SERVICE_DIED);
+
+    jsize count = static_cast<jsize>(headers.size());
+    jobjectArray jKeys = env->NewObjectArray(count, stringClass, nullptr);
+    jobjectArray jValues = env->NewObjectArray(count, stringClass, nullptr);
+    env->DeleteLocalRef(stringClass);
+    if (jKeys == nullptr || jValues == nullptr) {
+        if (jKeys != nullptr) {
+            env->DeleteLocalRef(jKeys);
+        }
+        if (jValues != nullptr) {
+            env->DeleteLocalRef(jValues);
+        }
+        return Media::MSERR_NO_MEMORY;
+    }
+
+    jsize idx = 0;
+    for (const auto &entry : headers) {
+        jstring jKey = StringToJavaString(env, entry.first);
+        jstring jVal = StringToJavaString(env, entry.second);
+        env->SetObjectArrayElement(jKeys, idx, jKey);
+        env->SetObjectArrayElement(jValues, idx, jVal);
+        if (jKey != nullptr) {
+            env->DeleteLocalRef(jKey);
+        }
+        if (jVal != nullptr) {
+            env->DeleteLocalRef(jVal);
+        }
+        ++idx;
+    }
+
+    jstring jPath = StringToJavaString(env, path);
+    env->CallVoidMethod(g_playerpluginClass.globalRef,
+        g_playerpluginClass.setDataSourceWithUrlAndHeaders, (jlong)key, jPath, jKeys, jValues);
+    if (jPath != nullptr) {
+        env->DeleteLocalRef(jPath);
+    }
+    env->DeleteLocalRef(jKeys);
+    env->DeleteLocalRef(jValues);
+
+    if (env->ExceptionCheck()) {
+        MEDIA_LOGE("PlayerJni JNI: call setDataSourceWithUrlAndHeaders has exception");
         env->ExceptionDescribe();
         env->ExceptionClear();
         return Media::MSERR_SERVICE_DIED;

@@ -7,6 +7,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef __cplusplus
@@ -188,10 +189,96 @@ extern napi_status napi_call_threadsafe_function(
     napi_threadsafe_function func, void *data, napi_threadsafe_function_call_mode mode);
 extern napi_status napi_release_threadsafe_function(
     napi_threadsafe_function func, napi_threadsafe_function_release_mode mode);
+extern napi_status napi_ref_threadsafe_function(napi_env env, napi_threadsafe_function func);
+extern napi_status napi_unref_threadsafe_function(napi_env env, napi_threadsafe_function func);
+
+typedef enum {
+    napi_int8_array = 0,
+    napi_uint8_array,
+    napi_uint8_clamped_array,
+    napi_int16_array,
+    napi_uint16_array,
+    napi_int32_array,
+    napi_uint32_array,
+    napi_float32_array,
+    napi_float64_array,
+    napi_bigint64_array,
+    napi_biguint64_array
+} napi_typedarray_type;
+
+extern napi_status napi_get_global(napi_env env, napi_value *result);
+extern napi_status napi_create_arraybuffer(
+    napi_env env, size_t byte_length, void **data, napi_value *result);
+extern napi_status napi_get_arraybuffer_info(
+    napi_env env, napi_value arraybuffer, void **data, size_t *byte_length);
+extern napi_status napi_create_typedarray(
+    napi_env env, napi_typedarray_type type, size_t length, napi_value arraybuffer,
+    size_t byte_offset, napi_value *result);
+extern napi_status napi_is_typedarray(napi_env env, napi_value value, int *result);
+extern napi_status napi_get_typedarray_info(
+    napi_env env, napi_value typedarray, napi_typedarray_type *type, size_t *length,
+    void **data, napi_value *arraybuffer, size_t *byte_offset);
+extern napi_status napi_define_class(
+    napi_env env, const char *utf8name, size_t length, napi_callback constructor,
+    void *data, size_t property_count, const napi_property_descriptor *properties,
+    napi_value *result);
+extern napi_status napi_new_instance(
+    napi_env env, napi_value cons, size_t argc, const napi_value *argv, napi_value *result);
+extern napi_status napi_get_property_names(napi_env env, napi_value object, napi_value *result);
+extern napi_status napi_get_new_target(napi_env env, napi_callback_info cbinfo, napi_value *result);
 
 #else
 #define HOA_NAPI_AUTO_LENGTH NAPI_AUTO_LENGTH
+#ifdef HOA_ENABLE_EXTRA_NAPI_DECLS
+typedef enum {
+    napi_int8_array = 0,
+    napi_uint8_array,
+    napi_uint8_clamped_array,
+    napi_int16_array,
+    napi_uint16_array,
+    napi_int32_array,
+    napi_uint32_array,
+    napi_float32_array,
+    napi_float64_array,
+    napi_bigint64_array,
+    napi_biguint64_array
+} napi_typedarray_type;
+
+extern napi_status napi_ref_threadsafe_function(napi_env env, napi_threadsafe_function func);
+extern napi_status napi_unref_threadsafe_function(napi_env env, napi_threadsafe_function func);
+extern napi_status napi_get_global(napi_env env, napi_value *result);
+extern napi_status napi_create_arraybuffer(
+    napi_env env, size_t byte_length, void **data, napi_value *result);
+extern napi_status napi_get_arraybuffer_info(
+    napi_env env, napi_value arraybuffer, void **data, size_t *byte_length);
+extern napi_status napi_create_typedarray(
+    napi_env env, napi_typedarray_type type, size_t length, napi_value arraybuffer,
+    size_t byte_offset, napi_value *result);
+extern napi_status napi_is_typedarray(napi_env env, napi_value value, int *result);
+extern napi_status napi_get_typedarray_info(
+    napi_env env, napi_value typedarray, napi_typedarray_type *type, size_t *length,
+    void **data, napi_value *arraybuffer, size_t *byte_offset);
+extern napi_status napi_define_class(
+    napi_env env, const char *utf8name, size_t length, napi_callback constructor,
+    void *data, size_t property_count, const napi_property_descriptor *properties,
+    napi_value *result);
+extern napi_status napi_new_instance(
+    napi_env env, napi_value cons, size_t argc, const napi_value *argv, napi_value *result);
+extern napi_status napi_get_property_names(napi_env env, napi_value object, napi_value *result);
+extern napi_status napi_get_new_target(napi_env env, napi_callback_info cbinfo, napi_value *result);
+#endif
 #endif /* HOA_MOCK_NAPI_H */
+
+static inline char *hoa_strdup(const char *s)
+{
+    size_t len = s ? strlen(s) : 0;
+    char *copy = (char *)malloc(len + 1);
+    if (copy) {
+        if (len > 0) memcpy(copy, s, len);
+        copy[len] = '\0';
+    }
+    return copy;
+}
 
 static inline void hoa_napi_set_fn(napi_env env, napi_value exports, const char *name, napi_callback cb)
 {

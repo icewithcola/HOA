@@ -401,5 +401,52 @@ std::unique_ptr<NapiAsyncTask> CreateAsyncTaskWithLastParam(napi_env env, napi_v
         std::unique_ptr<NapiAsyncTask::CompleteCallback>(), result);
 }
 
+namespace {
+std::string ReadNapiPropertyString(napi_env env, napi_value obj, const char* key)
+{
+    napi_value prop = nullptr;
+    if (napi_get_named_property(env, obj, key, &prop) != napi_ok || prop == nullptr) {
+        return {};
+    }
+    napi_value strVal = nullptr;
+    if (napi_coerce_to_string(env, prop, &strVal) != napi_ok || strVal == nullptr) {
+        return {};
+    }
+    size_t len = 0;
+    if (napi_get_value_string_utf8(env, strVal, nullptr, 0, &len) != napi_ok || len == 0) {
+        return {};
+    }
+    std::string out(len, '\0');
+    napi_get_value_string_utf8(env, strVal, out.data(), len + 1, &len);
+    out.resize(len);
+    return out;
+}
+} // namespace
+
+void HandleUncaughtExceptionIfPending(napi_env env)
+{
+    if (env == nullptr) {
+        return;
+    }
+    auto engine = reinterpret_cast<NativeEngine*>(env);
+    if (!engine->lastException_.IsEmpty() || engine->HasPendingException()) {
+        napi_value err = nullptr;
+        if (napi_get_and_clear_last_exception(env, &err) == napi_ok && err != nullptr) {
+            std::string msgStr = ReadNapiPropertyString(env, err, "message");
+            std::string stackStr = ReadNapiPropertyString(env, err, "stack");
+            HILOG_ERROR("Pending JS exception: message=%{public}s\nstack=%{public}s",
+                msgStr.c_str(), stackStr.c_str());
+            napi_throw(env, err);
+        } else {
+            HILOG_ERROR("Pending JS exception caught at native-JS boundary; dispatching HandleUncaughtException");
+        }
+        engine->HandleUncaughtException();
+        if (!engine->lastException_.IsEmpty() || engine->HasPendingException()) {
+            napi_value leftover = nullptr;
+            napi_get_and_clear_last_exception(env, &leftover);
+        }
+    }
+}
+
 } // namespace AbilityRuntime
 } // namespace OHOS

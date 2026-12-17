@@ -34,6 +34,7 @@
 #include "core/common/ace_application_info.h"
 #include "event_list.h"
 #include "http_async_work.h"
+#include "http_exec_interface.h"
 #include "http_jni.h"
 #include "http_time.h"
 #include "napi_utils.h"
@@ -171,6 +172,241 @@ static void AsyncWorkRequestCallback(napi_env env, napi_status status, void *dat
     if (NapiUtils::GetValueType(env, func) == napi_function) {
         (void)NapiUtils::CallFunction(env, undefined, func, EVENT_PARAM_TWO, argv);
     }
+}
+
+static bool HasRedirectionInterceptor(RequestContext *context)
+{
+    if (context == nullptr || context->GetSharedManager() == nullptr) {
+        return false;
+    }
+    return HasManagerInterceptorRef(context->GetSharedManager().get(), HttpConstant::INTERCEPTOR_REDIRECTION);
+}
+
+struct RedirectionWorkData {
+    RequestContext *context = nullptr;
+    std::string nextUrl;
+    uint32_t responseCode = 0;
+};
+
+struct RedirectionThenData {
+    RequestContext *context = nullptr;
+    napi_ref reqContextRef = nullptr;
+    uint32_t responseCode = 0;
+};
+
+static napi_value BuildRedirectionReqContext(napi_env env, RequestContext *context, const std::string &nextUrl)
+{
+    napi_value reqContext = NapiUtils::CreateObject(env);
+    NapiUtils::SetStringPropertyUtf8(env, reqContext, "url", nextUrl);
+
+    napi_value headerObj = NapiUtils::CreateObject(env);
+    for (const auto &kv : context->options.GetHeader()) {
+        NapiUtils::SetStringPropertyUtf8(env, headerObj, kv.first, kv.second);
+    }
+    NapiUtils::SetNamedProperty(env, reqContext, "header", headerObj);
+    NapiUtils::SetStringPropertyUtf8(env, reqContext, "body", context->options.GetBody());
+    return reqContext;
+}
+
+static napi_value BuildRedirectionRspContext(napi_env env, RequestContext *context)
+{
+    napi_value rspContext = NapiUtils::CreateObject(env);
+    NapiUtils::SetUint32Property(env, rspContext, HttpConstant::RESPONSE_KEY_RESPONSE_CODE,
+        context->response.GetResponseCode());
+    NapiUtils::SetStringPropertyUtf8(env, rspContext, HttpConstant::RESPONSE_KEY_COOKIES,
+        context->response.GetCookies());
+    NapiUtils::SetStringPropertyUtf8(env, rspContext, HttpConstant::RESPONSE_KEY_RESULT,
+        context->response.GetResult());
+
+    napi_value respHeaderObj = NapiUtils::CreateObject(env);
+    for (const auto &kv : context->response.GetHeader()) {
+        if (!kv.first.empty() && !kv.second.empty()) {
+            NapiUtils::SetStringPropertyUtf8(env, respHeaderObj, kv.first, kv.second);
+        }
+    }
+    if (!context->response.GetsetCookie().empty()) {
+        auto setCookies = context->response.GetsetCookie();
+        napi_value arr = NapiUtils::CreateArray(env, setCookies.size());
+        for (uint32_t i = 0; i < setCookies.size(); ++i) {
+            NapiUtils::SetArrayElement(env, arr, i, NapiUtils::CreateStringUtf8(env, setCookies[i]));
+        }
+        NapiUtils::SetArrayProperty(env, respHeaderObj, HttpConstant::RESPONSE_KEY_SET_COOKIE, arr);
+    }
+    NapiUtils::SetNamedProperty(env, rspContext, HttpConstant::RESPONSE_KEY_HEADER, respHeaderObj);
+    return rspContext;
+}
+
+static void ApplyRedirectAndContinue(napi_env env, RequestContext *context, napi_value reqContext, uint32_t respCode)
+{
+    if (reqContext != nullptr && NapiUtils::GetValueType(env, reqContext) == napi_object) {
+        std::string updatedUrl = NapiUtils::GetStringPropertyUtf8(env, reqContext, "url");
+        if (!updatedUrl.empty()) {
+            context->options.SetUrl(updatedUrl);
+        }
+        napi_value headerObj = NapiUtils::GetNamedProperty(env, reqContext, "header");
+        if (headerObj != nullptr && NapiUtils::GetValueType(env, headerObj) == napi_object) {
+            for (const auto &key : NapiUtils::GetPropertyNames(env, headerObj)) {
+                std::string val = NapiUtils::GetStringPropertyUtf8(env, headerObj, key);
+                context->options.SetHeader(key, val);
+            }
+        }
+        napi_value bodyVal = NapiUtils::GetNamedProperty(env, reqContext, "body");
+        if (bodyVal != nullptr) {
+            napi_valuetype bodyType = NapiUtils::GetValueType(env, bodyVal);
+            if (bodyType == napi_string) {
+                std::string bodyStr = NapiUtils::GetStringFromValueUtf8(env, bodyVal);
+                context->options.ReplaceBody(bodyStr.data(), bodyStr.size());
+            } else if (NapiUtils::ValueIsArrayBuffer(env, bodyVal)) {
+                size_t len = 0;
+                void *buf = NapiUtils::GetInfoFromArrayBufferValue(env, bodyVal, &len);
+                if (buf != nullptr && len > 0) {
+                    context->options.ReplaceBody(buf, len);
+                }
+            }
+        }
+    }
+
+    if ((respCode == 301 || respCode == 302 || respCode == 303) &&
+        HttpExec::MethodForPost(context->options.GetMethod())) {
+        context->options.SetMethod(HttpConstant::HTTP_METHOD_GET);
+        context->options.ReplaceBody("", 0);
+    }
+
+    if (context->GetCurlHeaderList() != nullptr) {
+        curl_slist_free_all(context->GetCurlHeaderList());
+        context->SetCurlHeaderList(nullptr);
+    }
+    context->response.SetRawHeader("");
+    context->response.SetResult("");
+    context->response.SetCookies("");
+    context->response.ClearHeaderCache();
+    context->response.SetResponseCode(0);
+    context->IncreaseRedirectCount();
+
+    if (!HttpExec::RequestWithoutCache(context)) {
+        context->SetErrorCode(NapiUtils::NETSTACK_NAPI_INTERNAL_ERROR);
+        context->SetExecOK(false);
+        AsyncWorkRequestCallback(env, napi_ok, context);
+    }
+}
+
+static void OnRedirectionIntercept(napi_env env, napi_status status, void *data)
+{
+    std::unique_ptr<RedirectionWorkData> workData(static_cast<RedirectionWorkData *>(data));
+    if (workData == nullptr || workData->context == nullptr) {
+        return;
+    }
+    RequestContext *context = workData->context;
+    if (status != napi_ok || context->GetSharedManager() == nullptr ||
+        context->GetSharedManager()->IsEventDestroy()) {
+        AsyncWorkRequestCallback(env, napi_ok, context);
+        return;
+    }
+
+    napi_ref ref = nullptr;
+    if (!GetManagerInterceptorRef(context->GetSharedManager().get(), HttpConstant::INTERCEPTOR_REDIRECTION, ref) ||
+        ref == nullptr) {
+        AsyncWorkRequestCallback(env, napi_ok, context);
+        return;
+    }
+
+    napi_value interceptorObj = NapiUtils::GetReference(env, ref);
+    if (interceptorObj == nullptr || NapiUtils::GetValueType(env, interceptorObj) != napi_object) {
+        AsyncWorkRequestCallback(env, napi_ok, context);
+        return;
+    }
+    napi_value interceptorHandle = NapiUtils::GetNamedProperty(env, interceptorObj, "interceptorHandle");
+    if (interceptorHandle == nullptr || NapiUtils::GetValueType(env, interceptorHandle) != napi_function) {
+        AsyncWorkRequestCallback(env, napi_ok, context);
+        return;
+    }
+
+    napi_value reqContext = BuildRedirectionReqContext(env, context, workData->nextUrl);
+    napi_value rspContext = BuildRedirectionRspContext(env, context);
+    napi_value argv[2] = {reqContext, rspContext};
+    napi_value retVal = NapiUtils::CallFunction(env, interceptorObj, interceptorHandle, 2, argv);
+
+    if (retVal == nullptr) {
+        AsyncWorkRequestCallback(env, napi_ok, context);
+        return;
+    }
+
+    napi_value thenFunc = NapiUtils::GetNamedProperty(env, retVal, "then");
+    if (thenFunc == nullptr || NapiUtils::GetValueType(env, thenFunc) != napi_function) {
+        bool cont = (NapiUtils::GetValueType(env, retVal) == napi_boolean) &&
+            NapiUtils::GetBooleanFromValue(env, retVal);
+        if (cont) {
+            ApplyRedirectAndContinue(env, context, reqContext, workData->responseCode);
+        } else {
+            AsyncWorkRequestCallback(env, napi_ok, context);
+        }
+        return;
+    }
+
+    auto *thenData = new (std::nothrow) RedirectionThenData();
+    if (thenData == nullptr) {
+        AsyncWorkRequestCallback(env, napi_ok, context);
+        return;
+    }
+    thenData->context = context;
+    thenData->responseCode = workData->responseCode;
+    napi_create_reference(env, reqContext, 1, &thenData->reqContextRef);
+
+    napi_value onResolve = NapiUtils::CreateFunction(
+        env, "onResolve",
+        [](napi_env cbEnv, napi_callback_info cbInfo) -> napi_value {
+            size_t argc = 1;
+            napi_value args[1] = {nullptr};
+            void *raw = nullptr;
+            napi_get_cb_info(cbEnv, cbInfo, &argc, args, nullptr, &raw);
+            auto *td = static_cast<RedirectionThenData *>(raw);
+            if (td == nullptr) {
+                return nullptr;
+            }
+            napi_value reqCtx = nullptr;
+            if (td->reqContextRef != nullptr) {
+                napi_get_reference_value(cbEnv, td->reqContextRef, &reqCtx);
+                napi_delete_reference(cbEnv, td->reqContextRef);
+            }
+            RequestContext *ctx = td->context;
+            uint32_t code = td->responseCode;
+            delete td;
+
+            bool cont = (argc >= 1 && NapiUtils::GetValueType(cbEnv, args[0]) == napi_boolean) &&
+                NapiUtils::GetBooleanFromValue(cbEnv, args[0]);
+            if (cont && ctx != nullptr && ctx->GetSharedManager() != nullptr &&
+                !ctx->GetSharedManager()->IsEventDestroy()) {
+                ApplyRedirectAndContinue(cbEnv, ctx, reqCtx, code);
+            } else if (ctx != nullptr) {
+                AsyncWorkRequestCallback(cbEnv, napi_ok, ctx);
+            }
+            return nullptr;
+        },
+        thenData);
+
+    napi_value onReject = NapiUtils::CreateFunction(
+        env, "onReject",
+        [](napi_env cbEnv, napi_callback_info cbInfo) -> napi_value {
+            void *raw = nullptr;
+            napi_get_cb_info(cbEnv, cbInfo, nullptr, nullptr, nullptr, &raw);
+            auto *td = static_cast<RedirectionThenData *>(raw);
+            if (td == nullptr) {
+                return nullptr;
+            }
+            if (td->reqContextRef != nullptr) {
+                napi_delete_reference(cbEnv, td->reqContextRef);
+            }
+            RequestContext *ctx = td->context;
+            delete td;
+            if (ctx != nullptr) {
+                AsyncWorkRequestCallback(cbEnv, napi_ok, ctx);
+            }
+            return nullptr;
+        },
+        thenData);
+
+    napi_value thenArgs[2] = {onResolve, onReject};
+    NapiUtils::CallFunction(env, retVal, thenFunc, 2, thenArgs);
 }
 
 bool HttpExec::AddCurlHandle(CURL *handle, RequestContext *context)
@@ -340,13 +576,40 @@ void HttpExec::HandleCurlData(CURLMsg *msg)
     NETSTACK_LOGI("priority = %{public}d", context->options.GetPriority());
     context->SetExecOK(GetCurlDataFromHandle(handle, context, msg->msg, msg->data.result));
     CacheCurlPerformanceTiming(handle, context);
-    if (context->IsExecOK()) {
-        CacheProxy proxy(context->options);
-        proxy.WriteResponseToCache(context->response);
-    }
     if (context->GetSharedManager() == nullptr) {
         NETSTACK_LOGE("can not find context manager");
         return;
+    }
+
+    if (context->IsExecOK() && !context->IsRequestInStream() && HasRedirectionInterceptor(context) &&
+        !context->IsReachRedirectLimit()) {
+        uint32_t respCode = context->response.GetResponseCode();
+        if (respCode >= 300 && respCode < 400) {
+            char *curlRedirectUrl = nullptr;
+            std::string nextUrl;
+            if (curl_easy_getinfo(handle, CURLINFO_REDIRECT_URL, &curlRedirectUrl) == CURLE_OK &&
+                curlRedirectUrl != nullptr && curlRedirectUrl[0] != '\0') {
+                nextUrl = curlRedirectUrl;
+            } else {
+                const auto &hdrs = context->response.GetHeader();
+                auto locIt = hdrs.find("location");
+                if (locIt != hdrs.end()) {
+                    nextUrl = locIt->second;
+                }
+            }
+            if (!nextUrl.empty()) {
+                auto *redirWork = new (std::nothrow) RedirectionWorkData{context, nextUrl, respCode};
+                if (redirWork != nullptr) {
+                    NapiUtils::CreateUvQueueWorkEnhanced(context->GetEnv(), redirWork, OnRedirectionIntercept);
+                    return;
+                }
+            }
+        }
+    }
+
+    if (context->IsExecOK()) {
+        CacheProxy proxy(context->options);
+        proxy.WriteResponseToCache(context->response);
     }
 
     if (context->IsRequestInStream()) {
@@ -808,7 +1071,8 @@ bool HttpExec::SetOption(CURL *curl, RequestContext *context, struct curl_slist 
     NETSTACK_CURL_EASY_SET_OPTION(curl, CURLOPT_HEADERFUNCTION, OnWritingMemoryHeader, context);
     NETSTACK_CURL_EASY_SET_OPTION(curl, CURLOPT_HEADERDATA, context, context);
     NETSTACK_CURL_EASY_SET_OPTION(curl, CURLOPT_HTTPHEADER, requestHeader, context);
-    NETSTACK_CURL_EASY_SET_OPTION(curl, CURLOPT_FOLLOWLOCATION, 1L, context);
+    long followLoc = HasRedirectionInterceptor(context) ? 0L : 1L;
+    NETSTACK_CURL_EASY_SET_OPTION(curl, CURLOPT_FOLLOWLOCATION, followLoc, context);
 
     /* first #undef CURL_DISABLE_COOKIES in curl config */
     NETSTACK_CURL_EASY_SET_OPTION(curl, CURLOPT_COOKIEFILE, "", context);

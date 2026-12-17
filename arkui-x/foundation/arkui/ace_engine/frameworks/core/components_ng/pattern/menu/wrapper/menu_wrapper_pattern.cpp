@@ -744,6 +744,9 @@ void MenuWrapperPattern::OnTouchEvent(const TouchEventInfo& info)
                 HandleInteraction(info);
                 break;
             }
+            if (IsMenuPreviewNode(menuWrapperChildNode)) {
+                continue;
+            }
             const auto* menuModifier = NG::NodeModifier::GetMenuInnerModifier();
             CHECK_NULL_CONTINUE(menuModifier);
             isClearLastMenuItem_ = true;

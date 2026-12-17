@@ -98,7 +98,10 @@ void LoadModuleHelper::CallObjectMethod(napi_env env, NativeReference* moduleRef
         return;
     }
     napi_value result = nullptr;
-    napi_call_function(env, obj, method, 0, nullptr, &result);
+    if (napi_call_function(env, obj, method, 0, nullptr, &result) == napi_pending_exception) {
+        HILOG_ERROR("LoadModuleHelper::CallObjectMethod '%{public}s' threw uncaught JS exception", methodName.c_str());
+        HandleUncaughtExceptionIfPending(env);
+    }
 }
 } // namespace Platform
 } // namespace AbilityRuntime

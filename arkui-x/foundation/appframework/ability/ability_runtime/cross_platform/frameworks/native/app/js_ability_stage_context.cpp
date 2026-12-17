@@ -71,7 +71,10 @@ void JsAbilityStageContext::ConfigurationUpdated(
     HILOG_INFO("JsAbilityStageContext call onUpdateConfiguration.");
     napi_value argv[] = { CreateJsConfiguration(env, *config) };
     napi_value callResult = nullptr;
-    napi_call_function(env, value, method, 1, argv, &callResult);
+    if (napi_call_function(env, value, method, 1, argv, &callResult) == napi_pending_exception) {
+        HILOG_ERROR("JsAbilityStageContext::ConfigurationUpdated threw uncaught JS exception");
+        HandleUncaughtExceptionIfPending(env);
+    }
 }
 } // namespace Platform
 } // namespace AbilityRuntime

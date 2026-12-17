@@ -190,6 +190,21 @@ std::string PhotoClientImpl::InsertExt(int photoType, const std::string &extensi
     return OHOS::Plugin::PhotoPluginJni::CreatePhoto(photoType, extension, title);
 }
 
+bool PhotoClientImpl::WriteAssetBytes(const std::string &uri, const uint8_t *data, size_t size)
+{
+    return OHOS::Plugin::PhotoPluginJni::WriteAssetBytes(uri, data, size);
+}
+
+bool PhotoClientImpl::WriteAssetFromFile(const std::string &uri, const std::string &srcPath)
+{
+    return OHOS::Plugin::PhotoPluginJni::WriteAssetFromFile(uri, srcPath);
+}
+
+int32_t PhotoClientImpl::OpenAssetWriteFd(const std::string &uri)
+{
+    return OHOS::Plugin::PhotoPluginJni::OpenAssetWriteFd(uri);
+}
+
 std::string PhotoClientImpl::GetMimeTypeFromExtension(const std::string &extension)
 {
     return OHOS::Plugin::PhotoPluginJni::GetMimeTypeFromExtension(extension);

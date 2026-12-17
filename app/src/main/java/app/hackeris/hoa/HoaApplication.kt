@@ -7,6 +7,7 @@ import app.hackeris.hoa.hap.ElfPatcher
 import app.hackeris.hoa.logging.BootProfiler
 import app.hackeris.hoa.logging.LogWriter
 import app.hackeris.hoa.logging.PrivateLogSettings
+import ohos.ace.adapter.ILogger
 import ohos.stage.ability.adapter.StageApplication
 import ohos.stage.ability.adapter.StageApplicationDelegate
 import java.io.File
@@ -227,8 +228,14 @@ class HoaApplication : StageApplication() {
             }
         }
 
-        // Sensor, Vibrator, NativeWindow/NativeImage, DeviceInfo, NetConn bridges.
+        // Sensor, Vibrator, NativeWindow/NativeImage, DeviceInfo, NetConn, Platform bridges.
         BootProfiler.measure("load_ndk_bridges") {
+            if (loadLibraryGlobalFirst("hoa_platform_bridge", promotedGlobalLibs)) {
+                app.hackeris.hoa.platform.HoaPlatformBridge.init(this)
+            }
+            for (lib in arrayOf("security_asset", "file_fileuri", "app_form_formbindingdata", "app_form_formprovider")) {
+                loadLibraryTracked(lib)
+            }
             if (loadLibraryGlobalFirst("ohsensor", promotedGlobalLibs)) {
                 app.hackeris.hoa.sensor.HoaSensorBridge.init(this)
             }
@@ -374,6 +381,29 @@ class HoaApplication : StageApplication() {
             } catch (e: UnsatisfiedLinkError) {
                 LogWriter.w(TAG, "setOhosHapMode not available in current .so — patches inactive", e)
             }
+        }
+        installAceLogger()
+    }
+
+    /** Routes ArkUI-X native/JSApp logs into LogWriter so bursty logs bypass logd quota drops. */
+    private fun installAceLogger() {
+        try {
+            val field = StageApplication::class.java.getDeclaredField("appDelegate")
+            field.isAccessible = true
+            val delegate = field.get(this) as? StageApplicationDelegate ?: return
+            val aceLogger = object : ILogger {
+                override fun isDebuggable(): Boolean = false
+                override fun d(tag: String, msg: String) = LogWriter.fileOnly("D", tag, msg)
+                override fun i(tag: String, msg: String) = LogWriter.fileOnly("I", tag, msg)
+                override fun w(tag: String, msg: String) = LogWriter.w(tag, msg)
+                override fun e(tag: String, msg: String) = LogWriter.e(tag, msg)
+                override fun f(tag: String, msg: String) = LogWriter.e(tag, "[FATAL] $msg")
+                override fun jankLog(tag: Int, msg: String) = Unit
+            }
+            delegate.setLogInterface(aceLogger)
+            delegate.setLogLevel(ILogger.LOG_INFO)
+        } catch (e: Exception) {
+            LogWriter.w(TAG, "installAceLogger failed: ${e.message}")
         }
     }
 

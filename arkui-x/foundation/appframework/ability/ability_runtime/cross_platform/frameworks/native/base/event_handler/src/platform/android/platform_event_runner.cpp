@@ -494,14 +494,30 @@ PlatformEventRunner::~PlatformEventRunner()
 void PlatformEventRunner::Run()
 {
     InnerEvent::TimePoint wakeUpTime = InnerEvent::TimePoint::max();
+    uint32_t dispatched = 0;
     for (auto event = queue_->GetExpiredEvent(wakeUpTime); event; event = queue_->GetExpiredEvent(wakeUpTime)) {
+        if (dispatched == 500) {
+            HILOG_ERROR("PlatformEventRunner::Run exceeded 500 events in one batch; last task=%{public}s id=%{public}u",
+                event->HasTask() ? event->GetTaskName().c_str() : "(event)",
+                event->HasTask() ? 0u : event->GetInnerEventId());
+        }
         std::shared_ptr<EventHandler> handler = event->GetOwner();
         // Make sure owner of the event exists.
         if (handler) {
             handler->DistributeEvent(event);
         }
+        ++dispatched;
+        if (dispatched >= 512) {
+            // Yield back to Android ALooper so input/rendering events are not starved.
+            wakeUpTime = InnerEvent::Clock::now();
+            break;
+        }
     }
-    ioWaiter_->SetTimer(TimePointToTimeOut(wakeUpTime));
+    int64_t timeoutNs = TimePointToTimeOut(wakeUpTime);
+    if (wakeUpTime == InnerEvent::TimePoint::max()) {
+        timeoutNs = -1;
+    }
+    ioWaiter_->SetTimer(timeoutNs);
 }
 
 void PlatformEventRunner::Stop() {}

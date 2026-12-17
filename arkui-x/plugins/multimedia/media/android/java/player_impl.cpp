@@ -262,7 +262,23 @@ int32_t PlayerImpl::SetDecryptConfig(const sptr<DrmStandard::IMediaKeySessionSer
 
 int32_t PlayerImpl::SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy)
 {
-    return MSERR_UNSUPPORT;
+    (void)strategy;
+    CHECK_AND_RETURN_RET_LOG(mediaSource != nullptr, MSERR_INVALID_VAL, "mediaSource is nullptr");
+    if (mediaSource->IsDataSourceSet() && mediaSource->GetDataSource() != nullptr) {
+        return SetSource(mediaSource->GetDataSource());
+    }
+    if (mediaSource->IsFileDescriptorSet()) {
+        const auto &fd = mediaSource->GetFileDescriptor();
+        return SetSource(fd.fd, fd.offset, fd.size);
+    }
+    if (!mediaSource->url.empty()) {
+        return Plugin::PlayerJni::setDataSource(long(this), mediaSource->url, mediaSource->header);
+    }
+    const auto &streams = mediaSource->GetAVPlayMediaStreamList();
+    if (!streams.empty()) {
+        return Plugin::PlayerJni::setDataSource(long(this), streams.front().url, mediaSource->header);
+    }
+    return MSERR_INVALID_VAL;
 }
 
 int32_t PlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)

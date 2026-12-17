@@ -1571,7 +1571,11 @@ void MenuManager::CleanMenuInSubWindow(int32_t targetId)
                 break;
             }
         }
-        CallMenuDisappearOnlyNewLifeCycle(node);
+        if (menuWrapperPattern->GetMenuStatus() != MenuStatus::HIDE) {
+            CallMenuDisappearWithStatus(node);
+            HandleMenuDisappearCallback(node);
+        }
+        EraseMenuInfo(menuWrapperPattern->GetTargetId());
         rootNode->RemoveChild(node);
         rootNode->MarkDirtyNode(PROPERTY_UPDATE_MEASURE_SELF);
         SetIsMenuShow(false, nullptr);

@@ -1781,16 +1781,27 @@ const RefPtr<Subwindow> SubwindowManager::GetSubwindowByType(
         return nullptr;
     }
     SubwindowKey searchKey = GetCurrentSubwindowKey(instanceId, windowType, nodeId);
-    std::lock_guard<std::mutex> lock(subwindowMutex_);
-    auto result = subwindowMap_.find(searchKey);
-    if (result != subwindowMap_.end()) {
-        auto subwindow = result->second;
-        return CheckSubwindowDisplayId(searchKey, subwindow);
-    } else {
-        TAG_LOGD(AceLogTag::ACE_SUB_WINDOW, "Fail to find subwindow in subwindowMap_, searchKey is %{public}s.",
-            searchKey.ToString().c_str());
-        return nullptr;
+    {
+        std::lock_guard<std::mutex> lock(subwindowMutex_);
+        auto result = subwindowMap_.find(searchKey);
+        if (result != subwindowMap_.end()) {
+            return CheckSubwindowDisplayId(searchKey, result->second);
+        }
     }
+    // On ArkUI-X, subwindow container IDs (< MIN_SUBCONTAINER_ID) are mapped to their parent in parentContainerMap_,
+    // while subwindowMap_ entries are keyed by the parent container ID.
+    auto parentId = GetParentContainerId(instanceId);
+    if (parentId != -1 && parentId != instanceId) {
+        SubwindowKey parentKey = GetCurrentSubwindowKey(parentId, windowType, nodeId);
+        std::lock_guard<std::mutex> lock(subwindowMutex_);
+        auto parentResult = subwindowMap_.find(parentKey);
+        if (parentResult != subwindowMap_.end()) {
+            return CheckSubwindowDisplayId(parentKey, parentResult->second);
+        }
+    }
+    TAG_LOGD(AceLogTag::ACE_SUB_WINDOW, "Fail to find subwindow in subwindowMap_, searchKey is %{public}s.",
+        searchKey.ToString().c_str());
+    return nullptr;
 }
 
 RefPtr<Subwindow> SubwindowManager::GetSubwindowBySearchkey(int32_t instanceId, const SubwindowKey& searchKey)

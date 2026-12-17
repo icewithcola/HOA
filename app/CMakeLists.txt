@@ -462,6 +462,7 @@ add_ohos_compat_stub(native_media_core     "native_media_core"     "libnative_me
 add_ohos_compat_stub(native_media_acodec   "native_media_acodec"   "libnative_media_acodec.so"   "native_media_acodec_stub.c")
 add_ohos_compat_stub(native_media_vdec     "native_media_vdec"     "libnative_media_vdec.so"     "native_media_vdec_stub.c")
 add_ohos_compat_stub(native_display_soloist "native_display_soloist" "libnative_display_soloist.so" "native_display_soloist_stub.c")
+add_ohos_compat_stub(device_security_mode_z "device_security_mode.z" "libdevice_security_mode.z.so" "device_security_mode_z_stub.c")
 
 # @ohos / @hms NAPI shims. Each library registers its module name from a
 # constructor so NativeModuleManager can dlopen it by the conventional
@@ -501,3 +502,41 @@ add_hoa_napi_shim(multimedia_camera multimedia_camera src/main/cpp/napi_shims/na
 add_hoa_napi_shim(multimedia_camerapicker multimedia_camerapicker src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_CAMERA_PICKER)
 add_hoa_napi_shim(networkboost_handover networkboost_handover src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HANDOVER)
 add_hoa_napi_shim(core_appgalleryservice_updatemanager core_appgalleryservice_updatemanager src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_UPDATE_MANAGER)
+
+# libhoa_platform_bridge.so — JNI JSON RPC + event bus & shared JSON parser for NAPI shims
+add_library(hoa_platform_bridge SHARED
+    src/main/cpp/napi_shims/hoa_platform_bridge.c
+    src/main/cpp/napi_shims/hoa_json.c
+)
+set_target_properties(hoa_platform_bridge PROPERTIES
+    OUTPUT_NAME "hoa_platform_bridge"
+    LINK_FLAGS "-Wl,-soname,libhoa_platform_bridge.so"
+)
+target_include_directories(hoa_platform_bridge PRIVATE ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims)
+target_link_libraries(hoa_platform_bridge PRIVATE log)
+
+function(add_hoa_bridge_napi_shim target_name output_name src_file mod_define)
+    add_library(${target_name} SHARED ${src_file})
+    if(NOT "${mod_define}" STREQUAL "")
+        target_compile_definitions(${target_name} PRIVATE ${mod_define}=1)
+    endif()
+    set_target_properties(${target_name} PROPERTIES
+        OUTPUT_NAME "${output_name}"
+        LINK_FLAGS "-Wl,-soname,lib${output_name}.so"
+    )
+    target_include_directories(${target_name} PRIVATE ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims)
+    target_link_directories(${target_name} PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+    target_link_libraries(${target_name} PRIVATE arkui_android hoa_platform_bridge log)
+endfunction()
+
+add_hoa_bridge_napi_shim(multimedia_avsession multimedia_avsession src/main/cpp/napi_shims/napi_avsession.c "")
+add_hoa_bridge_napi_shim(resourceschedule_backgroundtaskmanager resourceschedule_backgroundtaskmanager src/main/cpp/napi_shims/napi_background_task.c "")
+add_hoa_bridge_napi_shim(resourceschedule_workscheduler resourceschedule_workscheduler src/main/cpp/napi_shims/napi_work_scheduler.c "")
+add_hoa_bridge_napi_shim(fileshare fileshare src/main/cpp/napi_shims/napi_fileshare.c "")
+add_hoa_bridge_napi_shim(arkui_uimaterial arkui_uimaterial src/main/cpp/napi_shims/napi_ui_material.c "")
+add_hoa_bridge_napi_shim(ai_nlp_textprocessing ai_nlp_textprocessing src/main/cpp/napi_shims/napi_text_processing.c "")
+add_hoa_bridge_napi_shim(faultlogger faultlogger src/main/cpp/napi_shims/napi_fault_logger.c "")
+add_hoa_bridge_napi_shim(security_asset security_asset src/main/cpp/napi_shims/napi_security_asset.c "")
+add_hoa_bridge_napi_shim(file_fileuri file_fileuri src/main/cpp/napi_shims/napi_file_uri.c "")
+add_hoa_bridge_napi_shim(app_form_formbindingdata app_form_formbindingdata src/main/cpp/napi_shims/napi_form_shims.c HOA_MOD_FORM_BINDING_DATA)
+add_hoa_bridge_napi_shim(app_form_formprovider app_form_formprovider src/main/cpp/napi_shims/napi_form_shims.c HOA_MOD_FORM_PROVIDER)

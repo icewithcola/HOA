@@ -46,6 +46,9 @@ public:
     EXPORT static void startPhotoPicker(std::string &type);
     EXPORT static std::string InsertExt(int photoType, const std::string &extension,
         const std::string &title, int &errCode);
+    EXPORT static bool WriteAssetBytes(const std::string &uri, const uint8_t *data, size_t size);
+    EXPORT static bool WriteAssetFromFile(const std::string &uri, const std::string &srcPath);
+    EXPORT static int32_t OpenAssetWriteFd(const std::string &uri);
     EXPORT static std::string GetMimeTypeFromExtension(const std::string &extension);
 private:
     static std::shared_ptr<PhotoClient> plugin;

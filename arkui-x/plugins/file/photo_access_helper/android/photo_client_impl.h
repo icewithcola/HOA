@@ -42,6 +42,9 @@ public:
     EXPORT void startPhotoPicker(std::string &type) override;
     EXPORT std::string InsertExt(int photoType, const std::string &extension,
         const std::string &title, int &errCode) override;
+    EXPORT bool WriteAssetBytes(const std::string &uri, const uint8_t *data, size_t size) override;
+    EXPORT bool WriteAssetFromFile(const std::string &uri, const std::string &srcPath) override;
+    EXPORT int32_t OpenAssetWriteFd(const std::string &uri) override;
     EXPORT std::string GetMimeTypeFromExtension(const std::string &extension) override;
 };
 }

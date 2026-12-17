@@ -52,6 +52,33 @@ std::string UserFileClient::InsertExt(int photoType, const std::string &extensio
     return plugin->InsertExt(photoType, extension, title, errCode);
 }
 
+bool UserFileClient::WriteAssetBytes(const std::string &uri, const uint8_t *data, size_t size)
+{
+    if (!IsValid()) {
+        LOGE("WriteAssetBytes fail, helper null");
+        return false;
+    }
+    return plugin->WriteAssetBytes(uri, data, size);
+}
+
+bool UserFileClient::WriteAssetFromFile(const std::string &uri, const std::string &srcPath)
+{
+    if (!IsValid()) {
+        LOGE("WriteAssetFromFile fail, helper null");
+        return false;
+    }
+    return plugin->WriteAssetFromFile(uri, srcPath);
+}
+
+int32_t UserFileClient::OpenAssetWriteFd(const std::string &uri)
+{
+    if (!IsValid()) {
+        LOGE("OpenAssetWriteFd fail, helper null");
+        return -1;
+    }
+    return plugin->OpenAssetWriteFd(uri);
+}
+
 std::string UserFileClient::GetMimeTypeFromExtension(const std::string &extension)
 {
     if (!IsValid()) {

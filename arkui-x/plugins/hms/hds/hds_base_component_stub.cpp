@@ -84,6 +84,23 @@ extern "C" __attribute__((constructor)) void RegisterHdsMaterial()
     napi_module_with_js_register(&g_hdsMaterialModule);
 }
 
+// Module registration for hds.HdsVisualComponent (same ABC, different module name)
+static napi_module_with_js g_hdsVisualComponentModule = {
+    .nm_version  = 1,
+    .nm_flags    = 0,
+    .nm_filename = nullptr,
+    .nm_register_func = nullptr,
+    .nm_modname  = "hds.HdsVisualComponent",
+    .nm_priv     = nullptr,
+    .nm_get_abc_code = NAPI_hds_GetABCCode,
+    .nm_get_js_code = nullptr,
+};
+
+extern "C" __attribute__((constructor)) void RegisterHdsVisualComponent()
+{
+    napi_module_with_js_register(&g_hdsVisualComponentModule);
+}
+
 // ── Additional HDS sub-modules (same ABC, different module names) ──
 
 #define HDS_SUB_MODULE(name)                                    \
@@ -107,6 +124,23 @@ HDS_SUB_MODULE(HdsActionBar)
 HDS_SUB_MODULE(HdsSideBar)
 HDS_SUB_MODULE(symbolRegister)
 HDS_SUB_MODULE(HdsStyle)
+
+// Module registration for ai.aiCaption (redirected from com.huawei.hmsapp.hiai.hsp/aiCaptionHsp)
+static napi_module_with_js g_aiCaptionModule = {
+    .nm_version  = 1,
+    .nm_flags    = 0,
+    .nm_filename = nullptr,
+    .nm_register_func = nullptr,
+    .nm_modname  = "ai.aiCaption",
+    .nm_priv     = nullptr,
+    .nm_get_abc_code = NAPI_hds_GetABCCode,
+    .nm_get_js_code = nullptr,
+};
+
+extern "C" __attribute__((constructor)) void RegisterAiCaption()
+{
+    napi_module_with_js_register(&g_aiCaptionModule);
+}
 
 }  // namespace
 }  // namespace OHOS::Plugin

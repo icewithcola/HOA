@@ -47,7 +47,10 @@ void JsApplicationStateChangeCallback::CallJsMethodInnerCommon(
             HILOG_ERROR("Failed to get %{public}s from object", methodName.data());
             continue;
         }
-        napi_call_function(env_, obj, method, 0, nullptr, nullptr);
+        if (napi_call_function(env_, obj, method, 0, nullptr, nullptr) == napi_pending_exception) {
+            HILOG_ERROR("JsApplicationStateChangeCallback '%{public}s' threw uncaught JS exception", methodName.c_str());
+            HandleUncaughtExceptionIfPending(env_);
+        }
     }
 }
 

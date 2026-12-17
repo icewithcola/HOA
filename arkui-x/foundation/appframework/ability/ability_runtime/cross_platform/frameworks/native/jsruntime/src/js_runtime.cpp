@@ -394,9 +394,17 @@ std::unique_ptr<NativeReference> JsRuntime::LoadSystemModuleByEngine(
     auto refValue = methodRequireNapiRef_->GetNapiValue();
     napi_value args[1] = { className };
     napi_value classValue = nullptr;
-    napi_call_function(env, globalObj, refValue, 1, args, &classValue);
+    if (napi_call_function(env, globalObj, refValue, 1, args, &classValue) == napi_pending_exception) {
+        HILOG_ERROR("LoadSystemModuleByEngine requireNapi failed with pending exception");
+        HandleUncaughtExceptionIfPending(env);
+        return nullptr;
+    }
     napi_value instanceValue = nullptr;
-    napi_new_instance(env, classValue, argc, argv, &instanceValue);
+    if (napi_new_instance(env, classValue, argc, argv, &instanceValue) == napi_pending_exception) {
+        HILOG_ERROR("LoadSystemModuleByEngine napi_new_instance failed with pending exception");
+        HandleUncaughtExceptionIfPending(env);
+        return nullptr;
+    }
     if (instanceValue == nullptr) {
         HILOG_ERROR("Failed to create object instance");
         return std::unique_ptr<NativeReference>();
@@ -584,7 +592,10 @@ std::unique_ptr<NativeReference> JsRuntime::LoadModule(const std::string& module
     }
 
     napi_value instanceValue = nullptr;
-    napi_new_instance(env_, classValue, 0, nullptr, &instanceValue);
+    if (napi_new_instance(env_, classValue, 0, nullptr, &instanceValue) == napi_pending_exception) {
+        HILOG_ERROR("JsRuntime::LoadModule napi_new_instance failed with pending exception");
+        HandleUncaughtExceptionIfPending(env_);
+    }
     if (instanceValue == nullptr) {
         HILOG_ERROR("Failed to create object instance");
         return std::unique_ptr<NativeReference>();
