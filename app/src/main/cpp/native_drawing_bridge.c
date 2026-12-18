@@ -34,6 +34,7 @@
 
 #ifdef __ANDROID__
 #include <android/log.h>
+#include <sys/system_properties.h>
 #define LOG_TAG "HOA-DRAWING"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
 #else
@@ -41,6 +42,8 @@
 #endif
 
 #include "native_drawing_rosen_bridge.h"
+#include "hoa_text_render.h"
+
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -6305,6 +6308,136 @@ int32_t OH_Drawing_LatticeCreate(const int *xDivs, const int *yDivs, uint32_t xC
     if (bounds) { l->bounds = *bounds; l->hasBounds = true; }
     *lattice = l;
     return OH_DRAWING_SUCCESS;
+}
+
+/* ── Text glyph painting (FreeType-backed, see hoa_text_render.c) ──────── */
+
+/* Blend an 8-bit coverage mask of `color` onto the HOA bitmap at integer
+ * device coordinates (x0,y0). Clipping is applied per pixel. */
+static void hoa_blit_alpha_mask(OH_Drawing_Canvas *c, int32_t x0, int32_t y0,
+                                const uint8_t *alpha, int32_t w, int32_t h,
+                                int32_t pitch, uint32_t color)
+{
+    if (!c || !c->bitmap || !c->bitmap->pixels || !alpha || w <= 0 || h <= 0) return;
+    int32_t cl, ct, cr, cb;
+    canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
+    int32_t baseA = (int32_t)(color >> 24);
+    for (int32_t gy = 0; gy < h; gy++) {
+        int32_t y = y0 + gy;
+        if (y < ct || y >= cb) continue;
+        const uint8_t *row = alpha + (size_t)gy * (size_t)pitch;
+        for (int32_t gx = 0; gx < w; gx++) {
+            int32_t x = x0 + gx;
+            if (x < cl || x >= cr) continue;
+            uint32_t cov = row[gx];
+            if (cov == 0) continue;
+            uint32_t a = (uint32_t)(((baseA * (int32_t)cov) + 127) / 255);
+            if (a == 0) continue;
+            uint32_t src = (color & 0x00FFFFFFu) | (a << 24);
+            uint32_t dst = read_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y);
+            uint32_t out = blend_argb(src, dst, BLEND_MODE_SRC_OVER);
+            write_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y, out);
+        }
+    }
+}
+
+/* Paint one glyph on a HOA-owned software canvas. */
+static bool hoa_paint_glyph_soft(OH_Drawing_Canvas *c, const HoaTextGlyph *g,
+                                 double originX, double originY)
+{
+    HoaGlyphMask mask;
+    if (!hoa_text_glyph_mask(g->codepoint, g->fontSize, g->fontWeight, g->fontStyle, &mask)) {
+        return false;
+    }
+    if (mask.width <= 0 || mask.height <= 0 || mask.alpha == NULL) {
+        return false; /* whitespace */
+    }
+    /* Transform the glyph pen origin through the canvas matrix. */
+    HoaCanvasState *st = canvas_top(c);
+    float px = (float)(originX + g->x) + (float)mask.left;
+    float py = (float)(originY + g->y) - (float)mask.top;
+    float dev[2] = { px, py };
+    {
+        OH_Drawing_Point2D in = { px, py };
+        OH_Drawing_Point2D out = { px, py };
+        OH_Drawing_MatrixMapPoints(&st->matrix, &in, &out, 1);
+        dev[0] = out.x;
+        dev[1] = out.y;
+    }
+    int32_t x0 = (int32_t)floorf(dev[0] + 0.5f);
+    int32_t y0 = (int32_t)floorf(dev[1] + 0.5f);
+    hoa_blit_alpha_mask(c, x0, y0, mask.alpha, mask.width, mask.height, mask.pitch, g->color);
+    return true;
+}
+
+/* Build a Rosen Path from a codepoint outline and fill it on a foreign canvas.
+ * The caller owns the reusable Rosen Path and has already attached a brush. */
+static bool hoa_paint_glyph_rosen_prepared(void *canvas, void *rp, const HoaTextGlyph *g,
+                                           double originX, double originY)
+{
+    if (!rp) return false;
+    uint8_t *verbs = NULL;
+    float *points = NULL;
+    int verbCount = 0, pointCount = 0;
+    double advance = 0.0;
+    if (!hoa_text_glyph_outline(g->codepoint, g->fontSize, g->fontWeight,
+                                originX + g->x, originY + g->y, 1.0,
+                                &verbs, &verbCount, &points, &pointCount, &advance)) {
+        return false;
+    }
+    if (verbCount > 0 && pointCount > 0) {
+        hoa_rosen_path_build(rp, verbs, verbCount, points, pointCount, 0 /* WINDING */);
+        hoa_rosen_draw_path(canvas, rp);
+    }
+    free(verbs);
+    free(points);
+    return true;
+}
+
+size_t hoa_drawing_paint_glyphs(void *canvas, const HoaTextGlyph *glyphs, size_t count,
+                                double originX, double originY)
+{
+    if (!canvas || !glyphs || count == 0) return 0;
+    OH_Drawing_Canvas *c = (OH_Drawing_Canvas *)canvas;
+    bool foreign = canvas_is_foreign(c);
+    size_t drawn = 0;
+    if (foreign) {
+        /* Attach the brush once for the whole run and reuse a single Rosen
+         * Path: creating/destroying one Path + Brush attach per glyph was
+         * slow enough to stall the UI thread on text-heavy pages. */
+        uint32_t first_color = 0;
+        bool have_color = false;
+        for (size_t i = 0; i < count; i++) {
+            if (glyphs[i].codepoint != 0) { first_color = glyphs[i].color; have_color = true; break; }
+        }
+        if (have_color) {
+            /* DIAG: paint a red square over the first glyph's box to prove
+             * whether glyphs drawn on this canvas are visible on screen. */
+
+            void *rp = hoa_rosen_path_new();
+            hoa_rosen_attach_brush(canvas, first_color, true, 3 /* BLEND_MODE_SRC_OVER */);
+            uint32_t cur_color = first_color;
+            for (size_t i = 0; i < count; i++) {
+                const HoaTextGlyph *g = &glyphs[i];
+                if (g->codepoint == 0) continue;
+                if (g->color != cur_color) {
+                    hoa_rosen_detach_brush(canvas);
+                    hoa_rosen_attach_brush(canvas, g->color, true, 3 /* SRC_OVER */);
+                    cur_color = g->color;
+                }
+                if (hoa_paint_glyph_rosen_prepared(canvas, rp, g, originX, originY)) drawn++;
+            }
+            hoa_rosen_detach_brush(canvas);
+            if (rp) hoa_rosen_path_free(rp);
+        }
+        return drawn;
+    }
+    for (size_t i = 0; i < count; i++) {
+        const HoaTextGlyph *g = &glyphs[i];
+        if (g->codepoint == 0) continue;
+        if (hoa_paint_glyph_soft(c, g, originX, originY)) drawn++;
+    }
+    return drawn;
 }
 
 int32_t OH_Drawing_LatticeDestroy(OH_Drawing_Lattice *l)
