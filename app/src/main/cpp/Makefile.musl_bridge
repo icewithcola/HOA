@@ -223,6 +223,7 @@ BRIDGE_SRCS := \
     $(SRCDIR)/cxa_probe.c \
     $(SRCDIR)/hoa_hook.c \
     $(SRCDIR)/egl_window_shim.c \
+    $(SRCDIR)/window_napi_shim.c \
 
 BRIDGE_ASMS := $(SRCDIR)/hoa_hook_asm.S
 

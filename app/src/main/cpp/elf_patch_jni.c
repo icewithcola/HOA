@@ -113,6 +113,31 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     extern int hoa_cxa_probe_install(const char *so_basename);
     hoa_cxa_probe_install(basename);
 
+    /* Patch libarkui_android.so's JsWindow objects: weishi fullscreen calls
+     * window.getPreferredOrientation / getEnabledSystemBars which HOA's
+     * JsWindow property table lacks -> shown=false.  Intercept napi_wrap to
+     * add them when a JsWindow JS object is created. */
+    {
+        static int hoa_window_shim_attempted = 0;
+        if (!hoa_window_shim_attempted) {
+            hoa_window_shim_attempted = 1;
+            extern int hoa_napi_wrap_observer(void *, void *, void *, void *, void *, void *);
+            struct got_target wtargets[] = {
+                { "napi_wrap", (void *)&hoa_napi_wrap_observer },
+            };
+            int wn = elf_patch_got_signal("libarkui_android.so", wtargets, 1);
+            __android_log_print(ANDROID_LOG_INFO, "BRIDGE-GOT",
+                                "window shim: patched %d napi_wrap GOT entries", wn);
+            extern int hoa_napi_set_named_property_observer(void *, void *, const char *, void *);
+            struct got_target prop_targets[] = {
+                { "napi_set_named_property", (void *)&hoa_napi_set_named_property_observer },
+            };
+            int pn = elf_patch_got_signal("libarkui_android.so", prop_targets, 1);
+            __android_log_print(ANDROID_LOG_INFO, "BRIDGE-GOT",
+                                "window shim: patched %d napi_set_named_property GOT entries", pn);
+        }
+    }
+
     /* Apply any runtime inline hooks listed in HOA_HOOK_FILE for this .so. */
     extern int hoa_hook_apply_for(const char *so_basename);
     hoa_hook_apply_for(basename);

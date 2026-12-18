@@ -142,6 +142,10 @@
         eglCreateWindowSurface;
         eglCreatePlatformWindowSurface;
         hoa_egl_unwrap_window;
+        /* weishi fullscreen: add missing JsWindow getPreferredOrientation /
+         * getEnabledSystemBars to libarkui_android.so window objects. */
+        hoa_napi_wrap_observer;
+        hoa_napi_set_named_property_observer;
         sigaddset;
         sigaltstack;
         sigandset;

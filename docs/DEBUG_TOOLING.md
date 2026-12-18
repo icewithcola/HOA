@@ -73,11 +73,74 @@ python3 scripts/stress_wesee.py --swipes 30 --tabs       # 滑动 + 顶部频道
   Android `killDueToPackageUpdate` = 并行重装 APK）。
 - 基线中已存在的 `HOA-FATAL SEGV sig=7`（进程不退出）被归为噪声，不误判崩溃。
 
-## 5. 全屏修复（`app/src/main/java/app/hackeris/hoa/HoaAbilityActivity.kt`）
+## 5. 全屏功能（已修复，实测进入 + 退出均通过）
 
-`setRequestedOrientation` 不再拦截与当前方向不同的请求（原先会 BLOCKED，
-导致微视"全屏观看"无法进入沉浸式全屏）；manifest 已有
-`configChanges=orientation|screenSize|smallestScreenSize|density`，方向变化走
-`onConfigurationChanged` 不重建 Activity。新增 `onConfigurationChanged` 日志。
-验证：点击"全屏观看"后 `dumpsys window` 中
-`vsysui=LAYOUT_HIDE_NAVIGATION LAYOUT_FULLSCREEN IMMERSIVE_STICKY`。
+### 根因
+
+微视 ArkTS 的全屏路由（`OhosLandscapePageRoute` / `VideoRotation`）走 OHOS 窗口 API，
+ArkUI-X 适配层有 4 处缺口，全部在 `libarkui_android.so` / `arkui_android_adapter.jar` 内：
+
+1. `JsWindow` NAPI 属性表缺少 `getPreferredOrientation()` / `getEnabledSystemBars()`
+   → ArkTS 端 `shown=false`（`Unable to open Harmony landscape playback window`）。
+2. `JsWindowRegisterManager` 白名单缺少 `rotationChange` 事件 → `Type rotationChange
+   is not supported`。
+3. window 模块未导出 `RotationChangeType` / `RectType` 枚举 → `Cannot read property
+   WINDOW_WILL_ROTATE of undefined`。
+4. `SubWindowManager.requestOrientation(int)`（Java adapter）只认 0..4；微视传 SDK 枚举
+   `AUTO_ROTATION_LANDSCAPE = 7` → 落入 default 分支 → `setRequestedOrientation(-1)`，
+   设备永不旋转。
+
+### 修复（`app/src/main/cpp/window_napi_shim.c`，编译进 libb.so）
+
+通过 `elf_patch_jni.c` 的 `patchGot` 把 `libarkui_android.so` 的
+`napi_wrap` / `napi_set_named_property` GOT 重定向到 shim：
+
+- 拦截 `napi_wrap`：识别 JsWindow 对象（含 `setPreferredOrientation`），补上
+  `getPreferredOrientation` / `getEnabledSystemBars`，并用 `napi_ref` 保存原
+  `on` / `off` / `setPreferredOrientation`，包装后挂回。
+- 拦截 `napi_set_named_property`：window 模块导出对象写入 `AvoidAreaType` 时（最后一次
+  导出），追加 `RotationChangeType{WINDOW_WILL_ROTATE:0, WINDOW_DID_ROTATE:1}` 和
+  `RectType{RELATIVE_TO_SCREEN:0, RELATIVE_TO_PARENT_WINDOW:1}`。
+- 包装 `on('rotationChange', cb)` 记录回调（napi_ref）；`setPreferredOrientation` 先做
+  枚举翻译（SDK 5→2 / 6→1 / 7→2 / 8→2 / 9→1 / 10→2 / 11→1），再调原实现，随后派发合成
+  的 `WINDOW_WILL_ROTATE(0)` / `WINDOW_DID_ROTATE(1)` 事件（携带 orientation + displayRect）。
+- 日志 tag `HOA-WIN`。
+
+### 设备端验证（2026-12-18 22:00，`mRotation` 从 ROTATION_0 变为 ROTATION_2 再恢复）
+
+进入全屏（点击「全屏观看」按钮 `input tap 540 1540`）：
+
+```
+I/NavigationBridge: 请求在鸿蒙主窗口切换横屏
+I/HOA-WIN: getPreferredOrientation -> 1
+I/VideoRotation: landscape=true elapsedMs=6 begin source=0 layer=0 waitFrame=true
+I/HOA-WIN: rotationChange listener stored (count=1)
+I/HOA-WIN: setPreferredOrientation(7) intercepted -> native 2
+I/HOA-WIN: rotationChange dispatched type=0 orientation=7
+I/HOA-WIN: rotationChange dispatched type=1 orientation=7
+I/HOA.Ability: setRequestedOrientation(8) — current=1 target=2, forwarding
+I/HOA.Ability: onConfigurationChanged orientation=2 screen=802x332 density=480
+I/VideoRotation: landscape=true elapsedMs=450 hostShown index=2 entering=true sample=0
+I/NavigationBridge: 鸿蒙横屏窗口展示结果 shown=true
+I/LandscapeVideo/Entry: route succeeded feedId=... from=icon_full_screen
+I/ComposeView/PageTrace: record: landscape_full_screen, onPageCreate
+```
+
+- `dumpsys window` 的 `mRotation=ROTATION_2`；截图为 2520x1080 横屏全屏视频（无状态栏/导航栏）。
+
+退出全屏（系统返回键）：
+
+```
+I/VideoRotation: landscape=false elapsedMs=3 begin source=0 layer=0 waitFrame=true
+I/HOA-WIN: setPreferredOrientation(1) intercepted -> native 1
+I/HOA.Ability: onConfigurationChanged orientation=1 screen=360x802 density=480
+I/VideoRotation: landscape=false elapsedMs=171 hostShown index=1 entering=false sample=0
+I/VideoRotation: landscape=false elapsedMs=174 landscapePageRemoved
+I/LandscapeVideo/AutoLandscape: page inactive reason=dispose removed=true activeCount=0
+```
+
+- `mRotation` 回到 `ROTATION_0`；截图恢复 1080x2520 竖屏。
+
+`HoaAbilityActivity.setRequestedOrientation` 现已被真实触发（日志 `setRequestedOrientation(8)
+— current=1 target=2, forwarding`），不再阻塞，`configChanges=orientation|screenSize`
+使 Activity 不重建、ArkUI 导航状态保留。
