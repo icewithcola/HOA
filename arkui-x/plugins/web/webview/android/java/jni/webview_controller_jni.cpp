@@ -532,7 +532,7 @@ std::string WebviewControllerJni::GetUrl(int id)
         return "";
     }
     std::string result;
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -557,7 +557,7 @@ bool WebviewControllerJni::AccessForward(int id)
         return false;
     }
     std::string result;
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -582,7 +582,7 @@ bool WebviewControllerJni::AccessBackward(int id)
         return false;
     }
     std::string result;
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -666,7 +666,7 @@ bool WebviewControllerJni::AccessStep(int id, int32_t step)
         return false;
     }
     std::string result;
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -789,7 +789,7 @@ std::string WebviewControllerJni::GetOriginalUrl(int id)
         return "";
     }
     std::string result;
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -856,7 +856,7 @@ std::string WebviewControllerJni::GetCustomUserAgent(int id)
         return "";
     }
     std::string result;
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -909,7 +909,7 @@ std::shared_ptr<WebHistoryList> WebviewControllerJni::GetBackForwardEntries(int 
         std::shared_ptr<WebHistoryItem> webHistoryItem = std::make_shared<WebHistoryItem>();
         // geturl
         jstring jResult = static_cast<jstring>(env->CallObjectMethod(jHistoryItem, getUrlMethodID));
-        const char* url = env->GetStringUTFChars(jResult, nullptr);
+        const char* url = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
         if (url != nullptr) {
             webHistoryItem->historyUrl = std::string(url);
             env->ReleaseStringUTFChars(jResult, url);
@@ -920,7 +920,7 @@ std::shared_ptr<WebHistoryList> WebviewControllerJni::GetBackForwardEntries(int 
         }
         // getOriginalUrl
         jResult = static_cast<jstring>(env->CallObjectMethod(jHistoryItem, getOriginalUrlMethodID));
-        const char* originalUrl = env->GetStringUTFChars(jResult, nullptr);
+        const char* originalUrl = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
         if (originalUrl != nullptr) {
             webHistoryItem->historyRawUrl = std::string(originalUrl);
             env->ReleaseStringUTFChars(jResult, originalUrl);
@@ -931,7 +931,7 @@ std::shared_ptr<WebHistoryList> WebviewControllerJni::GetBackForwardEntries(int 
         }
         // getTitle
         jResult = static_cast<jstring>(env->CallObjectMethod(jHistoryItem, getTitleMethodID));
-        const char* title = env->GetStringUTFChars(jResult, nullptr);
+        const char* title = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
         if (title != nullptr) {
             webHistoryItem->title = std::string(title);
             env->ReleaseStringUTFChars(jResult, title);
@@ -1007,7 +1007,7 @@ std::string WebviewControllerJni::GetTitle(int id)
         return "";
     }
     std::string result;
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -1041,9 +1041,13 @@ void WebviewControllerJni::CreateWebMessagePorts(int id, std::vector<std::string
     const char *str = nullptr;
     jobjectArray jReturnObjectArray = (jobjectArray)env->CallObjectMethod(g_webWebviewClass.globalRef,
         g_webWebviewClass.createWebMessagePorts, id);
+    CHECK_NULL_VOID(jReturnObjectArray);
     jsize arrayLength = env->GetArrayLength(jReturnObjectArray);
     for (int index = 0; index < arrayLength; index++) {
         jstr = static_cast<jstring>(env->GetObjectArrayElement(jReturnObjectArray, index));
+        if (jstr == nullptr) {
+            continue;
+        }
         str = env->GetStringUTFChars(jstr, JNI_FALSE);
         ports.push_back(std::string(str));
         if (str != nullptr) {
@@ -1375,6 +1379,7 @@ jobject WebviewControllerJni::OnReceiveJavascriptExecuteCall(
     CHECK_NULL_RETURN(methodName, nullptr);
     CHECK_NULL_RETURN(argsList, nullptr);
     auto getUTFString = [env](jstring jstr) -> std::string {
+        CHECK_NULL_RETURN(jstr, "");
         const char* pString = env->GetStringUTFChars(jstr, nullptr);
         CHECK_NULL_RETURN(pString, "");
         std::string str(pString);
@@ -1645,12 +1650,14 @@ void WebviewControllerJni::ProcessMapEntries(
             jobject entry = env->CallObjectMethod(iter, next);
             jstring key = static_cast<jstring>(env->CallObjectMethod(entry, getKey));
             jobject value = env->CallObjectMethod(entry, getValue);
-            const char* keyStr = env->GetStringUTFChars(key, nullptr);
+            const char* keyStr = (key != nullptr) ? env->GetStringUTFChars(key, nullptr) : nullptr;
             std::shared_ptr<Ace::WebJSValue> valuePtr = ProcessJavaObject(env, value, currentDepth);
             if (keyStr != nullptr && valuePtr != nullptr) {
                 result->AddDictionaryValue(keyStr, *valuePtr);
             }
-            env->ReleaseStringUTFChars(key, keyStr);
+            if (keyStr != nullptr) {
+                env->ReleaseStringUTFChars(key, keyStr);
+            }
             env->DeleteLocalRef(entry);
             env->DeleteLocalRef(key);
             env->DeleteLocalRef(value);
@@ -1699,11 +1706,11 @@ std::shared_ptr<Ace::WebJSValue> WebviewControllerJni::ProcessJavaString(JNIEnv*
     CHECK_NULL_RETURN(obj, result);
     result->SetType(Ace::WebJSValue::Type::STRING);
     jstring str = static_cast<jstring>(obj);
-    const char* utf = env->GetStringUTFChars(str, nullptr);
+    const char* utf = (str != nullptr) ? env->GetStringUTFChars(str, nullptr) : nullptr;
     if (utf != nullptr) {
         result->SetString(utf);
+        env->ReleaseStringUTFChars(str, utf);
     }
-    env->ReleaseStringUTFChars(str, utf);
     return result;
 }
 
@@ -1816,7 +1823,7 @@ std::string WebviewControllerJni::GetUserAgent(int id)
         return "";
     }
     std::string result = "";
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);

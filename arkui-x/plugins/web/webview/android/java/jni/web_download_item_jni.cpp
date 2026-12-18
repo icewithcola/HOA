@@ -57,7 +57,9 @@ std::string GetStringFromJNI(const std::string& funcName, const jobject& obj)
     CHECK_NULL_RETURN(method, "");
 
     jstring jsReturnString = (jstring)env->CallObjectMethod(obj, method);
+    CHECK_NULL_RETURN(jsReturnString, "");
     const char* cReturnString = env->GetStringUTFChars(jsReturnString, 0);
+    CHECK_NULL_RETURN(cReturnString, "");
     std::string returnString(cReturnString);
     env->ReleaseStringUTFChars(jsReturnString, cReturnString);
     return returnString;

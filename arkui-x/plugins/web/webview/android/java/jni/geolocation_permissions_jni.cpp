@@ -213,7 +213,7 @@ void GeolocationPermissionsJni::OnReceiveGetStoredGeolocationValue(JNIEnv* env, 
     if (length > 0) {
         for (jsize i = 0; i < length; ++i) {
             jstring jResult = static_cast<jstring>(env->GetObjectArrayElement(jStringArray, i));
-            const char* content = env->GetStringUTFChars(jResult, nullptr);
+            const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
             if (content != nullptr) {
                 result.push_back(std::string(content));
                 env->ReleaseStringUTFChars(jResult, content);
