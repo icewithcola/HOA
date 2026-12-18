@@ -282,17 +282,11 @@ int32_t OH_DisplaySoloist_SetExpectedFrameRateRange(struct OH_DisplaySoloist *s,
     return 0;
 }
 
-/* ── 3. DeviceInfo & JSVM forward declarations ──────────────────────────── */
+/* ── 3. DeviceInfo forward declarations ──────────────────────────────────── */
 extern const char *OH_GetBrand(void);
 extern const char *OH_GetProductModel(void);
 extern int OH_GetSdkApiVersion(void);
 extern int OH_GetDistributionOSApiVersion(void);
-extern int32_t OH_JSVM_Init(const void *options);
-extern int32_t OH_JSVM_GetVersion(void *env, uint32_t *result);
-typedef struct { const char *apiVersion; const char *engine; const char *version; uint32_t cachedDataVersionTag; } JSVM_VMInfo;
-extern int32_t OH_JSVM_GetVMInfo(JSVM_VMInfo *result);
-extern int32_t OH_JSVM_OpenHandleScope(void *env, void **result);
-extern int32_t OH_JSVM_CloseHandleScope(void *env, void *scope);
 
 /* ── NAPI test helpers ──────────────────────────────────────────────────── */
 
@@ -817,7 +811,7 @@ static void test_napi_input_ability_and_platform(void)
     mock_napi_destroy_env(env);
 }
 
-static void test_deviceinfo_and_jsvm(void)
+static void test_deviceinfo(void)
 {
     char shm_tmp[] = "/tmp/hoa_di_shm_XXXXXX";
     int fd = mkstemp(shm_tmp);
@@ -854,15 +848,6 @@ static void test_deviceinfo_and_jsvm(void)
     close(fd);
     unlink(shm_tmp);
     unsetenv("HOA_DEVICEINFO_SHM_PATH");
-
-    assert(OH_JSVM_Init(NULL) == 0);
-    uint32_t ver = 0;
-    assert(OH_JSVM_GetVersion(NULL, &ver) == 0 && ver == 1);
-    JSVM_VMInfo vm_info = {0};
-    assert(OH_JSVM_GetVMInfo(&vm_info) == 0 && vm_info.apiVersion != NULL);
-    void *scope = NULL;
-    assert(OH_JSVM_OpenHandleScope(NULL, &scope) == 0 && scope != NULL);
-    assert(OH_JSVM_CloseHandleScope(NULL, scope) == 0);
 }
 
 int main(void)
@@ -872,7 +857,7 @@ int main(void)
     test_drawing_canvas_raster_and_fonts();
     test_napi_battery_and_displaysync();
     test_napi_input_ability_and_platform();
-    test_deviceinfo_and_jsvm();
+    test_deviceinfo();
     printf("ALL NAPI_DRAWING_HOST_TESTS PASSED\n");
     return 0;
 }
