@@ -102,6 +102,8 @@ malloc/free 入口
 
 musl `struct sigaction` 为 40 字节（sa_handler@0），kernel 期望 32 字节。bridge 做布局转换后直接通过 `SYS_rt_sigaction` syscall 注册，绕过 bionic 的 sigaction 包装。
 
+**开发注意事项**：`libb.so` 的 bridge 源码使用 NDK（Bionic）头文件，但其 `sigaction()` 导出符号按 OHOS musl ABI（40 字节）读写结构体。直接传入 `<signal.h>` 中的 Bionic `struct sigaction` 可能因符号绑定到 bridge 而发生 ABI 错配。`abort_bridge.c` 需要查询、保存和恢复内核实际注册的 handler（包括 ART/libsigchain 的 handler），因此使用 AArch64 kernel 的 32 字节布局及 `syscall(SYS_rt_sigaction, sig, NULL, &prev, sizeof(unsigned long))` 等调用绕过 libc 的符号拦截。最后一个参数是内核 signal mask 的大小（8 字节）。系统调用号应使用 `<sys/syscall.h>` 中的 `SYS_*` 宏。
+
 ### 链接策略
 
 - `-Wl,-Bsymbolic`: libb.so 内部符号引用优先绑定自身定义，防止被 `libsigchain.so` 等抢占

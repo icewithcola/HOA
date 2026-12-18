@@ -509,7 +509,7 @@ static int hoa_install_sig_raw(int sig, void (*handler)(int, siginfo_t *, void *
 {
     struct hoa_k_sigaction prev;
     memset(&prev, 0, sizeof(prev));
-    syscall(134 /* SYS_rt_sigaction */, sig, 0, &prev, sizeof(unsigned long));
+    syscall(SYS_rt_sigaction, sig, NULL, &prev, sizeof(unsigned long));
     struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
     if (slot && prev.handler &&
         (void *)prev.handler != (void *)handler && !slot->saved) {
@@ -540,7 +540,7 @@ static int hoa_install_sig_raw(int sig, void (*handler)(int, siginfo_t *, void *
     }
     ksa.restorer = slot && slot->restorer ? slot->restorer : __restore_rt;
     ksa.mask = 0;
-    long r = syscall(134 /* SYS_rt_sigaction */, sig,
+    long r = syscall(SYS_rt_sigaction, sig,
                      &ksa, 0, sizeof(unsigned long));
     return (int)r;
 }
@@ -626,7 +626,7 @@ static void hoa_sigabrt_log(int sig, siginfo_t *si, void *ucv)
     /* Restore default and re-raise so debuggerd still dumps the tombstone. */
     struct hoa_k_sigaction dfl;
     memset(&dfl, 0, sizeof(dfl));
-    syscall(134, SIGABRT, &dfl, 0, sizeof(unsigned long));
+    syscall(SYS_rt_sigaction, SIGABRT, &dfl, 0, sizeof(unsigned long));
     syscall(SYS_tgkill, getpid(), syscall(SYS_gettid), SIGABRT);
     syscall(SYS_exit_group, 134);
 }
@@ -726,14 +726,14 @@ static void hoa_chain_to_prev_or_die(int sig, siginfo_t *si, void *ucv)
         prev.flags = slot->flags;
         prev.restorer = slot->restorer;
         prev.mask = slot->mask;
-        syscall(134 /* SYS_rt_sigaction */, sig, &prev, 0,
+        syscall(SYS_rt_sigaction, sig, &prev, 0,
                 sizeof(unsigned long));
         return;
     }
     /* No previous handler: pass on the signal the default way. */
     struct hoa_k_sigaction dfl;
     memset(&dfl, 0, sizeof(dfl));
-    syscall(134, sig, &dfl, 0, sizeof(unsigned long));
+    syscall(SYS_rt_sigaction, sig, &dfl, 0, sizeof(unsigned long));
     syscall(SYS_tgkill, syscall(SYS_getpid), syscall(SYS_gettid), sig);
     syscall(SYS_exit_group, 128 + sig);
 }
@@ -915,18 +915,18 @@ void hoa_abrt_recheck(void)
         return;
     struct hoa_k_sigaction cur;
     memset(&cur, 0, sizeof(cur));
-    if (syscall(134, SIGABRT, 0, &cur, sizeof(unsigned long)) == 0 &&
+    if (syscall(SYS_rt_sigaction, SIGABRT, 0, &cur, sizeof(unsigned long)) == 0 &&
         (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigabrt_log) {
         hoa_install_abrt_raw(hoa_sigabrt_log);
     }
     if (hoa_in_hap_process()) {
         memset(&cur, 0, sizeof(cur));
-        if (syscall(134, SIGSEGV, 0, &cur, sizeof(unsigned long)) == 0 &&
+        if (syscall(SYS_rt_sigaction, SIGSEGV, 0, &cur, sizeof(unsigned long)) == 0 &&
             (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigsegv_log) {
             hoa_install_sig_raw(SIGSEGV, hoa_sigsegv_log);
         }
         memset(&cur, 0, sizeof(cur));
-        if (syscall(134, SIGBUS, 0, &cur, sizeof(unsigned long)) == 0 &&
+        if (syscall(SYS_rt_sigaction, SIGBUS, 0, &cur, sizeof(unsigned long)) == 0 &&
             (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigsegv_log) {
             hoa_install_sig_raw(SIGBUS, hoa_sigsegv_log);
         }
