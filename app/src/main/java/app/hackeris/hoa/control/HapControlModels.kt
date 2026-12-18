@@ -4,7 +4,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-const val DEFAULT_HAP_CONTROL_PORT = 8712
 const val ACTION_HAP_INSTALLED = "app.hackeris.hoa.HAP_INSTALLED"
 
 data class HapAbilityInfo(

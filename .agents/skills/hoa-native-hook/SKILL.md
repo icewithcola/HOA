@@ -123,10 +123,10 @@ $PY scripts/hook_ctl.py resolve libumbrella.so --bundle com.tencent.weishi.hm --
 # Bring HOA to the foreground first — avoids Android BAL blocking activity launches
 adb shell am start -n app.hackeris.hoa/.MainActivity
 
-# Start HAP control (8712) if not already running, and forward the port
+# Start shared HOA control (8711) if not already running, and forward the port
 adb shell am start-foreground-service \
-  -n app.hackeris.hoa/.control.HapControlService --ei port 8712
-adb forward tcp:8712 tcp:8712
+  -n app.hackeris.hoa/.control.HoaControlService --ei port 8711
+adb forward tcp:8711 tcp:8711
 
 PY=~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3
 $PY scripts/hap_ctl.py slots          # see running HAP slots

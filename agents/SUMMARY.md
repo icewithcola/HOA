@@ -7,7 +7,7 @@
 
 ## 一、核心原则与文档时效说明
 
-1. **实时架构与构建状态以当前源码及 [`../CLAUDE.md`](../CLAUDE.md) 为准**：仓库已演进为 Monorepo（`app/` + `arkui-x/`），包含完整的 `ohos_compat`、`napi_shims`（纯 C 与 Kotlin JSON-RPC bridge）、多种 NDK 桥接库、`libb.so`（musl ABI bridge）、10 进程槽位（`:hap0`–`:hap9`）及 `8710`–`8714` 控制协议。
+1. **实时架构与构建状态以当前源码及 [`../CLAUDE.md`](../CLAUDE.md) 为准**：仓库已演进为 Monorepo（`app/` + `arkui-x/`），包含完整的 `ohos_compat`、`napi_shims`（纯 C 与 Kotlin JSON-RPC bridge）、多种 NDK 桥接库、`libb.so`（musl ABI bridge）、10 进程槽位（`:hap0`–`:hap9`）及 `8710` HDC 与 `8711` Ktor REST 控制接口。
 2. **区分原理与历史快照**：
    - `[现行导向]` / `[现行原理]` / `[专题指南]`：对 ArkCompiler、ArkUI-X、Stage 模型、ViewV2/Pure-ABC、musl ABI 的机制解析与实施模式长期有效。
    - `[覆盖率基线]`：基于特定时间点 SDK 盘点，开发前需先核对 [`../app/CMakeLists.txt`](../app/CMakeLists.txt) 与 `arkui-x/plugins/` 最新实现。
@@ -88,8 +88,8 @@
 - **构建与补丁文档**：[`../docs/BUILD.md`](../docs/BUILD.md)、[`../docs/docker-build.md`](../docs/docker-build.md)、[`../docs/ARKUI-X_PATCHES.md`](../docs/ARKUI-X_PATCHES.md)
 - **调试与控制协议**：[`../docs/control-protocol.md`](../docs/control-protocol.md)、[`../docs/debug-control-protocol.md`](../docs/debug-control-protocol.md)
 - **AI 实机操作 Skills**：
-  - [`.agents/skills/hoa-hap-control/SKILL.md`](../.agents/skills/hoa-hap-control/SKILL.md)（8712：HAP 上传/安装/启动/槽位/卸载）
-  - [`.agents/skills/hoa-debug-control/SKILL.md`](../.agents/skills/hoa-debug-control/SKILL.md)（8714：ArkUI FrameNode 组件树与截图）
-  - [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](../.agents/skills/hoa-deviceinfo-control/SKILL.md)（8713：DeviceInfo SHM 动态覆写）
+  - [`.agents/skills/hoa-hap-control/SKILL.md`](../.agents/skills/hoa-hap-control/SKILL.md)（8711：HAP 上传/安装/启动/槽位/卸载）
+  - [`.agents/skills/hoa-debug-control/SKILL.md`](../.agents/skills/hoa-debug-control/SKILL.md)（8711：ArkUI FrameNode 组件树与截图）
+  - [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](../.agents/skills/hoa-deviceinfo-control/SKILL.md)（8711：DeviceInfo SHM 动态覆写）
   - [`.agents/skills/hoa-control/SKILL.md`](../.agents/skills/hoa-control/SKILL.md)（8711：虚拟传感器/振动/HiLog 隐私开关）
   - [`.agents/skills/hoa-native-hook/SKILL.md`](../.agents/skills/hoa-native-hook/SKILL.md)（运行时 inline hook HAP 原生 .so 函数入口，`scripts/hook_ctl.py`）

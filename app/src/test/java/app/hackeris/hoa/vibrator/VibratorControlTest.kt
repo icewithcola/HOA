@@ -1,8 +1,8 @@
 package app.hackeris.hoa.vibrator
 
+import app.hackeris.hoa.control.TestControlServer
 import app.hackeris.hoa.sensor.SHM_FILE_NAME
 import app.hackeris.hoa.sensor.SensorCommandHandler
-import app.hackeris.hoa.sensor.SensorControlServer
 import app.hackeris.hoa.sensor.SensorStateStore
 import org.json.JSONObject
 import org.junit.After
@@ -13,12 +13,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.Socket
 import java.net.URL
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
@@ -293,50 +289,25 @@ class VibratorControlTest {
     }
 
     @Test
-    fun controlServer_liveHttpAndTcpVibratorEndpoints() {
+    fun controlServer_liveHttpVibratorEndpoints() {
         val callbackValues = CopyOnWriteArrayList<Boolean>()
-        val server = SensorControlServer(
-            store = sensorStore,
-            port = 0,
-            bindHost = "127.0.0.1",
-            vibratorStore = vibratorStore,
-            onVibratorSettingChanged = { callbackValues.add(it) }
-        )
+        val server = TestControlServer(tempDir, sensors = SensorCommandHandler(
+            sensorStore, vibratorStore, onVibratorSettingChanged = { callbackValues.add(it) }
+        ))
         server.start()
         try {
             val port = server.localPort
             assertTrue(port > 0)
 
-            // TCP session
-            Socket("127.0.0.1", port).use { sock ->
-                val writer = OutputStreamWriter(sock.getOutputStream(), Charsets.UTF_8)
-                val reader = BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8))
-
-                writer.write("""{"cmd":"vibrator_setting","enabled":false}""" + "\n")
-                writer.flush()
-                val r1 = JSONObject(reader.readLine())
-                assertTrue(r1.getBoolean("ok"))
-                assertFalse(r1.getJSONObject("data").getBoolean("enabled"))
-
-                vibratorStore.recordVibrate(
-                    mode = "time",
-                    durationMs = 50L,
-                    passthroughEnabled = false,
-                    androidVibrated = false,
-                    source = "arkts"
-                )
-
-                writer.write("vibrator status 0\n")
-                writer.flush()
-                val r2 = JSONObject(reader.readLine())
-                assertTrue(r2.getBoolean("ok"))
-                assertTrue(r2.getJSONObject("data").getBoolean("triggered"))
-                assertFalse(r2.getJSONObject("data").getBoolean("passthroughEnabled"))
-
-                writer.write("quit\n")
-                writer.flush()
-                assertTrue(JSONObject(reader.readLine()).getBoolean("ok"))
-            }
+            val disable = URL("http://127.0.0.1:$port/vibrator/setting").openConnection() as HttpURLConnection
+            disable.doOutput = true
+            disable.outputStream.use { it.write("""{"enabled":false}""".toByteArray()) }
+            assertEquals(200, disable.responseCode)
+            disable.disconnect()
+            vibratorStore.recordVibrate(
+                mode = "time", durationMs = 50L, passthroughEnabled = false,
+                androidVibrated = false, source = "arkts"
+            )
 
             // Live HTTP POST /vibrator/setting -> true & GET /vibrator
             val postConn = (URL("http://127.0.0.1:$port/vibrator/setting").openConnection() as HttpURLConnection).apply {

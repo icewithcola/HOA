@@ -21,12 +21,8 @@
 
     <string name="settings_service_hdc_title">HDC Debug</string>
     <string name="settings_service_hdc_desc">HarmonyOS device bridge daemon</string>
-    <string name="settings_service_sensor_title">Sensor Control</string>
-    <string name="settings_service_sensor_desc">TCP/HTTP sensor &amp; vibrator injection</string>
-    <string name="settings_service_hap_control_title">HAP Control</string>
-    <string name="settings_service_hap_control_desc">TCP/HTTP HAP install &amp; launch API</string>
-    <string name="settings_service_debug_control_title">Debug Control</string>
-    <string name="settings_service_debug_control_desc">TCP/HTTP component tree dump &amp; page screenshot</string>
+    <string name="settings_service_sensor_title">HOA Control</string>
+    <string name="settings_service_sensor_desc">REST API for HAPs, debugging, DeviceInfo, sensors, vibration and logs</string>
 
     <string name="settings_service_status_running_fmt">Running · %1$d</string>
     <string name="settings_service_status_stopped_fmt">Stopped · %1$d</string>

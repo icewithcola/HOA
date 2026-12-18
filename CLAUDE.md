@@ -240,14 +240,14 @@ HOA 实现了 OHOS HDC daemon（TCP 8710 端口），使 DevEco Studio 可将 HO
 
 ---
 
-## Debug Control (端口 8714)
+## Debug Control (端口 8711)
 
-HOA 提供原生 HAP 页面调试通道（TCP 8714）：dump 当前页面的 ArkUI 组件树、截取 HAP SurfaceView 截图。
+HOA 提供原生 HAP 页面调试通道（HTTP 8711）：dump 当前页面的 ArkUI 组件树、截取 HAP SurfaceView 截图。
 
 | 文件 | 职责 |
 |------|------|
-| `app/src/main/java/app/hackeris/hoa/debug/DebugControlService.kt` | Android foreground service（设置开发者开关控制） |
-| `app/src/main/java/app/hackeris/hoa/debug/DebugControlServer.kt` | 双协议 TCP/HTTP server（默认 8714） |
+| `app/src/main/java/app/hackeris/hoa/control/HoaControlService.kt` | Android foreground service（设置开发者开关控制） |
+| `app/src/main/java/app/hackeris/hoa/control/HoaControlServer.kt` | Ktor REST server（默认 8711） |
 | `app/src/main/java/app/hackeris/hoa/debug/DebugCommandHandler.kt` | 命令/HTTP 路由 |
 | `app/src/main/java/app/hackeris/hoa/debug/AndroidDebugControlBackend.kt` | 主进程 → `:hapN` 代理转发（抽象 Unix socket） |
 | `app/src/main/java/app/hackeris/hoa/debug/HoaDebugAgent.kt` | HAP 进程内代理（UI 线程执行树遍历与 PixelCopy） |

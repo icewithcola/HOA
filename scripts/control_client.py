@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
-"""
-Shared plumbing for HOA control CLIs (port 8711).
+"""HTTP transport for the HOA sensor, vibration and log clients."""
 
-All HOA control endpoints (sensor / vibrator / settings) share one dual-protocol
-TCP/HTTP server (`SensorControlServer`, default port 8711) and the same
-newline-delimited JSON command channel. This module holds only the transport
-plumbing (argument defaults, TCP connect, JSON-lines request/response, error
-reporting) so that each CLI script owns its own commands without duplicating
-socket code. See docs/control-protocol.md for the wire protocol.
-"""
-
+from contextlib import contextmanager
+from http.client import HTTPConnection
+from urllib.parse import quote, urlencode
 import argparse
 import json
-import socket
 import sys
 
 DEFAULT_HOST = "127.0.0.1"
@@ -25,31 +18,47 @@ def add_connection_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Target port (default: {DEFAULT_PORT})")
 
 
-def connect(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> socket.socket:
-    """Open a TCP connection to the HOA control server."""
-    sock = socket.create_connection((host, port), timeout=5.0)
-    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-    return sock
+@contextmanager
+def connect(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT):
+    conn = HTTPConnection(host, port, timeout=5)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
-def send_command(sock: socket.socket, payload: dict) -> dict:
-    """Send one JSON command as a single line and return the parsed JSON response."""
-    line = json.dumps(payload, separators=(",", ":")) + "\n"
-    sock.sendall(line.encode("utf-8"))
-    buf = bytearray()
-    while True:
-        chunk = sock.recv(4096)
-        if not chunk:
-            raise ConnectionError("Server closed connection")
-        buf.extend(chunk)
-        nl = buf.find(b"\n")
-        if nl >= 0:
-            raw = buf[:nl].decode("utf-8")
-            return json.loads(raw)
+def send_command(conn: HTTPConnection, payload: dict) -> dict:
+    data = payload.copy()
+    cmd = data.pop("cmd")
+    sensor = quote(data.get("sensor", "all"), safe="")
+    routes = {
+        "ping": ("GET", "/ping"),
+        "list": ("GET", "/sensors"),
+        "get": ("GET", "/sensors" if sensor == "all" else f"/sensor/{sensor}"),
+        "set": ("PUT", f"/sensor/{sensor}"),
+        "mode": ("POST", f"/mode/{sensor}"),
+        "reset": ("POST", "/reset"),
+        "batch": ("PUT", "/sensors"),
+        "vibrator_status": ("GET", "/vibrator"),
+        "vibrator_events": ("GET", "/vibrator/events"),
+        "vibrator_clear": ("DELETE", "/vibrator/events"),
+        "vibrator_setting": ("PUT" if "enabled" in data else "GET", "/vibrator/setting"),
+        "setting_get": ("GET", "/settings"),
+        "setting_set": ("PUT", "/settings"),
+    }
+    method, path = routes[cmd]
+    if cmd in ("vibrator_status", "vibrator_events"):
+        path += "?" + urlencode(data)
+    if cmd == "setting_set":
+        data = {"showPrivateLogs": data["value"]}
+    body = json.dumps(data).encode() if method in ("POST", "PUT") else None
+    conn.request(method, path, body, {"Content-Type": "application/json"})
+    with conn.getresponse() as response:
+        return json.loads(response.read())
 
 
 def request(host: str, port: int, payload: dict) -> dict:
-    """One-shot command: connect, send one JSON command, close."""
+    """One-shot command: connect, send one HTTP request, close."""
     with connect(host, port) as sock:
         return send_command(sock, payload)
 

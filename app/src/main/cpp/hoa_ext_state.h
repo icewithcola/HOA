@@ -1,5 +1,5 @@
 /*
- * hoa_ext_state.h -- read-only view of the 8713 DeviceInfo control SHM for
+ * hoa_ext_state.h -- read-only view of the DeviceInfo control SHM for
  * @ohos NAPI shims (net.connection, bundle.bundleManager, identifier.oaid...).
  *
  * The main-process DeviceInfoControlServer writes overrides set by
@@ -104,7 +104,7 @@ static inline int hoa_ext_state_get_int(uint32_t field_id, int32_t *out)
  * Deterministic synthetic defaults for the identity extension fields.  Used when
  * the SHM slot is not overridden (or the SHM file does not exist yet), so HAPs
  * that require a non-empty OAID/AAID see a stable fake value out of the box.
- * The 8713 control surface can still override / reset them at runtime.
+ * The HOA control surface can still override / reset them at runtime.
  */
 #define HOA_EXT_DEFAULT_OAID  "0d000721-1145-1400-8000-000000114514"
 #define HOA_EXT_DEFAULT_AAID  "114514"

@@ -306,7 +306,7 @@ static napi_value OaidGet(napi_env env, napi_callback_info info)
     napi_value value = 0;
     char shm_oaid[128];
     const char *env_oaid = getenv("HOA_OAID");
-    /* 8713 SHM override wins; else env; else the synthetic default OAID. */
+    /* DeviceInfo SHM override wins; else env; else the synthetic default OAID. */
     if (hoa_ext_state_get_str_or_default(HOA_DI_OAID, shm_oaid, sizeof(shm_oaid))) {
         napi_create_string_utf8(env, shm_oaid, HOA_NAPI_AUTO_LENGTH, &value);
     } else if (env_oaid && env_oaid[0] != '\0') {

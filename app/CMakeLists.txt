@@ -6,6 +6,17 @@ if(HOA_PORTABLE_CCACHE)
     add_compile_options("-ffile-prefix-map=${HOA_PROJECT_ROOT}=.")
 endif()
 
+# Give Android Studio a compilation context for the separately built libb.so.
+# This object target is never linked or included in the default APK build.
+set(bridge_makefile "${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp/Makefile.musl_bridge")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${bridge_makefile}")
+file(READ "${bridge_makefile}" bridge_rules)
+string(REGEX MATCHALL "[$][(]SRCDIR[)]/[a-zA-Z0-9_]+[.]c" bridge_sources "${bridge_rules}")
+string(REPLACE "$(SRCDIR)" "src/main/cpp" bridge_sources "${bridge_sources}")
+add_library(hoa_bridge_index OBJECT EXCLUDE_FROM_ALL ${bridge_sources})
+target_compile_definitions(hoa_bridge_index PRIVATE __HISPARK_LINUX__ _GNU_SOURCE)
+target_compile_options(hoa_bridge_index PRIVATE -std=c11)
+
 # libace_napi.z.so — OHOS NAPI stub
 # Re-exports NAPI symbols from libarkui_android.so at runtime.
 # SONAME must be "libace_napi.z.so" to match OHOS HAP DT_NEEDED.
@@ -579,7 +590,7 @@ add_hoa_napi_shim(multimedia_camerapicker multimedia_camerapicker src/main/cpp/n
 add_hoa_napi_shim(networkboost_handover networkboost_handover src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HANDOVER)
 add_hoa_napi_shim(core_appgalleryservice_updatemanager core_appgalleryservice_updatemanager src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_UPDATE_MANAGER)
 
-# libcore_aaid.so -- @hms:core.AAID shim backed by the 8713 DeviceInfo SHM
+# libcore_aaid.so -- @hms:core.AAID shim backed by the DeviceInfo SHM
 # `aaid` override (default HOA_EXT_DEFAULT_AAID).
 add_library(core_aaid SHARED src/main/cpp/napi_shims/napi_aaid.c)
 set_target_properties(core_aaid PROPERTIES
@@ -594,7 +605,7 @@ target_link_directories(core_aaid PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/$
 target_link_libraries(core_aaid PRIVATE arkui_android log)
 
 # libbundle_bundlemanager.so -- @ohos:bundle.bundleManager shim backed by module.json
-# + 8713 DeviceInfo SHM signature overrides.
+# + DeviceInfo SHM signature overrides.
 add_library(bundle_bundlemanager SHARED src/main/cpp/napi_shims/napi_bundle_manager.c)
 set_target_properties(bundle_bundlemanager PROPERTIES
     OUTPUT_NAME "bundle_bundlemanager"
@@ -611,7 +622,7 @@ target_link_libraries(bundle_bundlemanager PRIVATE arkui_android log)
 # Replaces the ArkUI-X plugin copy (which lacked getNetCapabilitiesSync /
 # hasDefaultNetSync / getConnectionPropertiesSync / getAllNetsSync etc. and
 # made HAPs like Weishi fail with "undefined is not callable").  Reads
-# network-state overrides from the 8713 DeviceInfo SHM.
+# network-state overrides from the DeviceInfo SHM.
 add_library(net_connection SHARED src/main/cpp/napi_shims/napi_net_connection.c)
 set_target_properties(net_connection PROPERTIES
     OUTPUT_NAME "net_connection"

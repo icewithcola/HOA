@@ -1,6 +1,5 @@
 package app.hackeris.hoa.deviceinfo
 
-const val DEFAULT_DEVICEINFO_PORT = 8713
 const val SHM_FILE_NAME = "hoa_deviceinfo_state.shm"
 
 enum class DeviceInfoField(
@@ -41,7 +40,7 @@ enum class DeviceInfoField(
     DISTRIBUTION_OS_API_VERSION(30, "distributionOSApiVersion", true),
 
     // HOA extension fields -- not part of the OHOS DeviceInfo NDK, but read by
-    // the @ohos NAPI shims (bundle / oaid / net.connection) so the 8713
+    // the @ohos NAPI shims (bundle / oaid / net.connection) so the HOA
     // control surface can drive app identity, signature and network state
     // at runtime without restarting the HAP.
     BUNDLE_APP_ID(31, "bundleAppId", false),

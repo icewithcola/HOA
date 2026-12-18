@@ -2,12 +2,12 @@
 """
 HOA Debug Control CLI.
 
-Connects to HOA's DebugControlServer (default 127.0.0.1:8714) to dump the live
+Connects to HOA's HoaControlServer (default 127.0.0.1:8711) to dump the live
 ArkUI component tree of a running HAP page and capture PNG screenshots of the
 page surface — a HOA-native alternative to `uiautomator dump` / `screencap`.
 
 Usage examples:
-  adb forward tcp:8714 tcp:8714
+  adb forward tcp:8711 tcp:8711
   python3 scripts/debug_ctl.py ping
   python3 scripts/debug_ctl.py slots
   python3 scripts/debug_ctl.py tree
@@ -66,16 +66,16 @@ def build_query(params: dict) -> str:
 def start_control_service() -> None:
     os.system(
         "adb shell am start-foreground-service "
-        "-n app.hackeris.hoa/.debug.DebugControlService >/dev/null 2>&1"
+        "-n app.hackeris.hoa/.control.HoaControlService >/dev/null 2>&1"
     )
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Dump the HOA HAP component tree and capture page screenshots (port 8714)"
+        description="Dump the HOA HAP component tree and capture page screenshots (port 8711)"
     )
     parser.add_argument("--host", default="127.0.0.1", help="Target host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8714, help="Target port (default: 8714)")
+    parser.add_argument("--port", type=int, default=8711, help="Target port (default: 8711)")
     parser.add_argument("--timeout", type=float, default=30.0, help="HTTP timeout in seconds (default: 30)")
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -105,12 +105,12 @@ def main() -> int:
 
     try:
         if args.command == "ping":
-            _, resp = request_json(args.host, args.port, args.timeout, "/ping")
+            _, resp = request_json(args.host, args.port, args.timeout, "/debug/ping")
             print(json.dumps(resp, indent=2))
             return 0 if resp.get("ok") else 1
 
         if args.command == "slots":
-            _, resp = request_json(args.host, args.port, args.timeout, "/slots")
+            _, resp = request_json(args.host, args.port, args.timeout, "/debug/slots")
             print(json.dumps(resp, indent=2))
             return 0 if resp.get("ok") else 1
 

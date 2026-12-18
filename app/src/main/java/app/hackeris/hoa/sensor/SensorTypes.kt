@@ -1,6 +1,5 @@
 package app.hackeris.hoa.sensor
 
-const val DEFAULT_SENSOR_PORT = 8711
 const val SHM_FILE_NAME = "hoa_sensor_state.shm"
 
 enum class SensorMode(val code: Int, val label: String) {

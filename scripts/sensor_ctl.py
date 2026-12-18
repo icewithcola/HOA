@@ -3,7 +3,7 @@
 HOA Sensor Control CLI.
 
 Connects to HOA's control server (default 127.0.0.1:8711) to read or inject
-Accelerometer, Gyroscope, and Orientation values over TCP/JSON. Vibrator and
+Accelerometer, Gyroscope, and Orientation values over HTTP/JSON. Vibrator and
 HiLog private-visibility controls live in their own scripts
 (scripts/vibrator_ctl.py, scripts/log_ctl.py) — same port, same protocol.
 

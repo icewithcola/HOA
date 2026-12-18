@@ -12,7 +12,7 @@
  * This shim registers the same module name from its own shared library so
  * HAPs resolve to it first (NativeModuleManager::Register inserts at head).
  * It parses the current HAP's module.json for bundleName/vendor/version and
- * fills appId/appIdentifier/fingerprint from the 8713 DeviceInfo SHM so
+ * fills appId/appIdentifier/fingerprint from the DeviceInfo SHM so
  * `deviceinfo_ctl.py set bundleAppId <v>` etc. applies on the next JS call
  * without restarting the HAP.
  */

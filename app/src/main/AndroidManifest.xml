@@ -231,12 +231,7 @@
             android:foregroundServiceType="specialUse" />
 
         <service
-            android:name=".sensor.SensorControlService"
-            android:exported="true"
-            android:foregroundServiceType="specialUse" />
-
-        <service
-            android:name=".control.HapControlService"
+            android:name=".control.HoaControlService"
             android:exported="true"
             android:foregroundServiceType="specialUse" />
 
@@ -249,11 +244,6 @@
             android:name=".platform.HoaWorkJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
-
-        <service
-            android:name=".debug.DebugControlService"
-            android:exported="true"
-            android:foregroundServiceType="specialUse" />
 
     </application>
 

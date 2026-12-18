@@ -6,7 +6,7 @@
  * This shim registers "core.AAID" from its own .so; loaded AFTER
  * libhms_security.so so it lands on the head of NativeModuleManager's list.
  *
- * getAAID() reads the 8713 DeviceInfo SHM `aaid` override (set through
+ * getAAID() reads the DeviceInfo SHM `aaid` override (set through
  * `deviceinfo_ctl.py set aaid ...`), else falls back to the deterministic
  * synthetic default (HOA_EXT_DEFAULT_AAID).
  *
