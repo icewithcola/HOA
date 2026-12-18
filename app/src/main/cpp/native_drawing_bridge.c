@@ -4966,7 +4966,23 @@ static void blit_bitmap_rect(OH_Drawing_Canvas *c, const OH_Drawing_Bitmap *src,
                              const OH_Drawing_Rect *srcRect, const OH_Drawing_Rect *dstRect,
                              const OH_Drawing_SamplingOptions *sampling)
 {
-    if (!c || !c->bitmap || !c->bitmap->pixels || !src || !src->pixels || src->width == 0 || src->height == 0) return;
+    if (!c || !src || !src->pixels || src->width == 0 || src->height == 0) return;
+    if (canvas_is_foreign(c)) {
+        /* The HAP's canvas is an ArkUI-X RecordingCanvas; forward the blit
+         * through its vtable-backed DrawImageRect so the image is recorded
+         * and replayed by RenderService instead of dropped. */
+        OH_Drawing_Rect sr = srcRect ? *srcRect : (OH_Drawing_Rect){0, 0, (float)src->width, (float)src->height};
+        OH_Drawing_Rect dr = dstRect ? *dstRect : (OH_Drawing_Rect){0, 0, (float)src->width, (float)src->height};
+        int32_t colorType = 4; /* COLORTYPE_RGBA_8888 */
+        if (src->colorFormat == COLOR_FORMAT_BGRA_8888) colorType = 5;
+        int32_t alphaType = (src->alphaFormat == ALPHA_FORMAT_OPAQUE) ? 1 : 2; /* OPAQUE / PREMUL */
+        hoa_rosen_draw_rgba_pixels((void *)c, src->pixels, src->width, src->height, src->rowBytes,
+                                   colorType, alphaType,
+                                   dr.left, dr.top, dr.right, dr.bottom,
+                                   (sampling && sampling->filterMode == 1) ? 1 : 0);
+        return;
+    }
+    if (!c->bitmap || !c->bitmap->pixels) return;
     OH_Drawing_Rect sr = srcRect ? *srcRect : (OH_Drawing_Rect){0, 0, (float)src->width, (float)src->height};
     OH_Drawing_Rect dr = dstRect ? *dstRect : (OH_Drawing_Rect){0, 0, (float)src->width, (float)src->height};
     if (sr.right <= sr.left || sr.bottom <= sr.top || dr.right <= dr.left || dr.bottom <= dr.top) return;

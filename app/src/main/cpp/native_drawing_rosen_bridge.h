@@ -75,6 +75,15 @@ void hoa_rosen_path_build(void *rosen_path, const void *verbs, int32_t verb_coun
                           const void *points, int32_t point_count,
                           int32_t fill_type);
 
+/* ── raster image blitting ─────────────────────────────────────────────── */
+/* Draw raw pixels (stride bytes per row) scaled into the rect (l,t,r,b).
+ * colorType / alphaType use the Rosen Drawing enum values
+ * (4=RGBA_8888, 5=BGRA_8888; 1=OPAQUE, 2=PREMUL, 3=UNPREMUL). */
+void hoa_rosen_draw_rgba_pixels(void *canvas, const uint8_t *pixels, int32_t width,
+                                int32_t height, int32_t stride, int32_t colorType,
+                                int32_t alphaType, float l, float t, float r, float b,
+                                int32_t linearSampling);
+
 #ifdef __cplusplus
 }
 #endif
