@@ -117,6 +117,8 @@ object HapExtractor {
                 generatePkgContextInfo(stagingDir, fullNameForPkgContext, hasNativeLibs)
             }
 
+            linkResfileIntoRawfile(stagingDir)
+
             atomicSwapDirectory(stagingDir, targetDir)
             HapBundleLoader.invalidateModuleCache(targetDir)
             safeLogI("Extracted $count files from HAP to $targetDir, hasNativeLibs=$hasNativeLibs")
@@ -125,6 +127,33 @@ object HapExtractor {
             stagingDir.deleteRecursively()
             if (e is HapParseException) throw e
             throw HapParseException("Failed to extract HAP '${hapFile.name}': ${e.message}", e)
+        }
+    }
+
+    /**
+     * Some HAPs ship their drawable assets under `resources/resfile/<dir>` (a
+     * HarmonyOS-era layout) while ArkUI-X's image loader resolves src paths
+     * against `resources/rawfile/<dir>`.  Expose every resfile subdirectory
+     * under rawfile through a relative symlink so both lookups find the same
+     * files, without copying or modifying the HAP itself.
+     */
+    internal fun linkResfileIntoRawfile(moduleDir: File) {
+        val rawfileDir = File(moduleDir, "resources/rawfile")
+        val resfileDir = File(moduleDir, "resources/resfile")
+        if (!resfileDir.isDirectory) return
+        rawfileDir.mkdirs()
+        val children = resfileDir.listFiles() ?: return
+        for (child in children) {
+            if (!child.isDirectory) continue
+            val link = File(rawfileDir, child.name)
+            if (link.exists() || java.nio.file.Files.isSymbolicLink(link.toPath())) continue
+            try {
+                java.nio.file.Files.createSymbolicLink(
+                    link.toPath(), java.nio.file.Paths.get("../resfile/${child.name}")
+                )
+            } catch (e: Exception) {
+                safeLogE("linkResfileIntoRawfile failed for ${child.name}: ${e.message}", e)
+            }
         }
     }
 
