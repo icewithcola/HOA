@@ -547,7 +547,10 @@ function(add_hoa_napi_shim target_name output_name src_file mod_define)
         OUTPUT_NAME "${output_name}"
         LINK_FLAGS "-Wl,-soname,lib${output_name}.so"
     )
-    target_include_directories(${target_name} PRIVATE ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims)
+    target_include_directories(${target_name} PRIVATE
+        ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims
+        ${CMAKE_SOURCE_DIR}/src/main/cpp
+    )
     target_link_directories(${target_name} PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
     if("${output_name}" STREQUAL "graphics_displaysync")
         target_link_libraries(${target_name} PRIVATE arkui_android ohos_compat log)
@@ -575,6 +578,37 @@ add_hoa_napi_shim(multimedia_camera multimedia_camera src/main/cpp/napi_shims/na
 add_hoa_napi_shim(multimedia_camerapicker multimedia_camerapicker src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_CAMERA_PICKER)
 add_hoa_napi_shim(networkboost_handover networkboost_handover src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HANDOVER)
 add_hoa_napi_shim(core_appgalleryservice_updatemanager core_appgalleryservice_updatemanager src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_UPDATE_MANAGER)
+
+# libbundle_bundlemanager.so -- @ohos:bundle.bundleManager shim backed by module.json
+# + 8713 DeviceInfo SHM signature overrides.
+add_library(bundle_bundlemanager SHARED src/main/cpp/napi_shims/napi_bundle_manager.c)
+set_target_properties(bundle_bundlemanager PROPERTIES
+    OUTPUT_NAME "bundle_bundlemanager"
+    LINK_FLAGS "-Wl,-soname,libbundle_bundlemanager.so"
+)
+target_include_directories(bundle_bundlemanager PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+target_link_directories(bundle_bundlemanager PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(bundle_bundlemanager PRIVATE arkui_android log)
+
+# libnet_connection.so -- @ohos:net.connection implementation.
+# Replaces the ArkUI-X plugin copy (which lacked getNetCapabilitiesSync /
+# hasDefaultNetSync / getConnectionPropertiesSync / getAllNetsSync etc. and
+# made HAPs like Weishi fail with "undefined is not callable").  Reads
+# network-state overrides from the 8713 DeviceInfo SHM.
+add_library(net_connection SHARED src/main/cpp/napi_shims/napi_net_connection.c)
+set_target_properties(net_connection PROPERTIES
+    OUTPUT_NAME "net_connection"
+    LINK_FLAGS "-Wl,-soname,libnet_connection.so"
+)
+target_include_directories(net_connection PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+target_link_directories(net_connection PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(net_connection PRIVATE arkui_android log)
 
 # libhoa_platform_bridge.so — JNI JSON RPC + event bus & shared JSON parser for NAPI shims
 add_library(hoa_platform_bridge SHARED

@@ -63,8 +63,30 @@ INT_FIELDS = (
     "distributionOSApiVersion",
 )
 
-ALL_FIELDS = set(STRING_FIELDS) | set(INT_FIELDS)
-INT_FIELD_SET = set(INT_FIELDS)
+# HOA extension fields (ids 31..38) read by the @ohos NAPI shims so the
+# 8713 controller can drive app identity / signature / network state at
+# runtime without restarting the HAP.
+EXT_STRING_FIELDS = (
+    "bundleAppId",
+    "bundleFingerprint",
+    "bundleAppIdentifier",
+    "oaid",
+    "aaid",
+    "netType",
+)
+
+EXT_INT_FIELDS = (
+    "netHasDefault",
+    "netMetered",
+)
+
+ALL_FIELDS = (
+    set(STRING_FIELDS)
+    | set(INT_FIELDS)
+    | set(EXT_STRING_FIELDS)
+    | set(EXT_INT_FIELDS)
+)
+INT_FIELD_SET = set(INT_FIELDS) | set(EXT_INT_FIELDS)
 
 PRESETS = {
     "huawei-phone": {
@@ -167,9 +189,9 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("ping", help="Check server connectivity")
-    sub.add_parser("status", help="Show global DeviceInfo override status and all 31 fields")
+    sub.add_parser("status", help="Show global DeviceInfo override status and all fields")
     sub.add_parser("list", help="Alias for status")
-    sub.add_parser("fields", help="List all 31 canonical DeviceInfo field names and types")
+    sub.add_parser("fields", help="List all canonical DeviceInfo field names and types")
 
     p_get = sub.add_parser("get", help="Get one field or all fields")
     p_get.add_argument("field", nargs="?", default="all", help="Canonical field name or 'all'")
@@ -197,6 +219,8 @@ def main() -> int:
                 {
                     "stringFields": list(STRING_FIELDS),
                     "intFields": list(INT_FIELDS),
+                    "extStringFields": list(EXT_STRING_FIELDS),
+                    "extIntFields": list(EXT_INT_FIELDS),
                     "total": len(ALL_FIELDS),
                 },
                 indent=2,

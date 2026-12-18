@@ -111,6 +111,26 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     extern int hoa_hook_apply_for(const char *so_basename);
     hoa_hook_apply_for(basename);
 
+    /* Register HOA's @ohos:bundle.bundleManager shim (signatureInfo driven by
+     * the 8713 DeviceInfo overrides) after libarkui_android.so's statically
+     * registered bundle.bundleManager, so our module lands at the head of
+     * NativeModuleManager's list and wins lookup.  Done once per process;
+     * patchGot runs from preloadNativeDeps after libarkui_android is loaded. */
+    static int hoa_bundle_shim_attempted = 0;
+    if (!hoa_bundle_shim_attempted) {
+        hoa_bundle_shim_attempted = 1;
+        void *h = dlopen("libbundle_bundlemanager.so", RTLD_NOW | RTLD_GLOBAL);
+        if (h) {
+            __android_log_print(ANDROID_LOG_INFO, "BRIDGE-GOT",
+                                "bundle.bundleManager shim loaded");
+        } else {
+            const char *e = dlerror();
+            __android_log_print(ANDROID_LOG_WARN, "BRIDGE-GOT",
+                                "bundle.bundleManager shim not loaded: %s",
+                                e ? e : "null");
+        }
+    }
+
     (*env)->ReleaseStringUTFChars(env, path, cpath);
     return n;
 }

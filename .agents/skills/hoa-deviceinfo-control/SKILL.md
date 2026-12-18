@@ -26,14 +26,29 @@ python3 scripts/deviceinfo_ctl.py ping
 
 > **Note**: If the device and host are on the same network, target the device IP directly with `--host <device-ip>` instead of `adb forward`.
 
-## 2. Supported Fields (31 Canonical Names)
+## 2. Supported Fields (31 DeviceInfo + 8 HOA extension fields)
 
 | Type | Count | Canonical JSON Field Names |
 | :--- | :--- | :--- |
 | **String** | 24 | `deviceType`, `manufacture`, `brand`, `marketName`, `productSeries`, `productModel`, `softwareModel`, `hardwareModel`, `bootloaderVersion`, `abiList`, `securityPatchTag`, `displayVersion`, `incrementalVersion`, `osReleaseType`, `osFullName`, `versionId`, `buildType`, `buildUser`, `buildHost`, `buildTime`, `buildRootHash`, `distributionOSName`, `distributionOSVersion`, `distributionOSReleaseType` |
 | **Int** | 7 | `majorVersion`, `seniorVersion`, `featureVersion`, `buildVersion`, `sdkApiVersion`, `firstApiVersion`, `distributionOSApiVersion` |
+| **Ext String** | 6 | `bundleAppId`, `bundleFingerprint`, `bundleAppIdentifier`, `oaid`, `aaid`, `netType` |
+| **Ext Int** | 2 | `netHasDefault`, `netMetered` |
 
-Run `python3 scripts/deviceinfo_ctl.py fields` to print the full list in JSON.
+**HOA extension fields** (ids 31–38) are read by the `@ohos` NAPI shims so the 8713 controller can drive app identity, bundle signature and network state at runtime without restarting the HAP:
+
+| Field | Consumed by | Effect |
+| :--- | :--- | :--- |
+| `bundleAppId` | `@ohos:bundle.bundleManager` → `signatureInfo.appId` | Signature appId (`weishi qimei36`, `bugly`) |
+| `bundleFingerprint` | `@ohos:bundle.bundleManager` → `signatureInfo.fingerprint` / `appInfo.fingerprint` | Signature fingerprint |
+| `bundleAppIdentifier` | `@ohos:bundle.bundleManager` → `BundleInfo.appIdentifier` | App identifier |
+| `oaid` | `@ohos:identifier.oaid` → `getOAID()` | OAID (supersedes `HOA_OAID` env) |
+| `aaid` | qimei AAID | Reserved |
+| `netHasDefault` | `@ohos:net.connection` → `hasDefaultNetSync()` (0/1) | Network availability |
+| `netType` | `@ohos:net.connection` → `getNetCapabilitiesSync()` bearer (`wifi` \| `4g` \| `5g` \| `ethernet` \| `none`) | Network type |
+| `netMetered` | `@ohos:net.connection` → `isDefaultNetMeteredSync()` (0/1) | Metered flag |
+
+Unset extension fields fall back to the live OS state (module.json, `/proc/net/route`, Android ConnectivityManager).
 
 > **Defaults**: When not overridden, `manufacture` (`OH_GetManufacture`) and `brand` (`OH_GetBrand`) default to `"Kagura"`, while other fields fall back to Android system properties / OpenHarmony defaults.
 
@@ -42,7 +57,7 @@ Run `python3 scripts/deviceinfo_ctl.py fields` to print the full list in JSON.
 ### Option A: Python CLI (`scripts/deviceinfo_ctl.py`)
 
 ```bash
-# Check connectivity and inspect all 31 fields
+# Check connectivity and inspect all fields
 python3 scripts/deviceinfo_ctl.py ping
 python3 scripts/deviceinfo_ctl.py status
 python3 scripts/deviceinfo_ctl.py get brand

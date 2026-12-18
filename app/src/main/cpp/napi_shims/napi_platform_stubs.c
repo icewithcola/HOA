@@ -6,6 +6,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "hoa_napi_shim.h"
+#include "hoa_ext_state.h"
 
 #include <pthread.h>
 #include <stdio.h>
@@ -303,8 +304,13 @@ HOA_NAPI_REGISTER_MODULE("hidebug", HidebugInit)
 static napi_value OaidGet(napi_env env, napi_callback_info info)
 {
     napi_value value = 0;
+    char shm_oaid[128];
     const char *env_oaid = getenv("HOA_OAID");
     const char *oaid = (env_oaid && env_oaid[0] != '\0') ? env_oaid : "00000000-0000-0000-0000-000000000000";
+    /* 8713 control surface override wins (deviceinfo_ctl.py set oaid ...) */
+    if (hoa_ext_state_get_str(HOA_DI_OAID, shm_oaid, sizeof(shm_oaid))) {
+        oaid = shm_oaid;
+    }
     napi_create_string_utf8(env, oaid, HOA_NAPI_AUTO_LENGTH, &value);
     return hoa_napi_async_return(env, info, value);
 }

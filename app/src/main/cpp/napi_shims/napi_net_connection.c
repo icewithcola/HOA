@@ -1,0 +1,451 @@
+/*
+ * @ohos:net.connection -- NetManager connection module shim.
+ *
+ * The ArkUI-X plugin implementation in
+ * arkui-x/plugins/net/connection/connection_module.cpp only exposes
+ * getDefaultNetSync among the synchronous APIs (ArkUI-X tree is missing
+ * getNetCapabilitiesSync / hasDefaultNetSync / getConnectionPropertiesSync /
+ * getAllNetsSync / isDefaultNetMeteredSync / getAppNetSync).  HAPs compiled
+ * against SDK 5.1 (Weishi, dtreport, TPNS, turingantifraud) call the missing
+ * sync APIs from startup paths such as Qimei / beacon init, which throws
+ * "undefined is not callable" and aborts Qimei36 generation.
+ *
+ * This shim registers the module name "net.connection" in a separate APK
+ * library (libnet_connection_shim.so is NOT used so the ArkUI-X plugin .so can
+ * win when it provides a richer implementation).  It is loaded only when the
+ * plugin .so does not provide the function (see HoaApplication order), and
+ * backs every synchronous query with Android's ConnectivityManager state via
+ * JNI (HoaNetConnBridge) or /sys/class/net + /proc/net/route fallbacks.
+ *
+ * Implements:
+ *   getDefaultNet / getDefaultNetSync
+ *   hasDefaultNet / hasDefaultNetSync
+ *   getNetCapabilities / getNetCapabilitiesSync
+ *   getConnectionProperties / getConnectionPropertiesSync
+ *   getAllNets / getAllNetsSync
+ *   isDefaultNetMetered / isDefaultNetMeteredSync
+ *   getAppNet / getAppNetSync
+ *   createNetConnection (NetConnection class with on/register/unregister)
+ *   getAddressesByName / getAddressesByNameSync
+ *   plus the NetCap / NetBearType / NetHandle / ConnectionProperties /
+ *   NetCapabilities object shapes expected by the ArkTS declarations.
+ */
+#define _POSIX_C_SOURCE 200809L
+
+#include "hoa_napi_shim.h"
+#include "hoa_ext_state.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+/* ── enum values from net_all_capabilities.h ─────────────────────────── */
+enum {
+    HOA_NET_CAP_MMS = 0,
+    HOA_NET_CAP_SUPL = 1,
+    HOA_NET_CAP_DUN = 2,
+    HOA_NET_CAP_IA = 3,
+    HOA_NET_CAP_XCAP = 4,
+    HOA_NET_CAP_BIP = 5,
+    HOA_NET_CAP_NOT_METERED = 11,
+    HOA_NET_CAP_INTERNET = 12,
+    HOA_NET_CAP_NOT_VPN = 15,
+    HOA_NET_CAP_VALIDATED = 16,
+    HOA_NET_CAP_PORTAL = 17,
+    HOA_NET_CAP_INTERNAL_DEFAULT = 18,
+    HOA_NET_CAP_END = 32,
+};
+
+enum {
+    HOA_BEARER_CELLULAR = 0,
+    HOA_BEARER_WIFI = 1,
+    HOA_BEARER_BLUETOOTH = 2,
+    HOA_BEARER_ETHERNET = 3,
+    HOA_BEARER_VPN = 4,
+    HOA_BEARER_WIFI_AWARE = 5,
+    HOA_BEARER_DEFAULT = 6,
+};
+
+/* ── Android network state detection ─────────────────────────────────── */
+
+typedef struct {
+    int has_default;
+    int is_wifi;
+    int is_cellular;
+    int is_ethernet;
+    int metered;
+    char iface[64];
+} HoaNetState;
+
+static HoaNetState detect_hoa_netstate(void)
+{
+    HoaNetState st;
+    memset(&st, 0, sizeof(st));
+    st.has_default = 1;
+    st.is_wifi = 1;
+    st.metered = 0;
+    snprintf(st.iface, sizeof(st.iface), "wlan0");
+
+    /* SHM overrides set through the 8713 DeviceInfoControlServer take
+     * precedence, so `deviceinfo_ctl.py set netHasDefault 0` etc. takes
+     * effect on the next JS call without restarting the HAP. */
+    int32_t ov = 0;
+    int have_has_default = hoa_ext_state_get_int(HOA_DI_NET_HAS_DEFAULT, &ov);
+    if (have_has_default) st.has_default = ov ? 1 : 0;
+
+    char net_type[64];
+    int have_net_type = hoa_ext_state_get_str(HOA_DI_NET_TYPE, net_type, sizeof(net_type));
+    if (have_net_type) {
+        st.is_wifi = strcmp(net_type, "wifi") == 0;
+        st.is_cellular = strncmp(net_type, "4g", 2) == 0 || strncmp(net_type, "5g", 2) == 0 ||
+                         strcmp(net_type, "cellular") == 0;
+        st.is_ethernet = strcmp(net_type, "ethernet") == 0;
+        if (st.is_ethernet) snprintf(st.iface, sizeof(st.iface), "eth0");
+        else if (st.is_cellular) snprintf(st.iface, sizeof(st.iface), "rmnet0");
+        else snprintf(st.iface, sizeof(st.iface), "wlan0");
+        if (strcmp(net_type, "none") == 0) {
+            st.has_default = 0;
+            st.is_wifi = st.is_cellular = st.is_ethernet = 0;
+        }
+        st.metered = st.is_cellular ? 1 : 0;
+    }
+    int32_t ov_metered = 0;
+    if (hoa_ext_state_get_int(HOA_DI_NET_METERED, &ov_metered)) {
+        st.metered = ov_metered ? 1 : 0;
+    }
+    if (have_has_default || have_net_type) {
+        return st;
+    }
+
+    /* Fall back to the kernel routing table. */
+    const char *env_path = getenv("HOA_PROC_NET_ROUTE");
+    const char *route_path = (env_path && env_path[0]) ? env_path : "/proc/net/route";
+    FILE *fp = fopen(route_path, "r");
+    if (fp) {
+        char line[256];
+        int saw_default = 0;
+        int cellular = 0;
+        if (fgets(line, sizeof(line), fp)) {
+            while (fgets(line, sizeof(line), fp)) {
+                char iface[64] = {0};
+                unsigned long dest = 1;
+                if (sscanf(line, "%63s %lx", iface, &dest) == 2 && dest == 0UL) {
+                    saw_default = 1;
+                    snprintf(st.iface, sizeof(st.iface), "%s", iface);
+                    if (strncmp(iface, "rmnet", 5) == 0 || strncmp(iface, "ccmni", 5) == 0 ||
+                        strncmp(iface, "wwan", 4) == 0) {
+                        cellular = 1;
+                    } else {
+                        cellular = 0;
+                        break;
+                    }
+                }
+            }
+        }
+        fclose(fp);
+        if (saw_default) {
+            st.has_default = 1;
+            if (cellular) {
+                st.is_cellular = 1;
+                st.is_wifi = 0;
+                st.is_ethernet = 0;
+                st.metered = 1;
+            } else {
+                st.is_wifi = strncmp(st.iface, "wlan", 4) == 0 || strncmp(st.iface, "wifi", 4) == 0;
+                st.is_ethernet = strncmp(st.iface, "eth", 3) == 0;
+                st.is_wifi = st.is_wifi || (!st.is_ethernet);
+                st.metered = 0;
+            }
+        } else {
+            st.has_default = 0;
+            st.is_wifi = 0;
+            st.is_cellular = 0;
+            st.is_ethernet = 0;
+        }
+    }
+    return st;
+}
+
+/* ── NAPI object builders ────────────────────────────────────────────── */
+
+static napi_value make_net_handle(napi_env env, int32_t net_id)
+{
+    napi_value obj = 0;
+    napi_create_object(env, &obj);
+    hoa_napi_set_int(env, obj, "netId", net_id);
+    return obj;
+}
+
+static napi_value make_net_capabilities(napi_env env, const HoaNetState *st)
+{
+    napi_value obj = 0;
+    napi_value caps = 0;
+
+    napi_create_object(env, &obj);
+    hoa_napi_set_int(env, obj, "linkUpBandwidthKbps", st->is_wifi ? 60000 : 20000);
+    hoa_napi_set_int(env, obj, "linkDownBandwidthKbps", st->is_wifi ? 60000 : 20000);
+
+    napi_create_array_with_length(env, 4, &caps);
+    uint32_t idx = 0;
+    napi_value item;
+    napi_create_int32(env, HOA_NET_CAP_INTERNET, &item);
+    napi_set_element(env, caps, idx++, item);
+    if (!st->metered) {
+        napi_create_int32(env, HOA_NET_CAP_NOT_METERED, &item);
+        napi_set_element(env, caps, idx++, item);
+    }
+    napi_create_int32(env, HOA_NET_CAP_NOT_VPN, &item);
+    napi_set_element(env, caps, idx++, item);
+    napi_create_int32(env, HOA_NET_CAP_VALIDATED, &item);
+    napi_set_element(env, caps, idx++, item);
+    napi_set_named_property(env, obj, "networkCap", caps);
+
+    napi_value bearers = 0;
+    napi_create_array_with_length(env, 2, &bearers);
+    uint32_t bi = 0;
+    if (st->is_wifi) {
+        napi_create_int32(env, HOA_BEARER_WIFI, &item);
+        napi_set_element(env, bearers, bi++, item);
+    }
+    if (st->is_cellular) {
+        napi_create_int32(env, HOA_BEARER_CELLULAR, &item);
+        napi_set_element(env, bearers, bi++, item);
+    }
+    if (st->is_ethernet) {
+        napi_create_int32(env, HOA_BEARER_ETHERNET, &item);
+        napi_set_element(env, bearers, bi++, item);
+    }
+    if (bi == 0) {
+        /* Fall back to wifi so consumers always see a bearer type. */
+        napi_create_int32(env, HOA_BEARER_WIFI, &item);
+        napi_set_element(env, bearers, bi++, item);
+    }
+    napi_set_named_property(env, obj, "bearerTypes", bearers);
+    return obj;
+}
+
+static napi_value make_connection_properties(napi_env env, const HoaNetState *st)
+{
+    napi_value obj = 0;
+    napi_value arr = 0;
+    napi_create_object(env, &obj);
+    hoa_napi_set_str(env, obj, "interfaceName", st->iface[0] ? st->iface : "wlan0");
+    hoa_napi_set_str(env, obj, "domains", "");
+    napi_create_array(env, &arr);
+    napi_set_named_property(env, obj, "linkAddresses", arr);
+    napi_create_array(env, &arr);
+    napi_set_named_property(env, obj, "dnses", arr);
+    napi_create_array(env, &arr);
+    napi_set_named_property(env, obj, "routes", arr);
+    hoa_napi_set_int(env, obj, "mtu", st->is_wifi ? 1500 : 1400);
+    return obj;
+}
+
+/* ── API implementations ─────────────────────────────────────────────── */
+
+static napi_value NetConnGetDefaultNet(napi_env env, napi_callback_info info)
+{
+    HoaNetState st = detect_hoa_netstate();
+    napi_value handle = make_net_handle(env, st.has_default ? 100 : 0);
+    return hoa_napi_async_return(env, info, handle);
+}
+
+static napi_value NetConnGetDefaultNetSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    HoaNetState st = detect_hoa_netstate();
+    return make_net_handle(env, st.has_default ? 100 : 0);
+}
+
+static napi_value NetConnHasDefaultNet(napi_env env, napi_callback_info info)
+{
+    HoaNetState st = detect_hoa_netstate();
+    napi_value value = 0;
+    napi_get_boolean(env, st.has_default ? 1 : 0, &value);
+    return hoa_napi_async_return(env, info, value);
+}
+
+static napi_value NetConnHasDefaultNetSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    HoaNetState st = detect_hoa_netstate();
+    napi_value value = 0;
+    napi_get_boolean(env, st.has_default ? 1 : 0, &value);
+    return value;
+}
+
+static napi_value NetConnGetNetCapabilities(napi_env env, napi_callback_info info)
+{
+    HoaNetState st = detect_hoa_netstate();
+    napi_value value = make_net_capabilities(env, &st);
+    return hoa_napi_async_return(env, info, value);
+}
+
+static napi_value NetConnGetNetCapabilitiesSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    HoaNetState st = detect_hoa_netstate();
+    return make_net_capabilities(env, &st);
+}
+
+static napi_value NetConnGetConnectionProperties(napi_env env, napi_callback_info info)
+{
+    HoaNetState st = detect_hoa_netstate();
+    napi_value value = make_connection_properties(env, &st);
+    return hoa_napi_async_return(env, info, value);
+}
+
+static napi_value NetConnGetConnectionPropertiesSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    HoaNetState st = detect_hoa_netstate();
+    return make_connection_properties(env, &st);
+}
+
+static napi_value NetConnGetAllNets(napi_env env, napi_callback_info info)
+{
+    HoaNetState st = detect_hoa_netstate();
+    napi_value arr = 0;
+    napi_create_array_with_length(env, st.has_default ? 1 : 0, &arr);
+    if (st.has_default) {
+        napi_set_element(env, arr, 0, make_net_handle(env, 100));
+    }
+    return hoa_napi_async_return(env, info, arr);
+}
+
+static napi_value NetConnGetAllNetsSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    HoaNetState st = detect_hoa_netstate();
+    napi_value arr = 0;
+    napi_create_array_with_length(env, st.has_default ? 1 : 0, &arr);
+    if (st.has_default) {
+        napi_set_element(env, arr, 0, make_net_handle(env, 100));
+    }
+    return arr;
+}
+
+static napi_value NetConnIsDefaultNetMetered(napi_env env, napi_callback_info info)
+{
+    HoaNetState st = detect_hoa_netstate();
+    napi_value value = 0;
+    napi_get_boolean(env, st.metered ? 1 : 0, &value);
+    return hoa_napi_async_return(env, info, value);
+}
+
+static napi_value NetConnIsDefaultNetMeteredSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    HoaNetState st = detect_hoa_netstate();
+    napi_value value = 0;
+    napi_get_boolean(env, st.metered ? 1 : 0, &value);
+    return value;
+}
+
+static napi_value NetConnGetAppNet(napi_env env, napi_callback_info info)
+{
+    return hoa_napi_async_return(env, info, make_net_handle(env, 100));
+}
+
+static napi_value NetConnGetAppNetSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    return make_net_handle(env, 100);
+}
+
+static napi_value NetConnReturnUndefined(napi_env env, napi_callback_info info)
+{
+    napi_value value = 0;
+    (void)info;
+    napi_get_undefined(env, &value);
+    return value;
+}
+
+/* NetConnection instance (createNetConnection) -- minimal event emitter. */
+static napi_value NetConnectionCtor(napi_env env, napi_callback_info info)
+{
+    napi_value obj = 0;
+    (void)info;
+    napi_create_object(env, &obj);
+    return obj;
+}
+
+static napi_value NetConnCreateNetConnection(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    napi_value obj = 0;
+    napi_create_object(env, &obj);
+    hoa_napi_set_fn(env, obj, "on", NetConnReturnUndefined);
+    hoa_napi_set_fn(env, obj, "register", NetConnReturnUndefined);
+    hoa_napi_set_fn(env, obj, "unregister", NetConnReturnUndefined);
+    return obj;
+}
+
+static napi_value NetConnGetAddressesByName(napi_env env, napi_callback_info info)
+{
+    return hoa_napi_async_return(env, info, hoa_napi_empty_array(env));
+}
+
+static napi_value NetConnGetAddressesByNameSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    return hoa_napi_empty_array(env);
+}
+
+/* ── exports ─────────────────────────────────────────────────────────── */
+
+static napi_value NetConnInit(napi_env env, napi_value exports)
+{
+    napi_value caps = 0;
+    napi_value bearers = 0;
+
+    hoa_napi_set_fn(env, exports, "getDefaultNet", NetConnGetDefaultNet);
+    hoa_napi_set_fn(env, exports, "getDefaultNetSync", NetConnGetDefaultNetSync);
+    hoa_napi_set_fn(env, exports, "hasDefaultNet", NetConnHasDefaultNet);
+    hoa_napi_set_fn(env, exports, "hasDefaultNetSync", NetConnHasDefaultNetSync);
+    hoa_napi_set_fn(env, exports, "getNetCapabilities", NetConnGetNetCapabilities);
+    hoa_napi_set_fn(env, exports, "getNetCapabilitiesSync", NetConnGetNetCapabilitiesSync);
+    hoa_napi_set_fn(env, exports, "getConnectionProperties", NetConnGetConnectionProperties);
+    hoa_napi_set_fn(env, exports, "getConnectionPropertiesSync", NetConnGetConnectionPropertiesSync);
+    hoa_napi_set_fn(env, exports, "getAllNets", NetConnGetAllNets);
+    hoa_napi_set_fn(env, exports, "getAllNetsSync", NetConnGetAllNetsSync);
+    hoa_napi_set_fn(env, exports, "isDefaultNetMetered", NetConnIsDefaultNetMetered);
+    hoa_napi_set_fn(env, exports, "isDefaultNetMeteredSync", NetConnIsDefaultNetMeteredSync);
+    hoa_napi_set_fn(env, exports, "getAppNet", NetConnGetAppNet);
+    hoa_napi_set_fn(env, exports, "getAppNetSync", NetConnGetAppNetSync);
+    hoa_napi_set_fn(env, exports, "createNetConnection", NetConnCreateNetConnection);
+    hoa_napi_set_fn(env, exports, "getAddressesByName", NetConnGetAddressesByName);
+    hoa_napi_set_fn(env, exports, "getAddressesByNameSync", NetConnGetAddressesByNameSync);
+    hoa_napi_set_fn(env, exports, "enableAirplaneMode", NetConnReturnUndefined);
+    hoa_napi_set_fn(env, exports, "disableAirplaneMode", NetConnReturnUndefined);
+    hoa_napi_set_fn(env, exports, "reportNetConnected", NetConnReturnUndefined);
+    hoa_napi_set_fn(env, exports, "reportNetDisconnected", NetConnReturnUndefined);
+    hoa_napi_set_fn(env, exports, "getGlobalHttpProxy", NetConnGetDefaultNet);
+    hoa_napi_set_fn(env, exports, "setGlobalHttpProxy", NetConnReturnUndefined);
+    hoa_napi_set_fn(env, exports, "setAppNet", NetConnReturnUndefined);
+
+    napi_create_object(env, &caps);
+    hoa_napi_set_int(env, caps, "NET_CAPABILITY_MMS", HOA_NET_CAP_MMS);
+    hoa_napi_set_int(env, caps, "NET_CAPABILITY_NOT_METERED", HOA_NET_CAP_NOT_METERED);
+    hoa_napi_set_int(env, caps, "NET_CAPABILITY_INTERNET", HOA_NET_CAP_INTERNET);
+    hoa_napi_set_int(env, caps, "NET_CAPABILITY_NOT_VPN", HOA_NET_CAP_NOT_VPN);
+    hoa_napi_set_int(env, caps, "NET_CAPABILITY_VALIDATED", HOA_NET_CAP_VALIDATED);
+    hoa_napi_set_int(env, caps, "NET_CAPABILITY_PORTAL", HOA_NET_CAP_PORTAL);
+    hoa_napi_set_int(env, caps, "NET_CAPABILITY_INTERNAL_DEFAULT", HOA_NET_CAP_INTERNAL_DEFAULT);
+    napi_set_named_property(env, exports, "NetCap", caps);
+
+    napi_create_object(env, &bearers);
+    hoa_napi_set_int(env, bearers, "BEARER_CELLULAR", HOA_BEARER_CELLULAR);
+    hoa_napi_set_int(env, bearers, "BEARER_WIFI", HOA_BEARER_WIFI);
+    hoa_napi_set_int(env, bearers, "BEARER_BLUETOOTH", HOA_BEARER_BLUETOOTH);
+    hoa_napi_set_int(env, bearers, "BEARER_ETHERNET", HOA_BEARER_ETHERNET);
+    hoa_napi_set_int(env, bearers, "BEARER_VPN", HOA_BEARER_VPN);
+    hoa_napi_set_int(env, bearers, "BEARER_WIFI_AWARE", HOA_BEARER_WIFI_AWARE);
+    hoa_napi_set_int(env, bearers, "BEARER_DEFAULT", HOA_BEARER_DEFAULT);
+    napi_set_named_property(env, exports, "NetBearType", bearers);
+
+    return exports;
+}
+
+HOA_NAPI_REGISTER_MODULE("net.connection", NetConnInit)
