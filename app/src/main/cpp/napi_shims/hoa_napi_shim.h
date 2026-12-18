@@ -226,6 +226,15 @@ extern napi_status napi_new_instance(
     napi_env env, napi_value cons, size_t argc, const napi_value *argv, napi_value *result);
 extern napi_status napi_get_property_names(napi_env env, napi_value object, napi_value *result);
 extern napi_status napi_get_new_target(napi_env env, napi_callback_info cbinfo, napi_value *result);
+typedef struct napi_async_work__ *napi_async_work;
+typedef void (*napi_async_execute_callback)(napi_env env, void *data);
+typedef void (*napi_async_complete_callback)(napi_env env, napi_status status, void *data);
+extern napi_status napi_create_async_work(
+    napi_env env, napi_value async_resource, napi_value async_resource_name,
+    napi_async_execute_callback execute, napi_async_complete_callback complete,
+    void *data, napi_async_work *result);
+extern napi_status napi_delete_async_work(napi_env env, napi_async_work work);
+extern napi_status napi_queue_async_work(napi_env env, napi_async_work work);
 
 #else
 #define HOA_NAPI_AUTO_LENGTH NAPI_AUTO_LENGTH

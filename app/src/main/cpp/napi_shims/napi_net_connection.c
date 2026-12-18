@@ -39,7 +39,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <android/log.h>
 
 /* ── enum values from net_all_capabilities.h ─────────────────────────── */
 enum {
@@ -363,82 +362,185 @@ static napi_value NetConnReturnUndefined(napi_env env, napi_callback_info info)
     return value;
 }
 
-/* NetConnection instance (createNetConnection) -- minimal event emitter. */
-static napi_value NetConnectionCtor(napi_env env, napi_callback_info info)
+/* Per-instance listener registry: each createNetConnection() gets its own
+ * set of event callbacks (multiple modules register listeners on their own
+ * instances: Qimei, Bugly, TPNS, ...).  Events are dispatched asynchronously
+ * via napi_async_work so listeners fire on the event loop, not re-entrantly
+ * inside register()/on(). */
+#define HOA_NET_MAX_LISTENERS 8
+typedef struct HoaNetListener {
+    char event[48];
+    napi_ref cb;
+} HoaNetListener;
+
+typedef struct HoaNetConn {
+    HoaNetListener listeners[HOA_NET_MAX_LISTENERS];
+    int count;
+    int registered;
+} HoaNetConn;
+
+static void hoa_net_dispatch_conn(napi_env env, HoaNetConn *conn);
+
+static void hoa_net_conn_finalize(napi_env env, void *data, void *hint)
 {
-    napi_value obj = 0;
-    (void)info;
-    napi_create_object(env, &obj);
-    return obj;
+    (void)hint;
+    HoaNetConn *conn = (HoaNetConn *)data;
+    if (!conn) return;
+    for (int i = 0; i < conn->count; i++) {
+        if (conn->listeners[i].cb) {
+            napi_delete_reference(env, conn->listeners[i].cb);
+            conn->listeners[i].cb = NULL;
+        }
+    }
+    free(conn);
 }
 
-static napi_value NetConnNetAvailableData(napi_env env)
+static HoaNetConn *hoa_net_conn_from_env(napi_env env, napi_callback_info info, napi_value *this_out)
 {
+    napi_value thisv = 0;
+    size_t argc = 0;
+    napi_get_cb_info(env, info, &argc, NULL, &thisv, NULL);
+    if (this_out) *this_out = thisv;
+    if (!thisv) return NULL;
+    void *data = NULL;
+    if (napi_unwrap(env, thisv, &data) != napi_ok || !data) return NULL;
+    return (HoaNetConn *)data;
+}
+
+static napi_value NetConnNetHandle(napi_env env, napi_callback_info info)
+{
+    (void)info;
     napi_value data = 0;
     napi_create_object(env, &data);
     hoa_napi_set_int(env, data, "netId", 100);
     return data;
 }
 
-/* Listener registry: on(event, cb) stores the callback; register() then
- * dispatches the "network is up" events after the registration ack, which is
- * the order HarmonyOS SDKs expect (subscribe first, then register, then the
- * callbacks fire). */
-#define HOA_NET_MAX_LISTENERS 16
-typedef struct {
-    char event[48];
-    napi_ref cb;
-} HoaNetListener;
-static HoaNetListener g_net_listeners[HOA_NET_MAX_LISTENERS];
-static int g_net_listener_count = 0;
-
-static void hoa_net_dispatch_available(napi_env env);
-
-/* register(callback): confirm registration, and mark the net as available
- * so network listeners fire instantly (no wait for an Android event). */
-static napi_value NetConnRegister(napi_env env, napi_callback_info info)
+static void hoa_net_async_execute(napi_env env, void *data)
 {
-    size_t argc = 4;
-    napi_value argv[4] = {0,0,0,0};
-    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    (void)env; (void)data;
+}
+static void hoa_net_async_complete(napi_env env, napi_status status, void *data)
+{
+    (void)status;
+    HoaNetConn *conn = (HoaNetConn *)data;
+    if (!conn) return;
+    hoa_net_dispatch_conn(env, conn);
+}
+
+static void hoa_net_schedule_dispatch(napi_env env, HoaNetConn *conn);
+
+static void hoa_net_dispatch_conn(napi_env env, HoaNetConn *conn)
+{
+    if (!conn) return;
     napi_value undef = 0;
     napi_get_undefined(env, &undef);
-    if (argc < 1 || !argv[0]) return undef;
-    napi_valuetype t = napi_undefined;
-    napi_typeof(env, argv[0], &t);
-    if (t == napi_function) {
-        napi_value nullv = 0;
-        napi_get_null(env, &nullv);
-        napi_value cb_args[2] = { nullv, undef };
-        napi_value ret = 0;
-        napi_status st = napi_call_function(env, undef, argv[0], 2, cb_args, &ret);
-    } else if (hoa_napi_is_object(env, argv[0])) {
-        /* register(options, callback) form: invoke the trailing callback */
+    static int dispatching = 0;
+    if (dispatching) return;
+    dispatching = 1;
+    for (int i = 0; i < conn->count; i++) {
+        HoaNetListener *l = &conn->listeners[i];
+        if (!l->cb) continue;
         napi_value cb = 0;
-        if (napi_get_named_property(env, argv[0], "callback", &cb) == napi_ok && cb) {
-            napi_value nullv = 0;
-            napi_get_null(env, &nullv);
+        if (napi_get_reference_value(env, l->cb, &cb) != napi_ok || !cb) continue;
+        napi_value arg = 0;
+        if (strcmp(l->event, "netAvailable") == 0) {
+            arg = NetConnNetHandle(env, NULL);
+        } else if (strcmp(l->event, "netCapabilitiesChange") == 0) {
+            napi_value payload = 0;
+            napi_create_object(env, &payload);
+            napi_set_named_property(env, payload, "netHandle", NetConnNetHandle(env, NULL));
             HoaNetState st = detect_hoa_netstate();
-            napi_value handle = make_net_handle(env, st.has_default ? 100 : 0);
-            napi_value cb_args[2] = { nullv, handle };
-            napi_value ret = 0;
-            napi_call_function(env, undef, cb, 2, cb_args, &ret);
+            napi_set_named_property(env, payload, "netCap", make_net_capabilities(env, &st));
+            arg = payload;
+        } else if (strcmp(l->event, "netConnectionPropertiesChange") == 0) {
+            napi_value payload = 0;
+            napi_create_object(env, &payload);
+            napi_set_named_property(env, payload, "netHandle", NetConnNetHandle(env, NULL));
+            HoaNetState st = detect_hoa_netstate();
+            napi_set_named_property(env, payload, "connectionProperties",
+                                    make_connection_properties(env, &st));
+            arg = payload;
+        } else if (strcmp(l->event, "netBlockStatusChange") == 0) {
+            napi_value payload = 0;
+            napi_create_object(env, &payload);
+            napi_set_named_property(env, payload, "netHandle", NetConnNetHandle(env, NULL));
+            hoa_napi_set_bool(env, payload, "blocked", 0);
+            arg = payload;
+        } else {
+            continue; /* netLost / netUnavailable: never fire */
+        }
+        napi_value ret = 0;
+        napi_status st = napi_call_function(env, undef, cb, 1, &arg, &ret);
+        if (st != napi_ok) {
+            napi_value ex = 0;
+            (void)napi_get_and_clear_last_exception(env, &ex);
         }
     }
-    hoa_net_dispatch_available(env);
+    dispatching = 0;
+}
+
+static void hoa_net_schedule_dispatch(napi_env env, HoaNetConn *conn)
+{
+    if (!conn) return;
+    napi_value res_name = 0;
+    napi_create_string_utf8(env, "hoaNetDispatch", HOA_NAPI_AUTO_LENGTH, &res_name);
+    napi_async_work work = 0;
+    if (napi_create_async_work(env, NULL, res_name, hoa_net_async_execute,
+                               hoa_net_async_complete, conn, &work) == napi_ok && work) {
+        napi_queue_async_work(env, work);
+    } else {
+        hoa_net_dispatch_conn(env, conn);
+    }
+}
+
+static napi_value NetConnRegister(napi_env env, napi_callback_info info)
+{
+    napi_value thisv = 0;
+    HoaNetConn *conn = hoa_net_conn_from_env(env, info, &thisv);
+    napi_value undef = 0;
+    napi_get_undefined(env, &undef);
+
+    /* callback is the trailing function arg: register(cb) or register(opts, cb) */
+    size_t argc = 4;
+    napi_value argv[4] = {0,0,0,0};
+    napi_get_cb_info(env, info, &argc, argv, &thisv, NULL);
+    napi_value cb = 0;
+    for (int i = (int)argc - 1; i >= 0; i--) {
+        napi_valuetype t = napi_undefined;
+        napi_typeof(env, argv[i], &t);
+        if (t == napi_function) { cb = argv[i]; break; }
+    }
+    if (cb) {
+        napi_value nullv = 0;
+        napi_get_null(env, &nullv);
+        HoaNetState st = detect_hoa_netstate();
+        napi_value handle = make_net_handle(env, st.has_default ? 100 : 0);
+        napi_value cb_args[2] = { nullv, handle };
+        napi_value ret = 0;
+        napi_call_function(env, undef, cb, 2, cb_args, &ret);
+    }
+    if (conn) {
+        conn->registered = 1;
+        /* Fire synchronously so a strategy/query task that runs right after
+         * register()/on() already sees the "network available" state; also
+         * schedule an async pass for listeners added later. */
+        hoa_net_dispatch_conn(env, conn);
+        hoa_net_schedule_dispatch(env, conn);
+    }
     return undef;
 }
 
-/* on(type, callback): store the callback; events are dispatched after
- * register() completes (see hoa_net_dispatch_available). */
 static napi_value NetConnOn(napi_env env, napi_callback_info info)
 {
+    napi_value thisv = 0;
+    HoaNetConn *conn = hoa_net_conn_from_env(env, info, &thisv);
     size_t argc = 4;
     napi_value argv[4] = {0,0,0,0};
-    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    napi_get_cb_info(env, info, &argc, argv, &thisv, NULL);
     napi_value undef = 0;
     napi_get_undefined(env, &undef);
-    if (argc < 2 || !argv[0] || !argv[1]) return undef;
+    if (argc < 2 || !argv[0] || !argv[1] || !conn) return undef;
 
     char ev[64] = {0};
     size_t evlen = 0;
@@ -451,89 +553,37 @@ static napi_value NetConnOn(napi_env env, napi_callback_info info)
     napi_typeof(env, argv[1], &t1);
     if (t1 != napi_function) return undef;
 
-
-    /* replace an existing listener for the same event */
-    for (int i = 0; i < g_net_listener_count; i++) {
-        if (strcmp(g_net_listeners[i].event, ev) == 0) {
-            if (g_net_listeners[i].cb) napi_delete_reference(env, g_net_listeners[i].cb);
-            g_net_listeners[i].cb = NULL;
-            napi_create_reference(env, argv[1], 1, &g_net_listeners[i].cb);
-            return undef;
+    int stored = 0;
+    for (int i = 0; i < conn->count; i++) {
+        if (strcmp(conn->listeners[i].event, ev) == 0) {
+            if (conn->listeners[i].cb) napi_delete_reference(env, conn->listeners[i].cb);
+            conn->listeners[i].cb = NULL;
+            napi_create_reference(env, argv[1], 1, &conn->listeners[i].cb);
+            stored = 1;
+            break;
         }
     }
-    int stored = 0;
-    if (g_net_listener_count < HOA_NET_MAX_LISTENERS) {
-        HoaNetListener *l = &g_net_listeners[g_net_listener_count];
+    if (!stored && conn->count < HOA_NET_MAX_LISTENERS) {
+        HoaNetListener *l = &conn->listeners[conn->count];
         snprintf(l->event, sizeof(l->event), "%s", ev);
         napi_create_reference(env, argv[1], 1, &l->cb);
-        g_net_listener_count++;
+        conn->count++;
         stored = 1;
     }
-    /* HarmonyOS SDKs call register() first and on() afterwards, so fire the
-     * "network is available" events right away when a listener is added. */
-    if (stored) hoa_net_dispatch_available(env);
+    if (stored && conn->registered) {
+        hoa_net_dispatch_conn(env, conn);
+        hoa_net_schedule_dispatch(env, conn);
+    }
     return undef;
 }
 
-/* Fire the stored callbacks for the "network is available" events. */
-static void hoa_net_dispatch_available(napi_env env)
-{
-    napi_value undef = 0;
-    napi_get_undefined(env, &undef);
-    static int dispatching = 0;
-    if (dispatching) return;
-    dispatching = 1;
-    for (int i = 0; i < g_net_listener_count; i++) {
-        HoaNetListener *l = &g_net_listeners[i];
-        if (!l->cb) continue;
-        napi_value cb = 0;
-        if (napi_get_reference_value(env, l->cb, &cb) != napi_ok || !cb) continue;
-        napi_value arg = 0;
-        if (strcmp(l->event, "netAvailable") == 0) {
-            arg = NetConnNetAvailableData(env);
-        } else if (strcmp(l->event, "netCapabilitiesChange") == 0) {
-            napi_value payload = 0;
-            napi_create_object(env, &payload);
-            napi_set_named_property(env, payload, "netHandle", NetConnNetAvailableData(env));
-            HoaNetState st = detect_hoa_netstate();
-            napi_set_named_property(env, payload, "netCap", make_net_capabilities(env, &st));
-            arg = payload;
-        } else if (strcmp(l->event, "netConnectionPropertiesChange") == 0) {
-            napi_value payload = 0;
-            napi_create_object(env, &payload);
-            napi_set_named_property(env, payload, "netHandle", NetConnNetAvailableData(env));
-            HoaNetState st = detect_hoa_netstate();
-            napi_set_named_property(env, payload, "connectionProperties",
-                                    make_connection_properties(env, &st));
-            arg = payload;
-        } else if (strcmp(l->event, "netBlockStatusChange") == 0) {
-            napi_value payload = 0;
-            napi_create_object(env, &payload);
-            napi_set_named_property(env, payload, "netHandle", NetConnNetAvailableData(env));
-            hoa_napi_set_bool(env, payload, "blocked", 0);
-            arg = payload;
-        } else {
-            continue; /* netLost / netUnavailable: never fire */
-        }
-        napi_value ret = 0;
-        napi_status st = napi_call_function(env, undef, cb, 1, &arg, &ret);
-        __android_log_print(ANDROID_LOG_INFO, "HOA-TRACE", "dispatch %s st=%d", l->event, (int)st);
-        if (st != napi_ok) {
-            /* clear pending exception so later callbacks still run */
-            napi_value ex = 0;
-            (void)napi_get_and_clear_last_exception(env, &ex);
-            (void)ret;
-        }
-    }
-    dispatching = 0;
-}
-
-/* unregister(callback): confirm deregistration by invoking the callback. */
 static napi_value NetConnUnregister(napi_env env, napi_callback_info info)
 {
+    napi_value thisv = 0;
+    HoaNetConn *conn = hoa_net_conn_from_env(env, info, &thisv);
     size_t argc = 4;
     napi_value argv[4] = {0,0,0,0};
-    napi_get_cb_info(env, info, &argc, argv, 0, 0);
+    napi_get_cb_info(env, info, &argc, argv, &thisv, NULL);
     napi_value undef = 0;
     napi_get_undefined(env, &undef);
     if (argc >= 1 && argv[0]) {
@@ -547,6 +597,7 @@ static napi_value NetConnUnregister(napi_env env, napi_callback_info info)
             napi_call_function(env, undef, argv[0], 1, cmd_args, &ret);
         }
     }
+    if (conn) conn->registered = 0;
     return undef;
 }
 
@@ -559,6 +610,10 @@ static napi_value NetConnCreateNetConnection(napi_env env, napi_callback_info in
     hoa_napi_set_fn(env, obj, "off", NetConnReturnUndefined);
     hoa_napi_set_fn(env, obj, "register", NetConnRegister);
     hoa_napi_set_fn(env, obj, "unregister", NetConnUnregister);
+    HoaNetConn *conn = (HoaNetConn *)calloc(1, sizeof(HoaNetConn));
+    if (conn) {
+        napi_wrap(env, obj, conn, hoa_net_conn_finalize, NULL, NULL);
+    }
     return obj;
 }
 
