@@ -1,5 +1,6 @@
 package app.hackeris.hoa.debug
 
+import app.hackeris.hoa.control.DebugCommandHandler
 import app.hackeris.hoa.control.TestControlServer
 import org.json.JSONObject
 import org.junit.After

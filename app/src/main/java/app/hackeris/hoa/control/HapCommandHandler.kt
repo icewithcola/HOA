@@ -1,8 +1,7 @@
 package app.hackeris.hoa.control
 
 import app.hackeris.hoa.hap.HapParseException
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.*
 import java.io.File
 import java.net.URLDecoder
 
@@ -11,14 +10,8 @@ data class HapCommandResult(
     val closeConnection: Boolean = false
 )
 
-data class HapHttpResponse(
-    val statusCode: Int,
-    val statusText: String,
-    val jsonBody: String
-)
-
 /**
- * Parses and executes both persistent TCP line/JSON commands and HTTP REST
+ * Parses and executes both local line/JSON commands and HTTP REST
  * requests against [HapControlBackend].
  */
 class HapCommandHandler(private val backend: HapControlBackend) {
@@ -36,23 +29,23 @@ class HapCommandHandler(private val backend: HapControlBackend) {
 
     private fun handleJsonLine(line: String): HapCommandResult {
         val obj = try {
-            JSONObject(line)
+            parseObject(line)
         } catch (e: Exception) {
             return HapCommandResult(errorJson("invalid JSON: ${e.message}").toString())
         }
 
-        val cmd = obj.optString("cmd", "").trim().lowercase()
+        val cmd = obj.string("cmd", "").trim().lowercase()
         return try {
             when (cmd) {
                 "ping" -> HapCommandResult(okJson("ping", pingData()).toString())
-                "list" -> HapCommandResult(okJson("list", summariesJson(backend.listHaps())).toString())
+                "list" -> HapCommandResult(okJson("list", controlJson.encodeToJsonElement(backend.listHaps())).toString())
                 "info", "get" -> {
                     val bundle = firstNonBlank(obj, "bundleName", "bundle")
                         ?: return HapCommandResult(errorJson("missing bundleName").toString())
                     val module = firstNonBlank(obj, "moduleName", "module")
-                    HapCommandResult(okJson("info", summariesJson(backend.getHap(bundle, module))).toString())
+                    HapCommandResult(okJson("info", controlJson.encodeToJsonElement(backend.getHap(bundle, module))).toString())
                 }
-                "slots" -> HapCommandResult(okJson("slots", slotsJson(backend.getSlots())).toString())
+                "slots" -> HapCommandResult(okJson("slots", controlJson.encodeToJsonElement(backend.getSlots())).toString())
                 "diagnostics" -> HapCommandResult(okJson("diagnostics", backend.getDiagnostics()).toString())
                 "boot-timings", "boot_timings" -> {
                     val bundle = firstNonBlank(obj, "bundleName", "bundle")
@@ -64,7 +57,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                 "logs" -> {
                     val level = firstNonBlank(obj, "level")
                     val tag = firstNonBlank(obj, "tag")
-                    val lines = obj.optInt("lines", 200).coerceIn(1, 2000)
+                    val lines = obj.int("lines", 200).coerceIn(1, 2000)
                     HapCommandResult(okJson("logs", backend.getLogs(level, tag, lines)).toString())
                 }
                 "clear-elf-cache", "clear_elf_cache" -> {
@@ -80,7 +73,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     val ability = firstNonBlank(obj, "abilityName", "ability")
                     val forceStop = optBool(obj, "forceStop", optBool(obj, "restart", true))
                     val result = backend.installFromFile(File(path), launch, module, ability, forceStop)
-                    HapCommandResult(okJson("install", installResultJson(result)).toString())
+                    HapCommandResult(okJson("install", controlJson.encodeToJsonElement(result)).toString())
                 }
                 "launch" -> {
                     val bundle = firstNonBlank(obj, "bundleName", "bundle")
@@ -89,12 +82,12 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     val ability = firstNonBlank(obj, "abilityName", "ability")
                     val forceStop = optBool(obj, "forceStop", optBool(obj, "restart", false))
                     val result = backend.launchHap(bundle, module, ability, forceStop)
-                    HapCommandResult(okJson("launch", launchResultJson(result)).toString())
+                    HapCommandResult(okJson("launch", controlJson.encodeToJsonElement(result)).toString())
                 }
                 "stop" -> {
                     val data = executeStop(
                         bundle = firstNonBlank(obj, "bundleName", "bundle"),
-                        slotAny = if (obj.has("slot")) obj.opt("slot") else null,
+                        slotAny = if (obj.containsKey("slot")) obj["slot"].scalar() else null,
                         all = optBool(obj, "all", false)
                     )
                     HapCommandResult(okJson("stop", data).toString())
@@ -103,10 +96,11 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     val bundle = firstNonBlank(obj, "bundleName", "bundle")
                         ?: return HapCommandResult(errorJson("missing bundleName").toString())
                     val stopped = backend.uninstallHap(bundle)
-                    val data = JSONObject()
-                        .put("bundleName", bundle)
-                        .put("uninstalled", true)
-                        .put("stoppedSlots", intArrayJson(stopped))
+                    val data = buildJsonObject {
+                        put("bundleName", bundle)
+                        put("uninstalled", true)
+                        put("stoppedSlots", controlJson.encodeToJsonElement(stopped))
+                    }
                     HapCommandResult(okJson("uninstall", data).toString())
                 }
                 "quit", "exit" -> HapCommandResult(okJson("quit", null).toString(), closeConnection = true)
@@ -130,8 +124,8 @@ class HapCommandHandler(private val backend: HapControlBackend) {
         return try {
             when (verb) {
                 "ping" -> HapCommandResult(okJson("ping", pingData()).toString())
-                "list" -> HapCommandResult(okJson("list", summariesJson(backend.listHaps())).toString())
-                "slots" -> HapCommandResult(okJson("slots", slotsJson(backend.getSlots())).toString())
+                "list" -> HapCommandResult(okJson("list", controlJson.encodeToJsonElement(backend.listHaps())).toString())
+                "slots" -> HapCommandResult(okJson("slots", controlJson.encodeToJsonElement(backend.getSlots())).toString())
                 "diagnostics" -> HapCommandResult(okJson("diagnostics", backend.getDiagnostics()).toString())
                 "boot-timings", "boot_timings" -> {
                     val bundle = parts.getOrNull(1)
@@ -163,26 +157,21 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                 "help" -> HapCommandResult(
                     okJson(
                         "help",
-                        JSONObject().put(
-                            "commands",
-                            JSONArray(
-                                listOf(
-                                    "ping",
-                                    "list",
-                                    "info <bundleName> [moduleName]",
-                                    "slots",
-                                    "diagnostics",
-                                    "boot-timings [bundleName]",
-                                    "native-libs",
-                                    "logs [--level <V|D|I|W|E>] [--tag <tag>] [--lines <n>]",
-                                    "clear-elf-cache [bundleName] [moduleName]",
-                                    "install <devicePath> [--launch] [--no-stop] [--module <m>] [--ability <a>]",
-                                    "launch <bundleName> [moduleName] [abilityName] [--restart]",
-                                    "stop <bundleName|all> | stop slot <n>",
-                                    "uninstall <bundleName>",
-                                    "quit"
-                                )
-                            )
+                        commandHelp(
+                            "ping",
+                            "list",
+                            "info <bundleName> [moduleName]",
+                            "slots",
+                            "diagnostics",
+                            "boot-timings [bundleName]",
+                            "native-libs",
+                            "logs [--level <V|D|I|W|E>] [--tag <tag>] [--lines <n>]",
+                            "clear-elf-cache [bundleName] [moduleName]",
+                            "install <devicePath> [--launch] [--no-stop] [--module <m>] [--ability <a>]",
+                            "launch <bundleName> [moduleName] [abilityName] [--restart]",
+                            "stop <bundleName|all> | stop slot <n>",
+                            "uninstall <bundleName>",
+                            "quit"
                         )
                     ).toString()
                 )
@@ -190,7 +179,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     val bundle = parts.getOrNull(1)
                         ?: return HapCommandResult(errorJson("usage: info <bundleName> [moduleName]").toString())
                     val module = parts.getOrNull(2)
-                    HapCommandResult(okJson("info", summariesJson(backend.getHap(bundle, module))).toString())
+                    HapCommandResult(okJson("info", controlJson.encodeToJsonElement(backend.getHap(bundle, module))).toString())
                 }
                 "install" -> {
                     if (parts.size < 2) {
@@ -224,7 +213,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     }
                     val targetPath = path ?: return HapCommandResult(errorJson("missing path").toString())
                     val result = backend.installFromFile(File(targetPath), launch, module, ability, forceStop)
-                    HapCommandResult(okJson("install", installResultJson(result)).toString())
+                    HapCommandResult(okJson("install", controlJson.encodeToJsonElement(result)).toString())
                 }
                 "launch" -> {
                     if (parts.size < 2) {
@@ -257,7 +246,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     val module = moduleFlag ?: positional.getOrNull(1)
                     val ability = abilityFlag ?: positional.getOrNull(2)
                     val result = backend.launchHap(bundle, module, ability, forceStop)
-                    HapCommandResult(okJson("launch", launchResultJson(result)).toString())
+                    HapCommandResult(okJson("launch", controlJson.encodeToJsonElement(result)).toString())
                 }
                 "stop" -> {
                     if (parts.size < 2) {
@@ -280,10 +269,11 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     val bundle = parts.getOrNull(1)
                         ?: return HapCommandResult(errorJson("usage: uninstall <bundleName>").toString())
                     val stopped = backend.uninstallHap(bundle)
-                    val data = JSONObject()
-                        .put("bundleName", bundle)
-                        .put("uninstalled", true)
-                        .put("stoppedSlots", intArrayJson(stopped))
+                    val data = buildJsonObject {
+                        put("bundleName", bundle)
+                        put("uninstalled", true)
+                        put("stoppedSlots", controlJson.encodeToJsonElement(stopped))
+                    }
                     HapCommandResult(okJson("uninstall", data).toString())
                 }
                 "quit", "exit" -> HapCommandResult(okJson("quit", null).toString(), closeConnection = true)
@@ -298,7 +288,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
         }
     }
 
-    fun handleHttpBinaryInstall(rawTarget: String, uploadedFile: File): HapHttpResponse {
+    fun handleHttpBinaryInstall(rawTarget: String, uploadedFile: File): ControlResponse {
         val qIdx = rawTarget.indexOf('?')
         val query = if (qIdx >= 0) parseQuery(rawTarget.substring(qIdx + 1)) else emptyMap()
         return executeHttp {
@@ -307,11 +297,11 @@ class HapCommandHandler(private val backend: HapControlBackend) {
             val ability = query["abilityName"]?.ifBlank { null } ?: query["ability"]?.ifBlank { null }
             val forceStop = parseBool(query["forceStop"] ?: query["restart"], true)
             val result = backend.installFromFile(uploadedFile, launch, module, ability, forceStop)
-            HapHttpResponse(200, "OK", okJson("install", installResultJson(result)).toString())
+            ControlResponse(200, "OK", okJson("install", controlJson.encodeToJsonElement(result)))
         }
     }
 
-    fun handleHttp(method: String, rawTarget: String, body: String): HapHttpResponse {
+    fun handleHttp(method: String, rawTarget: String, body: String): ControlResponse {
         val m = method.trim().uppercase()
         val qIdx = rawTarget.indexOf('?')
         val path = (if (qIdx >= 0) rawTarget.substring(0, qIdx) else rawTarget)
@@ -320,40 +310,40 @@ class HapCommandHandler(private val backend: HapControlBackend) {
         val query = if (qIdx >= 0) parseQuery(rawTarget.substring(qIdx + 1)) else emptyMap()
 
         if (m == "OPTIONS") {
-            return HapHttpResponse(204, "No Content", "")
+            return ControlResponse(204, "No Content")
         }
 
         return executeHttp {
             when {
                 m == "GET" && path == "/ping" -> {
-                    HapHttpResponse(200, "OK", okJson("ping", pingData()).toString())
+                    ControlResponse(200, "OK", okJson("ping", pingData()))
                 }
                 m == "GET" && (path == "/" || path == "/haps") -> {
-                    HapHttpResponse(200, "OK", okJson("list", summariesJson(backend.listHaps())).toString())
+                    ControlResponse(200, "OK", okJson("list", controlJson.encodeToJsonElement(backend.listHaps())))
                 }
                 m == "GET" && path.startsWith("/hap/") -> {
                     val bundle = decodeSegment(path.removePrefix("/hap/"))
                     val module = query["moduleName"]?.ifBlank { null } ?: query["module"]?.ifBlank { null }
-                    HapHttpResponse(200, "OK", okJson("info", summariesJson(backend.getHap(bundle, module))).toString())
+                    ControlResponse(200, "OK", okJson("info", controlJson.encodeToJsonElement(backend.getHap(bundle, module))))
                 }
                 m == "GET" && path == "/slots" -> {
-                    HapHttpResponse(200, "OK", okJson("slots", slotsJson(backend.getSlots())).toString())
+                    ControlResponse(200, "OK", okJson("slots", controlJson.encodeToJsonElement(backend.getSlots())))
                 }
                 m == "GET" && path == "/diagnostics" -> {
-                    HapHttpResponse(200, "OK", okJson("diagnostics", backend.getDiagnostics()).toString())
+                    ControlResponse(200, "OK", okJson("diagnostics", backend.getDiagnostics()))
                 }
                 m == "GET" && path == "/boot-timings" -> {
                     val bundle = query["bundleName"]?.ifBlank { null } ?: query["bundle"]?.ifBlank { null }
-                    HapHttpResponse(200, "OK", okJson("boot-timings", backend.getBootTimings(bundle)).toString())
+                    ControlResponse(200, "OK", okJson("boot-timings", backend.getBootTimings(bundle)))
                 }
                 m == "GET" && path == "/native-libs" -> {
-                    HapHttpResponse(200, "OK", okJson("native-libs", backend.getNativeLibs()).toString())
+                    ControlResponse(200, "OK", okJson("native-libs", backend.getNativeLibs()))
                 }
                 m == "GET" && path == "/logs" -> {
                     val level = query["level"]?.ifBlank { null }
                     val tag = query["tag"]?.ifBlank { null }
                     val lines = query["lines"]?.toIntOrNull()?.coerceIn(1, 2000) ?: 200
-                    HapHttpResponse(200, "OK", okJson("logs", backend.getLogs(level, tag, lines)).toString())
+                    ControlResponse(200, "OK", okJson("logs", backend.getLogs(level, tag, lines)))
                 }
                 m == "POST" && path == "/elf-cache/clear" -> {
                     val obj = parseJsonBody(body)
@@ -363,7 +353,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     val module = firstNonBlank(obj, "moduleName", "module")
                         ?: query["moduleName"]?.ifBlank { null }
                         ?: query["module"]?.ifBlank { null }
-                    HapHttpResponse(200, "OK", okJson("clear-elf-cache", backend.clearElfPatchCache(bundle, module)).toString())
+                    ControlResponse(200, "OK", okJson("clear-elf-cache", backend.clearElfPatchCache(bundle, module)))
                 }
                 (m == "POST" || m == "PUT") && (path == "/install" || path == "/install/path") -> {
                     val obj = parseJsonBody(body)
@@ -376,7 +366,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                         ?: query["abilityName"]?.ifBlank { null } ?: query["ability"]?.ifBlank { null }
                     val forceStop = resolveBool(obj, query, "forceStop", "restart", default = true)
                     val result = backend.installFromFile(File(devPath), launch, module, ability, forceStop)
-                    HapHttpResponse(200, "OK", okJson("install", installResultJson(result)).toString())
+                    ControlResponse(200, "OK", okJson("install", controlJson.encodeToJsonElement(result)))
                 }
                 m == "POST" && (path == "/launch" || path.startsWith("/launch/")) -> {
                     val obj = parseJsonBody(body)
@@ -394,7 +384,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                         ?: query["abilityName"]?.ifBlank { null } ?: query["ability"]?.ifBlank { null }
                     val forceStop = resolveBool(obj, query, "forceStop", "restart", default = false)
                     val result = backend.launchHap(bundle, module, ability, forceStop)
-                    HapHttpResponse(200, "OK", okJson("launch", launchResultJson(result)).toString())
+                    ControlResponse(200, "OK", okJson("launch", controlJson.encodeToJsonElement(result)))
                 }
                 m == "POST" && (path == "/stop" || path.startsWith("/stop/")) -> {
                     val obj = parseJsonBody(body)
@@ -406,7 +396,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                     } else {
                         val all = resolveBool(obj, query, "all", default = false)
                         val slotVal: Any? = when {
-                            obj.has("slot") -> obj.opt("slot")
+                            obj.containsKey("slot") -> obj["slot"].scalar()
                             query.containsKey("slot") -> query["slot"]
                             else -> null
                         }
@@ -415,7 +405,7 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                             ?: query["bundle"]?.ifBlank { null }
                         executeStop(bundle, slotVal, all)
                     }
-                    HapHttpResponse(200, "OK", okJson("stop", data).toString())
+                    ControlResponse(200, "OK", okJson("stop", data))
                 }
                 (m == "DELETE" && path.startsWith("/hap/")) || (m == "POST" && path == "/uninstall") -> {
                     val bundle = if (m == "DELETE") {
@@ -430,37 +420,39 @@ class HapCommandHandler(private val backend: HapControlBackend) {
                             ?: throw HapBadRequestException("missing bundleName")
                     }
                     val stopped = backend.uninstallHap(bundle)
-                    val data = JSONObject()
-                        .put("bundleName", bundle)
-                        .put("uninstalled", true)
-                        .put("stoppedSlots", intArrayJson(stopped))
-                    HapHttpResponse(200, "OK", okJson("uninstall", data).toString())
+                    val data = buildJsonObject {
+                        put("bundleName", bundle)
+                        put("uninstalled", true)
+                        put("stoppedSlots", controlJson.encodeToJsonElement(stopped))
+                    }
+                    ControlResponse(200, "OK", okJson("uninstall", data))
                 }
-                else -> HapHttpResponse(404, "Not Found", errorJson("unknown endpoint: $m $path").toString())
+                else -> ControlResponse(404, "Not Found", errorJson("unknown endpoint: $m $path"))
             }
         }
     }
 
-    private inline fun executeHttp(block: () -> HapHttpResponse): HapHttpResponse {
+    private inline fun executeHttp(block: () -> ControlResponse): ControlResponse {
         return try {
             block()
         } catch (e: HapControlException) {
-            HapHttpResponse(e.statusCode, e.statusText, errorJson(e.message).toString())
+            ControlResponse(e.statusCode, e.statusText, errorJson(e.message))
         } catch (e: HapParseException) {
-            HapHttpResponse(400, "Bad Request", errorJson(e.message ?: "invalid HAP").toString())
+            ControlResponse(400, "Bad Request", errorJson(e.message ?: "invalid HAP"))
         } catch (e: Exception) {
-            HapHttpResponse(500, "Internal Server Error", errorJson(e.message ?: "internal error").toString())
+            ControlResponse(500, "Internal Server Error", errorJson(e.message ?: "internal error"))
         }
     }
 
-    private fun executeStop(bundle: String?, slotAny: Any?, all: Boolean): JSONObject {
+    private fun executeStop(bundle: String?, slotAny: Any?, all: Boolean): JsonObject {
         if (all) {
             val stopped = backend.stopAll()
-            return JSONObject()
-                .put("all", true)
-                .put("stoppedSlots", intArrayJson(stopped))
+            return buildJsonObject {
+                put("all", true)
+                put("stoppedSlots", controlJson.encodeToJsonElement(stopped))
+            }
         }
-        if (slotAny != null && slotAny != JSONObject.NULL) {
+        if (slotAny != null) {
             val slot = when (slotAny) {
                 is Number -> slotAny.toInt()
                 is String -> slotAny.trim().toIntOrNull()
@@ -468,46 +460,48 @@ class HapCommandHandler(private val backend: HapControlBackend) {
             } ?: throw HapBadRequestException("invalid slot value: $slotAny")
             val stopped = backend.stopSlot(slot)
             val stoppedList = if (stopped) listOf(slot) else emptyList()
-            return JSONObject()
-                .put("slot", slot)
-                .put("stopped", stopped)
-                .put("stoppedSlots", intArrayJson(stoppedList))
+            return buildJsonObject {
+                put("slot", slot)
+                put("stopped", stopped)
+                put("stoppedSlots", controlJson.encodeToJsonElement(stoppedList))
+            }
         }
         if (!bundle.isNullOrBlank()) {
             val stopped = backend.stopBundle(bundle)
-            return JSONObject()
-                .put("bundleName", bundle)
-                .put("stoppedSlots", intArrayJson(stopped))
+            return buildJsonObject {
+                put("bundleName", bundle)
+                put("stoppedSlots", controlJson.encodeToJsonElement(stopped))
+            }
         }
         throw HapBadRequestException("specify bundleName, slot, or all=true")
     }
 
-    private fun parseJsonBody(body: String): JSONObject {
-        if (body.isBlank()) return JSONObject()
+    private fun parseJsonBody(body: String): JsonObject {
+        if (body.isBlank()) return JsonObject(emptyMap())
         return try {
-            JSONObject(body)
+            parseObject(body)
         } catch (e: Exception) {
             throw HapBadRequestException("invalid JSON: ${e.message}", e)
         }
     }
 
-    private fun firstNonBlank(obj: JSONObject, vararg keys: String): String? {
+    private fun firstNonBlank(obj: JsonObject, vararg keys: String): String? {
         for (k in keys) {
-            if (!obj.has(k) || obj.isNull(k)) continue
-            val v = obj.optString(k, "").trim()
+            if (!obj.containsKey(k) || obj[k] == JsonNull) continue
+            val v = obj.string(k, "").trim()
             if (v.isNotEmpty()) return v
         }
         return null
     }
 
     private fun resolveBool(
-        obj: JSONObject,
+        obj: JsonObject,
         query: Map<String, String>,
         vararg keys: String,
         default: Boolean
     ): Boolean {
         for (k in keys) {
-            if (obj.has(k) && !obj.isNull(k)) {
+            if (obj.containsKey(k) && obj[k] != JsonNull) {
                 return optBool(obj, k, default)
             }
         }
@@ -519,9 +513,9 @@ class HapCommandHandler(private val backend: HapControlBackend) {
         return default
     }
 
-    private fun optBool(obj: JSONObject, key: String, default: Boolean): Boolean {
-        if (!obj.has(key) || obj.isNull(key)) return default
-        return when (val v = obj.opt(key)) {
+    private fun optBool(obj: JsonObject, key: String, default: Boolean): Boolean {
+        if (!obj.containsKey(key) || obj[key] == JsonNull) return default
+        return when (val v = obj[key].scalar()) {
             is Boolean -> v
             is Number -> v.toInt() != 0
             is String -> parseBool(v, default)
@@ -598,105 +592,11 @@ class HapCommandHandler(private val backend: HapControlBackend) {
         return out
     }
 
-    private fun pingData(): JSONObject {
-        return JSONObject()
-            .put("pong", true)
-            .put("service", "hoa-hap-control")
-            .put("maxSlots", backend.maxSlots)
-    }
-
-    private fun okJson(cmd: String, data: Any?): JSONObject {
-        val obj = JSONObject()
-        obj.put("ok", true)
-        obj.put("cmd", cmd)
-        if (data != null) {
-            obj.put("data", data)
+    private fun pingData(): JsonObject {
+        return buildJsonObject {
+            put("pong", true)
+            put("service", "hoa-hap-control")
+            put("maxSlots", backend.maxSlots)
         }
-        return obj
-    }
-
-    private fun errorJson(msg: String): JSONObject {
-        return JSONObject()
-            .put("ok", false)
-            .put("error", msg)
-    }
-
-    private fun summaryJson(s: HapSummary): JSONObject {
-        val abilitiesArr = JSONArray()
-        for (a in s.abilities) {
-            abilitiesArr.put(
-                JSONObject()
-                    .put("name", a.name)
-                    .put("type", a.type)
-                    .put("launchType", a.launchType)
-                    .put("exported", a.exported)
-            )
-        }
-        val pagesArr = JSONArray()
-        for (p in s.pages) pagesArr.put(p)
-        return JSONObject()
-            .put("bundleName", s.bundleName)
-            .put("moduleName", s.moduleName)
-            .put("mainAbility", s.mainAbility)
-            .put("label", s.label)
-            .put("versionName", s.versionName)
-            .put("versionCode", s.versionCode)
-            .put("type", s.type)
-            .put("abilities", abilitiesArr)
-            .put("pages", pagesArr)
-            .put("runningSlots", intArrayJson(s.runningSlots))
-    }
-
-    private fun summariesJson(list: List<HapSummary>): JSONArray {
-        val arr = JSONArray()
-        for (s in list) arr.put(summaryJson(s))
-        return arr
-    }
-
-    private fun slotJson(s: HapSlotInfo): JSONObject {
-        val obj = JSONObject()
-            .put("slot", s.slot)
-            .put("state", s.state)
-        if (s.pid != null) obj.put("pid", s.pid) else obj.put("pid", JSONObject.NULL)
-        if (s.bundleName != null) obj.put("bundleName", s.bundleName) else obj.put("bundleName", JSONObject.NULL)
-        if (s.moduleName != null) obj.put("moduleName", s.moduleName) else obj.put("moduleName", JSONObject.NULL)
-        if (s.contentDir != null) obj.put("contentDir", s.contentDir) else obj.put("contentDir", JSONObject.NULL)
-        if (s.uptimeMs != null) obj.put("uptimeMs", s.uptimeMs) else obj.put("uptimeMs", JSONObject.NULL)
-        if (s.rssKb != null) obj.put("rssKb", s.rssKb) else obj.put("rssKb", JSONObject.NULL)
-        return obj
-    }
-
-    private fun slotsJson(list: List<HapSlotInfo>): JSONArray {
-        val arr = JSONArray()
-        for (s in list) arr.put(slotJson(s))
-        return arr
-    }
-
-    private fun launchResultJson(r: HapLaunchResult): JSONObject {
-        return JSONObject()
-            .put("bundleName", r.bundleName)
-            .put("moduleName", r.moduleName)
-            .put("abilityName", r.abilityName)
-            .put("slot", r.slot)
-            .put("stoppedSlots", intArrayJson(r.stoppedSlots))
-    }
-
-    private fun installResultJson(r: HapInstallResult): JSONObject {
-        val obj = JSONObject()
-            .put("hap", summaryJson(r.hap))
-            .put("launched", r.launched)
-            .put("stoppedSlots", intArrayJson(r.stoppedSlots))
-        if (r.launch != null) {
-            obj.put("launch", launchResultJson(r.launch))
-        } else {
-            obj.put("launch", JSONObject.NULL)
-        }
-        return obj
-    }
-
-    private fun intArrayJson(values: List<Int>): JSONArray {
-        val arr = JSONArray()
-        for (v in values) arr.put(v)
-        return arr
     }
 }

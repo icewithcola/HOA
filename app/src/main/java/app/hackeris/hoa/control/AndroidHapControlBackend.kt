@@ -10,8 +10,7 @@ import app.hackeris.hoa.hap.HapParseException
 import app.hackeris.hoa.hap.InstalledHap
 import app.hackeris.hoa.logging.BootProfiler
 import app.hackeris.hoa.logging.LogCollector
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.*
 import java.io.File
 
 /**
@@ -213,46 +212,40 @@ class AndroidHapControlBackend(private val context: Context) : HapControlBackend
         }
     }
 
-    override fun getDiagnostics(): JSONObject {
+    override fun getDiagnostics(): JsonObject {
         val slots = getSlots()
-        val slotsArr = JSONArray()
-        for (s in slots) {
-            val obj = JSONObject()
-                .put("slot", s.slot)
-                .put("state", s.state)
-                .put("pid", s.pid ?: JSONObject.NULL)
-                .put("bundleName", s.bundleName ?: JSONObject.NULL)
-                .put("moduleName", s.moduleName ?: JSONObject.NULL)
-                .put("uptimeMs", s.uptimeMs ?: JSONObject.NULL)
-                .put("rssKb", s.rssKb ?: JSONObject.NULL)
-            slotsArr.put(obj)
+        val slotsArr = buildJsonArray {
+            for (slot in slots) {
+                add(JsonObject(controlJson.encodeToJsonElement(slot).jsonObject - "contentDir"))
+            }
         }
         val hapDir = File(context.filesDir, "hap")
-        return JSONObject()
-            .put("bootTimings", BootProfiler.buildBootTimingsJson(context.filesDir))
-            .put("nativeLibs", BootProfiler.buildNativeLibsJson(context.filesDir))
-            .put("elfPatchCache", ElfPatchCache.collectAllStats(hapDir).toJson())
-            .put("activeSlots", slots.count { it.state != "free" })
-            .put("maxSlots", maxSlots)
-            .put("slots", slotsArr)
+        return buildJsonObject {
+            put("bootTimings", getBootTimings(null))
+            put("nativeLibs", getNativeLibs())
+            put("elfPatchCache", parseObject(ElfPatchCache.collectAllStats(hapDir).toJson().toString()))
+            put("activeSlots", slots.count { it.state != "free" })
+            put("maxSlots", maxSlots)
+            put("slots", slotsArr)
+        }
     }
 
-    override fun getBootTimings(bundleName: String?): JSONObject {
+    override fun getBootTimings(bundleName: String?): JsonObject {
         if (!bundleName.isNullOrBlank()) {
             validateIdentifier(bundleName, "bundleName")
         }
-        return BootProfiler.buildBootTimingsJson(context.filesDir, bundleName)
+        return parseObject(BootProfiler.buildBootTimingsJson(context.filesDir, bundleName).toString())
     }
 
-    override fun getNativeLibs(): JSONObject {
-        return BootProfiler.buildNativeLibsJson(context.filesDir)
+    override fun getNativeLibs(): JsonObject {
+        return parseObject(BootProfiler.buildNativeLibsJson(context.filesDir).toString())
     }
 
-    override fun getLogs(level: String?, tag: String?, lines: Int): JSONObject {
-        return LogCollector.buildLogsJson(level = level, tag = tag, lines = lines, includeFileTail = true)
+    override fun getLogs(level: String?, tag: String?, lines: Int): JsonObject {
+        return parseObject(LogCollector.buildLogsJson(level = level, tag = tag, lines = lines, includeFileTail = true).toString())
     }
 
-    override fun clearElfPatchCache(bundleName: String?, moduleName: String?): JSONObject {
+    override fun clearElfPatchCache(bundleName: String?, moduleName: String?): JsonObject {
         val hapDir = File(context.filesDir, "hap")
         val cleared = if (!bundleName.isNullOrBlank()) {
             validateIdentifier(bundleName, "bundleName")
@@ -269,10 +262,11 @@ class AndroidHapControlBackend(private val context: Context) : HapControlBackend
         } else {
             ElfPatchCache.invalidateAll(hapDir)
         }
-        return JSONObject()
-            .put("cleared", cleared)
-            .put("bundleName", bundleName ?: JSONObject.NULL)
-            .put("moduleName", moduleName ?: JSONObject.NULL)
+        return buildJsonObject {
+            put("cleared", cleared)
+            put("bundleName", bundleName)
+            put("moduleName", moduleName)
+        }
     }
 
     private fun toSummary(hap: InstalledHap, slotStatuses: List<ProcessSlotManager.SlotStatus>): HapSummary {

@@ -1,6 +1,6 @@
 # HOA control REST API
 
-One Ktor CIO server handles all six control clients. Enable **HOA Control** in Settings or run the following commands.
+One Ktor CIO server handles all six control clients. The handlers in `app.hackeris.hoa.control` use kotlinx.serialization and Ktor ContentNegotiation for JSON. Binary uploads, raw trees and PNG responses bypass JSON conversion. Enable **HOA Control** in Settings or run the following commands.
 
 ```bash
 adb shell am start-foreground-service -n app.hackeris.hoa/.control.HoaControlService --ei port 8711

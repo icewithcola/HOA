@@ -1,5 +1,6 @@
 package app.hackeris.hoa.vibrator
 
+import kotlinx.serialization.Serializable
 const val VIBRATOR_STATE_FILE_NAME = "hoa_vibrator_state.json"
 const val VIBRATOR_LOCK_FILE_NAME = "hoa_vibrator_state.lock"
 const val ACTION_VIBRATOR_SETTING_CHANGED = "app.hackeris.hoa.VIBRATOR_SETTING_CHANGED"
@@ -23,6 +24,7 @@ enum class HoaVibratorUsage(val code: Int, val label: String) {
     }
 }
 
+@Serializable
 data class VibratorEvent(
     val seq: Long,
     val timestampMs: Long,
@@ -41,6 +43,7 @@ data class VibratorEvent(
     val amplitudes: List<Int> = emptyList()
 )
 
+@Serializable
 data class VibratorStatus(
     val passthroughEnabled: Boolean,
     val triggered: Boolean,

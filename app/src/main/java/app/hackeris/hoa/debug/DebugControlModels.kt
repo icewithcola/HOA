@@ -1,8 +1,8 @@
 package app.hackeris.hoa.debug
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class DebugSlotAgentInfo(
     val slot: Int,
     val state: String,
@@ -60,34 +60,11 @@ class DebugServiceUnavailableException(message: String, cause: Throwable? = null
 
 /**
  * Abstraction over the cross-process HAP debug agents, allowing
- * [DebugCommandHandler] and [DebugControlServer] to be unit-tested on the JVM.
+ * the HTTP handler and server to be unit-tested on the JVM.
  */
 interface DebugControlBackend {
     fun listSlots(): List<DebugSlotAgentInfo>
     fun dumpTree(slot: Int?, options: DebugTreeOptions): DebugTreeResult
     fun screenshot(slot: Int?): DebugScreenshotResult
     fun isAgentReachable(slot: Int): Boolean = true
-}
-
-fun debugOkJson(cmd: String, data: Any?): JSONObject {
-    val root = JSONObject().put("ok", true).put("cmd", cmd)
-    if (data != null) root.put("data", data)
-    return root
-}
-
-fun debugErrorJson(msg: String): JSONObject = JSONObject().put("ok", false).put("error", msg)
-
-fun DebugSlotAgentInfo.toJson(): JSONObject = JSONObject()
-    .put("slot", slot)
-    .put("state", state)
-    .put("pid", pid ?: JSONObject.NULL)
-    .put("bundleName", bundleName ?: JSONObject.NULL)
-    .put("moduleName", moduleName ?: JSONObject.NULL)
-    .put("agentAvailable", agentAvailable)
-    .put("foreground", foreground)
-
-fun List<DebugSlotAgentInfo>.toJsonArray(): JSONArray {
-    val arr = JSONArray()
-    for (s in this) arr.put(s.toJson())
-    return arr
 }

@@ -7,6 +7,7 @@ import org.gradle.api.provider.ValueSourceParameters
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // Reading a ValueSource during configuration invalidates a stale configuration cache.
@@ -130,6 +131,9 @@ android {
 
 dependencies {
     implementation("io.ktor:ktor-server-cio-jvm:2.3.13")
+    implementation("io.ktor:ktor-server-content-negotiation-jvm:2.3.13")
+    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:2.3.13")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
     implementation(
         fileTree(
             mapOf(

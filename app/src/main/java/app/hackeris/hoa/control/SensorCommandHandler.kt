@@ -1,25 +1,40 @@
-package app.hackeris.hoa.sensor
+package app.hackeris.hoa.control
 
+import app.hackeris.hoa.sensor.*
 import app.hackeris.hoa.logging.PrivateLogSettings
 import app.hackeris.hoa.vibrator.VibratorStateStore
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
 import java.io.IOException
 import java.net.URLDecoder
+
+@Serializable
+private data class SensorRequest(
+    val values: List<Float>? = null,
+    val x: Float? = null,
+    val y: Float? = null,
+    val z: Float? = null,
+    val alpha: Float? = null,
+    val beta: Float? = null,
+    val gamma: Float? = null,
+    val accuracy: Int? = null,
+    val timestamp: Long? = null
+) {
+    fun vector(type: HoaSensorType): FloatArray? {
+        if (values != null) return values.takeIf { it.size >= type.dataLen }?.take(type.dataLen)?.toFloatArray()
+        val angles = if (alpha != null && beta != null && gamma != null) floatArrayOf(alpha, beta, gamma) else null
+        if (type == HoaSensorType.ORIENTATION && angles != null) return angles
+        return if (x != null && y != null && z != null) floatArrayOf(x, y, z) else angles
+    }
+}
 
 data class CommandResult(
     val response: String,
     val closeConnection: Boolean = false
 )
 
-data class HttpResponse(
-    val statusCode: Int,
-    val statusText: String,
-    val jsonBody: String
-)
-
 /**
- * Parses and executes both persistent TCP line/JSON commands and HTTP REST
+ * Parses and executes both local line/JSON commands and HTTP REST
  * requests against [SensorStateStore] and optional [VibratorStateStore].
  */
 class SensorCommandHandler(
@@ -42,17 +57,17 @@ class SensorCommandHandler(
 
     private fun handleJsonLine(line: String): CommandResult {
         val obj = try {
-            JSONObject(line)
+            parseObject(line)
         } catch (e: Exception) {
             return CommandResult(errorJson("invalid JSON: ${e.message}").toString())
         }
 
-        val cmd = obj.optString("cmd", "").trim().lowercase()
+        val cmd = obj.string("cmd", "").trim().lowercase()
         return when (cmd) {
-            "ping" -> CommandResult(okJson("ping", JSONObject().put("pong", true)).toString())
+            "ping" -> CommandResult(okJson("ping", buildJsonObject { put("pong", true) }).toString())
             "list" -> CommandResult(okJson("list", snapshotsJson(store.getAllSnapshots())).toString())
             "get" -> {
-                val target = obj.optString("sensor", "all").trim()
+                val target = obj.string("sensor", "all").trim()
                 if (target.isEmpty() || target.equals("all", ignoreCase = true)) {
                     CommandResult(okJson("get", snapshotsJson(store.getAllSnapshots())).toString())
                 } else {
@@ -62,20 +77,20 @@ class SensorCommandHandler(
                 }
             }
             "set" -> {
-                val sensorToken = obj.optString("sensor", "").trim()
+                val sensorToken = obj.string("sensor", "").trim()
                 val type = HoaSensorType.fromNameOrId(sensorToken)
                     ?: return CommandResult(errorJson("unknown sensor: $sensorToken").toString())
                 val values = extractValuesFromJson(obj, type)
                     ?: return CommandResult(errorJson("missing or invalid values (expected x/y/z, alpha/beta/gamma, or values)").toString())
-                val acc = obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
-                val ts = obj.optLong("timestamp", 0L)
+                val acc = obj.int("accuracy", SensorStateStore.DEFAULT_ACCURACY)
+                val ts = obj.long("timestamp", 0L)
                 val snap = store.setMockValue(type, values, acc, ts)
                 CommandResult(okJson("set", snapshotJson(snap)).toString())
             }
-            "batch" -> handleBatchJson(obj)
+            "batch" -> CommandResult(handleBatchJson(obj).toString())
             "mode" -> {
-                val target = obj.optString("sensor", "all").trim()
-                val modeStr = obj.optString("mode", "").trim()
+                val target = obj.string("sensor", "all").trim()
+                val modeStr = obj.string("mode", "").trim()
                 val mode = SensorMode.fromString(modeStr)
                     ?: return CommandResult(errorJson("unknown mode: $modeStr").toString())
                 val snaps = if (target.isEmpty() || target.equals("all", ignoreCase = true)) {
@@ -88,7 +103,7 @@ class SensorCommandHandler(
                 CommandResult(okJson("mode", snapshotsJson(snaps)).toString())
             }
             "reset" -> {
-                val target = obj.optString("sensor", "all").trim()
+                val target = obj.string("sensor", "all").trim()
                 val snaps = if (target.isEmpty() || target.equals("all", ignoreCase = true)) {
                     store.reset(null)
                 } else {
@@ -101,31 +116,31 @@ class SensorCommandHandler(
             "vibrator_get", "vibrator_status" -> {
                 val vStore = vibratorStore
                     ?: return CommandResult(errorJson("vibrator store not available").toString())
-                val sinceSeq = obj.optLong("sinceSeq", 0L).coerceAtLeast(0L)
-                val limit = obj.optInt("limit", VibratorStateStore.MAX_EVENTS)
+                val sinceSeq = obj.long("sinceSeq", 0L).coerceAtLeast(0L)
+                val limit = obj.int("limit", VibratorStateStore.MAX_EVENTS)
                 val status = vStore.getStatus(sinceSeq = sinceSeq, limit = limit)
-                CommandResult(okJson(cmd, VibratorStateStore.statusToJson(status)).toString())
+                CommandResult(okJson(cmd, controlJson.encodeToJsonElement(status)).toString())
             }
             "vibrator_events" -> {
                 val vStore = vibratorStore
                     ?: return CommandResult(errorJson("vibrator store not available").toString())
-                val sinceSeq = obj.optLong("sinceSeq", 0L).coerceAtLeast(0L)
-                val limit = obj.optInt("limit", VibratorStateStore.MAX_EVENTS)
+                val sinceSeq = obj.long("sinceSeq", 0L).coerceAtLeast(0L)
+                val limit = obj.int("limit", VibratorStateStore.MAX_EVENTS)
                 val status = vStore.getStatus(sinceSeq = sinceSeq, limit = limit)
-                CommandResult(okJson("vibrator_events", VibratorStateStore.statusToJson(status)).toString())
+                CommandResult(okJson("vibrator_events", controlJson.encodeToJsonElement(status)).toString())
             }
             "vibrator_clear", "vibrator_reset" -> {
                 val vStore = vibratorStore
                     ?: return CommandResult(errorJson("vibrator store not available").toString())
                 val status = vStore.clearEvents()
-                CommandResult(okJson("vibrator_clear", VibratorStateStore.statusToJson(status)).toString())
+                CommandResult(okJson("vibrator_clear", controlJson.encodeToJsonElement(status)).toString())
             }
             "vibrator_setting" -> {
                 val vStore = vibratorStore
                     ?: return CommandResult(errorJson("vibrator store not available").toString())
                 val rawValue = when {
-                    obj.has("enabled") -> obj.opt("enabled")
-                    obj.has("passthroughEnabled") -> obj.opt("passthroughEnabled")
+                    obj.containsKey("enabled") -> obj["enabled"].scalar()
+                    obj.containsKey("passthroughEnabled") -> obj["passthroughEnabled"].scalar()
                     else -> null
                 }
                 if (rawValue == null) {
@@ -139,79 +154,55 @@ class SensorCommandHandler(
                     CommandResult(okJson("vibrator_setting", vibratorSettingJson(status.passthroughEnabled)).toString())
                 }
             }
-            "setting_get" -> CommandResult(getSetting(obj.optString("key", "all").trim(), cmd).jsonBody)
-            "setting_set" -> CommandResult(setSetting(obj.optString("key", "").trim(), obj.opt("value"), cmd).jsonBody)
+            "setting_get" -> CommandResult(getSetting(obj.string("key", "all").trim(), cmd).jsonBody)
+            "setting_set" -> CommandResult(setSetting(obj.string("key", "").trim(), obj["value"].scalar(), cmd).jsonBody)
             "quit", "exit" -> CommandResult(okJson("quit", null).toString(), closeConnection = true)
             else -> CommandResult(errorJson("unknown cmd: $cmd").toString())
         }
     }
 
-    private fun handleBatchJson(obj: JSONObject): CommandResult {
-        val acc = obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
-        val ts = obj.optLong("timestamp", 0L)
-        val updated = ArrayList<SensorSnapshot>()
-
-        val sensorsObj = obj.optJSONObject("sensors")
-        if (sensorsObj != null) {
-            val keys = sensorsObj.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                val type = HoaSensorType.fromNameOrId(k)
-                    ?: return CommandResult(errorJson("unknown sensor in batch: $k").toString())
-                val entry = sensorsObj.opt(k)
-                val vals = extractAnyValues(entry, type)
-                    ?: return CommandResult(errorJson("invalid values for $k").toString())
-                updated.add(store.setMockValue(type, vals, acc, ts))
-            }
-        } else {
-            val keys = obj.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                if (k == "cmd" || k == "accuracy" || k == "timestamp") continue
-                val type = HoaSensorType.fromNameOrId(k)
-                    ?: return CommandResult(errorJson("unknown sensor in batch: $k").toString())
-                val entry = obj.opt(k)
-                val vals = extractAnyValues(entry, type)
-                    ?: return CommandResult(errorJson("invalid values for $k").toString())
-                updated.add(store.setMockValue(type, vals, acc, ts))
-            }
+    private fun handleBatchJson(obj: JsonObject): JsonObject {
+        val acc = obj.int("accuracy", SensorStateStore.DEFAULT_ACCURACY)
+        val ts = obj.long("timestamp", 0L)
+        val entries = obj["sensors"] as? JsonObject ?: obj.filterKeys {
+            it != "cmd" && it != "accuracy" && it != "timestamp"
         }
-
-        if (updated.isEmpty()) {
-            return CommandResult(errorJson("batch requires at least one sensor entry").toString())
+        if (entries.isEmpty()) return errorJson("batch requires at least one sensor entry")
+        val updates = entries.map { (key, entry) ->
+            val type = HoaSensorType.fromNameOrId(key)
+                ?: return errorJson("unknown sensor in batch: $key")
+            val values = extractValuesFromJson(entry, type)
+                ?: return errorJson("invalid values for $key")
+            type to values
         }
-        return CommandResult(okJson("batch", snapshotsJson(updated)).toString())
+        val updated = updates.map { (type, values) -> store.setMockValue(type, values, acc, ts) }
+        return okJson("batch", snapshotsJson(updated))
     }
 
     private fun handleTextLine(line: String): CommandResult {
         val parts = line.split(Regex("\\s+"))
         val verb = parts[0].lowercase()
         return when (verb) {
-            "ping" -> CommandResult(okJson("ping", JSONObject().put("pong", true)).toString())
+            "ping" -> CommandResult(okJson("ping", buildJsonObject { put("pong", true) }).toString())
             "list" -> CommandResult(okJson("list", snapshotsJson(store.getAllSnapshots())).toString())
             "help" -> CommandResult(
                 okJson(
                     "help",
-                    JSONObject().put(
-                        "commands",
-                        JSONArray(
-                            listOf(
-                                "set <accel|gyro|orientation> <x|alpha> <y|beta> <z|gamma> [accuracy]",
-                                "get [sensor|all]",
-                                "mode <sensor|all> <mock|hardware>",
-                                "reset [sensor|all]",
-                                "vibrator get|status [sinceSeq]",
-                                "vibrator events [sinceSeq] [limit]",
-                                "vibrator clear|reset",
-                                "vibrator setting [on|off]",
-                                "vibrator on|off",
-                                "setting get [vibrator_passthrough|show_private_logs|all]",
-                                "setting set <vibrator_passthrough|show_private_logs> <on|off>",
-                                "list",
-                                "ping",
-                                "quit"
-                            )
-                        )
+                    commandHelp(
+                        "set <accel|gyro|orientation> <x|alpha> <y|beta> <z|gamma> [accuracy]",
+                        "get [sensor|all]",
+                        "mode <sensor|all> <mock|hardware>",
+                        "reset [sensor|all]",
+                        "vibrator get|status [sinceSeq]",
+                        "vibrator events [sinceSeq] [limit]",
+                        "vibrator clear|reset",
+                        "vibrator setting [on|off]",
+                        "vibrator on|off",
+                        "setting get [vibrator_passthrough|show_private_logs|all]",
+                        "setting set <vibrator_passthrough|show_private_logs> <on|off>",
+                        "list",
+                        "ping",
+                        "quit"
                     )
                 ).toString()
             )
@@ -280,7 +271,7 @@ class SensorCommandHandler(
         }
     }
 
-    fun handleHttp(method: String, rawTarget: String, body: String): HttpResponse {
+    fun handleHttp(method: String, rawTarget: String, body: String): ControlResponse {
         val m = method.trim().uppercase()
         val qIdx = rawTarget.indexOf('?')
         val path = (if (qIdx >= 0) rawTarget.substring(0, qIdx) else rawTarget).trimEnd('/')
@@ -288,100 +279,88 @@ class SensorCommandHandler(
         val query = if (qIdx >= 0) parseQuery(rawTarget.substring(qIdx + 1)) else emptyMap()
 
         if (m == "OPTIONS") {
-            return HttpResponse(204, "No Content", "")
+            return ControlResponse(204, "No Content")
         }
 
         if (m == "GET" && (path == "/" || path == "/sensors")) {
-            return HttpResponse(200, "OK", okJson("sensors", snapshotsJson(store.getAllSnapshots())).toString())
+            return ControlResponse(200, "OK", okJson("sensors", snapshotsJson(store.getAllSnapshots())))
         }
 
         if (m == "GET" && path == "/ping") {
-            return HttpResponse(200, "OK", okJson("ping", JSONObject().put("pong", true)).toString())
+            return ControlResponse(200, "OK", okJson("ping", buildJsonObject { put("pong", true) }))
         }
 
         if (m == "GET" && path.startsWith("/sensor/")) {
             val token = path.removePrefix("/sensor/")
             val type = HoaSensorType.fromNameOrId(token)
-                ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
-            return HttpResponse(200, "OK", okJson("sensor", snapshotJson(store.getSnapshot(type))).toString())
+                ?: return ControlResponse(404, "Not Found", errorJson("unknown sensor: $token"))
+            return ControlResponse(200, "OK", okJson("sensor", snapshotJson(store.getSnapshot(type))))
         }
 
         if ((m == "POST" || m == "PUT") && path.startsWith("/sensor/")) {
             val token = path.removePrefix("/sensor/")
             val type = HoaSensorType.fromNameOrId(token)
-                ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
-            val obj = if (body.isNotBlank()) {
-                try {
-                    JSONObject(body)
-                } catch (e: Exception) {
-                    return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
-                }
-            } else {
-                JSONObject()
+                ?: return ControlResponse(404, "Not Found", errorJson("unknown sensor: $token"))
+            val request = try {
+                controlJson.decodeFromString<SensorRequest>(body.ifBlank { "{}" })
+            } catch (e: IllegalArgumentException) {
+                return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
             }
-            val values = extractValuesFromJson(obj, type) ?: extractValuesFromQuery(query, type)
-                ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid values (expected x/y/z, alpha/beta/gamma, or values)").toString())
-            val acc = if (obj.has("accuracy")) {
-                obj.optInt("accuracy", SensorStateStore.DEFAULT_ACCURACY)
-            } else {
-                query["accuracy"]?.toIntOrNull() ?: SensorStateStore.DEFAULT_ACCURACY
-            }
-            val ts = if (obj.has("timestamp")) {
-                obj.optLong("timestamp", 0L)
-            } else {
-                query["timestamp"]?.toLongOrNull() ?: 0L
-            }
+            val values = request.vector(type) ?: extractValuesFromQuery(query, type)
+                ?: return ControlResponse(400, "Bad Request", errorJson("missing or invalid values (expected x/y/z, alpha/beta/gamma, or values)"))
+            val acc = request.accuracy ?: query["accuracy"]?.toIntOrNull() ?: SensorStateStore.DEFAULT_ACCURACY
+            val ts = request.timestamp ?: query["timestamp"]?.toLongOrNull() ?: 0L
             val snap = store.setMockValue(type, values, acc, ts)
-            return HttpResponse(200, "OK", okJson("set", snapshotJson(snap)).toString())
+            return ControlResponse(200, "OK", okJson("set", snapshotJson(snap)))
         }
 
         if ((m == "POST" || m == "PUT") && path == "/sensors") {
             val obj = try {
-                JSONObject(body.ifBlank { "{}" })
+                parseObject(body.ifBlank { "{}" })
             } catch (e: Exception) {
-                return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
             }
-            val res = handleBatchJson(obj)
-            val parsed = JSONObject(res.response)
-            val status = if (parsed.optBoolean("ok", false)) 200 else 400
+            val parsed = handleBatchJson(obj)
+            val status = if (parsed.boolean("ok", false)) 200 else 400
             val text = if (status == 200) "OK" else "Bad Request"
-            return HttpResponse(status, text, res.response)
+            return ControlResponse(status, text, parsed)
         }
 
         if (m == "POST" && path.startsWith("/mode/")) {
             val token = path.removePrefix("/mode/")
             val obj = try {
-                JSONObject(body.ifBlank { "{}" })
+                parseObject(body.ifBlank { "{}" })
             } catch (e: Exception) {
-                return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
             }
-            val modeStr = obj.optString("mode", query["mode"] ?: "")
+            val modeStr = obj.string("mode", query["mode"] ?: "")
             val mode = SensorMode.fromString(modeStr)
-                ?: return HttpResponse(400, "Bad Request", errorJson("unknown mode: $modeStr").toString())
+                ?: return ControlResponse(400, "Bad Request", errorJson("unknown mode: $modeStr"))
             val snaps = if (token.equals("all", ignoreCase = true)) {
                 HoaSensorType.entries.map { store.setMode(it, mode) }
             } else {
                 val type = HoaSensorType.fromNameOrId(token)
-                    ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+                    ?: return ControlResponse(404, "Not Found", errorJson("unknown sensor: $token"))
                 listOf(store.setMode(type, mode))
             }
-            return HttpResponse(200, "OK", okJson("mode", snapshotsJson(snaps)).toString())
+            return ControlResponse(200, "OK", okJson("mode", snapshotsJson(snaps)))
         }
 
         if (m == "DELETE" && path.startsWith("/sensor/")) {
             val token = path.removePrefix("/sensor/")
             val type = HoaSensorType.fromNameOrId(token)
-                ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+                ?: return ControlResponse(404, "Not Found", errorJson("unknown sensor: $token"))
             val snaps = store.reset(type)
-            return HttpResponse(200, "OK", okJson("reset", snapshotsJson(snaps)).toString())
+            return ControlResponse(200, "OK", okJson("reset", snapshotsJson(snaps)))
         }
 
         if (m == "POST" && path == "/reset") {
             val token = if (body.isNotBlank()) {
                 try {
-                    JSONObject(body).optString("sensor", "all")
-                } catch (_: Exception) {
-                    "all"
+                    val reset = parseObject(body)
+                    if ("sensor" !in reset) "all" else reset["sensor"]!!.jsonPrimitive.content
+                } catch (_: IllegalArgumentException) {
+                    return ControlResponse(400, "Bad Request", errorJson("invalid sensor reset"))
                 }
             } else {
                 query["sensor"] ?: "all"
@@ -390,65 +369,65 @@ class SensorCommandHandler(
                 store.reset(null)
             } else {
                 val type = HoaSensorType.fromNameOrId(token)
-                    ?: return HttpResponse(404, "Not Found", errorJson("unknown sensor: $token").toString())
+                    ?: return ControlResponse(404, "Not Found", errorJson("unknown sensor: $token"))
                 store.reset(type)
             }
-            return HttpResponse(200, "OK", okJson("reset", snapshotsJson(snaps)).toString())
+            return ControlResponse(200, "OK", okJson("reset", snapshotsJson(snaps)))
         }
 
         if (m == "GET" && (path == "/vibrator" || path == "/vibrator/events")) {
             val vStore = vibratorStore
-                ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
+                ?: return ControlResponse(503, "Service Unavailable", errorJson("vibrator store not available"))
             val sinceSeq = query["sinceSeq"]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
             val limit = query["limit"]?.toIntOrNull() ?: VibratorStateStore.MAX_EVENTS
             val status = vStore.getStatus(sinceSeq = sinceSeq, limit = limit)
             val cmdName = if (path == "/vibrator/events") "vibrator_events" else "vibrator_get"
-            return HttpResponse(200, "OK", okJson(cmdName, VibratorStateStore.statusToJson(status)).toString())
+            return ControlResponse(200, "OK", okJson(cmdName, controlJson.encodeToJsonElement(status)))
         }
 
         if ((m == "POST" && (path == "/vibrator/clear" || path == "/vibrator/reset")) ||
             (m == "DELETE" && path == "/vibrator/events")
         ) {
             val vStore = vibratorStore
-                ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
+                ?: return ControlResponse(503, "Service Unavailable", errorJson("vibrator store not available"))
             val status = vStore.clearEvents()
-            return HttpResponse(200, "OK", okJson("vibrator_clear", VibratorStateStore.statusToJson(status)).toString())
+            return ControlResponse(200, "OK", okJson("vibrator_clear", controlJson.encodeToJsonElement(status)))
         }
 
         if (m == "GET" && (path == "/vibrator/setting" || path == "/settings/vibrator")) {
             val vStore = vibratorStore
-                ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
+                ?: return ControlResponse(503, "Service Unavailable", errorJson("vibrator store not available"))
             val enabled = vStore.isPassthroughEnabled()
-            return HttpResponse(200, "OK", okJson("vibrator_setting", vibratorSettingJson(enabled)).toString())
+            return ControlResponse(200, "OK", okJson("vibrator_setting", vibratorSettingJson(enabled)))
         }
 
         if ((m == "POST" || m == "PUT") && (path == "/vibrator/setting" || path == "/settings/vibrator")) {
             val vStore = vibratorStore
-                ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
+                ?: return ControlResponse(503, "Service Unavailable", errorJson("vibrator store not available"))
             val obj = if (body.isNotBlank()) {
                 try {
-                    JSONObject(body)
+                    parseObject(body)
                 } catch (e: Exception) {
-                    return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                    return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
                 }
             } else {
-                JSONObject()
+                JsonObject(emptyMap())
             }
             val rawValue: Any? = when {
-                obj.has("enabled") -> obj.opt("enabled")
-                obj.has("passthroughEnabled") -> obj.opt("passthroughEnabled")
+                obj.containsKey("enabled") -> obj["enabled"].scalar()
+                obj.containsKey("passthroughEnabled") -> obj["passthroughEnabled"].scalar()
                 query.containsKey("enabled") -> query["enabled"]
                 query.containsKey("passthroughEnabled") -> query["passthroughEnabled"]
                 else -> null
             }
             val parsed = parseBooleanValue(rawValue)
-                ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid enabled boolean").toString())
+                ?: return ControlResponse(400, "Bad Request", errorJson("missing or invalid enabled boolean"))
             val status = vStore.setPassthroughEnabled(parsed)
             onVibratorSettingChanged?.invoke(status.passthroughEnabled)
-            return HttpResponse(
+            return ControlResponse(
                 200,
                 "OK",
-                okJson("vibrator_setting", vibratorSettingJson(status.passthroughEnabled)).toString()
+                okJson("vibrator_setting", vibratorSettingJson(status.passthroughEnabled))
             )
         }
 
@@ -459,25 +438,28 @@ class SensorCommandHandler(
         if ((m == "POST" || m == "PUT") && path == "/settings") {
             val obj = if (body.isNotBlank()) {
                 try {
-                    JSONObject(body)
+                    parseObject(body)
                 } catch (e: Exception) {
-                    return HttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                    return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
                 }
             } else {
-                JSONObject()
+                JsonObject(emptyMap())
             }
             val rawValue: Any? = when {
-                obj.has("vibratorPassthrough") -> obj.opt("vibratorPassthrough")
-                obj.has("vibratorEnabled") -> obj.opt("vibratorEnabled")
-                obj.has("passthroughEnabled") -> obj.opt("passthroughEnabled")
+                obj.containsKey("vibratorPassthrough") -> obj["vibratorPassthrough"].scalar()
+                obj.containsKey("vibratorEnabled") -> obj["vibratorEnabled"].scalar()
+                obj.containsKey("passthroughEnabled") -> obj["passthroughEnabled"].scalar()
                 query.containsKey("vibratorPassthrough") -> query["vibratorPassthrough"]
                 query.containsKey("vibratorEnabled") -> query["vibratorEnabled"]
                 query.containsKey("passthroughEnabled") -> query["passthroughEnabled"]
                 else -> null
             }
-            val showPrivateLogs = if (obj.has("showPrivateLogs")) obj.opt("showPrivateLogs") else query["showPrivateLogs"]
+            val showPrivateLogs = if ("showPrivateLogs" in obj) {
+                obj["showPrivateLogs"].scalar()
+                    ?: return ControlResponse(400, "Bad Request", errorJson("invalid showPrivateLogs boolean"))
+            } else query["showPrivateLogs"]
             if (showPrivateLogs != null && rawValue != null) {
-                return HttpResponse(400, "Bad Request", errorJson("update one setting per request").toString())
+                return ControlResponse(400, "Bad Request", errorJson("update one setting per request"))
             }
             return if (showPrivateLogs != null) {
                 setSetting("show_private_logs", showPrivateLogs, "settings")
@@ -486,33 +468,18 @@ class SensorCommandHandler(
             }
         }
 
-        return HttpResponse(404, "Not Found", errorJson("unknown endpoint: $m $path").toString())
+        return ControlResponse(404, "Not Found", errorJson("unknown endpoint: $m $path"))
     }
 
-    private fun extractAnyValues(entry: Any?, type: HoaSensorType): FloatArray? = when (entry) {
-        is JSONObject -> extractValuesFromJson(entry, type)
-        is JSONArray -> extractFloatArray(entry, type.dataLen)
-        else -> null
-    }
-
-    private fun extractValuesFromJson(obj: JSONObject, type: HoaSensorType): FloatArray? {
-        val arr = obj.optJSONArray("values")
-        if (arr != null) {
-            return extractFloatArray(arr, type.dataLen)
+    private fun extractValuesFromJson(entry: JsonElement, type: HoaSensorType): FloatArray? = try {
+        val request = if (entry is JsonArray) {
+            SensorRequest(values = controlJson.decodeFromJsonElement<List<Float>>(entry))
+        } else {
+            controlJson.decodeFromJsonElement<SensorRequest>(entry)
         }
-        if (type == HoaSensorType.ORIENTATION) {
-            extractTripleFromJson(obj, "alpha", "beta", "gamma")?.let { return it }
-        }
-        return extractTripleFromJson(obj, "x", "y", "z")
-            ?: extractTripleFromJson(obj, "alpha", "beta", "gamma")
-    }
-
-    private fun extractTripleFromJson(obj: JSONObject, k0: String, k1: String, k2: String): FloatArray? {
-        if (!obj.has(k0) || !obj.has(k1) || !obj.has(k2)) return null
-        val v0 = parseFiniteDouble(obj.opt(k0)) ?: return null
-        val v1 = parseFiniteDouble(obj.opt(k1)) ?: return null
-        val v2 = parseFiniteDouble(obj.opt(k2)) ?: return null
-        return floatArrayOf(v0.toFloat(), v1.toFloat(), v2.toFloat())
+        request.vector(type)
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     private fun extractValuesFromQuery(query: Map<String, String>, type: HoaSensorType): FloatArray? {
@@ -531,25 +498,6 @@ class SensorCommandHandler(
         val v1 = parseFiniteFloat(s1) ?: return null
         val v2 = parseFiniteFloat(s2) ?: return null
         return floatArrayOf(v0, v1, v2)
-    }
-
-    private fun extractFloatArray(arr: JSONArray, requiredLen: Int): FloatArray? {
-        if (arr.length() < requiredLen) return null
-        val out = FloatArray(requiredLen)
-        for (i in 0 until requiredLen) {
-            val d = parseFiniteDouble(arr.opt(i)) ?: return null
-            out[i] = d.toFloat()
-        }
-        return out
-    }
-
-    private fun parseFiniteDouble(value: Any?): Double? {
-        val d = when (value) {
-            is Number -> value.toDouble()
-            is String -> value.toDoubleOrNull()
-            else -> null
-        } ?: return null
-        return if (d.isFinite()) d else null
     }
 
     private fun parseFiniteFloat(token: String): Float? {
@@ -571,53 +519,20 @@ class SensorCommandHandler(
         return map
     }
 
-    private fun okJson(cmd: String, data: Any?): JSONObject {
-        val obj = JSONObject()
-        obj.put("ok", true)
-        obj.put("cmd", cmd)
-        if (data != null) {
-            obj.put("data", data)
-        }
-        return obj
+    private fun snapshotJson(s: SensorSnapshot) = buildJsonObject {
+        put("sensorId", s.type.id)
+        put("name", s.type.canonicalName)
+        put("mode", s.mode.label)
+        put("unit", s.type.unit)
+        put("accuracy", s.accuracy)
+        put("timestampNs", s.timestampNs)
+        put("updateCount", s.updateCount)
+        put("values", controlJson.encodeToJsonElement(s.values))
+        val keys = if (s.type == HoaSensorType.ORIENTATION) listOf("alpha", "beta", "gamma") else listOf("x", "y", "z")
+        if (s.values.size >= 3) keys.forEachIndexed { index, key -> put(key, s.values[index]) }
     }
 
-    private fun errorJson(msg: String): JSONObject {
-        return JSONObject()
-            .put("ok", false)
-            .put("error", msg)
-    }
-
-    private fun snapshotJson(s: SensorSnapshot): JSONObject {
-        val vals = JSONArray()
-        for (v in s.values) vals.put(v.toDouble())
-        val obj = JSONObject()
-            .put("sensorId", s.type.id)
-            .put("name", s.type.canonicalName)
-            .put("mode", s.mode.label)
-            .put("unit", s.type.unit)
-            .put("accuracy", s.accuracy)
-            .put("timestampNs", s.timestampNs)
-            .put("updateCount", s.updateCount)
-            .put("values", vals)
-        if (s.values.size >= 3) {
-            if (s.type == HoaSensorType.ORIENTATION) {
-                obj.put("alpha", s.values[0].toDouble())
-                    .put("beta", s.values[1].toDouble())
-                    .put("gamma", s.values[2].toDouble())
-            } else {
-                obj.put("x", s.values[0].toDouble())
-                    .put("y", s.values[1].toDouble())
-                    .put("z", s.values[2].toDouble())
-            }
-        }
-        return obj
-    }
-
-    private fun snapshotsJson(list: List<SensorSnapshot>): JSONArray {
-        val arr = JSONArray()
-        for (s in list) arr.put(snapshotJson(s))
-        return arr
-    }
+    private fun snapshotsJson(list: List<SensorSnapshot>) = JsonArray(list.map(::snapshotJson))
 
     private fun handleVibratorTextLine(parts: List<String>): CommandResult {
         val vStore = vibratorStore
@@ -627,17 +542,17 @@ class SensorCommandHandler(
             "get", "status" -> {
                 val sinceSeq = parts.getOrNull(2)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
                 val status = vStore.getStatus(sinceSeq = sinceSeq)
-                CommandResult(okJson("vibrator_get", VibratorStateStore.statusToJson(status)).toString())
+                CommandResult(okJson("vibrator_get", controlJson.encodeToJsonElement(status)).toString())
             }
             "events" -> {
                 val sinceSeq = parts.getOrNull(2)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
                 val limit = parts.getOrNull(3)?.toIntOrNull() ?: VibratorStateStore.MAX_EVENTS
                 val status = vStore.getStatus(sinceSeq = sinceSeq, limit = limit)
-                CommandResult(okJson("vibrator_events", VibratorStateStore.statusToJson(status)).toString())
+                CommandResult(okJson("vibrator_events", controlJson.encodeToJsonElement(status)).toString())
             }
             "clear", "reset" -> {
                 val status = vStore.clearEvents()
-                CommandResult(okJson("vibrator_clear", VibratorStateStore.statusToJson(status)).toString())
+                CommandResult(okJson("vibrator_clear", controlJson.encodeToJsonElement(status)).toString())
             }
             "on", "enable" -> {
                 val status = vStore.setPassthroughEnabled(true)
@@ -682,60 +597,60 @@ class SensorCommandHandler(
         }
     }
 
-    private fun getSetting(key: String, cmd: String): HttpResponse {
-        val data = JSONObject()
+    private fun getSetting(key: String, cmd: String): ControlResponse {
+        val data = mutableMapOf<String, JsonElement>()
         when {
             key.isEmpty() || key.equals("all", ignoreCase = true) -> {
-                vibratorStore?.let { data.put("vibratorPassthrough", it.isPassthroughEnabled()) }
-                privateLogSettings?.let { data.put("showPrivateLogs", it.isEnabled()) }
-                if (data.length() == 0) {
-                    return HttpResponse(503, "Service Unavailable", errorJson("settings not available").toString())
+                vibratorStore?.let { data["vibratorPassthrough"] = JsonPrimitive(it.isPassthroughEnabled()) }
+                privateLogSettings?.let { data["showPrivateLogs"] = JsonPrimitive(it.isEnabled()) }
+                if (data.isEmpty()) {
+                    return ControlResponse(503, "Service Unavailable", errorJson("settings not available"))
                 }
             }
             isVibratorSettingKey(key) -> {
                 val settings = vibratorStore
-                    ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
-                data.put("vibratorPassthrough", settings.isPassthroughEnabled())
+                    ?: return ControlResponse(503, "Service Unavailable", errorJson("vibrator store not available"))
+                data["vibratorPassthrough"] = JsonPrimitive(settings.isPassthroughEnabled())
             }
             isPrivateLogSettingKey(key) -> {
                 val settings = privateLogSettings
-                    ?: return HttpResponse(503, "Service Unavailable", errorJson("HiLog setting not available").toString())
-                data.put("showPrivateLogs", settings.isEnabled())
+                    ?: return ControlResponse(503, "Service Unavailable", errorJson("HiLog setting not available"))
+                data["showPrivateLogs"] = JsonPrimitive(settings.isEnabled())
             }
-            else -> return HttpResponse(400, "Bad Request", errorJson("unknown setting key: $key").toString())
+            else -> return ControlResponse(400, "Bad Request", errorJson("unknown setting key: $key"))
         }
-        return HttpResponse(200, "OK", okJson(cmd, data).toString())
+        return ControlResponse(200, "OK", okJson(cmd, JsonObject(data)))
     }
 
-    private fun setSetting(key: String, value: Any?, cmd: String): HttpResponse {
-        val data = JSONObject()
+    private fun setSetting(key: String, value: Any?, cmd: String): ControlResponse {
+        val data = mutableMapOf<String, JsonElement>()
         when {
             isVibratorSettingKey(key) -> {
                 val settings = vibratorStore
-                    ?: return HttpResponse(503, "Service Unavailable", errorJson("vibrator store not available").toString())
+                    ?: return ControlResponse(503, "Service Unavailable", errorJson("vibrator store not available"))
                 val enabled = parseBooleanValue(value)
-                    ?: return HttpResponse(400, "Bad Request", errorJson("missing or invalid vibratorPassthrough boolean").toString())
+                    ?: return ControlResponse(400, "Bad Request", errorJson("missing or invalid vibratorPassthrough boolean"))
                 val status = settings.setPassthroughEnabled(enabled)
                 onVibratorSettingChanged?.invoke(status.passthroughEnabled)
-                data.put("vibratorPassthrough", status.passthroughEnabled)
+                data["vibratorPassthrough"] = JsonPrimitive(status.passthroughEnabled)
             }
             isPrivateLogSettingKey(key) -> {
                 val settings = privateLogSettings
-                    ?: return HttpResponse(503, "Service Unavailable", errorJson("HiLog setting not available").toString())
+                    ?: return ControlResponse(503, "Service Unavailable", errorJson("HiLog setting not available"))
                 val enabled = if (value is Boolean || value is String) parseBooleanValue(value) else null
                 if (enabled == null) {
-                    return HttpResponse(400, "Bad Request", errorJson("missing or invalid showPrivateLogs boolean").toString())
+                    return ControlResponse(400, "Bad Request", errorJson("missing or invalid showPrivateLogs boolean"))
                 }
                 try {
                     settings.setEnabled(enabled)
                 } catch (_: IOException) {
-                    return HttpResponse(500, "Internal Server Error", errorJson("could not save HiLog setting").toString())
+                    return ControlResponse(500, "Internal Server Error", errorJson("could not save HiLog setting"))
                 }
-                data.put("showPrivateLogs", enabled)
+                data["showPrivateLogs"] = JsonPrimitive(enabled)
             }
-            else -> return HttpResponse(400, "Bad Request", errorJson("unknown setting key: $key").toString())
+            else -> return ControlResponse(400, "Bad Request", errorJson("unknown setting key: $key"))
         }
-        return HttpResponse(200, "OK", okJson(cmd, data).toString())
+        return ControlResponse(200, "OK", okJson(cmd, JsonObject(data)))
     }
 
     private fun isPrivateLogSettingKey(key: String): Boolean = when (key.lowercase()) {
@@ -743,10 +658,11 @@ class SensorCommandHandler(
         else -> false
     }
 
-    private fun vibratorSettingJson(enabled: Boolean): JSONObject =
-        JSONObject()
-            .put("passthroughEnabled", enabled)
-            .put("enabled", enabled)
+    private fun vibratorSettingJson(enabled: Boolean): JsonObject =
+        buildJsonObject {
+            put("passthroughEnabled", enabled)
+            put("enabled", enabled)
+        }
 
     private fun isVibratorSettingKey(key: String): Boolean = when (key.trim().lowercase()) {
         "vibrator_passthrough",

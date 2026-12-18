@@ -1,10 +1,7 @@
 package app.hackeris.hoa.control
 
-import app.hackeris.hoa.debug.DebugCommandHandler
 import app.hackeris.hoa.debug.DebugControlTest
-import app.hackeris.hoa.deviceinfo.DeviceInfoCommandHandler
 import app.hackeris.hoa.deviceinfo.DeviceInfoStateStore
-import app.hackeris.hoa.sensor.SensorCommandHandler
 import app.hackeris.hoa.sensor.SensorStateStore
 import java.io.File
 

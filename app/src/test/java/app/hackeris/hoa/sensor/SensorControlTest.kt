@@ -1,5 +1,6 @@
 package app.hackeris.hoa.sensor
 
+import app.hackeris.hoa.control.SensorCommandHandler
 import app.hackeris.hoa.control.TestControlServer
 import app.hackeris.hoa.logging.PrivateLogSettings
 import org.json.JSONObject
@@ -170,6 +171,26 @@ class SensorControlTest {
 
         val quit = handler.handleLine("quit")
         assertTrue(quit.closeConnection)
+    }
+
+    @Test
+    fun sensorJson_preservesLongTimestampsAndRejectsInvalidVectors() {
+        val handler = SensorCommandHandler(store)
+        val timestamp = 9_007_199_254_740_993L
+        val response = handler.handleHttp(
+            "PUT", "/sensor/gyro",
+            """{"values":[1,2,3],"timestamp":$timestamp,"extra":true}"""
+        )
+        assertEquals(200, response.statusCode)
+        assertEquals(timestamp, JSONObject(response.jsonBody).getJSONObject("data").getLong("timestampNs"))
+        for (body in listOf("[]", """{"x":"NaN","y":1,"z":2}""", """{"values":[0]}""")) {
+            val invalid = handler.handleHttp("PUT", "/sensor/gyro", body)
+            assertEquals(400, invalid.statusCode)
+            assertFalse(JSONObject(invalid.jsonBody).getBoolean("ok"))
+        }
+        assertEquals(400, handler.handleHttp("POST", "/reset", "{").statusCode)
+        assertEquals(400, handler.handleHttp("PUT", "/sensors", """{"gyro":[0,0,0],"bad":[]}""").statusCode)
+        assertEquals(timestamp, store.getSnapshot(HoaSensorType.GYROSCOPE).timestampNs)
     }
 
     @Test
