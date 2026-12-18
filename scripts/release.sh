@@ -11,8 +11,8 @@
 #   --skip-libb           跳过 libb.so 编译
 #   --with-ccache         附带可跨目录复用的 APK 原生编译缓存
 #   --clean-apk           构建前执行 ./gradlew clean（保留编译缓存）
-#   --date YYYY-MM-DD     指定发布日期（默认: 当天本地日期）
-#   --build-num N         指定当日构建序号 B（默认: 自动查询当天已有 Release/Tag 后递增）
+#   --date YYYY-MM-DD     指定发布日期（默认: 北京时间当天）
+#   --build-num N         指定北京时间当日秒数 S（0..86399，默认: 当前秒数）
 #   --tag TAG             覆盖 GitHub Release Tag（默认: ${RELEASE_TAG_PREFIX}${VERSION_NAME}）
 #   --draft               将 GitHub Release 标记为 Draft
 #   --prerelease          将 GitHub Release 标记为 Pre-release
@@ -22,9 +22,9 @@
 #   -h, --help            显示帮助信息
 #
 # 版本号规则 (与 app/build.gradle.kts 一致):
-#   versionName = YY.M.D.B      (示例: 26.12.14.1)
-#   versionCode = YYMMDDBBB     (示例: 261214001)
-#   Release Tag = vYY.M.D.B     (示例: v26.12.14.1)
+#   versionName = YY.M.D.SSSSS  (SSSSS 为北京时间当日秒数)
+#   versionCode = 1000000000 + 自 2020-01-01 UTC 起的秒数
+#   Release Tag = vYY.M.D.SSSSS
 
 set -euo pipefail
 
@@ -111,7 +111,7 @@ RELEASE_PRERELEASE="${RELEASE_PRERELEASE:-false}"
 AUTO_PUSH="${AUTO_PUSH:-false}"
 SKIP_GIT_CHECK="${SKIP_GIT_CHECK:-false}"
 
-VERSION_DATE="${VERSION_DATE:-$(date +%Y-%m-%d)}"
+VERSION_DATE="${VERSION_DATE:-}"
 BUILD_NUMBER="${BUILD_NUMBER:-}"
 RELEASE_TAG_PREFIX="${RELEASE_TAG_PREFIX-v}"
 RELEASE_TAG_OVERRIDE="${RELEASE_TAG_OVERRIDE:-}"
@@ -255,50 +255,49 @@ if [ -n "$GITHUB_TOKEN" ]; then
 fi
 
 # ── 解析日期并计算 versionName / versionCode ───────────────────
-read -r YY MM_NUM DD_NUM MM_PAD DD_PAD <<< "$(python3 - "$VERSION_DATE" <<'PY'
-import datetime, sys
-dt = datetime.date.fromisoformat(sys.argv[1])
-print(dt.strftime("%y"), dt.month, dt.day, dt.strftime("%m"), dt.strftime("%d"))
-PY
-)"
-
-if [ -z "$BUILD_NUMBER" ]; then
-    BUILD_NUMBER="$(python3 - "$PROJECT_ROOT" "$RELEASES_JSON" "$RELEASE_TAG_PREFIX" "$YY" "$MM_NUM" "$DD_NUM" <<'PY'
-import json, re, subprocess, sys
+read -r VERSION_DATE VERSION_NAME VERSION_CODE <<< "$(python3 - "$VERSION_DATE" "$BUILD_NUMBER" "$SKIP_BUILD" "$PROJECT_ROOT" <<'PYVERSION'
+import datetime as dt
+import json
+import re
+import sys
 from pathlib import Path
 
-repo_root, releases_file, prefix, yy, m_num, d_num = sys.argv[1:7]
-pat = re.compile(rf"^(?:{re.escape(prefix)})?{re.escape(yy)}\.{re.escape(m_num)}\.{re.escape(d_num)}\.(\d+)$")
-max_b = 0
+zone = dt.timezone(dt.timedelta(hours=8))
+now = dt.datetime.now(zone)
+date_override, seconds_override, skip_build, root = sys.argv[1:]
+date = dt.date.fromisoformat(date_override) if date_override else now.date()
+seconds = int(seconds_override) if seconds_override else now.hour * 3600 + now.minute * 60 + now.second
+if skip_build == "true":
+    metadata = Path(root) / "app/build/outputs/apk"
+    debug, release = [
+        json.loads((metadata / variant / "output-metadata.json").read_text())["elements"][0]
+        for variant in ("debug", "release")
+    ]
+    for field in ("versionName", "versionCode"):
+        if debug[field] != release[field]:
+            sys.exit(f"Debug/Release 的 {field} 不一致")
+    match = re.fullmatch(r"(\d{2})\.(\d{1,2})\.(\d{1,2})\.(\d{5})", debug["versionName"])
+    if not match:
+        sys.exit("--skip-build 需要使用新版本号规则生成的 APK")
+    year, month, day, build = map(int, match.groups())
+    apk_date = dt.date(2000 + year, month, day)
+    if (date_override and date != apk_date) or (seconds_override and seconds != build):
+        sys.exit("指定版本与现有 APK 版本不一致")
+    date, seconds = apk_date, build
+if not 0 <= seconds < 86400:
+    sys.exit("BUILD_NUMBER 必须是 0..86399 的整数")
 
-try:
-    for rel in json.loads(Path(releases_file).read_text(encoding="utf-8")):
-        tag = rel.get("tag_name") or ""
-        m = pat.match(tag)
-        if m:
-            max_b = max(max_b, int(m.group(1)))
-except Exception:
-    pass
-
-try:
-    out = subprocess.check_output(["git", "-C", repo_root, "tag", "-l"], text=True)
-    for tag in out.splitlines():
-        m = pat.match(tag.strip())
-        if m:
-            max_b = max(max_b, int(m.group(1)))
-except Exception:
-    pass
-
-print(max_b + 1)
-PY
-)"
-fi
-
-[[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] && [ "$BUILD_NUMBER" -ge 1 ] && [ "$BUILD_NUMBER" -le 999 ] \
-    || die "BUILD_NUMBER 必须是 1..999 的整数，当前值: $BUILD_NUMBER"
-
-VERSION_NAME="${YY}.${MM_NUM}.${DD_NUM}.${BUILD_NUMBER}"
-VERSION_CODE="${YY}${MM_PAD}${DD_PAD}$(printf '%03d' "$BUILD_NUMBER")"
+build_time = dt.datetime.combine(date, dt.time(), zone) + dt.timedelta(seconds=seconds)
+epoch = dt.datetime(2020, 1, 1, tzinfo=dt.timezone.utc)
+code = 1_000_000_000 + int((build_time - epoch).total_seconds())
+if not 1_000_000_000 <= code <= 2_100_000_000:
+    sys.exit("构建日期超出 versionCode 支持范围")
+if skip_build == "true" and code != debug["versionCode"]:
+    sys.exit("现有 APK 的 versionCode 与 versionName 不一致")
+print(date.isoformat(), f"{date:%y}.{date.month}.{date.day}.{seconds:05d}", code)
+PYVERSION
+)" || die "无法计算版本号"
+[ -n "$VERSION_CODE" ] || die "无法计算版本号"
 RELEASE_TAG="${RELEASE_TAG_OVERRIDE:-${RELEASE_TAG_PREFIX}${VERSION_NAME}}"
 RELEASE_TITLE="HOA ${VERSION_NAME} (${VERSION_DATE})"
 

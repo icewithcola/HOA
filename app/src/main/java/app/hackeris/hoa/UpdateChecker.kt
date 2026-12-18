@@ -9,6 +9,8 @@ import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 
 object UpdateChecker {
@@ -158,17 +160,23 @@ object UpdateChecker {
         }
     }
 
-    // Parse versionName "YY.M.D.B" → versionCode (YYMMDDBB).
-    // Returns null if the string doesn't match the expected format.
-    private fun parseVersionCode(versionName: String): Int? {
+    // New releases encode seconds of day with five digits; older tags use 1..999.
+    internal fun parseVersionCode(versionName: String): Int? {
         return try {
-            val parts = versionName.split(".")
-            if (parts.size < 4) return null
-            val yy = parts[0].toInt()
-            val mm = parts[1].toInt()
-            val dd = parts[2].toInt()
-            val bb = parts[3].toInt()
-            yy * 10000000 + mm * 100000 + dd * 1000 + bb
+            val version = Regex("""^(?:HOA |v)?(\d{2})\.(\d{1,2})\.(\d{1,2})\.(\d+)(?: \(\d{4}-\d{2}-\d{2}\))?$""")
+                .matchEntire(versionName) ?: return null
+            val (year, month, day, build) = version.destructured
+            val date = LocalDate.of(2000 + year.toInt(), month.toInt(), day.toInt())
+            val number = build.toInt()
+            if (build.length == 5 && number in 0..86399) {
+                val timestamp = date.atStartOfDay().plusSeconds(number.toLong())
+                    .toEpochSecond(ZoneOffset.ofHours(8))
+                Math.toIntExact(1_000_000_000L + timestamp - 1_577_836_800L)
+            } else if (build.length <= 3 && number in 1..999) {
+                year.toInt() * 10000000 + month.toInt() * 100000 + day.toInt() * 1000 + number
+            } else {
+                null
+            }
         } catch (_: Exception) {
             null
         }
