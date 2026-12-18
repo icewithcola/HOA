@@ -618,7 +618,7 @@ target_link_libraries(core_aaid PRIVATE arkui_android log)
 
 # libbundle_bundlemanager.so -- @ohos:bundle.bundleManager shim backed by module.json
 # + DeviceInfo SHM signature overrides.
-add_library(bundle_bundlemanager SHARED src/main/cpp/napi_shims/napi_bundle_manager.c)
+add_library(bundle_bundlemanager SHARED src/main/cpp/napi_shims/napi_bundle_manager.c src/main/cpp/napi_shims/hoa_json.c)
 set_target_properties(bundle_bundlemanager PROPERTIES
     OUTPUT_NAME "bundle_bundlemanager"
     LINK_FLAGS "-Wl,-soname,libbundle_bundlemanager.so"
@@ -628,7 +628,7 @@ target_include_directories(bundle_bundlemanager PRIVATE
     ${CMAKE_SOURCE_DIR}/src/main/cpp
 )
 target_link_directories(bundle_bundlemanager PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
-target_link_libraries(bundle_bundlemanager PRIVATE arkui_android log)
+target_link_libraries(bundle_bundlemanager PRIVATE arkui_android hoa_platform_bridge log)
 
 # libnet_connection.so -- @ohos:net.connection implementation.
 # Replaces the ArkUI-X plugin copy (which lacked getNetCapabilitiesSync /

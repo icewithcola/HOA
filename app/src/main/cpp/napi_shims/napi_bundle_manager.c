@@ -20,6 +20,7 @@
 
 #include "hoa_napi_shim.h"
 #include "hoa_ext_state.h"
+#include "hoa_json.h"
 
 #include <dirent.h>
 #include <stdio.h>
@@ -96,17 +97,150 @@ static char *hoa_load_module_json(void)
     return buf;
 }
 
+/* Fill hapModulesInfo / reqPermissionDetails / permissionGrantStates from the
+ * current module.json.  HAP SDKs (Qimei, TPNS, Bugly) assume these arrays are
+ * populated when the corresponding BundleFlag is requested and index [0]
+ * without checking, so an empty array throws TypeError in JS. */
+static void hoa_fill_module_arrays(napi_env env, napi_value info, const char *json, const char *bundle)
+{
+    napi_value mods = 0, perms = 0, grants = 0;
+    napi_create_array(env, &mods);
+    napi_create_array(env, &perms);
+    napi_create_array(env, &grants);
+
+    napi_value mod = 0;
+    napi_create_object(env, &mod);
+    const char *name = "entry";
+    char module_name[128] = "entry";
+    char desc[128] = "";
+    if (json) {
+        /* module.name in module.json */
+        const char *p = strstr(json, "\"module\"");
+        if (p) {
+            char *q = strstr(p, "\"name\"");
+            if (q) {
+                q += 7;
+                while (*q == ' ' || *q == ':' || *q == '"') q++;
+                if (*q) {
+                    size_t i = 0;
+                    while (q[i] && q[i] != '"' && i + 1 < sizeof(module_name)) {
+                        module_name[i] = q[i];
+                        i++;
+                    }
+                    module_name[i] = '\0';
+                    name = module_name;
+                }
+            }
+        }
+    }
+    hoa_napi_set_str(env, mod, "name", name);
+    hoa_napi_set_str(env, mod, "moduleName", name);
+    hoa_napi_set_str(env, mod, "bundleName", bundle);
+    hoa_napi_set_str(env, mod, "description", desc);
+    hoa_napi_set_int(env, mod, "descriptionId", 0);
+    hoa_napi_set_int(env, mod, "iconId", 0);
+    hoa_napi_set_int(env, mod, "labelId", 0);
+    hoa_napi_set_int(env, mod, "moduleType", 0);
+    hoa_napi_set_int(env, mod, "installationFree", 0);
+    napi_set_element(env, mods, 0, mod);
+
+    if (json) {
+        HoaJsonVal *root = hoa_json_parse(json);
+        if (root) {
+            const HoaJsonVal *m = hoa_json_get(root, "module");
+            const HoaJsonVal *rp = m ? hoa_json_get(m, "requestPermissions") : NULL;
+            size_t n = rp ? hoa_json_len(rp) : 0;
+            for (size_t i = 0; i < n; i++) {
+                const HoaJsonVal *p = hoa_json_at(rp, i);
+                const char *pn = p ? hoa_json_str(hoa_json_get(p, "name"), "") : "";
+                if (!pn[0]) continue;
+                napi_value perm = 0;
+                napi_create_object(env, &perm);
+                hoa_napi_set_str(env, perm, "name", pn);
+                const char *reason = hoa_json_str(hoa_json_get(p, "reason"), "");
+                hoa_napi_set_str(env, perm, "reason", reason);
+                hoa_napi_set_int(env, perm, "reasonId", 0);
+                hoa_napi_set_str(env, perm, "moduleName", name);
+                {
+                    napi_value us = 0;
+                    napi_create_object(env, &us);
+                    napi_value ab = 0;
+                    napi_create_array(env, &ab);
+                    napi_set_named_property(env, us, "abilities", ab);
+                    hoa_napi_set_str(env, us, "when", "inuse");
+                    napi_set_named_property(env, perm, "usedScene", us);
+                }
+                napi_set_element(env, perms, (uint32_t)i, perm);
+
+                napi_value g = 0;
+                napi_create_object(env, &g);
+                hoa_napi_set_str(env, g, "permissionName", pn);
+                hoa_napi_set_int(env, g, "grantStatus", 0); /* PERMISSION_GRANTED */
+                hoa_napi_set_int(env, g, "grantFlags", 0);
+                {
+                    napi_value us = 0;
+                    napi_create_object(env, &us);
+                    napi_value ab = 0;
+                    napi_create_array(env, &ab);
+                    napi_set_named_property(env, us, "abilities", ab);
+                    hoa_napi_set_str(env, us, "when", "inuse");
+                    napi_set_named_property(env, g, "usedScene", us);
+                }
+                napi_set_element(env, grants, (uint32_t)i, g);
+            }
+            hoa_json_free(root);
+        }
+    }
+    /* Extra well-known permissions that HAP SDKs (Qimei AAID/OAID) query
+     * unconditionally; report them granted even when module.json does not
+     * list them (HOA has no runtime permission model). */
+    {
+        uint32_t glen = 0;
+        napi_get_array_length(env, grants, &glen);
+        const char *p1 = "ohos.permission.APP_TRACKING_CONSENT";
+        const char *p2 = "ohos.permission.DISTRIBUTED_DATASYNC";
+        for (int i = 0; i < 2; i++) {
+            const char *pn = (i == 0) ? p1 : p2;
+            napi_value g = 0;
+            napi_create_object(env, &g);
+            hoa_napi_set_str(env, g, "permissionName", pn);
+            hoa_napi_set_int(env, g, "grantStatus", 0);
+            hoa_napi_set_int(env, g, "grantFlags", 0);
+            {
+                napi_value us = 0;
+                napi_create_object(env, &us);
+                napi_value ab = 0;
+                napi_create_array(env, &ab);
+                napi_set_named_property(env, us, "abilities", ab);
+                hoa_napi_set_str(env, us, "when", "inuse");
+                napi_set_named_property(env, g, "usedScene", us);
+            }
+            napi_set_element(env, grants, glen + (uint32_t)i, g);
+        }
+    }
+    napi_set_named_property(env, info, "hapModulesInfo", mods);
+    napi_set_named_property(env, info, "reqPermissionDetails", perms);
+    napi_set_named_property(env, info, "permissionGrantStates", grants);
+}
+
 static napi_value hoa_make_signature_info(napi_env env)
 {
     napi_value sig = 0;
     char ov[128];
-    const char *app_id = "";
-    const char *fingerprint = "";
+    const char *app_id = HOA_EXT_DEFAULT_BUNDLE_APP_ID;
+    const char *fingerprint = HOA_EXT_DEFAULT_BUNDLE_FINGERPRINT;
+    const char *app_identifier = HOA_EXT_DEFAULT_BUNDLE_APP_IDENTIFIER;
     napi_create_object(env, &sig);
-    if (hoa_ext_state_get_str(HOA_DI_BUNDLE_APP_ID, ov, sizeof(ov))) app_id = ov;
-    if (hoa_ext_state_get_str(HOA_DI_BUNDLE_FINGERPRINT, ov, sizeof(ov))) fingerprint = ov;
+    if (hoa_ext_state_get_str_or_default(HOA_DI_BUNDLE_APP_ID, ov, sizeof(ov))) app_id = ov;
+    if (hoa_ext_state_get_str_or_default(HOA_DI_BUNDLE_FINGERPRINT, ov, sizeof(ov))) fingerprint = ov;
+    if (hoa_ext_state_get_str_or_default(HOA_DI_BUNDLE_APP_IDENTIFIER, ov, sizeof(ov))) app_identifier = ov;
     hoa_napi_set_str(env, sig, "appId", app_id);
     hoa_napi_set_str(env, sig, "fingerprint", fingerprint);
+    hoa_napi_set_str(env, sig, "appIdentifier", app_identifier);
+
+    /* certificate is a single base64 DER string per @ohos.bundle.bundleManager
+     * SignatureInfo.certificate: string (not an array). */
+    hoa_napi_set_str(env, sig, "certificate", "114514");
     return sig;
 }
 
@@ -135,21 +269,63 @@ static napi_value hoa_make_bundle_info(napi_env env, int32_t flags)
     hoa_napi_set_int(env, info, "targetVersion", 12);
 
     char str[128];
-    if (hoa_ext_state_get_str(HOA_DI_BUNDLE_APP_ID, str, sizeof(str))) {
+    if (hoa_ext_state_get_str_or_default(HOA_DI_BUNDLE_APP_ID, str, sizeof(str))) {
         hoa_napi_set_str(env, info, "appId", str);
     }
-    if (hoa_ext_state_get_str(HOA_DI_BUNDLE_APP_IDENTIFIER, str, sizeof(str))) {
+    if (hoa_ext_state_get_str_or_default(HOA_DI_BUNDLE_APP_IDENTIFIER, str, sizeof(str))) {
         hoa_napi_set_str(env, info, "appIdentifier", str);
     }
+    hoa_napi_set_int(env, info, "installTime", 0);
+    hoa_napi_set_int(env, info, "updateTime", 0);
+    hoa_napi_set_int(env, info, "firstInstallTime", 0);
+    hoa_napi_set_int(env, info, "appIndex", 0);
+    hoa_napi_set_str(env, info, "buildVersion", "0");
+    { napi_value rm = 0; napi_create_array(env, &rm); napi_set_named_property(env, info, "routerMap", rm); }
 
     if (flags & HOA_BUNDLE_FLAG_WITH_APPLICATION) {
         napi_value app = 0;
         napi_create_object(env, &app);
         hoa_napi_set_str(env, app, "name", bundle);
-        if (hoa_ext_state_get_str(HOA_DI_BUNDLE_FINGERPRINT, str, sizeof(str))) {
+        hoa_napi_set_str(env, app, "description", "");
+        hoa_napi_set_int(env, app, "descriptionId", 0);
+        hoa_napi_set_bool(env, app, "enabled", 1);
+        hoa_napi_set_str(env, app, "label", "");
+        hoa_napi_set_int(env, app, "labelId", 0);
+        hoa_napi_set_str(env, app, "icon", "");
+        hoa_napi_set_int(env, app, "iconId", 0);
+        hoa_napi_set_str(env, app, "process", bundle);
+        {
+            napi_value pa = 0;
+            napi_create_array(env, &pa);
+            napi_set_named_property(env, app, "permissions", pa);
+        }
+        hoa_napi_set_str(env, app, "codePath", "");
+        { napi_value mu = 0; napi_create_object(env, &mu); napi_set_named_property(env, app, "metadata", mu); }
+        { napi_value ma = 0; napi_create_array(env, &ma); napi_set_named_property(env, app, "metadataArray", ma); }
+        hoa_napi_set_bool(env, app, "removable", 1);
+        hoa_napi_set_int(env, app, "bundleType", 0);
+        hoa_napi_set_int(env, app, "accessTokenId", 0);
+        hoa_napi_set_int(env, app, "appCloneIndex", 0);
+        hoa_napi_set_int(env, app, "uid", 0);
+        hoa_napi_set_int(env, app, "installTime", 0);
+        hoa_napi_set_int(env, app, "firstInstallTime", 0);
+        hoa_napi_set_int(env, app, "updateTime", 0);
+        hoa_napi_set_str(env, app, "appDistributionType", "app_gallery");
+        hoa_napi_set_str(env, app, "appProvisionType", "debug");
+        hoa_napi_set_bool(env, app, "systemApp", 0);
+        hoa_napi_set_bool(env, app, "debug", 1);
+        hoa_napi_set_bool(env, app, "dataUnclearable", 0);
+        hoa_napi_set_str(env, app, "nativeLibraryPath", "");
+        hoa_napi_set_int(env, app, "appIndex", 0);
+        hoa_napi_set_str(env, app, "installSource", "");
+        hoa_napi_set_str(env, app, "releaseType", "");
+        hoa_napi_set_bool(env, app, "cloudFileSyncEnabled", 0);
+        hoa_napi_set_int(env, app, "flags", 0);
+        hoa_napi_set_str(env, app, "moduleName", "");
+        if (hoa_ext_state_get_str_or_default(HOA_DI_BUNDLE_FINGERPRINT, str, sizeof(str))) {
             hoa_napi_set_str(env, app, "fingerprint", str);
         }
-        if (hoa_ext_state_get_str(HOA_DI_BUNDLE_APP_IDENTIFIER, str, sizeof(str))) {
+        if (hoa_ext_state_get_str_or_default(HOA_DI_BUNDLE_APP_IDENTIFIER, str, sizeof(str))) {
             hoa_napi_set_str(env, app, "appIdentifier", str);
         }
         napi_set_named_property(env, info, "appInfo", app);
@@ -167,13 +343,11 @@ static napi_value hoa_make_bundle_info(napi_env env, int32_t flags)
         napi_set_named_property(env, info, "signatureInfo", nullv);
     }
 
-    napi_value arr = 0;
-    napi_create_array(env, &arr);
-    napi_set_named_property(env, info, "hapModulesInfo", arr);
-    napi_create_array(env, &arr);
-    napi_set_named_property(env, info, "reqPermissionDetails", arr);
-    napi_create_array(env, &arr);
-    napi_set_named_property(env, info, "permissionGrantStates", arr);
+    {
+        char *mj = hoa_load_module_json();
+        hoa_fill_module_arrays(env, info, mj, bundle);
+        free(mj);
+    }
     return info;
 }
 
