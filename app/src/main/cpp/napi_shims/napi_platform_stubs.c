@@ -12,9 +12,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/resource.h>
 #include <unistd.h>
 #include <android/log.h>
+#include <sys/resource.h>
 
 #define HOA_UNUSED __attribute__((unused))
 
@@ -34,6 +34,20 @@ static HOA_UNUSED napi_value ReturnEmptyArrayAsync(napi_env env, napi_callback_i
 static HOA_UNUSED napi_value ReturnEmptyObjectAsync(napi_env env, napi_callback_info info)
 {
     return hoa_napi_async_return(env, info, hoa_napi_empty_object(env));
+}
+
+static HOA_UNUSED napi_value ReturnTwoAsync(napi_env env, napi_callback_info info)
+{
+    napi_value value = 0;
+    napi_create_int32(env, 2, &value);
+    return hoa_napi_async_return(env, info, value);
+}
+
+static HOA_UNUSED napi_value ReturnTrueAsync(napi_env env, napi_callback_info info)
+{
+    napi_value value = 0;
+    napi_get_boolean(env, 1, &value);
+    return hoa_napi_async_return(env, info, value);
 }
 
 static HOA_UNUSED napi_value ReturnFalseAsync(napi_env env, napi_callback_info info)
@@ -790,7 +804,7 @@ static napi_value RadioInit(napi_env env, napi_value exports)
     napi_value technology = 0;
     napi_value network = 0;
     napi_value reg = 0;
-    hoa_napi_set_fn(env, exports, "isRadioOn", ReturnFalseAsync);
+    hoa_napi_set_fn(env, exports, "isRadioOn", ReturnTrueAsync);
     hoa_napi_set_fn(env, exports, "getNetworkState", RadioNetworkState);
     hoa_napi_set_fn(env, exports, "getSignalInformation", RadioSignalInformation);
     hoa_napi_set_fn(env, exports, "getPrimarySlotId", ReturnZeroAsync);
@@ -827,15 +841,15 @@ HOA_NAPI_REGISTER_MODULE("telephony.radio", RadioInit)
 static napi_value SimGetState(napi_env env, napi_callback_info info)
 {
     napi_value value = 0;
-    napi_create_int32(env, 1, &value); /* SIM_STATE_NOT_PRESENT */
+    napi_create_int32(env, 4, &value); /* SIM_STATE_READY */
     return hoa_napi_async_return(env, info, value);
 }
 
 static napi_value SimInit(napi_env env, napi_value exports)
 {
     napi_value state = 0;
-    hoa_napi_set_fn(env, exports, "hasSimCard", ReturnFalseAsync);
-    hoa_napi_set_fn(env, exports, "isSimActive", ReturnFalseAsync);
+    hoa_napi_set_fn(env, exports, "hasSimCard", ReturnTrueAsync);
+    hoa_napi_set_fn(env, exports, "isSimActive", ReturnTrueAsync);
     hoa_napi_set_fn(env, exports, "getSimState", SimGetState);
     hoa_napi_set_fn(env, exports, "getDefaultVoiceSlotId", ReturnZeroAsync);
 
@@ -857,9 +871,9 @@ HOA_NAPI_REGISTER_MODULE("telephony.sim", SimInit)
 static napi_value DataInit(napi_env env, napi_value exports)
 {
     napi_value state = 0;
-    hoa_napi_set_fn(env, exports, "isCellularDataEnabled", ReturnFalseAsync);
+    hoa_napi_set_fn(env, exports, "isCellularDataEnabled", ReturnTrueAsync);
     hoa_napi_set_fn(env, exports, "getDefaultCellularDataSlotId", ReturnZeroAsync);
-    hoa_napi_set_fn(env, exports, "getCellularDataState", ReturnZeroAsync);
+    hoa_napi_set_fn(env, exports, "getCellularDataState", ReturnTwoAsync);
 
     napi_create_object(env, &state);
     hoa_napi_set_int(env, state, "DATA_STATE_UNKNOWN", -1);
