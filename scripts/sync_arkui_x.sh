@@ -120,6 +120,13 @@ copy_so_dir() {
         # keeps the sync API implementation (hasDefaultNetSync/getNetCapabilitiesSync...).
         if [ "$name" = "libnet_connection.so" ]; then
             log "跳过 $name（由 app/CMakeLists.txt 构建）"
+            if [ -f "$JNILIBS_DIR/$name" ]; then
+                if $DRY_RUN; then
+                    echo "  [DRY-RUN] rm -f $JNILIBS_DIR/$name"
+                else
+                    rm -f "$JNILIBS_DIR/$name"
+                fi
+            fi
             continue
         fi
         if copy_file "$so" "$JNILIBS_DIR/$name"; then
