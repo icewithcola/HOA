@@ -767,6 +767,24 @@ static napi_value RadioSignalInformation(napi_env env, napi_callback_info info)
     return hoa_napi_async_return(env, info, arr);
 }
 
+static napi_value RadioGetRadioTechSync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    napi_value obj = 0;
+    napi_create_object(env, &obj);
+    hoa_napi_set_str(env, obj, "psRadioTech", "LTE");
+    hoa_napi_set_str(env, obj, "csRadioTech", "LTE");
+    return obj;
+}
+
+static napi_value RadioIsoCountrySync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    napi_value v = 0;
+    napi_create_string_utf8(env, "cn", HOA_NAPI_AUTO_LENGTH, &v);
+    return v;
+}
+
 static napi_value RadioInit(napi_env env, napi_value exports)
 {
     napi_value technology = 0;
@@ -776,6 +794,8 @@ static napi_value RadioInit(napi_env env, napi_value exports)
     hoa_napi_set_fn(env, exports, "getNetworkState", RadioNetworkState);
     hoa_napi_set_fn(env, exports, "getSignalInformation", RadioSignalInformation);
     hoa_napi_set_fn(env, exports, "getPrimarySlotId", ReturnZeroAsync);
+    hoa_napi_set_fn(env, exports, "getRadioTechSync", RadioGetRadioTechSync);
+    hoa_napi_set_fn(env, exports, "getISOCountryCodeForNetworkSync", RadioIsoCountrySync);
 
     napi_create_object(env, &technology);
     hoa_napi_set_int(env, technology, "RADIO_TECHNOLOGY_UNKNOWN", 0);

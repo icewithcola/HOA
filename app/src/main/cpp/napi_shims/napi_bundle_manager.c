@@ -353,84 +353,6 @@ static napi_value hoa_make_bundle_info(napi_env env, int32_t flags)
 }
 
 
-/* ── temporary diagnostics: wrap JSON.stringify to reveal caught Error ---- */
-static napi_ref g_orig_stringify = NULL;
-static int g_stringify_wrapped = 0;
-
-static int hoa_read_str_prop(napi_env env, napi_value obj, const char *key, char *out, size_t out_sz)
-{
-    napi_value v = 0;
-    if (napi_get_named_property(env, obj, key, &v) != napi_ok || !v) return 0;
-    napi_valuetype t = napi_undefined;
-    if (napi_typeof(env, v, &t) != napi_ok || t != napi_string) return 0;
-    size_t n = 0;
-    if (napi_get_value_string_utf8(env, v, out, out_sz - 1, &n) != napi_ok) return 0;
-    out[n < out_sz ? n : out_sz - 1] = '\0';
-    return 1;
-}
-
-static napi_value hoa_stringify_wrapper(napi_env env, napi_callback_info info)
-{
-    size_t argc = 4;
-    napi_value argv[4] = {0,0,0,0};
-    napi_get_cb_info(env, info, &argc, argv, 0, 0);
-    if (argc > 0 && argv[0]) {
-        char msg[384] = {0};
-        char stack[1024] = {0};
-        char name[64] = {0};
-        if (hoa_read_str_prop(env, argv[0], "message", msg, sizeof(msg)) ||
-            hoa_read_str_prop(env, argv[0], "stack", stack, sizeof(stack))) {
-            hoa_read_str_prop(env, argv[0], "name", name, sizeof(name));
-            char props[512] = {0};
-            napi_value names = 0;
-            if (napi_get_property_names(env, argv[0], &names) == napi_ok && names) {
-                uint32_t n = 0;
-                napi_get_array_length(env, names, &n);
-                size_t off = 0;
-                for (uint32_t i = 0; i < n && off + 24 < sizeof(props); i++) {
-                    napi_value k = 0;
-                    if (napi_get_element(env, names, i, &k) != napi_ok) continue;
-                    char kb[48] = {0}; size_t kl = 0;
-                    napi_get_value_string_utf8(env, k, kb, sizeof(kb) - 1, &kl);
-                    int w = snprintf(props + off, sizeof(props) - off, "%s,", kb);
-                    if (w > 0) off += (size_t)w;
-                }
-            }
-            char ef[384] = {0};
-            char ts[256] = {0};
-            hoa_read_str_prop(env, argv[0], "errorfunc", ef, sizeof(ef));
-            hoa_read_str_prop(env, argv[0], "topstack", ts, sizeof(ts));
-            __android_log_print(ANDROID_LOG_INFO, "HOA-ERRTRACE",
-                "caught err name=%s message=%s errorfunc=%s topstack=%s", name, msg, ef, ts);
-            (void)props; (void)stack;
-        }
-    }
-    if (!g_orig_stringify) {
-        napi_value undef = 0; napi_get_undefined(env, &undef); return undef;
-    }
-    napi_value orig = 0;
-    if (napi_get_reference_value(env, g_orig_stringify, &orig) != napi_ok || !orig) {
-        napi_value undef = 0; napi_get_undefined(env, &undef); return undef;
-    }
-    napi_value result = 0;
-    napi_call_function(env, argv[0], orig, argc, argv, &result);
-    return result;
-}
-
-static void hoa_install_stringify_probe(napi_env env)
-{
-    if (g_stringify_wrapped) return;
-    g_stringify_wrapped = 1;
-    napi_value global = 0, json = 0, orig = 0, fn = 0;
-    if (napi_get_global(env, &global) != napi_ok || !global) return;
-    if (napi_get_named_property(env, global, "JSON", &json) != napi_ok || !json) return;
-    if (napi_get_named_property(env, json, "stringify", &orig) != napi_ok || !orig) return;
-    if (napi_create_reference(env, orig, 1, &g_orig_stringify) != napi_ok) return;
-    if (napi_create_function(env, "stringify", HOA_NAPI_AUTO_LENGTH, hoa_stringify_wrapper, 0, &fn) != napi_ok || !fn) return;
-    if (napi_set_named_property(env, json, "stringify", fn) != napi_ok) return;
-    __android_log_print(ANDROID_LOG_INFO, "HOA-ERRTRACE", "JSON.stringify probe installed");
-}
-
 static napi_value hoa_get_bundle_info_for_self_sync(napi_env env, napi_callback_info info)
 {
     size_t argc = 2;
@@ -438,7 +360,6 @@ static napi_value hoa_get_bundle_info_for_self_sync(napi_env env, napi_callback_
     napi_get_cb_info(env, info, &argc, argv, 0, 0);
     int32_t flags = 0;
     if (argc >= 1) hoa_napi_get_arg_i32(env, argv[0], &flags);
-    hoa_install_stringify_probe(env);
     return hoa_make_bundle_info(env, flags);
 }
 
