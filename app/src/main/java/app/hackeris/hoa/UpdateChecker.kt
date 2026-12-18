@@ -5,19 +5,18 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import app.hackeris.hoa.logging.LogWriter
-import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.Locale
 
 object UpdateChecker {
 
     private const val TAG = "HOA.UpdateChecker"
-    private const val RELEASES_URL = "https://api.gitcode.com/api/v5/repos/harmony-on-android/HOA/releases"
-    private const val DOWNLOAD_URL = "https://gitcode.com/harmony-on-android/HOA/releases/"
+    private const val RELEASES_URL = "https://api.github.com/repos/icewithcola/HOA/releases/latest"
+    private const val DOWNLOAD_URL = "https://github.com/icewithcola/HOA/releases/latest"
 
     sealed class Result {
         data class UpdateAvailable(val date: String) : Result()
@@ -34,30 +33,11 @@ object UpdateChecker {
                 val localName = info.versionName
 
                 val latest = fetchLatestRelease()
-                if (latest == null) {
-                    Result.Error("Cannot fetch release info")
+                LogWriter.i(TAG, "Local: $localName (code=$localCode), latest: ${latest.name} (code=${latest.versionCode})")
+                if (latest.isNewerThan(localCode, localName)) {
+                    Result.UpdateAvailable(latest.date?.toString() ?: latest.name)
                 } else {
-                    LogWriter.i(TAG, "Local: $localName (code=$localCode), latest: ${latest.name} (code=${latest.versionCode})")
-
-                    val hasUpdate = if (latest.versionCode != null) {
-                        latest.versionCode > localCode
-                    } else {
-                        // Fallback: compare dates at day granularity, not exact time.
-                        // This avoids false positives when release is same day as local build.
-                        val currentDate = parseVersionDate(localName)
-                        currentDate != null && latest.date != null &&
-                            latest.date.after(currentDate) &&
-                            !isSameDay(latest.date, currentDate)
-                    }
-
-                    if (hasUpdate) {
-                        val dateStr = latest.date?.let {
-                            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it)
-                        } ?: latest.name
-                        Result.UpdateAvailable(dateStr)
-                    } else {
-                        Result.UpToDate
-                    }
+                    Result.UpToDate
                 }
             } catch (e: Exception) {
                 LogWriter.w(TAG, "Update check failed", e)
@@ -99,65 +79,44 @@ object UpdateChecker {
         }
     }
 
-    private data class ReleaseInfo(
+    internal data class ReleaseInfo(
         val name: String,
         val versionCode: Int?,
-        val date: java.util.Date?
-    )
+        val date: LocalDate?
+    ) {
+        fun isNewerThan(localCode: Int, localName: String?): Boolean {
+            versionCode?.let { return it > localCode }
+            val parts = requireNotNull(localName).split(".")
+            val localDate = LocalDate.of(2000 + parts[0].toInt(), parts[1].toInt(), parts[2].toInt())
+            return requireNotNull(date) { "Missing release date" }.isAfter(localDate)
+        }
+    }
 
-    private fun fetchLatestRelease(): ReleaseInfo? {
-        return try {
-            val dateParser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-            val conn = URL(RELEASES_URL).openConnection() as HttpURLConnection
+    private fun fetchLatestRelease(): ReleaseInfo {
+        val conn = URL(RELEASES_URL).openConnection() as HttpURLConnection
+        try {
             conn.connectTimeout = 5000
             conn.readTimeout = 5000
-            conn.requestMethod = "GET"
-            conn.setRequestProperty("Accept", "application/json")
-
-            if (conn.responseCode != 200) {
-                LogWriter.w(TAG, "API returned ${conn.responseCode}")
-                return null
-            }
-
-            val body = conn.inputStream.bufferedReader().readText()
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            conn.setRequestProperty("User-Agent", "HOA-UpdateChecker")
+            val status = conn.responseCode
+            check(status == HttpURLConnection.HTTP_OK) { "GitHub API returned HTTP $status" }
+            return conn.inputStream.bufferedReader().use { parseRelease(it.readText()) }
+        } finally {
             conn.disconnect()
-
-            val releases = JSONArray(body)
-            if (releases.length() == 0) return null
-
-            val list = mutableListOf<ReleaseInfo>()
-            for (i in 0 until releases.length()) {
-                val obj = releases.getJSONObject(i)
-                val name = obj.optString("name").ifEmpty {
-                    obj.optString("tag_name")
-                }
-                if (name.isEmpty()) continue
-                val dateStr = (obj.optString("published_at").ifEmpty {
-                    obj.optString("created_at")
-                }).take(19)
-                val date = dateParser.parse(dateStr) ?: continue
-
-                // Try name first, then tag_name for version code (both may have prefix)
-                var code = parseVersionCode(name)
-                if (code == null) {
-                    val tagName = obj.optString("tag_name")
-                    if (tagName.isNotEmpty()) {
-                        code = parseVersionCode(tagName)
-                    }
-                }
-
-                list.add(ReleaseInfo(name = name, versionCode = code, date = date))
-            }
-
-            if (list.isEmpty()) return null
-
-            // Sort by versionCode first (when available), then by date
-            list.sortWith(compareByDescending<ReleaseInfo> { it.versionCode ?: 0 }
-                .thenByDescending { it.date })
-            list[0]
-        } catch (_: Exception) {
-            null
         }
+    }
+
+    internal fun parseRelease(body: String): ReleaseInfo {
+        val obj = JSONObject(body)
+        val tag = obj.getString("tag_name")
+        val name = if (obj.isNull("name")) tag else obj.getString("name").ifBlank { tag }
+        val code = parseVersionCode(name) ?: parseVersionCode(tag)
+        val timestamp = if (obj.isNull("published_at")) "created_at" else "published_at"
+        // Build versions use UTC+8 regardless of the device time zone.
+        val date = if (obj.isNull(timestamp)) null else
+            Instant.parse(obj.getString(timestamp)).atOffset(ZoneOffset.ofHours(8)).toLocalDate()
+        return ReleaseInfo(name, code, date)
     }
 
     // New releases encode seconds of day with five digits; older tags use 1..999.
@@ -180,28 +139,5 @@ object UpdateChecker {
         } catch (_: Exception) {
             null
         }
-    }
-
-    private fun parseVersionDate(versionName: String): java.util.Date? {
-        return try {
-            val parts = versionName.split(".")
-            if (parts.size < 3) return null
-            val year = 2000 + parts[0].toInt()
-            val month = parts[1].toInt()
-            val day = parts[2].toInt()
-            SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(
-                "$year-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
-            )
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    // Compare two dates at day granularity, ignoring time-of-day.
-    private fun isSameDay(a: java.util.Date, b: java.util.Date): Boolean {
-        val calA = java.util.Calendar.getInstance().apply { time = a }
-        val calB = java.util.Calendar.getInstance().apply { time = b }
-        return calA.get(java.util.Calendar.YEAR) == calB.get(java.util.Calendar.YEAR) &&
-            calA.get(java.util.Calendar.DAY_OF_YEAR) == calB.get(java.util.Calendar.DAY_OF_YEAR)
     }
 }
