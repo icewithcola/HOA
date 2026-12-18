@@ -134,6 +134,35 @@ class DeviceInfoControlTest {
         }
     }
 
+    @Test
+    fun extensionFields_roundTripAndCountInEntries() {
+        // The 8 HOA extension fields (ids 31..38) must be reachable through the
+        // same get/set/reset path as the 31 DeviceInfo fields.
+        assertEquals(39, DeviceInfoField.entries.size)
+        assertEquals(DeviceInfoField.OAID, DeviceInfoField.fromName("oaid"))
+        assertEquals(DeviceInfoField.AAID, DeviceInfoField.fromName("aaid"))
+        assertEquals(DeviceInfoField.BUNDLE_APP_ID, DeviceInfoField.fromName("bundleAppId"))
+        assertEquals(DeviceInfoField.BUNDLE_FINGERPRINT, DeviceInfoField.fromName("bundleFingerprint"))
+        assertEquals(DeviceInfoField.NET_HAS_DEFAULT, DeviceInfoField.fromName("netHasDefault"))
+        assertTrue(DeviceInfoField.NET_HAS_DEFAULT.isInt)
+        assertFalse(DeviceInfoField.OAID.isInt)
+
+        val status = store.applyOverrides(
+            mapOf(
+                DeviceInfoField.OAID to "0d000721-1145-1400-8000-000000114514",
+                DeviceInfoField.AAID to "114514",
+                DeviceInfoField.NET_HAS_DEFAULT to 1
+            )
+        )
+        assertEquals(3, status.snapshots.count { it.overridden })
+        assertEquals("114514", store.getFieldSnapshot(DeviceInfoField.AAID).stringValue)
+        assertEquals(1, store.getFieldSnapshot(DeviceInfoField.NET_HAS_DEFAULT).intValue)
+
+        val cleared = store.reset(listOf(DeviceInfoField.OAID, DeviceInfoField.AAID))
+        assertFalse(cleared.snapshots.first { it.field == DeviceInfoField.OAID }.overridden)
+        assertTrue(cleared.snapshots.first { it.field == DeviceInfoField.NET_HAS_DEFAULT }.overridden)
+    }
+
     private fun httpRequest(method: String, urlStr: String, body: String?): Pair<Int, String> {
         val conn = URL(urlStr).openConnection() as HttpURLConnection
         conn.requestMethod = method

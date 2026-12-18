@@ -81,11 +81,11 @@ static void init_defaults_locked(void)
     snprintf(g_default_str[HOA_DI_DEVICE_TYPE], HOA_DEVICEINFO_STR_MAX, "%s", "phone");
     snprintf(g_default_str[HOA_DI_MANUFACTURE], HOA_DEVICEINFO_STR_MAX, "%s", "Kagura");
     snprintf(g_default_str[HOA_DI_BRAND], HOA_DEVICEINFO_STR_MAX, "%s", "Kagura");
-    read_sys_prop("ro.product.model", g_default_str[HOA_DI_MARKET_NAME], HOA_DEVICEINFO_STR_MAX, "unknown");
-    read_sys_prop("ro.product.device", g_default_str[HOA_DI_PRODUCT_SERIES], HOA_DEVICEINFO_STR_MAX, "unknown");
-    read_sys_prop("ro.product.model", g_default_str[HOA_DI_PRODUCT_MODEL], HOA_DEVICEINFO_STR_MAX, "unknown");
+    read_sys_prop("ro.product.model", g_default_str[HOA_DI_MARKET_NAME], HOA_DEVICEINFO_STR_MAX, "0D000721");
+    read_sys_prop("ro.product.device", g_default_str[HOA_DI_PRODUCT_SERIES], HOA_DEVICEINFO_STR_MAX, "NoSeries");
+    read_sys_prop("ro.product.model", g_default_str[HOA_DI_PRODUCT_MODEL], HOA_DEVICEINFO_STR_MAX, "NotAProduct");
     read_sys_prop("ro.product.model", g_default_str[HOA_DI_SOFTWARE_MODEL], HOA_DEVICEINFO_STR_MAX, "unknown");
-    read_sys_prop("ro.hardware", g_default_str[HOA_DI_HARDWARE_MODEL], HOA_DEVICEINFO_STR_MAX, "unknown");
+    read_sys_prop("ro.hardware", g_default_str[HOA_DI_HARDWARE_MODEL], HOA_DEVICEINFO_STR_MAX, "NotAModel");
     read_sys_prop("ro.bootloader", g_default_str[HOA_DI_BOOTLOADER_VERSION], HOA_DEVICEINFO_STR_MAX, "unknown");
     read_sys_prop("ro.product.cpu.abilist", g_default_str[HOA_DI_ABI_LIST], HOA_DEVICEINFO_STR_MAX, "arm64-v8a");
     read_sys_prop("ro.build.version.security_patch", g_default_str[HOA_DI_SECURITY_PATCH_TAG], HOA_DEVICEINFO_STR_MAX, "2024-01-01");
@@ -95,8 +95,8 @@ static void init_defaults_locked(void)
     snprintf(g_default_str[HOA_DI_OS_FULL_NAME], HOA_DEVICEINFO_STR_MAX, "%s", "OpenHarmony-5.0.0.71");
     snprintf(g_default_str[HOA_DI_VERSION_ID], HOA_DEVICEINFO_STR_MAX, "%s", "phone/OpenHarmony/5.0.0.71/12");
     read_sys_prop("ro.build.type", g_default_str[HOA_DI_BUILD_TYPE], HOA_DEVICEINFO_STR_MAX, "user");
-    read_sys_prop("ro.build.user", g_default_str[HOA_DI_BUILD_USER], HOA_DEVICEINFO_STR_MAX, "android");
-    read_sys_prop("ro.build.host", g_default_str[HOA_DI_BUILD_HOST], HOA_DEVICEINFO_STR_MAX, "localhost");
+    read_sys_prop("ro.build.user", g_default_str[HOA_DI_BUILD_USER], HOA_DEVICEINFO_STR_MAX, "kagura");
+    read_sys_prop("ro.build.host", g_default_str[HOA_DI_BUILD_HOST], HOA_DEVICEINFO_STR_MAX, "kagruach.uk");
     read_sys_prop("ro.build.date", g_default_str[HOA_DI_BUILD_TIME], HOA_DEVICEINFO_STR_MAX, "1970-01-01");
     g_default_str[HOA_DI_BUILD_ROOT_HASH][0] = '\0';
     snprintf(g_default_str[HOA_DI_DISTRIBUTION_OS_NAME], HOA_DEVICEINFO_STR_MAX, "%s", "OpenHarmony");

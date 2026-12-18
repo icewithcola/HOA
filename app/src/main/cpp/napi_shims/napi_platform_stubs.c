@@ -306,12 +306,14 @@ static napi_value OaidGet(napi_env env, napi_callback_info info)
     napi_value value = 0;
     char shm_oaid[128];
     const char *env_oaid = getenv("HOA_OAID");
-    const char *oaid = (env_oaid && env_oaid[0] != '\0') ? env_oaid : "00000000-0000-0000-0000-000000000000";
-    /* 8713 control surface override wins (deviceinfo_ctl.py set oaid ...) */
-    if (hoa_ext_state_get_str(HOA_DI_OAID, shm_oaid, sizeof(shm_oaid))) {
-        oaid = shm_oaid;
+    /* 8713 SHM override wins; else env; else the synthetic default OAID. */
+    if (hoa_ext_state_get_str_or_default(HOA_DI_OAID, shm_oaid, sizeof(shm_oaid))) {
+        napi_create_string_utf8(env, shm_oaid, HOA_NAPI_AUTO_LENGTH, &value);
+    } else if (env_oaid && env_oaid[0] != '\0') {
+        napi_create_string_utf8(env, env_oaid, HOA_NAPI_AUTO_LENGTH, &value);
+    } else {
+        napi_create_string_utf8(env, HOA_EXT_DEFAULT_OAID, HOA_NAPI_AUTO_LENGTH, &value);
     }
-    napi_create_string_utf8(env, oaid, HOA_NAPI_AUTO_LENGTH, &value);
     return hoa_napi_async_return(env, info, value);
 }
 

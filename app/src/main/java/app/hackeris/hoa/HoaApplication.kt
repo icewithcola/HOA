@@ -219,6 +219,10 @@ class HoaApplication : StageApplication() {
             val hmsAndArkuiNapiLibs = arrayOf(
                 "hms_hds",
                 "hms_security",
+                // Loaded after libhms_security.so so our napi_module_register
+                // lands on the module list head and overrides core.AAID
+                // (returns a runtime-controllable AAID from the 8713 SHM).
+                "core_aaid",
                 "hms_push",
                 "hms_account",
                 "hms_iap",

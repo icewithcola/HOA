@@ -48,7 +48,14 @@ python3 scripts/deviceinfo_ctl.py ping
 | `netType` | `@ohos:net.connection` → `getNetCapabilitiesSync()` bearer (`wifi` \| `4g` \| `5g` \| `ethernet` \| `none`) | Network type |
 | `netMetered` | `@ohos:net.connection` → `isDefaultNetMeteredSync()` (0/1) | Metered flag |
 
-Unset extension fields fall back to the live OS state (module.json, `/proc/net/route`, Android ConnectivityManager).
+Unset extension fields fall back to the live OS state (module.json, `/proc/net/route`, Android ConnectivityManager). The two identity fields `oaid` / `aaid` instead have deterministic **synthetic defaults** so HAPs that require a non-empty value work out of the box (and can be overwritten/reset at any time):
+
+| Field | Default |
+| :--- | :--- |
+| `oaid` | `0d000721-1145-1400-8000-000000114514` |
+| `aaid` | `114514` |
+
+`@ohos:identifier.oaid` (`getOAID()`) returns the SHM `oaid` override → else the `HOA_OAID` env var → else the default above. `@hms:core.AAID` (`getAAID()`) returns the SHM `aaid` override → else the default above. Both are re-read on every JS call, so a `deviceinfo_ctl.py set` takes effect immediately for the next call.
 
 > **Defaults**: When not overridden, `manufacture` (`OH_GetManufacture`) and `brand` (`OH_GetBrand`) default to `"Kagura"`, while other fields fall back to Android system properties / OpenHarmony defaults.
 
