@@ -27,8 +27,8 @@ static void *(*real_calloc)(size_t, size_t) = NULL;
 
 #ifdef MALLOC_CANARY_DEBUG
 
-#define CANARY_FRONT_MAGIC 0xCAFEF00DDEADBEEFULL
-#define CANARY_TAIL_MAGIC  0x8BADF00D5CAFFEEDULL
+#define CANARY_FRONT_MAGIC 0xFDCBDDEDCBCC0721ULL
+#define CANARY_TAIL_MAGIC  0x1145FFCBDDEDCBCCULL
 
 // Forward declare real_malloc_usable_size (resolved in __malloc_bridge_init)
 static size_t (*real_malloc_usable_size)(const void *) = NULL;
@@ -708,6 +708,27 @@ void *malloc(size_t n)
     return p;
 }
 
+static void log_misaligned_free_frame(void *p, int frame, void *pc)
+{
+    unsigned long alignment = (unsigned long)((uintptr_t)p & 0xf);
+    Dl_info info;
+    if (dladdr(pc, &info) && info.dli_fbase) {
+        unsigned long module_offset = (unsigned long)((uintptr_t)pc - (uintptr_t)info.dli_fbase);
+        const char *module = info.dli_fname ? info.dli_fname : "<unknown>";
+        if (info.dli_sname && info.dli_saddr) {
+            BRIDGE_LOG("free(%p) MISALIGNED (mod16=%lu) #%02d pc=%p %s+0x%lx (%s+0x%lx)",
+                       p, alignment, frame, pc, module, module_offset,
+                       info.dli_sname, (unsigned long)((uintptr_t)pc - (uintptr_t)info.dli_saddr));
+        } else {
+            BRIDGE_LOG("free(%p) MISALIGNED (mod16=%lu) #%02d pc=%p %s+0x%lx",
+                       p, alignment, frame, pc, module, module_offset);
+        }
+    } else {
+        BRIDGE_LOG("free(%p) MISALIGNED (mod16=%lu) #%02d pc=%p <unknown>",
+                   p, alignment, frame, pc);
+    }
+}
+
 void free(void *p)
 {
     hoa_abrt_recheck();
@@ -718,22 +739,20 @@ void free(void *p)
      * from before handing it to bionic.
      */
     if (p && (((uintptr_t)p) & 0xf) != 0) {
+        BRIDGE_LOG("bad free! -->");
         // Some producers legitimately return 8-byte-aligned blocks; do not
         // abort ourselves, just make the caller visible in logcat.
-        void *bt[16];
-        int n = backtrace(bt, 16);
         BRIDGE_LOG("free(%p) MISALIGNED (mod16=%lu) caller trace:", p,
                    (unsigned long)((uintptr_t)p & 0xf));
-        for (int k = 1; k < n && k < 10; k++) {
-            Dl_info info;
-            if (dladdr(bt[k], &info) && info.dli_sname) {
-                BRIDGE_LOG("  #%02d %p %s (%s+0x%lx)", k, bt[k], info.dli_sname,
-                           info.dli_fname ? info.dli_fname : "",
-                           (unsigned long)bt[k] - (unsigned long)info.dli_saddr);
-            } else {
-                BRIDGE_LOG("  #%02d %p", k, bt[k]);
-            }
+        // The direct caller is available even when unwinding a stripped HAP fails.
+        void *caller = __builtin_extract_return_addr(__builtin_return_address(0));
+        log_misaligned_free_frame(p, 0, caller);
+        void *bt[16];
+        int n = backtrace(bt, 16);
+        for (int k = 1; k < n; k++) {
+            log_misaligned_free_frame(p, k, bt[k]);
         }
+        BRIDGE_LOG("<--");
     }
 
     uintptr_t s;
