@@ -21,9 +21,8 @@
  *   4. branches to the relocated prologue, which replays the 4 stolen
  *      instructions and then jumps to (target + 16)
  *
- * The trampoline body is emitted as raw A64 words (see HOOK_TRAMP_BYTES) so
- * the build does not need an assembler for it; the two literal words at the
- * end are patched per-hook to point at the hook context and the logger.
+ * The trampoline is assembled into a position-independent template. Each
+ * hook gets a copy with its own context, logger and resume address literals.
  *
  * Scope
  * -----
@@ -62,75 +61,13 @@
 #define HOOK_DEFAULT_FILE "/data/user/0/app.hackeris.hoa/files/hoa_hooks.txt"
 
 /*
- * Emitted trampoline.  Word 0..12: A64 instructions (see the .s source in
- * the design notes); word 14 = ctx pointer, word 15 = logger pointer, word 16
- * = relocated-prologue address.  Each hook gets its own copy so the literal
- * slots are private.
- *
- * Layout (bytes, aarch64 LE words):
- *   0x00 sub  sp, sp, #208
- *   0x04 stp  x0, x1, [sp, #0]
- *   0x0c stp  x2, x3, [sp, #16]
- *   0x14 stp  x4, x5, [sp, #32]
- *   0x1c stp  x6, x7, [sp, #48]
- *   0x24 stp  q0, q1, [sp, #64]
- *   0x2c stp  q2, q3, [sp, #96]
- *   0x34 stp  q4, q5, [sp, #128]
- *   0x3c stp  q6, q7, [sp, #160]
- *   0x44 stp  x29, x30, [sp, #192]
- *   0x4c ldr  x0, <ctx>
- *   0x50 mov  x1, sp
- *   0x54 ldr  x16, <logger>
- *   0x58 blr  x16
- *   0x5c ldp  x29, x30, [sp, #192]
- *   0x64 ldp  q6, q7, [sp, #160]
- *   0x6c ldp  q4, q5, [sp, #128]
- *   0x74 ldp  q2, q3, [sp, #96]
- *   0x7c ldp  q0, q1, [sp, #64]
- *   0x84 ldp  x6, x7, [sp, #48]
- *   0x8c ldp  x4, x5, [sp, #32]
- *   0x94 ldp  x2, x3, [sp, #16]
- *   0x9c ldp  x0, x1, [sp, #0]
- *   0xa4 add  sp, sp, #208
- *   0xa8 ldr  x16, <resume>
- *   0xac br   x16
+ * Copy this template to executable memory for each hook. The assembler
+ * resolves the PC-relative loads to local labels, so they remain valid
+ * after copying the entire template.
  */
-static const uint32_t kTrampWords[] = {
-    0xd10343ffu, /* sub  sp, sp, #0xd0          */
-    0xa90007e0u, /* stp  x0, x1, [sp]           */
-    0xa9010fe2u, /* stp  x2, x3, [sp, #16]      */
-    0xa90217e4u, /* stp  x4, x5, [sp, #32]      */
-    0xa9031fe6u, /* stp  x6, x7, [sp, #48]      */
-    0xad0207e0u, /* stp  q0, q1, [sp, #64]      */
-    0xad030fe2u, /* stp  q2, q3, [sp, #96]      */
-    0xad0417e4u, /* stp  q4, q5, [sp, #128]     */
-    0xad051fe6u, /* stp  q6, q7, [sp, #160]     */
-    0xa90c7bfdu, /* stp  x29, x30, [sp, #192]   */
-    0x58000200u, /* ldr  x0, 0x68               */
-    0x910003e1u, /* mov  x1, sp                 */
-    0x58000210u, /* ldr  x16, 0x70              */
-    0xd63f0200u, /* blr  x16                    */
-    0xa94c7bfdu, /* ldp  x29, x30, [sp, #192]   */
-    0xad451fe6u, /* ldp  q6, q7, [sp, #160]     */
-    0xad4417e4u, /* ldp  q4, q5, [sp, #128]     */
-    0xad430fe2u, /* ldp  q2, q3, [sp, #96]      */
-    0xad4207e0u, /* ldp  q0, q1, [sp, #64]      */
-    0xa9431fe6u, /* ldp  x6, x7, [sp, #48]      */
-    0xa94217e4u, /* ldp  x4, x5, [sp, #32]      */
-    0xa9410fe2u, /* ldp  x2, x3, [sp, #16]      */
-    0xa94007e0u, /* ldp  x0, x1, [sp]           */
-    0x910343ffu, /* add  sp, sp, #0xd0          */
-    0x580000d0u, /* ldr  x16, 0x78              */
-    0xd61f0200u, /* br   x16                    */
-    /* literal slots: ctx @ +0x68, logger @ +0x70, resume @ +0x78.
-     * Each is a 64-bit pointer = 2 words, so the table must be 32 words. */
-    0x00000000u, 0x00000000u, /* +0x68 ctx    */
-    0x00000000u, 0x00000000u, /* +0x70 logger */
-    0x00000000u, 0x00000000u, /* +0x78 resume */
-};
-
-#define TRAMP_BYTES       (sizeof(kTrampWords))
-_Static_assert(sizeof(kTrampWords) == 0x80, "trampoline literal layout");
+extern const unsigned char hoa_tramp_start[] __attribute__((visibility("hidden")));
+extern const unsigned char hoa_tramp_literals[] __attribute__((visibility("hidden")));
+extern const unsigned char hoa_tramp_end[] __attribute__((visibility("hidden")));
 
 /* One live hook. */
 struct hoa_hook {
@@ -149,24 +86,22 @@ static pthread_mutex_t g_hook_mu = PTHREAD_MUTEX_INITIALIZER;
 
 /* ── instruction helpers ─────────────────────────────────────────────── */
 
+/* Assemble representative encodings with zero operands for the decoder,
+ * plus the two instructions used by the absolute branch stub. */
+extern __attribute__((visibility("hidden"))) const uint32_t
+    hoa_opcode_adr, hoa_opcode_ldr, hoa_opcode_b,
+    hoa_opcode_b_cond, hoa_opcode_cbz, hoa_opcode_tbz;
+extern const uint32_t hoa_absolute_branch[2] __attribute__((visibility("hidden")));
+
 static int insn_is_pc_relative(uint32_t w)
 {
-    uint32_t op = w & 0x7f000000u;
-    if ((w & 0xff000000u) == 0x54000000u) /* b.cond */
-        return 1;
-    switch (op) {
-    case 0x18000000u: /* ldr literal */
-    case 0x90000000u: /* adrp */
-    case 0x10000000u: /* adr */
-    case 0x14000000u: /* b */
-    case 0x94000000u: /* bl */
-    case 0x34000000u: /* cbz */
-    case 0x35000000u: /* cbnz */
-    case 0x36000000u: /* tbz */
-    case 0x37000000u: /* tbnz */
-        return 1;
-    }
-    return 0;
+    /* Match A64 instruction classes, masking out their operand bits. */
+    return (w & 0x1f000000u) == hoa_opcode_adr ||    /* ADR, ADRP */
+           (w & 0x3b000000u) == hoa_opcode_ldr ||    /* LDR/LDRSW/PRFM literal */
+           (w & 0x7c000000u) == hoa_opcode_b ||      /* B, BL */
+           (w & 0xff000000u) == hoa_opcode_b_cond || /* B.cond, BC.cond */
+           (w & 0x7e000000u) == hoa_opcode_cbz ||    /* CBZ, CBNZ */
+           (w & 0x7e000000u) == hoa_opcode_tbz;      /* TBZ, TBNZ */
 }
 
 /* Absolute branch from `from` to `to` as `b` if in range, else 4 insns. */
@@ -175,13 +110,12 @@ static int emit_branch_or_stub(uint32_t *dst, uintptr_t dst_addr,
 {
     int64_t delta = (int64_t)to - (int64_t)dst_addr;
     if ((delta & 3) == 0 && delta >= -(1 << 27) && delta < (1 << 27)) {
-        dst[0] = 0x14000000u | (uint32_t)((delta >> 2) & 0x03ffffffu);
+        dst[0] = hoa_opcode_b | (uint32_t)((delta >> 2) & 0x03ffffffu);
         *words_used = 1;
         return 0;
     }
     /* ldr x16, #8 ; br x16 ; .quad to */
-    dst[0] = 0x58000050u; /* ldr x16, 0x8 */
-    dst[1] = 0xd61f0200u; /* br x16 */
+    memcpy(dst, hoa_absolute_branch, sizeof(hoa_absolute_branch));
     memcpy(&dst[2], &to, sizeof(to));
     *words_used = 4;
     return 0;
@@ -288,7 +222,7 @@ void hoa_hook_logger(struct hoa_hook *h, uintptr_t *regs)
     log_object("x0", (uintptr_t)regs[0]);
     log_object("x1", (uintptr_t)regs[1]);
     log_object("x2", (uintptr_t)regs[2]);
-    /* trampoline stores x29/x30 at sp+192/sp+200 (see kTrampWords). */
+    /* The trampoline stores x29/x30 at sp+192/sp+200. */
     uintptr_t *pair = (uintptr_t *)((char *)regs + 192);
     HOOK_LOG(ANDROID_LOG_INFO, "  fp=%p lr=%p sp=%p",
              (void *)pair[0], (void *)pair[1], (void *)regs);
@@ -498,11 +432,12 @@ int hoa_hook_install(const char *so_basename, const char *sym,
 
     /* trampoline copy at +0 */
     uint32_t *tramp = code;
-    memcpy(tramp, kTrampWords, sizeof(kTrampWords));
+    size_t tramp_bytes = (uintptr_t)hoa_tramp_end - (uintptr_t)hoa_tramp_start;
+    memcpy(tramp, hoa_tramp_start, tramp_bytes);
 
     /* relocated prologue immediately after the trampoline (16 bytes),
      * then a branch back to target+16. */
-    uint32_t *reloc = tramp + (sizeof(kTrampWords) / sizeof(uint32_t));
+    uint32_t *reloc = (uint32_t *)((char *)tramp + tramp_bytes);
     memcpy(reloc, stolen, sizeof(stolen));
     int used = 0;
     emit_branch_or_stub(reloc + 4,
@@ -519,12 +454,12 @@ int hoa_hook_install(const char *so_basename, const char *sym,
     h->tramp = tramp;
     h->reloc = reloc;
 
-    /* fill literal words: ctx at +0x68, logger at +0x70, resume at +0x78 */
-    uintptr_t logger = (uintptr_t)&hoa_hook_logger;
-    memcpy((char *)tramp + 0x68, &h, sizeof(uintptr_t));
-    memcpy((char *)tramp + 0x70, &logger, sizeof(uintptr_t));
-    uintptr_t resume = (uintptr_t)reloc;
-    memcpy((char *)tramp + 0x78, &resume, sizeof(uintptr_t));
+    /* Fill the pointer literals in the same order as the template. */
+    const uintptr_t literals[] = {
+        (uintptr_t)h, (uintptr_t)&hoa_hook_logger, (uintptr_t)reloc,
+    };
+    size_t literal_offset = (uintptr_t)hoa_tramp_literals - (uintptr_t)hoa_tramp_start;
+    memcpy((char *)tramp + literal_offset, literals, sizeof(literals));
 
     /* patch the entry: b trampoline (always in range within 128MB? use stub) */
     uint32_t patch[4];
