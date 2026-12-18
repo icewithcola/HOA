@@ -15,7 +15,7 @@
 | APK C++ 层 | 仅 3 个 stub `.so`（`ace_napi.z` / `hilog_ndk.z` / `ohaudio`） | **`app/CMakeLists.txt` 构建 ~50+ 目标**：`ohos_compat`（[`scripts/gen_ohos_compat.py`](../scripts/gen_ohos_compat.py) 生成 trampoline + 本地实现）+ 17 个空 SONAME stub + 12 个纯 C NAPI shim + `hoa_platform_bridge` 与 11 个 Kotlin JSON-RPC NAPI shim + `ohaudio`/`rawfile.z`/`bundle_ndk.z`/`ohsensor`/`ohvibrator.z`/`native_window`/`native_image`/`native_drawing`/`native_display_manager`/`pixelmap_ndk.z`/`ohcrypto`/`ffrt.z`/`jsvm`/`avplayer`/`hoa_debug` 等 |
 | STL 配置 | `ANDROID_STL=c++_shared` | [`app/build.gradle.kts`](../app/build.gradle.kts) 使用 `-DANDROID_STL=c++_static` |
 | 进程槽位 | 5 个槽位 | [`ProcessSlotManager.kt`](../app/src/main/java/app/hackeris/hoa/ProcessSlotManager.kt) 中 `MAX_SLOTS = 10`（`:hap0`–`:hap9`） |
-| 控制与调试通道 | 仅 HDC (`8710`) | `8710` HDC、`8711` 传感器/振动/HiLog 隐私开关、`8712` HAP 生命周期、`8713` DeviceInfo SHM、`8714` ArkUI 树与截图 |
+| 控制与调试通道 | 仅 HDC (`8710`) | `8710` HDC、`8711` Ktor REST（传感器、振动、HiLog、HAP、DeviceInfo、ArkUI 树与截图） |
 | 单测体系 | 无专门说明 | Kotlin 单测 [`app/src/test/java/`](../app/src/test/java/) + Host C 单测 [`app/src/test/cpp/`](../app/src/test/cpp/) |
 
 **Code-First 原则**：`agents/` 用来解释「**为什么这样设计**」「**OHOS / ArkUI-X 内部调用链是什么**」「**有哪些踩坑经验**」；具体的函数签名、行号、CMake 目标和开关状态，一律用搜索/读源码确认当前仓库实现。
@@ -110,11 +110,11 @@
 - **HAP 解析、资源索引与安装**：`hap/`（`HapBundleLoader`、`HapInstaller`、ELF patch 调度）
 - **多进程槽位调度**：`ProcessSlotManager.kt`（10 槽位 `:hap0`–`:hap9`，`HoaAbilityActivity0`–`9`）
 - **HDC Daemon (`8710`)**：`hdc/`（支持 DevEco Studio 直接识别与 `bm install`/`shell`/`file send`）
-- **运行时控制与调试服务 (`8711`–`8714`)**：
+- **运行时控制与调试服务 (Ktor REST，默认 `8711`)**：
   - `8711`: `control/` + `sensor/` + `vibrator/` + `logging/` → 协议见 [`docs/control-protocol.md`](../docs/control-protocol.md)
-  - `8712`: `control/`（HAP 安装/启停/槽位管理）→ 协议见 [`.agents/skills/hoa-hap-control/references/protocol.md`](../.agents/skills/hoa-hap-control/references/protocol.md)
-  - `8713`: `deviceinfo/`（SHM 动态覆写 DeviceInfo）→ 见 [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](../.agents/skills/hoa-deviceinfo-control/SKILL.md)
-  - `8714`: `debug/` + `hoa_debug_bridge.cpp`（ArkUI `FrameNode` 树与 `PixelCopy` 截图）→ 协议见 [`docs/debug-control-protocol.md`](../docs/debug-control-protocol.md)
+  - `8711`: `control/`（HAP 安装/启停/槽位管理）→ 协议见 [`.agents/skills/hoa-hap-control/references/protocol.md`](../.agents/skills/hoa-hap-control/references/protocol.md)
+  - `8711`: `deviceinfo/`（SHM 动态覆写 DeviceInfo）→ 见 [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](../.agents/skills/hoa-deviceinfo-control/SKILL.md)
+  - `8711`: `debug/` + `hoa_debug_bridge.cpp`（ArkUI `FrameNode` 树与 `PixelCopy` 截图）→ 协议见 [`docs/debug-control-protocol.md`](../docs/debug-control-protocol.md)
 
 ---
 
@@ -124,12 +124,12 @@
 2. **仅修改 `libb.so`**：`bash app/src/main/cpp/build_musl_bridge.sh && ./gradlew assembleDebug`（或快速注入设备已装 APK：`./scripts/quick_libb.sh`）。
 3. **修改 APK Java/Kotlin 或 CMake C/C++**：`./gradlew assembleDebug && adb install -r app/build/outputs/apk/debug/app-debug.apk`。
 4. **实机自动化验证优先使用 `.agents/skills/`**：
-   - 上传/安装/启动/重启用 **`hoa-hap-control`**（8712，`scripts/hap_ctl.py`），或用 `DevTestActivity`：
+   - 上传/安装/启动/重启用 **`hoa-hap-control`**（8711，`scripts/hap_ctl.py`），或用 `DevTestActivity`：
      `adb shell am force-stop app.hackeris.hoa && adb shell am start -n app.hackeris.hoa/.DevTestActivity -e installHapPath /data/local/tmp/xxx.hap --ez autoLaunch true`
-   - 查 UI 树与截图用 **`hoa-debug-control`**（8714，`scripts/debug_ctl.py`）——**ArkUI 内容在 SurfaceView 内渲染，标准 `uiautomator dump` 看不到内部组件，必须用 8714**。
+   - 查 UI 树与截图用 **`hoa-debug-control`**（8711，`scripts/debug_ctl.py`）——**ArkUI 内容在 SurfaceView 内渲染，标准 `uiautomator dump` 看不到内部组件，请使用 debug_ctl.py**。
    - 查隐私 HiLog / 模拟传感器 / 查振动用 **`hoa-control`**（8711，`scripts/log_ctl.py` / `sensor_ctl.py` / `vibrator_ctl.py`）。
   - 观察 HAP 原生 `.so` 函数入口参数 / 排查 native 崩溃与异常值传参用 **`hoa-native-hook`**（adb + `HOA-HOOK`，`scripts/hook_ctl.py`：`set` / `get` / `clear` / `logs` / `resolve`）。
-   - 测不同机型/API 兼容用 **`hoa-deviceinfo-control`**（8713，`scripts/deviceinfo_ctl.py`）。
+   - 测不同机型/API 兼容用 **`hoa-deviceinfo-control`**（8711，`scripts/deviceinfo_ctl.py`）。
 
 ---
 

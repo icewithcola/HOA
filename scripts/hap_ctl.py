@@ -2,12 +2,12 @@
 """
 HOA HAP Control CLI.
 
-Connects to HOA's HapControlServer (default 127.0.0.1:8712) over HTTP to
+Connects to HOA's HoaControlServer (default 127.0.0.1:8711) over HTTP to
 upload/install .hap or .app packages, launch or restart HAP abilities,
 inspect installed HAPs and process slots, stop running HAPs, or uninstall them.
 
 Usage examples:
-  adb forward tcp:8712 tcp:8712
+  adb forward tcp:8711 tcp:8711
   python3 scripts/hap_ctl.py ping
   python3 scripts/hap_ctl.py deploy ./entry-default-signed.hap
   python3 scripts/hap_ctl.py install ./entry-default-signed.hap --launch
@@ -118,7 +118,7 @@ def stream_install_file(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Control HOA HAP installation and lifecycle")
     parser.add_argument("--host", default="127.0.0.1", help="Target host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8712, help="Target port (default: 8712)")
+    parser.add_argument("--port", type=int, default=8711, help="Target port (default: 8711)")
     parser.add_argument("--timeout", type=float, default=120.0, help="Request timeout in seconds (default: 120)")
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -169,7 +169,7 @@ def main() -> int:
 
     try:
         if args.command == "ping":
-            _, resp = request_json(args.host, args.port, args.timeout, "GET", "/ping")
+            _, resp = request_json(args.host, args.port, args.timeout, "GET", "/hap/ping")
         elif args.command == "list":
             _, resp = request_json(args.host, args.port, args.timeout, "GET", "/haps")
         elif args.command == "slots":

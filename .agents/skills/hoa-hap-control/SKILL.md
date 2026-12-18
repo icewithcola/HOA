@@ -2,7 +2,7 @@
 name: hoa-hap-control
 description: >-
   Installs, launches, restarts, inspects, stops, and uninstalls OpenHarmony
-  HAP/APP packages on HOA over TCP/HTTP (default port 8712).
+  HAP/APP packages on HOA over HTTP (default port 8711).
   Use this skill whenever an AI agent needs to upload a .hap or .app file to
   an Android device running HOA, launch or restart a specific HAP ability,
   list installed HAPs or running process slots (:hap0-:hap9), or clean up
@@ -11,24 +11,27 @@ description: >-
 
 # HOA HAP Control
 
-HOA exposes a dual-protocol TCP/HTTP server (`HapControlService`, default port `8712`) that allows AI agents and host tooling to stream `.hap`/`.app` packages directly into `HapInstaller`, launch HAP abilities into process slots (`:hap0`–`:hap9`), inspect running slots, stop running HAP processes, and uninstall packages without manual UI interaction.
+HOA exposes a shared Ktor HTTP server (`HoaControlService`, default port `8711`) that allows AI agents and host tooling to stream `.hap`/`.app` packages directly into `HapInstaller`, launch HAP abilities into process slots (`:hap0`–`:hap9`), inspect running slots, stop running HAP processes, and uninstall packages without manual UI interaction.
 
 ## 1. Prerequisites & Startup
 
-Start `HapControlService` on the Android device (or via HOA's toolbar menu **Start HAP Control** / **启动 HAP 控制**), bring HOA to the foreground once if launching abilities from a background service on Android 10+, forward port `8712` over ADB, and verify connectivity:
+Port 8711 is shared by HAP, debug, DeviceInfo, sensor, vibrator and HiLog controls.
+Stopping or rebinding the service affects every client. Use HTTP REST on a trusted network.
+
+Start `HoaControlService` on the Android device (or via HOA's Settings → **HOA Control**), bring HOA to the foreground once if launching abilities from a background service on Android 10+, forward port `8711` over ADB, and verify connectivity:
 
 ```bash
-# Start HapControlService on port 8712 (optional --ei port <1024..65535>)
+# Start HoaControlService on port 8711 (optional --ei port <1024..65535>)
 adb shell am start-foreground-service \
-  -n app.hackeris.hoa/.control.HapControlService \
-  --ei port 8712
+  -n app.hackeris.hoa/.control.HoaControlService \
+  --ei port 8711
 
 # Recommended on Android 10+: bring HOA to the foreground or grant BAL exemption
-# so HapControlService can launch HoaAbilityActivity windows reliably
+# so HoaControlService can launch HoaAbilityActivity windows reliably
 adb shell am start -n app.hackeris.hoa/.MainActivity
 
 # Forward device port to host
-adb forward tcp:8712 tcp:8712
+adb forward tcp:8711 tcp:8711
 
 # Verify connectivity
 python3 scripts/hap_ctl.py ping
@@ -92,33 +95,33 @@ python3 scripts/hap_ctl.py stop --all
 python3 scripts/hap_ctl.py uninstall com.example.app
 ```
 
-## 3. HTTP REST (`curl`) & Persistent TCP
+## 3. HTTP REST (`curl`)
 
-You can also drive port `8712` directly with `curl` or a persistent TCP socket (useful for non-Python agents):
+You can also drive port `8711` directly with `curl` (useful for non-Python agents):
 
 ```bash
 # Upload + install + launch in one HTTP request
-curl -s -X POST "http://127.0.0.1:8712/install?launch=true" \
-  -H "Content-Type: application/octet-stream" \
+curl -s -X POST "http://127.0.0.1:8711/install?launch=true" \
+  -H "Expect:" -H "Content-Type: application/octet-stream" \
   --data-binary @/path/to/app.hap
 
 # List installed HAPs / inspect slots
-curl -s http://127.0.0.1:8712/haps
-curl -s http://127.0.0.1:8712/slots
+curl -s http://127.0.0.1:8711/haps
+curl -s http://127.0.0.1:8711/slots
 
 # Launch or restart a HAP
-curl -s -X POST http://127.0.0.1:8712/launch \
+curl -s -X POST http://127.0.0.1:8711/launch \
   -H "Content-Type: application/json" \
   -d '{"bundleName": "com.example.app", "forceStop": true}'
 
 # Stop a bundle / stop all / uninstall
-curl -s -X POST http://127.0.0.1:8712/stop \
+curl -s -X POST http://127.0.0.1:8711/stop \
   -H "Content-Type: application/json" \
   -d '{"bundleName": "com.example.app"}'
-curl -s -X DELETE http://127.0.0.1:8712/hap/com.example.app
+curl -s -X DELETE http://127.0.0.1:8711/hap/com.example.app
 ```
 
-For persistent TCP plain-text / JSON-line commands and full JSON schemas, see [protocol.md](./references/protocol.md).
+For full JSON schemas, see [protocol.md](./references/protocol.md).
 
 ## 4. Verification, Troubleshooting & Cleanup
 
@@ -136,11 +139,9 @@ For persistent TCP plain-text / JSON-line commands and full JSON schemas, see [p
 4. **Cleanup after testing**:
    ```bash
    python3 scripts/hap_ctl.py stop --all
-   # Optional: stop HapControlService
-   adb shell am stopservice -n app.hackeris.hoa/.control.HapControlService
    ```
 
 ## Further Reference
 
-- Full wire protocol (HTTP REST endpoints, streaming upload, TCP line/JSON protocol, response schemas, architecture): [protocol.md](./references/protocol.md)
+- Full wire protocol (HTTP REST endpoints, streaming upload, response schemas, architecture): [protocol.md](./references/protocol.md)
 - CLI tool source: [hap_ctl.py](../../../scripts/hap_ctl.py)

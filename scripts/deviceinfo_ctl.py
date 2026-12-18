@@ -2,12 +2,12 @@
 """
 HOA DeviceInfo Control CLI.
 
-Connects to HOA's DeviceInfoControlServer (default 127.0.0.1:8713) over HTTP/JSON
+Connects to HOA's HoaControlServer (default 127.0.0.1:8711) over HTTP/JSON
 to inspect, override, or reset OpenHarmony DeviceInfo (libdeviceinfo_ndk.z.so)
 fields across running HAP processes (:hap0-:hap9).
 
 Usage examples:
-  adb forward tcp:8713 tcp:8713
+  adb forward tcp:8711 tcp:8711
   python3 scripts/deviceinfo_ctl.py ping
   python3 scripts/deviceinfo_ctl.py status
   python3 scripts/deviceinfo_ctl.py get brand
@@ -64,7 +64,7 @@ INT_FIELDS = (
 )
 
 # HOA extension fields (ids 31..38) read by the @ohos NAPI shims so the
-# 8713 controller can drive app identity / signature / network state at
+# 8711 controller can drive app identity / signature / network state at
 # runtime without restarting the HAP.
 EXT_STRING_FIELDS = (
     "bundleAppId",
@@ -183,7 +183,7 @@ def parse_kv_pair(item: str) -> tuple[str, str | int | None]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Control HOA DeviceInfo overrides")
     parser.add_argument("--host", default="127.0.0.1", help="Target host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8713, help="Target port (default: 8713)")
+    parser.add_argument("--port", type=int, default=8711, help="Target port (default: 8711)")
     parser.add_argument("--timeout", type=float, default=5.0, help="HTTP timeout in seconds (default: 5.0)")
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -230,7 +230,7 @@ def main() -> int:
 
     try:
         if args.command == "ping":
-            status, resp = request_json(args.host, args.port, args.timeout, "GET", "/ping")
+            status, resp = request_json(args.host, args.port, args.timeout, "GET", "/deviceinfo/ping")
         elif args.command in ("status", "list"):
             status, resp = request_json(args.host, args.port, args.timeout, "GET", "/status")
         elif args.command == "get":
@@ -277,7 +277,7 @@ def main() -> int:
                 body = {"field": targets[0]}
             else:
                 body = {"fields": targets}
-            status, resp = request_json(args.host, args.port, args.timeout, "POST", "/reset", body)
+            status, resp = request_json(args.host, args.port, args.timeout, "POST", "/deviceinfo/reset", body)
         elif args.command == "preset":
             status, resp = request_json(
                 args.host,

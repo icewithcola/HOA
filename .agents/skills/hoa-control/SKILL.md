@@ -1,7 +1,7 @@
 ---
 name: hoa-control
 description: >-
-  Controls HOA's port-8711 control server over TCP/HTTP: virtual accelerometer / gyroscope /
+  Controls HOA's port-8711 control server over HTTP: virtual accelerometer / gyroscope /
   orientation simulation (scripts/sensor_ctl.py), vibrator event inspection and passthrough switch
   (scripts/vibrator_ctl.py), and HiLog private-argument visibility / show_private_logs
   (scripts/log_ctl.py). Use for sensor-driven HAP testing, vibration debugging, or toggling whether
@@ -11,8 +11,8 @@ description: >-
 
 # HOA Control (port 8711)
 
-HOA exposes one dual-protocol TCP/HTTP server (`SensorControlService` / `SensorControlServer`, default port
-`8711`) that backs three independent control domains. **The port and wire protocol are shared, but each domain
+HOA exposes one Ktor HTTP server (`HoaControlService` / `HoaControlServer`, default port
+`8711`) that serves all HOA controls, including the three covered here. **The port and wire protocol are shared, but each domain
 has its own CLI script** — never use one script's commands for another domain:
 
 | Domain | CLI script | Sections below |
@@ -21,7 +21,7 @@ has its own CLI script** — never use one script's commands for another domain:
 | Vibrator events & passthrough switch | `scripts/vibrator_ctl.py` | §4 |
 | HiLog private argument visibility | `scripts/log_ctl.py` | §5 |
 
-Full wire protocol (TCP plain text, JSON-lines, HTTP endpoints, error schema, SHM architecture):
+Full wire protocol (HTTP endpoints, error schema, SHM architecture):
 [`docs/control-protocol.md`](../../../docs/control-protocol.md).
 
 All three scripts accept `--host` (default `127.0.0.1`) and `--port` (default `8711`) **before** the subcommand and
@@ -29,13 +29,15 @@ share `scripts/control_client.py` for transport only.
 
 ## 1. Prerequisites & Startup
 
-Start the foreground control service on the Android device (or via HOA's toolbar menu **Start Sensor Control** /
-**启动传感器控制**), forward the port over ADB, and verify connectivity:
+Port 8711 is shared by HAP, debug, DeviceInfo, sensor, vibrator and HiLog controls.
+Stopping or rebinding the service affects every client. Use HTTP REST on a trusted network.
+
+Start the foreground control service on the Android device (or via HOA's Settings → **HOA Control**), forward the port over ADB, and verify connectivity:
 
 ```bash
-# Start SensorControlService on port 8711 (optional --ei port <1024..65535>)
+# Start HoaControlService on port 8711 (optional --ei port <1024..65535>)
 adb shell am start-foreground-service \
-  -n app.hackeris.hoa/.sensor.SensorControlService \
+  -n app.hackeris.hoa/.control.HoaControlService \
   --ei port 8711
 
 # Forward device port to host
@@ -139,12 +141,6 @@ curl -s http://127.0.0.1:8711/sensors
 curl -s -X POST http://127.0.0.1:8711/reset
 ```
 
-### Option C: Persistent TCP Line / JSON Stream
-
-For high-frequency injection without per-request HTTP overhead, open one TCP socket to port `8711` and send
-newline-delimited commands (plain text or JSON); see [`docs/control-protocol.md`](../../../docs/control-protocol.md)
-for the full wire specification.
-
 ## 4. Vibrator — Passthrough Inspection & Settings Toggle
 
 HOA records every HAP vibration (`@ohos.vibrator` / `@kit.SensorServiceKit` / `libohvibrator.z.so`) in a
@@ -206,8 +202,7 @@ python3 scripts/log_ctl.py private-logs on
 python3 scripts/log_ctl.py private-logs off
 ```
 
-Check `data.showPrivateLogs` in the response. HTTP/TCP commands (`setting get|set show_private_logs`,
-`GET`/`POST /settings` with `{"showPrivateLogs": true|false}`) are documented in
+Check `data.showPrivateLogs` in the response. HTTP commands (`GET`/`POST /settings` with `{"showPrivateLogs": true|false}`) are documented in
 [`docs/control-protocol.md`](../../../docs/control-protocol.md).
 
 ## 6. Verification & Cleanup
@@ -218,16 +213,14 @@ Check `data.showPrivateLogs` in the response. HTTP/TCP commands (`setting get|se
    ```bash
    adb logcat -d | grep -iE "HOA\.Sensor|SensorControl"
    ```
-3. **Cleanup after testing**: Reset sensors to hardware mode (or stop `SensorControlService`) when finished so physical Android `SensorManager` events resume:
+3. **Cleanup after testing**: Reset sensors to hardware mode when finished so physical Android `SensorManager` events resume:
    ```bash
    python3 scripts/sensor_ctl.py reset all
-   # Optional: stop the control service
-   adb shell am stopservice -n app.hackeris.hoa/.sensor.SensorControlService
    ```
 
 ## Further Reference
 
-- Full wire protocol (plain text TCP, JSON-lines, HTTP endpoints, error schema, SHM architecture):
+- Full wire protocol (HTTP endpoints, error schema, SHM architecture):
   [`docs/control-protocol.md`](../../../docs/control-protocol.md)
 - CLI sources: [sensor_ctl.py](../../../scripts/sensor_ctl.py), [vibrator_ctl.py](../../../scripts/vibrator_ctl.py),
   [log_ctl.py](../../../scripts/log_ctl.py), shared transport [control_client.py](../../../scripts/control_client.py)

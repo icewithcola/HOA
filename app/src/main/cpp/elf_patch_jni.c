@@ -123,7 +123,7 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     }
 
     /* Register HOA's @ohos:bundle.bundleManager shim (signatureInfo driven by
-     * the 8713 DeviceInfo overrides) after libarkui_android.so's statically
+     * the DeviceInfo overrides) after libarkui_android.so's statically
      * registered bundle.bundleManager, so our module lands at the head of
      * NativeModuleManager's list and wins lookup.  Done once per process;
      * patchGot runs from preloadNativeDeps after libarkui_android is loaded. */

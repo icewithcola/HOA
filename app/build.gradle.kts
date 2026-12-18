@@ -129,6 +129,7 @@ android {
 }
 
 dependencies {
+    implementation("io.ktor:ktor-server-cio-jvm:2.3.13")
     implementation(
         fileTree(
             mapOf(

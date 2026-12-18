@@ -15,9 +15,9 @@
 
 | Skill | 端口 | 用途 | 文档 |
 |-------|------|------|------|
-| `hoa-hap-control` | `8712` | 上传/安装/启动/重启/停止/卸载 HAP 及查看 `:hap0`–`:hap9` 槽位 | [`.agents/skills/hoa-hap-control/SKILL.md`](.agents/skills/hoa-hap-control/SKILL.md) |
-| `hoa-debug-control` | `8714` | Dump ArkUI `FrameNode` 组件树与 `PixelCopy` 截图（替代 `uiautomator dump`） | [`.agents/skills/hoa-debug-control/SKILL.md`](.agents/skills/hoa-debug-control/SKILL.md) |
-| `hoa-deviceinfo-control` | `8713` | 通过 SHM 动态覆写/查询/重置 OpenHarmony `DeviceInfo` 字段 | [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](.agents/skills/hoa-deviceinfo-control/SKILL.md) |
+| `hoa-hap-control` | `8711` | 上传/安装/启动/重启/停止/卸载 HAP 及查看 `:hap0`–`:hap9` 槽位 | [`.agents/skills/hoa-hap-control/SKILL.md`](.agents/skills/hoa-hap-control/SKILL.md) |
+| `hoa-debug-control` | `8711` | Dump ArkUI `FrameNode` 组件树与 `PixelCopy` 截图（替代 `uiautomator dump`） | [`.agents/skills/hoa-debug-control/SKILL.md`](.agents/skills/hoa-debug-control/SKILL.md) |
+| `hoa-deviceinfo-control` | `8711` | 通过 SHM 动态覆写/查询/重置 OpenHarmony `DeviceInfo` 字段 | [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](.agents/skills/hoa-deviceinfo-control/SKILL.md) |
 | `hoa-control` | `8711` | 虚拟传感器（加速度/陀螺仪/方向）、振动事件与 HiLog 隐私参数开关 | [`.agents/skills/hoa-control/SKILL.md`](.agents/skills/hoa-control/SKILL.md) |
 | `hoa-native-hook` | —（adb / logcat） | 运行时 inline hook HAP 原生 `.so` 函数入口，观察 AArch64 参数寄存器；控制文件 `files/hoa_hooks.txt`，日志 tag `HOA-HOOK` | [`.agents/skills/hoa-native-hook/SKILL.md`](.agents/skills/hoa-native-hook/SKILL.md) |
 

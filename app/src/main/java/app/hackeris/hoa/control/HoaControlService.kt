@@ -1,4 +1,12 @@
-package app.hackeris.hoa.sensor
+package app.hackeris.hoa.control
+
+import app.hackeris.hoa.debug.AndroidDebugControlBackend
+import app.hackeris.hoa.debug.DebugCommandHandler
+import app.hackeris.hoa.deviceinfo.DeviceInfoCommandHandler
+import app.hackeris.hoa.deviceinfo.DeviceInfoStateStore
+import app.hackeris.hoa.sensor.SensorCommandHandler
+import app.hackeris.hoa.sensor.SensorStateStore
+import app.hackeris.hoa.sensor.SHM_FILE_NAME
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -20,16 +28,13 @@ import app.hackeris.hoa.vibrator.VIBRATOR_STATE_FILE_NAME
 import app.hackeris.hoa.vibrator.VibratorStateStore
 import java.io.File
 
-/**
- * Android Foreground Service hosting [SensorControlServer] so external tools
- * can read/override HOA sensor values and control/inspect vibrator state over TCP/HTTP.
- */
-class SensorControlService : Service() {
+class HoaControlService : Service() {
 
     private var store: SensorStateStore? = null
     private var vibratorStore: VibratorStateStore? = null
-    private var server: SensorControlServer? = null
-    private var currentPort: Int = DEFAULT_SENSOR_PORT
+    private var deviceStore: DeviceInfoStateStore? = null
+    private var server: HoaControlServer? = null
+    private var currentPort: Int = DEFAULT_CONTROL_PORT
 
     override fun onCreate() {
         super.onCreate()
@@ -43,11 +48,11 @@ class SensorControlService : Service() {
             prefs.edit().putInt(KEY_PORT, extraPort).apply()
             extraPort
         } else {
-            prefs.getInt(KEY_PORT, DEFAULT_SENSOR_PORT)
+            prefs.getInt(KEY_PORT, DEFAULT_CONTROL_PORT)
         }
 
-        val targetPort = if (port in 1024..65535) port else DEFAULT_SENSOR_PORT
-        if (server != null && server?.isRunning() == true && currentPort != targetPort) {
+        val targetPort = if (port in 1024..65535) port else DEFAULT_CONTROL_PORT
+        if (server != null && currentPort != targetPort) {
             server?.stop()
             server = null
         }
@@ -61,14 +66,13 @@ class SensorControlService : Service() {
         if (vibratorStore == null) {
             vibratorStore = VibratorStateStore(File(filesDir, VIBRATOR_STATE_FILE_NAME))
         }
-        if (server == null || server?.isRunning() == false) {
-            val activeStore = store!!
-            val activeVibratorStore = vibratorStore!!
-            server = SensorControlServer(
-                store = activeStore,
-                port = currentPort,
-                logger = { msg -> Log.i(TAG, msg) },
-                vibratorStore = activeVibratorStore,
+        if (server == null) {
+            val device = deviceStore ?: DeviceInfoStateStore(
+                File(filesDir, app.hackeris.hoa.deviceinfo.SHM_FILE_NAME)
+            ).also { deviceStore = it }
+            val sensors = SensorCommandHandler(
+                store = store!!,
+                vibratorStore = vibratorStore!!,
                 onVibratorSettingChanged = { enabled ->
                     getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                         .edit()
@@ -83,11 +87,20 @@ class SensorControlService : Service() {
                     sendBroadcast(broadcast)
                 },
                 privateLogSettings = PrivateLogSettings.from(applicationContext)
+            )
+            server = HoaControlServer(
+                sensors, DeviceInfoCommandHandler(device),
+                HapCommandHandler(AndroidHapControlBackend(applicationContext)),
+                DebugCommandHandler(AndroidDebugControlBackend(applicationContext)),
+                File(cacheDir, "hap_control_uploads"), currentPort
             ).also {
                 try {
                     it.start()
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to start SensorControlServer on port $currentPort", e)
+                    Log.e(TAG, "Failed to start HOA control on port $currentPort", e)
+                    it.stop()
+                    stopSelf(startId)
+                    return START_NOT_STICKY
                 }
             }
         }
@@ -98,6 +111,8 @@ class SensorControlService : Service() {
     override fun onDestroy() {
         server?.stop()
         server = null
+        deviceStore?.close()
+        deviceStore = null
         store?.close()
         store = null
         vibratorStore = null
@@ -110,10 +125,10 @@ class SensorControlService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Sensor Control Service",
+                "HOA Control Service",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "External TCP/HTTP control server for HOA virtual sensors"
+                description = "HOA REST API"
                 setShowBadge(false)
             }
             val nm = getSystemService(NotificationManager::class.java)
@@ -131,8 +146,8 @@ class SensorControlService : Service() {
 
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("Sensor Control")
-                .setContentText("Port $currentPort — ${server?.clientCount() ?: 0} clients")
+                .setContentTitle("HOA Control")
+                .setContentText("Port $currentPort — HTTP")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
@@ -140,7 +155,7 @@ class SensorControlService : Service() {
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("Sensor Control")
+                .setContentTitle("HOA Control")
                 .setContentText("Port $currentPort — listening")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pendingIntent)
@@ -155,6 +170,6 @@ class SensorControlService : Service() {
         const val EXTRA_PORT = "port"
         private const val CHANNEL_ID = "hoa_sensor"
         private const val NOTIFICATION_ID = 2002
-        private const val TAG = "HOA.Sensor.Service"
+        private const val TAG = "HOA.Control.Service"
     }
 }

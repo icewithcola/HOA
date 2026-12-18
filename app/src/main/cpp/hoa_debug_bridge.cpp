@@ -1,6 +1,6 @@
 /*
  * hoa_debug_bridge.cpp -- JNI bridge that dumps the live ArkUI component tree
- * of the current HAP page for HOA's Debug Control service (port 8714).
+ * of the current HAP page for HOA's Debug Control service.
  *
  * The ArkUI-X Android runtime links the full ArkUI C API (GetArkUIAnyFullNodeAPI)
  * into libarkui_android.so.  We resolve that entry point with

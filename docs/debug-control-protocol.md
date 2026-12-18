@@ -1,28 +1,12 @@
-# HOA Debug Control Port 8714 — Wire Protocol & Architecture Reference
+# HOA Debug Control Port 8711 — Wire Protocol & Architecture Reference
 
-> Dedicated debug channel for live HAP page inspection: ArkUI component tree
-> dump + PNG screenshot. Skill guide: `.agents/skills/hoa-debug-control/SKILL.md`.
-> Related ports: `8711` sensor/vibrator/settings (`docs/control-protocol.md`),
-> `8712` HAP lifecycle (`.agents/skills/hoa-hap-control/references/protocol.md`),
-> `8713` DeviceInfo (`.agents/skills/hoa-deviceinfo-control/SKILL.md`).
-
-`DebugControlService` hosts `DebugControlServer` on TCP port `8714` by default
-(configurable via intent extra `--ei port <N>` or the Settings → Developer →
-Debug Control switch, valid range `1024..65535`).
-
-Each accepted TCP connection auto-detects its protocol from the first line:
-- Starts with `GET `, `POST `, `PUT `, `DELETE `, or `OPTIONS ` → handled as a
-  single **HTTP/1.1** request/response with CORS headers (`Connection: close`).
-- Anything else → a **persistent newline-delimited TCP session** supporting both
-  plain-text commands and JSON objects until the client disconnects or `quit`.
-
----
+This API shares the Ktor HTTP listener on port 8711. Configure **HOA Control** in Settings.
 
 ## 1. Architecture
 
 ```text
-External client (debug_ctl.py / curl / TCP)
-  → main process  DebugControlService : DebugControlServer (port 8714)
+External client (debug_ctl.py / curl)
+  → main process  HoaControlService : HoaControlServer (port 8711)
   → AndroidDebugControlBackend (resolves target slot)
   → abstract Unix socket "\0hoa_debug_slot<N>"
   → :hapN process  HoaDebugAgent (HoaAbilityActivity)
@@ -53,8 +37,8 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with
 
 | Method & Path | Purpose | Query / Params |
 | :--- | :--- | :--- |
-| `GET /ping` | Health check | — |
-| `GET /slots` (or `/`) | List slots with agent reachability | — |
+| `GET /debug/ping` | Health check | — |
+| `GET /debug/slots` | List slots with agent reachability | — |
 | `GET /tree` | Component tree (enveloped JSON) | `slot`, `maxDepth`/`depth` (1–256, default 64), `includeInvisible`/`all`, `includeAttrs`/`attrs`, `fast` |
 | `GET /tree/raw` | Raw native tree JSON (`root` object) | same as `/tree` |
 | `GET /slot/{N}/tree` | Component tree for a specific slot | same as `/tree` |
@@ -77,42 +61,7 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with
 
 ---
 
-## 3. Persistent TCP Plain-Text Commands
-
-One command per line (`\n` or `\r\n`); each returns one single-line JSON object.
-
-| Command | Description | Example |
-| :--- | :--- | :--- |
-| `ping` | Health check | `ping` |
-| `slots` / `list` | List slots + agent availability | `slots` |
-| `tree [slot] [--depth <n>] [--all] [--attrs] [--fast]` | Dump component tree | `tree 0 --depth 12 --attrs` |
-| `screenshot [slot]` | Screenshot metadata (no pixels) | `screenshot 0` |
-| `help` | List supported text commands | `help` |
-| `quit` / `exit` | Close the connection cleanly | `quit` |
-
-> Over plain TCP the screenshot response carries metadata only; use the HTTP
-> `/screenshot`, `/screenshot/b64`, or JSON `screenshot-b64` command to obtain
-> pixels.
-
----
-
-## 4. Persistent TCP JSON-Line Commands
-
-```json
-{"cmd":"ping"}
-{"cmd":"slots"}
-{"cmd":"tree","slot":0,"maxDepth":16,"includeAttrs":true,"includeInvisible":false,"fast":false}
-{"cmd":"screenshot","slot":0}
-{"cmd":"screenshot-b64","slot":0}
-{"cmd":"quit"}
-```
-
-Aliases: `cmd` accepts `tree|dump|hierarchy`, `screenshot|shot|screencap`,
-`screenshot-b64|shot-b64`, `slots|list`.
-
----
-
-## 5. Response Schemas
+## 3. Response Schemas
 
 ### Tree (`tree` / `GET /tree`)
 
@@ -176,7 +125,7 @@ is hit.
 
 `GET /screenshot/b64` and JSON `screenshot-b64` add `"base64": "<PNG bytes>"`.
 
-### Slots (`slots` / `GET /slots`)
+### Slots (`slots` / `GET /debug/slots`)
 
 `data` is an array of `{slot, state, pid, bundleName, moduleName,
 agentAvailable, foreground}`.

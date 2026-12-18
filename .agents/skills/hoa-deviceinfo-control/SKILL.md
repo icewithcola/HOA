@@ -3,22 +3,25 @@ name: hoa-deviceinfo-control
 description: >-
   Inspects, overrides, and resets OpenHarmony DeviceInfo fields (brand,
   productModel, deviceType, osFullName, sdkApiVersion, etc.) in HOA over
-  HTTP/TCP (default port 8713). Use this skill whenever an AI agent needs to
+  HTTP (default port 8711). Use this skill whenever an AI agent needs to
   spoof or customize device identity, OS version, or API level for a running
   HarmonyOS HAP on HOA without restarting the HAP process.
 ---
 
 # HOA DeviceInfo Control
 
-HOA exposes a dual-protocol HTTP/TCP server (`DeviceInfoControlServer`, default port `8713`) in the main process that writes DeviceInfo overrides into a shared-memory file (`filesDir/hoa_deviceinfo_state.shm`). Running HAP worker processes (`:hap0`–`:hap9`) read these overrides immediately in `libdeviceinfo_ndk.z.so` (`OH_Get*` APIs) without restarting the HAP, falling back to Android system properties / OpenHarmony defaults when a field is not overridden.
+HOA exposes a shared Ktor HTTP server (`HoaControlServer`, default port `8711`) in the main process that writes DeviceInfo overrides into a shared-memory file (`filesDir/hoa_deviceinfo_state.shm`). Running HAP worker processes (`:hap0`–`:hap9`) read these overrides immediately in `libdeviceinfo_ndk.z.so` (`OH_Get*` APIs) without restarting the HAP, falling back to Android system properties / OpenHarmony defaults when a field is not overridden.
 
 ## 1. Prerequisites & Startup
 
-`DeviceInfoControlServer` is started automatically by `HoaApplication` in the main process on `0.0.0.0:8713`. Forward the port over ADB and verify connectivity:
+Port 8711 is shared by HAP, debug, DeviceInfo, sensor, vibrator and HiLog controls.
+Stopping or rebinding the service affects every client. Use HTTP REST on a trusted network.
+
+`HoaControlServer` runs when **HOA Control** is enabled in the main process on `0.0.0.0:8711`. Forward the port over ADB and verify connectivity:
 
 ```bash
 # Forward device port to host
-adb forward tcp:8713 tcp:8713
+adb forward tcp:8711 tcp:8711
 
 # Verify connectivity
 python3 scripts/deviceinfo_ctl.py ping
@@ -35,7 +38,7 @@ python3 scripts/deviceinfo_ctl.py ping
 | **Ext String** | 6 | `bundleAppId`, `bundleFingerprint`, `bundleAppIdentifier`, `oaid`, `aaid`, `netType` |
 | **Ext Int** | 2 | `netHasDefault`, `netMetered` |
 
-**HOA extension fields** (ids 31–38) are read by the `@ohos` NAPI shims so the 8713 controller can drive app identity, bundle signature and network state at runtime without restarting the HAP:
+**HOA extension fields** (ids 31–38) are read by the `@ohos` NAPI shims so the 8711 controller can drive app identity, bundle signature and network state at runtime without restarting the HAP:
 
 | Field | Consumed by | Effect |
 | :--- | :--- | :--- |
@@ -98,37 +101,31 @@ python3 scripts/deviceinfo_ctl.py reset all
 
 ```bash
 # Health check
-curl -s http://127.0.0.1:8713/ping
+curl -s http://127.0.0.1:8711/deviceinfo/ping
 
 # Inspect all fields / single field
-curl -s http://127.0.0.1:8713/status
-curl -s http://127.0.0.1:8713/deviceinfo/brand
+curl -s http://127.0.0.1:8711/status
+curl -s http://127.0.0.1:8711/deviceinfo/brand
 
 # Override multiple fields (POST or PUT to /override or /set; null clears a field)
-curl -s -X POST http://127.0.0.1:8713/override \
+curl -s -X POST http://127.0.0.1:8711/override \
   -H 'Content-Type: application/json' \
   -d '{"brand": "HUAWEI", "productModel": "ALN-AL00", "sdkApiVersion": 14}'
 
 # Override a single field (POST or PUT to /deviceinfo/<field>)
-curl -s -X POST http://127.0.0.1:8713/deviceinfo/brand \
+curl -s -X POST http://127.0.0.1:8711/deviceinfo/brand \
   -H 'Content-Type: application/json' \
   -d '{"value": "HUAWEI"}'
 
 # Reset specific fields or all fields
-curl -s -X POST http://127.0.0.1:8713/reset \
+curl -s -X POST http://127.0.0.1:8711/deviceinfo/reset \
   -H 'Content-Type: application/json' \
   -d '{"field": "brand"}'
-curl -s -X POST http://127.0.0.1:8713/reset \
+curl -s -X POST http://127.0.0.1:8711/deviceinfo/reset \
   -H 'Content-Type: application/json' \
   -d '{"all": true}'
-curl -s -X DELETE http://127.0.0.1:8713/deviceinfo/brand
+curl -s -X DELETE http://127.0.0.1:8711/deviceinfo/brand
 ```
-
-### Option C: Persistent TCP Line / JSON Stream
-
-Port `8713` also accepts newline-delimited TCP commands:
-- Plain text: `ping`, `status`, `get [field]`, `set <field> <value>`, `reset [field|all]`, `quit`
-- JSON-lines: `{"cmd": "ping" | "status" | "get" | "set" | "override" | "reset", ...}`
 
 ## 4. Verification & Cleanup
 

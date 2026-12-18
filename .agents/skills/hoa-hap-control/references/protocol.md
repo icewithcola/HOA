@@ -1,12 +1,6 @@
 # HOA HAP Control Wire Protocol & Architecture Reference
 
-`HapControlServer` listens on TCP port `8712` by default (configurable via `HapControlService` intent extra `--ei port <N>` or `MainActivity` toolbar menu, valid range `1024..65535`).
-
-Each accepted TCP connection auto-detects its protocol from the first line:
-- Starts with `GET `, `POST `, `PUT `, `DELETE `, or `OPTIONS ` -> handled as an **HTTP/1.1** request/response with CORS headers (`Connection: close`).
-- Anything else -> handled as a **persistent newline-delimited TCP session** supporting both plain-text commands and JSON objects until the client disconnects or sends `quit`.
-
----
+This API shares the Ktor HTTP listener on port 8711. Configure **HOA Control** in Settings.
 
 ## 1. HTTP/1.1 REST Endpoints
 
@@ -14,11 +8,11 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with `
 
 | Method & Path | Purpose | Body / Query Parameters |
 | :--- | :--- | :--- |
-| `GET /ping` | Health check | — |
-| `GET /` or `GET /haps` | List all installed HAPs | — |
+| `GET /hap/ping` | Health check | — |
+| `GET /haps` | List all installed HAPs | — |
 | `GET /hap/{bundleName}` | Get info for one bundle (all modules or filtered) | Optional query `?moduleName=...` (alias `module`) |
 | `GET /slots` | Inspect all 10 process slots (`:hap0`–`:hap9`) | — |
-| `POST` or `PUT /install` (binary) | Stream `.hap` or single-HAP `.app` to device and install | Raw binary body (`Content-Type` not `application/json`, e.g. `application/octet-stream`); supports `Content-Length`, `Transfer-Encoding: chunked`, and `Expect: 100-continue` (max 512 MB). Query: `?launch=true&moduleName=...&abilityName=...&forceStop=true` |
+| `POST` or `PUT /install` (binary) | Stream `.hap` or single-HAP `.app` to device and install | Raw binary body (`Content-Type` not `application/json`, e.g. `application/octet-stream`); supports `Content-Length`, `Transfer-Encoding: chunked` (omit `Expect: 100-continue`) (max 512 MB). Query: `?launch=true&moduleName=...&abilityName=...&forceStop=true` |
 | `POST` or `PUT /install` (JSON) or `POST /install/path` | Install a `.hap` or `.app` already on the device | JSON `{"path":"/data/local/tmp/app.hap","launch":true,"moduleName":"...","abilityName":"...","forceStop":true}` or query params (`restart` alias for `forceStop`) |
 | `POST /launch` or `POST /launch/{bundleName}` | Launch an installed HAP ability | JSON `{"bundleName":"...","moduleName":"...","abilityName":"...","forceStop":false}` or query params (`bundle`, `module`, `ability`, `restart` aliases) |
 | `POST /stop` or `POST /stop/{bundleName}` | Stop running HAP slot(s) | Path `{bundleName}`, or JSON/query `{"bundleName":"..."}`, `{"slot":0}`, or `{"all":true}` |
@@ -37,46 +31,6 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with `
 | `413 Payload Too Large` | Binary upload exceeds `512 MB` (`maxUploadBytes`) or JSON exceeds `1 MB` |
 | `503 Service Unavailable` | All 10 process slots (`:hap0`–`:hap9`) are occupied |
 | `500 Internal Server Error` | Unexpected installation or activity launch error |
-
----
-
-## 2. Persistent TCP Plain-Text Commands
-
-Send one command per line (`\n` or `\r\n`). Every command returns one single-line JSON response ending with `\n`. Arguments containing spaces may be wrapped in single or double quotes.
-
-| Command | Description | Example |
-| :--- | :--- | :--- |
-| `ping` | Health check | `ping` |
-| `list` | List all installed HAPs | `list` |
-| `info <bundleName> [moduleName]` | Inspect installed bundle (`get` alias accepted) | `info com.example.app` |
-| `slots` | Inspect all 10 process slots | `slots` |
-| `install <devicePath> [--launch] [--no-stop] [--module <m>] [--ability <a>]` | Install from device path | `install /data/local/tmp/app.hap --launch` |
-| `launch <bundleName> [moduleName] [abilityName] [--restart]` | Launch or restart HAP | `launch com.example.app --restart` |
-| `stop <bundleName\|all>` | Stop all slots for a bundle or all slots | `stop com.example.app` |
-| `stop slot <n>` | Stop a single slot (`0..9`) | `stop slot 0` |
-| `uninstall <bundleName>` | Stop and uninstall bundle | `uninstall com.example.app` |
-| `help` | List supported text commands | `help` |
-| `quit` / `exit` | Close persistent TCP connection cleanly | `quit` |
-
----
-
-## 3. Persistent TCP JSON-Line Commands
-
-Send one compact JSON object per line (`\n`):
-
-```json
-{"cmd":"ping"}
-{"cmd":"list"}
-{"cmd":"info","bundleName":"com.example.app"}
-{"cmd":"slots"}
-{"cmd":"install","path":"/data/local/tmp/app.hap","launch":true,"forceStop":true}
-{"cmd":"launch","bundleName":"com.example.app","moduleName":"entry","abilityName":"EntryAbility","forceStop":true}
-{"cmd":"stop","bundleName":"com.example.app"}
-{"cmd":"stop","slot":0}
-{"cmd":"stop","all":true}
-{"cmd":"uninstall","bundleName":"com.example.app"}
-{"cmd":"quit"}
-```
 
 ---
 
@@ -162,10 +116,10 @@ Send one compact JSON object per line (`\n`):
 ## 5. Architecture
 
 ```text
-Agent / CLI (scripts/hap_ctl.py / curl / TCP)
-  │  port 8712 (HTTP binary stream or JSON/TCP)
+Agent / CLI (scripts/hap_ctl.py / curl )
+  │  port 8711 (HTTP binary stream or JSON)
   ▼
-Main Process: HapControlService -> HapControlServer -> HapCommandHandler
+Main Process: HoaControlService -> HoaControlServer -> HapCommandHandler
   │                                  │
   │  streams .hap/.app to cacheDir   ▼
   └──────────────────────────▶ AndroidHapControlBackend

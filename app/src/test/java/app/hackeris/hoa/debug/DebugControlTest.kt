@@ -1,5 +1,6 @@
 package app.hackeris.hoa.debug
 
+import app.hackeris.hoa.control.TestControlServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -7,12 +8,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.Socket
 import java.net.URL
 import java.nio.file.Files
 import java.util.Base64
@@ -106,16 +103,16 @@ class DebugControlTest {
 
     @Test
     fun httpEndpoints_treeAndScreenshot() {
-        val server = DebugControlServer(backend, port = 0, bindHost = "127.0.0.1")
+        val server = TestControlServer(tempDir, debug = DebugCommandHandler(backend))
         server.start()
         try {
             val port = server.localPort
 
-            val ping = httpGet("http://127.0.0.1:$port/ping")
+            val ping = httpGet("http://127.0.0.1:$port/debug/ping")
             assertEquals(200, ping.first)
             assertTrue(JSONObject(ping.second.toString(Charsets.UTF_8)).getJSONObject("data").getBoolean("pong"))
 
-            val slots = httpGet("http://127.0.0.1:$port/slots")
+            val slots = httpGet("http://127.0.0.1:$port/debug/slots")
             assertEquals(200, slots.first)
             assertEquals(2, JSONObject(slots.second.toString(Charsets.UTF_8)).getJSONArray("data").length())
 
@@ -192,33 +189,11 @@ class DebugControlTest {
     }
 
     @Test
-    fun tcpServer_persistentSessionAndOptions() {
-        val server = DebugControlServer(backend, port = 0, bindHost = "127.0.0.1")
+    fun httpServer_options() {
+        val server = TestControlServer(tempDir, debug = DebugCommandHandler(backend))
         server.start()
         try {
             val port = server.localPort
-            Socket("127.0.0.1", port).use { sock ->
-                val writer = OutputStreamWriter(sock.getOutputStream(), Charsets.UTF_8)
-                val reader = BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8))
-
-                writer.write("ping\n")
-                writer.flush()
-                assertTrue(JSONObject(reader.readLine()).getBoolean("ok"))
-
-                writer.write("""{"cmd":"slots"}""" + "\n")
-                writer.flush()
-                assertEquals(2, JSONObject(reader.readLine()).getJSONArray("data").length())
-
-                writer.write("tree --depth 8\n")
-                writer.flush()
-                val tree = JSONObject(reader.readLine())
-                assertEquals(8, backend.lastOptions.maxDepth)
-
-                writer.write("quit\n")
-                writer.flush()
-                assertTrue(JSONObject(reader.readLine()).getBoolean("ok"))
-            }
-
             val conn = URL("http://127.0.0.1:$port/tree").openConnection() as HttpURLConnection
             conn.requestMethod = "OPTIONS"
             assertEquals(204, conn.responseCode)
@@ -241,7 +216,7 @@ class DebugControlTest {
         return Triple(code, body, contentType)
     }
 
-    private class FakeDebugBackend : DebugControlBackend {
+    internal class FakeDebugBackend : DebugControlBackend {
         val fakePng = byteArrayOf(
             0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02, 0x03
         )

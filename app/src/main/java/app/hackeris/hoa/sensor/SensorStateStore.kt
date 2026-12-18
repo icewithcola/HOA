@@ -9,7 +9,7 @@ import java.nio.channels.FileChannel
 
 /**
  * Lock-free seqlock-protected memory-mapped store shared between the main
- * process (SensorControlServer) and HAP worker processes (:hap0..:hap9).
+ * process (HoaControlServer) and HAP worker processes (:hap0..:hap9).
  *
  * Binary layout matches [app/src/main/cpp/sensors/hoa_sensor_internal.h]:
  *   Header: 64 bytes

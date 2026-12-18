@@ -12,7 +12,6 @@ import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.Socket
 import java.net.URL
@@ -163,13 +162,7 @@ class HapControlTest {
     fun controlServer_binaryUploadAndExpectContinueAndChunked() {
         val uploadDir = File(tempDir, "uploads")
         val smallLimit = 512L * 1024L // 512 KB for fast 413 test
-        val server = HapControlServer(
-            backend = backend,
-            tempDir = uploadDir,
-            port = 0,
-            bindHost = "127.0.0.1",
-            maxUploadBytes = smallLimit
-        )
+        val server = TestControlServer(tempDir, hap = HapCommandHandler(backend), maxUploadBytes = smallLimit)
         server.start()
         try {
             val port = server.localPort
@@ -212,13 +205,12 @@ class HapControlTest {
 
                 val status100 = reader.readLine()
                 assertEquals("HTTP/1.1 100 Continue", status100)
-                val blank100 = reader.readLine()
-                assertEquals("", blank100)
+                // CIO 2.3 sends only the interim status line. Send the body immediately.
 
                 out.write(expectPayload)
                 out.flush()
 
-                val status200 = reader.readLine()
+                val status200 = reader.readLine().ifEmpty { reader.readLine() }
                 assertEquals("HTTP/1.1 200 OK", status200)
                 var bodyLine: String? = null
                 while (true) {
@@ -287,7 +279,7 @@ class HapControlTest {
                 }
                 out.write(req.toByteArray(Charsets.US_ASCII))
                 out.flush()
-                assertEquals("HTTP/1.1 413 Payload Too Large", reader.readLine())
+                assertTrue(reader.readLine().startsWith("HTTP/1.1 413 "))
             }
 
             // 5. Missing Content-Length and not chunked -> 411 Length Required
@@ -311,33 +303,11 @@ class HapControlTest {
     }
 
     @Test
-    fun controlServer_persistentTcpAndConcurrency() {
-        val uploadDir = File(tempDir, "uploads_tcp")
-        val server = HapControlServer(backend, uploadDir, port = 0, bindHost = "127.0.0.1")
+    fun controlServer_httpConcurrency() {
+        val server = TestControlServer(tempDir, hap = HapCommandHandler(backend))
         server.start()
         try {
             val port = server.localPort
-            val fakeHap = File(tempDir, "concurrent.hap").apply { writeBytes("CONCURRENT".toByteArray()) }
-
-            // Persistent TCP session
-            Socket("127.0.0.1", port).use { sock ->
-                val writer = OutputStreamWriter(sock.getOutputStream(), Charsets.UTF_8)
-                val reader = BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8))
-
-                writer.write("ping\n")
-                writer.flush()
-                assertTrue(JSONObject(reader.readLine()).getBoolean("ok"))
-
-                writer.write("""{"cmd":"install","path":"${fakeHap.absolutePath}","launch":true}""" + "\n")
-                writer.flush()
-                val inst = JSONObject(reader.readLine())
-                assertTrue(inst.getBoolean("ok"))
-
-                writer.write("quit\n")
-                writer.flush()
-                assertTrue(JSONObject(reader.readLine()).getBoolean("ok"))
-            }
-
             // Concurrent HTTP requests
             val threads = 4
             val iters = 15
@@ -429,7 +399,7 @@ class HapControlTest {
         assertEquals(10, jsonLogs.getJSONObject("data").getInt("limit"))
     }
 
-    private class FakeHapControlBackend : HapControlBackend {
+    internal class FakeHapControlBackend : HapControlBackend {
         private val installed = LinkedHashMap<String, HapSummary>()
         private val slots = Array(10) { i -> HapSlotInfo(slot = i, state = "free") }
         private var nextPid = 10000

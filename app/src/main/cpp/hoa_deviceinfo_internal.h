@@ -61,7 +61,7 @@ typedef enum {
     HOA_DI_FIRST_API_VERSION = 29,
     HOA_DI_DISTRIBUTION_OS_API_VERSION = 30,
     /* ── HOA extension fields (31..) not exposed via OH_Get* but read by
-     *    the @ohos NAPI shims / JNI bridges: they let the 8713 control
+     *    the @ohos NAPI shims / JNI bridges: they let the HOA control
      *    surface drive app identity, network state and bundle signature
      *    without restarting the HAP. ────────────────────────────────── */
     HOA_DI_BUNDLE_APP_ID = 31,            /* bundleInfo.appId / signatureInfo.appId */

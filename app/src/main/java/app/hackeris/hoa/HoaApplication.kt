@@ -25,9 +25,6 @@ class HoaApplication : StageApplication() {
     @Volatile
     private var cachedProcessName: String? = null
 
-    private var deviceInfoStore: app.hackeris.hoa.deviceinfo.DeviceInfoStateStore? = null
-    private var deviceInfoServer: app.hackeris.hoa.deviceinfo.DeviceInfoControlServer? = null
-
     override fun onCreate() {
         val pid = android.os.Process.myPid()
         val procName = currentProcessName()
@@ -51,8 +48,8 @@ class HoaApplication : StageApplication() {
             initArkUIX(procName)
         } else {
             LogWriter.i(TAG, "Main process — skipping ArkUI-X init; offloading warmup to background")
-            // MainActivity does not need libb.so or DeviceInfoControlServer
-            // synchronously during Application.onCreate(). Offload both off the
+            // MainActivity does not need libb.so
+            // synchronously during Application.onCreate(). Offload it off the
             // critical UI startup path. ElfPatcher.ensureLoaded() guarantees
             // libb.so is loaded if HapInstaller runs before warmup finishes.
             startMainProcessBackgroundWarmup()
@@ -84,7 +81,6 @@ class HoaApplication : StageApplication() {
             } else {
                 LogWriter.e(TAG, "System.loadLibrary(\"b\") — FAILED (main process bg warmup)")
             }
-            startDeviceInfoControlServer()
             BootProfiler.endPhase("main_bg_warmup", ok = libBOk)
             BootProfiler.persistAsync(filesDir)
         }, "hoa-main-warmup").apply {
@@ -221,7 +217,7 @@ class HoaApplication : StageApplication() {
                 "hms_security",
                 // Loaded after libhms_security.so so our napi_module_register
                 // lands on the module list head and overrides core.AAID
-                // (returns a runtime-controllable AAID from the 8713 SHM).
+                // (returns a runtime-controllable AAID from the DeviceInfo SHM).
                 "core_aaid",
                 "hms_push",
                 "hms_account",
@@ -425,24 +421,6 @@ class HoaApplication : StageApplication() {
             ALog.setLoggerLevel(ILogger.LOG_DEBUG)
         } catch (e: Exception) {
             LogWriter.w(TAG, "installAceLogger failed: ${e.message}")
-        }
-    }
-
-    private fun startDeviceInfoControlServer() {
-        try {
-            val store = app.hackeris.hoa.deviceinfo.DeviceInfoStateStore(
-                File(filesDir, app.hackeris.hoa.deviceinfo.SHM_FILE_NAME)
-            )
-            val server = app.hackeris.hoa.deviceinfo.DeviceInfoControlServer(
-                store = store,
-                port = app.hackeris.hoa.deviceinfo.DEFAULT_DEVICEINFO_PORT,
-                logger = { msg -> LogWriter.i(TAG, msg) }
-            )
-            server.start()
-            deviceInfoStore = store
-            deviceInfoServer = server
-        } catch (e: Exception) {
-            LogWriter.e(TAG, "Failed to start DeviceInfoControlServer", e)
         }
     }
 

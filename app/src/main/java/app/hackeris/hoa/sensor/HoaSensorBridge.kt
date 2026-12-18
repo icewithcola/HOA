@@ -13,7 +13,7 @@ import java.io.File
 /**
  * Runs inside each HAP worker process (:hap*) to connect Android's hardware
  * [SensorManager] with `libohsensor.so` (via JNI) and locate the shared memory
- * file written by [SensorControlService].
+ * file written by [HoaControlService].
  */
 object HoaSensorBridge : SensorEventListener {
 

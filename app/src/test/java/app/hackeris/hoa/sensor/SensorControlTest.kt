@@ -1,5 +1,6 @@
 package app.hackeris.hoa.sensor
 
+import app.hackeris.hoa.control.TestControlServer
 import app.hackeris.hoa.logging.PrivateLogSettings
 import org.json.JSONObject
 import org.junit.After
@@ -9,12 +10,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.Socket
 import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -251,36 +248,12 @@ class SensorControlTest {
     }
 
     @Test
-    fun controlServer_liveTcpAndHttpAndConcurrency() {
-        val server = SensorControlServer(store, port = 0, bindHost = "127.0.0.1")
+    fun controlServer_liveHttpAndConcurrency() {
+        val server = TestControlServer(tempDir, sensors = SensorCommandHandler(store))
         server.start()
         try {
             val port = server.localPort
             assertTrue(port > 0)
-
-            // Persistent TCP streaming
-            Socket("127.0.0.1", port).use { sock ->
-                val writer = OutputStreamWriter(sock.getOutputStream(), Charsets.UTF_8)
-                val reader = BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8))
-
-                writer.write("set accel 3.14 2.71 9.81\n")
-                writer.flush()
-                val resp1 = JSONObject(reader.readLine())
-                assertTrue(resp1.getBoolean("ok"))
-
-                writer.write("""{"cmd":"set","sensor":"gyro","x":0.11,"y":0.22,"z":0.33}""" + "\n")
-                writer.flush()
-                val resp2 = JSONObject(reader.readLine())
-                assertTrue(resp2.getBoolean("ok"))
-
-                writer.write("quit\n")
-                writer.flush()
-                val resp3 = JSONObject(reader.readLine())
-                assertTrue(resp3.getBoolean("ok"))
-            }
-
-            assertEquals(3.14f, store.getSnapshot(HoaSensorType.ACCELEROMETER).values[0], 1e-4f)
-            assertEquals(0.33f, store.getSnapshot(HoaSensorType.GYROSCOPE).values[2], 1e-4f)
 
             // HTTP request against same server
             val conn = (URL("http://127.0.0.1:$port/sensor/accel").openConnection() as HttpURLConnection).apply {
@@ -295,7 +268,7 @@ class SensorControlTest {
             conn.disconnect()
             assertEquals(4.5f, store.getSnapshot(HoaSensorType.ACCELEROMETER).values[0], 1e-4f)
 
-            // Concurrent TCP writers
+            // Concurrent HTTP writers
             val threads = 4
             val iters = 25
             val latch = CountDownLatch(threads)
@@ -303,16 +276,12 @@ class SensorControlTest {
             for (t in 0 until threads) {
                 Thread {
                     try {
-                        Socket("127.0.0.1", port).use { s ->
-                            val w = OutputStreamWriter(s.getOutputStream(), Charsets.UTF_8)
-                            val r = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8))
-                            for (i in 0 until iters) {
-                                w.write("set gyro ${t + 0.1f} ${i + 0.2f} 0.9\n")
-                                w.flush()
-                                val line = r.readLine()
-                                assertNotNull(line)
-                                assertTrue(JSONObject(line).getBoolean("ok"))
-                            }
+                        repeat(iters) { i ->
+                            val write = URL("http://127.0.0.1:$port/sensor/gyro").openConnection() as HttpURLConnection
+                            write.doOutput = true
+                            write.outputStream.use { it.write("""{"values":[$t,$i,0.9]}""".toByteArray()) }
+                            assertEquals(200, write.responseCode)
+                            write.inputStream.use { it.readBytes() }
                         }
                     } catch (e: Throwable) {
                         synchronized(errors) { errors.add(e) }

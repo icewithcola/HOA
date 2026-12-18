@@ -1,5 +1,6 @@
 package app.hackeris.hoa.deviceinfo
 
+import app.hackeris.hoa.control.TestControlServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -8,12 +9,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.Socket
 import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -75,14 +72,14 @@ class DeviceInfoControlTest {
     }
 
     @Test
-    fun httpAndTcpServer_roundTrip() {
-        val server = DeviceInfoControlServer(store, port = 0, bindHost = "127.0.0.1")
+    fun httpServer_roundTrip() {
+        val server = TestControlServer(tempDir, device = store)
         server.start()
         try {
             val port = server.localPort
 
             // HTTP GET /ping
-            val pingResp = httpRequest("GET", "http://127.0.0.1:$port/ping", null)
+            val pingResp = httpRequest("GET", "http://127.0.0.1:$port/deviceinfo/ping", null)
             assertEquals(200, pingResp.first)
             assertTrue(JSONObject(pingResp.second).getJSONObject("data").getBoolean("pong"))
 
@@ -103,30 +100,16 @@ class DeviceInfoControlTest {
                 JSONObject(statusResp.second).getJSONObject("data").getJSONObject("overrides").getString("productModel")
             )
 
-            // TCP line protocol
-            Socket("127.0.0.1", port).use { sock ->
-                val writer = OutputStreamWriter(sock.getOutputStream(), Charsets.UTF_8)
-                val reader = BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8))
+            // The sensor reset on this same listener must leave DeviceInfo intact.
+            val base = "http://127.0.0.1:$port"
+            assertEquals(200, httpRequest("POST", "$base/reset", "{}").first)
+            assertTrue(store.getFieldSnapshot(DeviceInfoField.BRAND).overridden)
+            assertEquals(200, httpRequest("POST", "$base/reset/brand", null).first)
+            assertFalse(store.getFieldSnapshot(DeviceInfoField.BRAND).overridden)
+            assertTrue(store.getFieldSnapshot(DeviceInfoField.PRODUCT_MODEL).overridden)
 
-                writer.write("get brand\n")
-                writer.flush()
-                val getBrand = JSONObject(reader.readLine())
-                assertTrue(getBrand.getBoolean("ok"))
-                assertEquals("HUAWEI", getBrand.getJSONObject("data").getString("value"))
-
-                writer.write("reset brand\n")
-                writer.flush()
-                val resetBrand = JSONObject(reader.readLine())
-                assertTrue(resetBrand.getBoolean("ok"))
-                assertEquals(2, resetBrand.getJSONObject("data").getInt("overrideCount"))
-
-                writer.write("quit\n")
-                writer.flush()
-                assertTrue(JSONObject(reader.readLine()).getBoolean("ok"))
-            }
-
-            // HTTP POST /reset (all)
-            val resetAll = httpRequest("POST", "http://127.0.0.1:$port/reset", "{}")
+            // Reset all DeviceInfo overrides.
+            val resetAll = httpRequest("POST", "http://127.0.0.1:$port/deviceinfo/reset", "{}")
             assertEquals(200, resetAll.first)
             assertEquals(0, JSONObject(resetAll.second).getJSONObject("data").getInt("overrideCount"))
         } finally {

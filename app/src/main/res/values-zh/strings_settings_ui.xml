@@ -21,10 +21,8 @@
 
     <string name="settings_service_hdc_title">HDC 调试</string>
     <string name="settings_service_hdc_desc">HarmonyOS 设备调试守护进程</string>
-    <string name="settings_service_sensor_title">传感器控制</string>
-    <string name="settings_service_sensor_desc">TCP/HTTP 传感器与振动状态注入接口</string>
-    <string name="settings_service_hap_control_title">HAP 控制</string>
-    <string name="settings_service_hap_control_desc">TCP/HTTP HAP 安装与启动管理接口</string>
+    <string name="settings_service_sensor_title">HOA 控制</string>
+    <string name="settings_service_sensor_desc">HAP、调试、设备信息、传感器、振动与日志 REST 接口</string>
 
     <string name="settings_service_status_running_fmt">运行中 · %1$d</string>
     <string name="settings_service_status_stopped_fmt">已停止 · %1$d</string>

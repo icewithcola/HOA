@@ -5,15 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import app.hackeris.hoa.control.DEFAULT_HAP_CONTROL_PORT
-import app.hackeris.hoa.control.HapControlService
-import app.hackeris.hoa.debug.DebugControlService
-import app.hackeris.hoa.debug.DEFAULT_DEBUG_PORT
 import app.hackeris.hoa.hdc.DEFAULT_PORT
 import app.hackeris.hoa.hdc.HdcService
 import app.hackeris.hoa.logging.PrivateLogSettings
-import app.hackeris.hoa.sensor.DEFAULT_SENSOR_PORT
-import app.hackeris.hoa.sensor.SensorControlService
+import app.hackeris.hoa.control.DEFAULT_CONTROL_PORT
+import app.hackeris.hoa.control.HoaControlService
 import java.io.IOException
 
 object DevServiceDefaults {
@@ -22,9 +18,7 @@ object DevServiceDefaults {
 
     const val PREFS_NAME = "hoa_prefs"
     const val PREF_HDC_ENABLED = "dev_hdc_enabled"
-    const val PREF_SENSOR_ENABLED = "dev_sensor_control_enabled"
-    const val PREF_HAP_CONTROL_ENABLED = "dev_hap_control_enabled"
-    const val PREF_DEBUG_CONTROL_ENABLED = "dev_debug_control_enabled"
+    const val PREF_CONTROL_ENABLED = "dev_control_enabled"
     const val PREF_PRIVATE_LOGS_INITIALIZED = "dev_private_logs_initialized"
 
     private data class ServiceSpec(
@@ -44,25 +38,11 @@ object DevServiceDefaults {
             extraPortKey = null
         ),
         ServiceSpec(
-            serviceClass = SensorControlService::class.java,
-            enabledKey = PREF_SENSOR_ENABLED,
-            portKey = SensorControlService.KEY_PORT,
-            defaultPort = DEFAULT_SENSOR_PORT,
-            extraPortKey = SensorControlService.EXTRA_PORT
-        ),
-        ServiceSpec(
-            serviceClass = HapControlService::class.java,
-            enabledKey = PREF_HAP_CONTROL_ENABLED,
-            portKey = HapControlService.KEY_PORT,
-            defaultPort = DEFAULT_HAP_CONTROL_PORT,
-            extraPortKey = HapControlService.EXTRA_PORT
-        ),
-        ServiceSpec(
-            serviceClass = DebugControlService::class.java,
-            enabledKey = PREF_DEBUG_CONTROL_ENABLED,
-            portKey = DebugControlService.KEY_PORT,
-            defaultPort = DEFAULT_DEBUG_PORT,
-            extraPortKey = DebugControlService.EXTRA_PORT
+            serviceClass = HoaControlService::class.java,
+            enabledKey = PREF_CONTROL_ENABLED,
+            portKey = HoaControlService.KEY_PORT,
+            defaultPort = DEFAULT_CONTROL_PORT,
+            extraPortKey = HoaControlService.EXTRA_PORT
         )
     )
 
@@ -101,8 +81,14 @@ object DevServiceDefaults {
     }
 
     fun isServiceEnabledByDefault(context: Context, enabledKey: String): Boolean {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(enabledKey, true)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        // Upgrading must not silently re-enable a previously disabled control API.
+        if (enabledKey == PREF_CONTROL_ENABLED && !prefs.contains(enabledKey)) {
+            return prefs.getBoolean("dev_sensor_control_enabled", true) &&
+                prefs.getBoolean("dev_hap_control_enabled", true) &&
+                prefs.getBoolean("dev_debug_control_enabled", true)
+        }
+        return prefs.getBoolean(enabledKey, true)
     }
 
     fun startCompatForegroundService(context: Context, intent: Intent): Boolean {

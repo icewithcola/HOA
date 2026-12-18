@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Cross-process file-backed state store for vibrator passthrough settings
  * and recorded vibration events, shared between the main process
- * (SettingsActivity, SensorControlService) and HAP worker processes (:hap0..:hap9).
+ * (SettingsActivity, HoaControlService) and HAP worker processes (:hap0..:hap9).
  *
  * Uses both a per-canonical-path in-process monitor (to prevent
  * OverlappingFileLockException) and an OS file lock on an adjacent lock file,

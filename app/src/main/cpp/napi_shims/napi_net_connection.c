@@ -87,7 +87,7 @@ static HoaNetState detect_hoa_netstate(void)
     st.metered = 0;
     snprintf(st.iface, sizeof(st.iface), "wlan0");
 
-    /* SHM overrides set through the 8713 DeviceInfoControlServer take
+    /* SHM overrides set through the shared HOA control service take
      * precedence, so `deviceinfo_ctl.py set netHasDefault 0` etc. takes
      * effect on the next JS call without restarting the HAP. */
     int32_t ov = 0;

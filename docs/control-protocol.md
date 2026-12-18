@@ -1,14 +1,25 @@
-# HOA Control Port 8711 — Wire Protocol & Architecture Reference
+# HOA control REST API
 
-> Single port, three domains, three separate CLI scripts: `scripts/sensor_ctl.py` (sensors), `scripts/vibrator_ctl.py` (vibrator), `scripts/log_ctl.py` (HiLog private visibility). Skill guide: `.agents/skills/hoa-control/SKILL.md`.
+One Ktor CIO server handles all six control clients. Enable **HOA Control** in Settings or run the following commands.
 
-`SensorControlServer` listens on TCP port `8711` by default (configurable via `SensorControlService` intent extra `--ei port <N>` or `MainActivity` toolbar menu, valid range `1024..65535`).
+```bash
+adb shell am start-foreground-service -n app.hackeris.hoa/.control.HoaControlService --ei port 8711
+adb forward tcp:8711 tcp:8711
+curl http://127.0.0.1:8711/ping
+```
 
-Each accepted TCP connection auto-detects its protocol from the first line:
-- Starts with `GET `, `POST `, `PUT `, `DELETE `, or `OPTIONS ` -> handled as a single **HTTP/1.1** request/response with CORS headers (`Connection: close`).
-- Anything else -> handled as a **persistent newline-delimited TCP session** supporting both plain-text commands and JSON objects until the client disconnects or sends `quit`.
+The service uses the saved sensor port (default 8711, range 1024–65535). It listens on all interfaces without authentication. Use a trusted network. The separate HDC device bridge retains its own protocol on 8710. Raw command lines and JSON lines are no longer accepted.
 
----
+| Client | Main HTTP routes |
+| --- | --- |
+| [HAP](../.agents/skills/hoa-hap-control/references/protocol.md) | `GET /haps`, `GET /slots`, `POST /install`, `POST /launch`, `POST /stop`, `DELETE /hap/{bundle}` |
+| [Debug](debug-control-protocol.md) | `GET /debug/slots`, `GET /tree`, `GET /screenshot` |
+| [DeviceInfo](../.agents/skills/hoa-deviceinfo-control/SKILL.md) | `GET /status`, `POST /override`, `GET/PUT/DELETE /deviceinfo/{field}`, `POST /deviceinfo/reset` |
+| Sensors | `GET/PUT /sensors`, `POST /reset` |
+| Vibration | `GET /vibrator`, `GET/DELETE /vibrator/events`, `GET/PUT /vibrator/setting` |
+| HiLog | `GET/PUT /settings` |
+
+All scripts accept `--host` and `--port` before the subcommand. Use HTTP keep-alive for repeated sensor updates. JSON bodies are limited to 1 MiB. For binary uploads up to 512 MiB, omit `Expect: 100-continue` (curl `-H 'Expect:'`). CIO 2.3 sends only the interim status line, which can stall clients waiting for a blank line.
 
 ## 1. Sensor Identifiers & Modes
 
@@ -27,76 +38,7 @@ Each accepted TCP connection auto-detects its protocol from the first line:
 
 ---
 
-## 2. Persistent TCP Plain-Text Commands
-
-Send one command per line (`\n` or `\r\n`). Every command returns one single-line JSON response ending with `\n`.
-
-| Command | Description | Example |
-| :--- | :--- | :--- |
-| `ping` | Health check | `ping` |
-| `list` | List all sensors and snapshots | `list` |
-| `get [sensor\|all]` | Query one sensor or all | `get accel` |
-| `set <sensor> <x\|alpha> <y\|beta> <z\|gamma> [accuracy]` | Set mock values and enter `mock` mode | `set orientation 90 15 -10 3` |
-| `mode <sensor\|all> <mock\|hardware>` | Switch mode without overwriting values | `mode all hardware` |
-| `reset [sensor\|all]` | Reset values to defaults and switch to `hardware` | `reset accel` |
-| `vibrator status [sinceSeq]` | Get vibrator trigger state & events | `vibrator status 0` |
-| `vibrator events [sinceSeq] [limit]` | List vibrator events | `vibrator events 0 20` |
-| `vibrator clear` | Clear recorded vibrator events | `vibrator clear` |
-| `vibrator setting [on\|off]` | Get or set Settings passthrough switch | `vibrator setting off` |
-| `vibrator on` / `vibrator off` | Turn Settings passthrough on/off | `vibrator off` |
-| `setting get [key]` | Read `vibrator_passthrough`, `show_private_logs`, or both | `setting get show_private_logs` |
-| `setting set <key> <on\|off>` | Update `vibrator_passthrough` or `show_private_logs` | `setting set show_private_logs on` |
-| `help` | List supported text commands | `help` |
-| `quit` / `exit` | Close persistent TCP connection cleanly | `quit` |
-
----
-
-## 3. Persistent TCP JSON-Line Commands
-
-Send one compact JSON object per line (`\n`).
-
-- **Ping / List / Get**:
-  ```json
-  {"cmd":"ping"}
-  {"cmd":"list"}
-  {"cmd":"get","sensor":"accel"}
-  ```
-- **Set single sensor** (accepts `x`/`y`/`z`, `alpha`/`beta`/`gamma`, or `values: [...]`; optional `accuracy` and `timestamp` in ns):
-  ```json
-  {"cmd":"set","sensor":"accel","x":1.5,"y":-2.5,"z":9.8,"accuracy":3,"timestamp":0}
-  {"cmd":"set","sensor":"gyro","values":[0.25,-0.5,0.75]}
-  {"cmd":"set","sensor":"orientation","alpha":90.0,"beta":15.0,"gamma":-10.0}
-  ```
-- **Batch update** (top-level keys or nested `"sensors"` object; optional shared `accuracy` / `timestamp`):
-  ```json
-  {"cmd":"batch","accel":[0.0,0.0,9.81],"gyro":[0.1,0.0,-0.1],"orientation":[90.0,0.0,0.0]}
-  {"cmd":"batch","sensors":{"accel":{"x":1,"y":2,"z":3},"gyro":[0,0,0],"orientation":{"alpha":90,"beta":15,"gamma":-10}},"accuracy":3}
-  ```
-- **Switch mode / Reset / Quit**:
-  ```json
-  {"cmd":"mode","sensor":"all","mode":"mock"}
-  {"cmd":"reset","sensor":"all"}
-  {"cmd":"quit"}
-  ```
-- **Vibrator status / events / clear / setting**:
-  ```json
-  {"cmd":"vibrator_status","sinceSeq":0,"limit":64}
-  {"cmd":"vibrator_events","sinceSeq":5,"limit":20}
-  {"cmd":"vibrator_clear"}
-  {"cmd":"vibrator_setting"}
-  {"cmd":"vibrator_setting","enabled":false}
-  ```
-- **Settings**:
-  ```json
-  {"cmd":"setting_get","key":"vibrator_passthrough"}
-  {"cmd":"setting_set","key":"vibrator_passthrough","value":true}
-  {"cmd":"setting_get","key":"show_private_logs"}
-  {"cmd":"setting_set","key":"show_private_logs","value":false}
-  ```
-
----
-
-## 4. HTTP/1.1 REST Endpoints
+## 2. HTTP/1.1 REST Endpoints
 
 All endpoints return `Content-Type: application/json; charset=utf-8` with `Access-Control-Allow-Origin: *`.
 
@@ -120,7 +62,7 @@ All endpoints return `Content-Type: application/json; charset=utf-8` with `Acces
 
 ---
 
-## 5. Response Schema
+## 3. Response Schema
 
 Success:
 ```json
@@ -154,13 +96,13 @@ Error:
 
 ---
 
-## 6. Cross-Process Delivery Architecture
+## 4. Cross-Process Delivery Architecture
 
 ```text
-External Client (sensor_ctl.py / vibrator_ctl.py / log_ctl.py / curl / TCP)
+External Client (sensor_ctl.py / vibrator_ctl.py / log_ctl.py / curl)
   │  port 8711
   ▼
-Main Process: SensorControlService -> SensorControlServer -> SensorStateStore
+Main Process: HoaControlService -> HoaControlServer -> SensorStateStore
   │  mmap (4160 bytes, seqlock, little-endian)
   ▼
 filesDir/hoa_sensor_state.shm

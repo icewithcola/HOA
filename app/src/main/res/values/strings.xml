@@ -105,32 +105,12 @@
     <string name="dialog_hdc_port_msg">Enter the TCP port for HDC daemon (1024–65535)</string>
     <string name="toast_hdc_invalid_port">Invalid port (1024–65535)</string>
 
-    <!-- Sensor control -->
-    <string name="menu_sensor_control_start">Start Sensor Control</string>
-    <string name="menu_sensor_control_stop">Stop Sensor Control</string>
-    <string name="toast_sensor_started">Sensor control listening on port %1$d</string>
-    <string name="toast_sensor_stopped">Sensor control stopped</string>
-    <string name="dialog_sensor_port_title">Sensor Control Port</string>
-    <string name="dialog_sensor_port_msg">Enter the TCP/HTTP port for external sensor injection (1024–65535)</string>
+    <!-- HOA control -->
+    <string name="toast_sensor_started">HOA control listening on port %1$d</string>
+    <string name="toast_sensor_stopped">HOA control stopped</string>
+    <string name="dialog_sensor_port_title">HOA Control Port</string>
+    <string name="dialog_sensor_port_msg">Enter the HOA REST API port (1024–65535)</string>
     <string name="toast_sensor_invalid_port">Invalid port (1024–65535)</string>
-
-    <!-- HAP control -->
-    <string name="menu_hap_control_start">Start HAP Control</string>
-    <string name="menu_hap_control_stop">Stop HAP Control</string>
-    <string name="toast_hap_control_started">HAP control listening on port %1$d</string>
-    <string name="toast_hap_control_stopped">HAP control stopped</string>
-    <string name="dialog_hap_control_port_title">HAP Control Port</string>
-    <string name="dialog_hap_control_port_msg">Enter the TCP/HTTP port for external HAP installation and launching (1024–65535)</string>
-    <string name="toast_hap_control_invalid_port">Invalid port (1024–65535)</string>
-
-    <!-- Debug control -->
-    <string name="menu_debug_control_start">Start Debug Control</string>
-    <string name="menu_debug_control_stop">Stop Debug Control</string>
-    <string name="toast_debug_control_started">Debug control listening on port %1$d</string>
-    <string name="toast_debug_control_stopped">Debug control stopped</string>
-    <string name="dialog_debug_control_port_title">Debug Control Port</string>
-    <string name="dialog_debug_control_port_msg">Enter the TCP/HTTP port for component tree dump &amp; page screenshot (1024–65535)</string>
-    <string name="toast_debug_control_invalid_port">Invalid port (1024–65535)</string>
 
     <!-- Settings -->
     <string name="menu_settings">Settings</string>

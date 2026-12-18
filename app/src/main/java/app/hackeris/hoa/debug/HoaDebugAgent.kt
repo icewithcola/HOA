@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
  *
  * It listens on an Android abstract-namespace Unix socket
  * (`hoa_debug_slot<N>`, see [agentSocketName]) and answers JSON-line requests
- * from the main-process [app.hackeris.hoa.debug.DebugControlServer]:
+ * from the main-process [app.hackeris.hoa.control.HoaControlServer]:
  *
  *   {"cmd":"info"}       -> slot metadata + agent state
  *   {"cmd":"tree", ...}  -> ArkUI component tree (HoaDebugBridge.nativeDumpTree)
