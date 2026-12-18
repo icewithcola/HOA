@@ -631,6 +631,113 @@ static void hoa_sigabrt_log(int sig, siginfo_t *si, void *ucv)
     syscall(SYS_exit_group, 134);
 }
 
+/* ART's JIT/AOT compiler implements a Java null check as a plain load through
+ * a null base register, so every ordinary NullPointerException raises a real
+ * SIGSEGV whose fault address is a small offset from zero (0x0, 0x8, ...) and
+ * whose PC lies inside a JIT/AOT code range (memfd:jit-cache or a .oat file).
+ * art_sigsegv_fault() in libart.so sees that combination, treats it as an
+ * implicit-null-check, fixes up the ucontext and lets the thread throw a Java
+ * NPE.  Such faults are not process crashes and must never be logged as FATAL
+ * or they bury the genuine ones. */
+
+#include "art_code_range.h"
+
+/* True when `pc` falls in an executable mapping backing ART-generated code
+ * (a JIT code cache or an OAT file).  Ranges are cached in a small fixed
+ * table so the common case is a linear scan with no syscalls; the table is
+ * refreshed whenever `pc` is not found (ART may add JIT code at any time). */
+struct hoa_code_range { uintptr_t start, end; };
+#define HOA_MAX_CODE_RANGES 16
+static struct hoa_code_range g_art_code_ranges[HOA_MAX_CODE_RANGES];
+static int g_art_code_range_count;
+
+static int hoa_is_art_generated_code(uintptr_t pc)
+{
+    int n = __atomic_load_n(&g_art_code_range_count, __ATOMIC_ACQUIRE);
+    for (int i = 0; i < n; i++) {
+        if (pc >= g_art_code_ranges[i].start &&
+            pc < g_art_code_ranges[i].end)
+            return 1;
+    }
+
+    int fd = (int)syscall(SYS_openat, -100, "/proc/self/maps", 0, 0);
+    if (fd < 0)
+        return 0;
+    int found = 0;
+    int count = 0;
+    char buf[4096];
+    long got;
+    while ((got = syscall(SYS_read, fd, buf, sizeof(buf))) > 0) {
+        long off = 0;
+        while (off < got) {
+            long nl = off;
+            while (nl < got && buf[nl] != '\n') nl++;
+            uintptr_t a = 0, b = 0;
+            if (hoa_parse_art_code_line(buf + off, (size_t)(nl - off), &a, &b)) {
+                if (pc >= a && pc < b)
+                    found = 1;
+                if (count < HOA_MAX_CODE_RANGES) {
+                    g_art_code_ranges[count].start = a;
+                    g_art_code_ranges[count].end = b;
+                    count++;
+                }
+            }
+            off = nl + 1;
+        }
+        if (found)
+            break;
+    }
+    syscall(SYS_close, fd);
+    __atomic_store_n(&g_art_code_range_count, count, __ATOMIC_RELEASE);
+    return found;
+}
+
+static int hoa_is_art_implicit_null_check(uintptr_t pc, uintptr_t addr)
+{
+    /* The null page plus the small offsets a compiler folds into a single
+     * load ([xN, #8] etc). */
+    if (addr >= 0x1000 || pc < 0x10000)
+        return 0;
+    /* ART recognises its implicit null checks by PC lying inside one of its
+     * generated-code ranges (JIT cache or OAT); a fault anywhere else is a
+     * native fault and must still be reported. */
+    return hoa_is_art_generated_code(pc);
+}
+
+/* Hand the fault to the saved original owner (ART's libsigchain handler) and
+ * return so the kernel re-delivers the signal to it; if there is no saved
+ * handler, re-raise with the default action. */
+static void hoa_chain_to_prev_or_die(int sig, siginfo_t *si, void *ucv)
+{
+    struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
+    if (slot && slot->saved && slot->handler &&
+        (void *)slot->handler != (void *)SIG_DFL &&
+        (void *)slot->handler != (void *)SIG_IGN) {
+        /* Restore the original owner (libsigchain -> ART handler) and
+         * return.  The faulting instruction retries and the kernel
+         * re-delivers the signal to the real handler, which for a JIT
+         * implicit null check rewrites ucontext and resumes.  Calling
+         * that handler directly does NOT work (it needs the kernel's
+         * hand-off); restoring it is enough, and hoa_abrt_recheck()
+         * re-arms us shortly after so genuine crashes are still logged. */
+        struct hoa_k_sigaction prev;
+        memset(&prev, 0, sizeof(prev));
+        prev.handler = (void (*)(int))slot->handler;
+        prev.flags = slot->flags;
+        prev.restorer = slot->restorer;
+        prev.mask = slot->mask;
+        syscall(134 /* SYS_rt_sigaction */, sig, &prev, 0,
+                sizeof(unsigned long));
+        return;
+    }
+    /* No previous handler: pass on the signal the default way. */
+    struct hoa_k_sigaction dfl;
+    memset(&dfl, 0, sizeof(dfl));
+    syscall(134, sig, &dfl, 0, sizeof(unsigned long));
+    syscall(SYS_tgkill, syscall(SYS_getpid), syscall(SYS_gettid), sig);
+    syscall(SYS_exit_group, 128 + sig);
+}
+
 static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
 {
     ucontext_t *uc = (ucontext_t *)ucv;
@@ -639,6 +746,18 @@ static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
     uintptr_t fp = (uintptr_t)uc->uc_mcontext.regs[29];
     uintptr_t sp = (uintptr_t)uc->uc_mcontext.sp;
     uintptr_t addr = si ? (uintptr_t)si->si_addr : 0;
+
+    /* ART implicit null checks (every Java NPE) raise a legitimate SIGSEGV
+     * with si_addr == 0 at `ldr x21, [x21]`.  Hand those straight back to
+     * ART's libsigchain handler without logging: they are not process
+     * crashes and spamming FATAL for them buries real faults. */
+    if (sig == SIGSEGV && hoa_is_art_implicit_null_check(pc, addr)) {
+        struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
+        if (slot && slot->saved && slot->handler) {
+            hoa_chain_to_prev_or_die(sig, si, ucv);
+            return;
+        }
+    }
 
     /* Log once per (sig,pc,addr): a fault that the ArkTS/ART signal chain
      * handles normally re-faults after we hand it back, so don't spam. */
@@ -770,39 +889,9 @@ static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
     }
 
     /* Hand the fault to the original owner (ART's libsigchain handler) by
-     * calling it directly, keeping OUR handler installed so later faults --
-     * including genuine crashes -- are still reported.  For an implicit null
-     * check in JIT code the ART handler fixes up ucontext and returns; for a
-     * real crash it propagates the fault onwards. */
-    {
-        struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
-        if (slot && slot->saved && slot->handler &&
-            (void *)slot->handler != (void *)SIG_DFL &&
-            (void *)slot->handler != (void *)SIG_IGN) {
-            /* Restore the original owner (libsigchain -> ART handler) and
-             * return.  The faulting instruction retries and the kernel
-             * re-delivers the signal to the real handler, which for a JIT
-             * implicit null check rewrites ucontext and resumes.  Calling
-             * that handler directly does NOT work (it needs the kernel's
-             * hand-off); restoring it is enough, and hoa_abrt_recheck()
-             * re-arms us shortly after so genuine crashes are still logged. */
-            struct hoa_k_sigaction prev;
-            memset(&prev, 0, sizeof(prev));
-            prev.handler = (void (*)(int))slot->handler;
-            prev.flags = slot->flags;
-            prev.restorer = slot->restorer;
-            prev.mask = slot->mask;
-            syscall(134 /* SYS_rt_sigaction */, sig, &prev, 0,
-                    sizeof(unsigned long));
-            return;
-        }
-    }
-    /* No previous handler: pass on the signal the default way. */
-    struct hoa_k_sigaction dfl;
-    memset(&dfl, 0, sizeof(dfl));
-    syscall(134, sig, &dfl, 0, sizeof(unsigned long));
-    syscall(SYS_tgkill, syscall(SYS_getpid), syscall(SYS_gettid), sig);
-    syscall(SYS_exit_group, 128 + sig);
+     * restoring it and returning, keeping OUR handler installed so later
+     * faults -- including genuine crashes -- are still reported. */
+    hoa_chain_to_prev_or_die(sig, si, ucv);
 }
 
 __attribute__((constructor(200)))
