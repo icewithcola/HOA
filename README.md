@@ -74,7 +74,9 @@ HOA 基于 ArkUI-X 的 Android 构建体系，将裁剪后的 ArkUI-X 源码直�
 
 本项目采用 Monorepo 结构，`git clone` 即可一次性获取 Android 宿主（`app/`）与裁剪后的 ArkUI-X 引擎（`arkui-x/`），无需安装 `repo` 工具。
 
-构建概览：
+已配置 Docker 构建环境后，直接运行 `./build.sh` 增量构建 Debug APK（参见 [Docker 构建](docs/docker-build.md)）。
+
+首次全量构建：
 
 ```bash
 git clone <HOA_REPO_URL> && cd HOA
