@@ -32,8 +32,11 @@ extern "C" {
 typedef struct HoaGlyphMask {
     int width, height;      /* bitmap size in pixels */
     int left, top;          /* bitmap offset from pen origin (pixels) */
-    int pitch;              /* bytes per row (== width) */
-    const uint8_t *alpha;   /* width * height coverage, owned by cache */
+    int pitch;              /* bytes per row (== width for alpha masks,
+                               == width*4 for color BGRA bitmaps) */
+    const uint8_t *alpha;   /* coverage mask (is_color=false) or premultiplied
+                               BGRA pixels (is_color=true), owned by cache */
+    bool is_color;          /* true for COLR/CBDT color glyphs (emoji) */
     double advanceX;        /* pen advance in pixels */
 } HoaGlyphMask;
 
@@ -49,10 +52,25 @@ void hoa_text_reset(void);
 bool hoa_text_glyph_mask(uint32_t cp, double sizePx, int32_t weight, int32_t slant,
                          HoaGlyphMask *out);
 
+/* Family-aware variants: when `family` names a HAP-registered font (via
+ * OH_Drawing_RegisterFont/FontBuffer) that face is preferred over the
+ * default system faces.  `family` may be NULL. */
+bool hoa_text_glyph_mask_family(uint32_t cp, double sizePx, int32_t weight,
+                                int32_t slant, const char *family,
+                                HoaGlyphMask *out);
+
+/* Real vertical font metrics for the face that would be used for `cp` at
+ * `sizePx` (scaled pixels, not fractions of em).  Returns true when a face
+ * with metrics was found; false leaves the caller's heuristic in place. */
+bool hoa_text_metrics(uint32_t cp, double sizePx, double *ascentOut,
+                      double *descentOut, double *lineHeightOut);
+
 /* Advance width in pixels for `cp` at `sizePx` (from the actual font).  Falls
  * back to 0 when no font could be loaded, letting the caller keep using its
  * heuristic estimate. */
 double hoa_text_advance(uint32_t cp, double sizePx, int32_t weight, int32_t slant);
+double hoa_text_advance_family(uint32_t cp, double sizePx, int32_t weight,
+                               int32_t slant, const char *family);
 
 /*
  * A single positioned glyph relative to the typography paint origin.
@@ -66,6 +84,7 @@ typedef struct HoaTextGlyph {
     int32_t fontWeight;
     int32_t fontStyle;
     uint32_t color;   /* ARGB */
+    const char *fontFamily;  /* requested family (HAP-registered) or NULL */
 } HoaTextGlyph;
 
 /*

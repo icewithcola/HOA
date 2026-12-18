@@ -216,6 +216,23 @@ typedef struct {
     size_t endIndex;
 } HoaLine;
 
+/* One styled byte range of the typography text.  A typography is built from a
+ * sequence of PushTextStyle/AddText/PopTextStyle operations; each AddText run
+ * inherits the style active at that point.  Kuikly (and therefore 微视) emits
+ * one run per inline style span (bold / coloured words / custom font family),
+ * so the style must be recorded per byte range, not once for the whole text. */
+typedef struct {
+    size_t start;          /* byte offset into HoATypography.text */
+    size_t end;
+    double fontSize;
+    int32_t fontWeight;
+    int32_t fontStyle;
+    uint32_t color;
+    double letterSpacing;
+    double wordSpacing;
+    char *fontFamily;      /* first fontFamily requested for this run, or NULL */
+} HoaStyleRun;
+
 typedef struct {
     uint32_t magic;
     bool dirty;
@@ -234,6 +251,9 @@ typedef struct {
     size_t textLen;
     HoATypoStyle *style;
     HoATextStyle *textStyle;   /* active TextStyle pushed when text was added */
+    HoaStyleRun *runs;
+    size_t runCount;
+    size_t runCap;
     /* Snapshot of the text style taken at OH_Drawing_CreateTypography time.
      * Callers (e.g. Kuikly) destroy the OH_Drawing_TextStyle right after
      * creating the typography, so the pointers above may dangle by the time
@@ -247,6 +267,7 @@ typedef struct {
     double snapFontHeight;
     int32_t snapMaxLines;
     int32_t snapTextAlign;
+    char *snapEllipsis;
     bool hasSnap;
     double *indents;
     int32_t indentCount;
@@ -264,6 +285,9 @@ typedef struct {
     int32_t pushedCount;
     HoATextStyle *current;
     HoATextStyle *textStyle;   /* style active when the last AddText ran */
+    HoaStyleRun *runs;
+    size_t runCount;
+    size_t runCap;
     /* Snapshot of the style active at PushTextStyle/AddText time.  Callers
      * (e.g. Kuikly) destroy the OH_Drawing_TextStyle *before* calling
      * OH_Drawing_CreateTypography, so the pointer stored above is already
@@ -369,6 +393,68 @@ static int hoa_valid(const void *p, uint32_t magic)
     return p && *(const uint32_t *)p == magic;
 }
 
+/* Resolve a HoATextStyle (possibly already destroyed? no - caller passes valid)
+ * into a run snapshot. */
+static void hoa_run_from_style(HoaStyleRun *r, size_t start, size_t end,
+                               const HoATextStyle *st)
+{
+    memset(r, 0, sizeof(*r));
+    r->start = start;
+    r->end = end;
+    r->fontSize = 16.0;
+    r->fontWeight = 400;
+    if (st && hoa_valid(st, HOA_TS_MAGIC)) {
+        if (st->fontSize > 0) r->fontSize = st->fontSize;
+        if (st->fontWeight > 0) r->fontWeight = st->fontWeight;
+        r->fontStyle = st->fontStyle;
+        r->color = st->color;
+        if (r->color == 0 && st->fgBrush) {
+            extern uint32_t OH_Drawing_BrushGetColor(const OH_Drawing_Brush *b);
+            uint32_t bc = OH_Drawing_BrushGetColor(st->fgBrush);
+            if (bc != 0) r->color = bc;
+        }
+        r->letterSpacing = st->letterSpacing;
+        r->wordSpacing = st->wordSpacing;
+        if (st->fontFamilyCount > 0 && st->fontFamilies && st->fontFamilies[0]) {
+            r->fontFamily = strdup(st->fontFamilies[0]);
+        }
+    }
+}
+
+static void hoa_runs_append(HoaStyleRun **runs, size_t *count, size_t *cap,
+                            const HoaStyleRun *in)
+{
+    if (!runs || !count || !cap || !in) return;
+    /* Extend the previous run when the style is identical and contiguous. */
+    if (*count > 0) {
+        HoaStyleRun *prev = &(*runs)[*count - 1];
+        bool same_family = (prev->fontFamily == NULL && in->fontFamily == NULL) ||
+            (prev->fontFamily && in->fontFamily &&
+             strcmp(prev->fontFamily, in->fontFamily) == 0);
+        if (prev->end == in->start && same_family &&
+            prev->fontSize == in->fontSize &&
+            prev->fontWeight == in->fontWeight &&
+            prev->fontStyle == in->fontStyle &&
+            prev->color == in->color &&
+            prev->letterSpacing == in->letterSpacing &&
+            prev->wordSpacing == in->wordSpacing) {
+            prev->end = in->end;
+            return;
+        }
+    }
+    if (*count >= *cap) {
+        size_t ncap = *cap ? *cap * 2 : 8;
+        HoaStyleRun *nr = (HoaStyleRun *)realloc(*runs, ncap * sizeof(HoaStyleRun));
+        if (!nr) return;
+        *runs = nr;
+        *cap = ncap;
+    }
+    HoaStyleRun *dst = &(*runs)[(*count)++];
+    *dst = *in;
+    /* Own a copy: callers free their temporary run's fontFamily. */
+    dst->fontFamily = in->fontFamily ? strdup(in->fontFamily) : NULL;
+}
+
 static void hoa_handler_snapshot_style(HoATypoHandler *h, HoATextStyle *st)
 {
     if (!h || !st || !hoa_valid(st, HOA_TS_MAGIC)) return;
@@ -442,6 +528,45 @@ static double hoa_glyph_advance(uint32_t cp, double fs)
     return adv;
 }
 
+/* ── per-run rich text styles ─────────────────────────────────────────── */
+
+/* Look up the style run covering byte offset `pos` (returns NULL when the
+ * typography has no runs, e.g. legacy single-style callers). */
+static const HoaStyleRun *hoa_run_at(const HoATypography *t, size_t pos)
+{
+    if (!t || !t->runs || t->runCount == 0) return NULL;
+    for (size_t i = 0; i < t->runCount; i++) {
+        const HoaStyleRun *r = &t->runs[i];
+        if (pos >= r->start && pos < r->end) return r;
+    }
+    /* fall back to the closest run (e.g. offset at end-of-text) */
+    return &t->runs[t->runCount - 1];
+}
+
+/* Advance for a codepoint at byte offset `pos`, honoring that run's font
+ * size, weight, style and requested font family.  Keeps layout and paint in
+ * agreement even when inline runs change font size or family. */
+static double hoa_glyph_advance_run(const HoATypography *t, size_t pos,
+                                    uint32_t cp, double defaultFs)
+{
+    const HoaStyleRun *r = hoa_run_at(t, pos);
+    double fs = (r && r->fontSize > 0) ? r->fontSize : defaultFs;
+    int32_t weight = (r && r->fontWeight > 0) ? r->fontWeight : 400;
+    int32_t slant = r ? r->fontStyle : 0;
+    const char *fam = r ? r->fontFamily : NULL;
+    double adv = hoa_text_advance_family(cp, fs, weight, slant, fam);
+    if (adv <= 0.0) adv = hoa_advance_em(cp) * fs;
+    return adv;
+}
+
+/* Line height / ascent for the run covering `pos` (max size in the line is
+ * approximated by the run at the line start; good enough for Kuikly text). */
+static double hoa_run_font_size(const HoATypography *t, size_t pos, double defaultFs)
+{
+    const HoaStyleRun *r = hoa_run_at(t, pos);
+    return (r && r->fontSize > 0) ? r->fontSize : defaultFs;
+}
+
 static double hoa_measure_text(const char *text, size_t len, const HoATextStyle *st)
 {
     double fs = hoa_font_size(st);
@@ -458,6 +583,28 @@ static double hoa_measure_text(const char *text, size_t len, const HoATextStyle 
     return total;
 }
 
+/* Vertical metrics (ascent/descent/line-height in px) for a font size.
+ * Uses the real face metrics from hoa_text_render when available; otherwise
+ * falls back to the historical 0.8/0.2/1.2 em heuristic.  A caller-provided
+ * fontHeight multiplier (if > 0) overrides the computed line height only. */
+static void hoa_line_metrics(double fs, double fontHeight, double *ascent,
+                             double *descent, double *lineH)
+{
+    double asc = fs * 0.8, desc = fs * 0.2, lh = fs * 1.2;
+    double ma = 0, md = 0, ml = 0;
+    if (fs > 0.0 && hoa_text_metrics(0x4E2D /* CJK sample: picks CJK face */,
+                                     fs, &ma, &md, &ml) &&
+        ma > 0.0 && ml > 0.0) {
+        asc = ma;
+        desc = md > 0.0 ? md : fs * 0.2;
+        lh = ml > 0.0 ? ml : asc + desc;
+    }
+    if (fontHeight > 0.0) lh = fs * fontHeight;
+    if (ascent) *ascent = asc;
+    if (descent) *descent = desc;
+    if (lineH) *lineH = lh;
+}
+
 /* Greedy line wrap: fills metrics into out (if non NULL), returns line count. */
 static size_t hoa_layout_text(const char *text, size_t len, const HoATextStyle *st,
                               double maxWidth, int32_t maxLines,
@@ -465,9 +612,8 @@ static size_t hoa_layout_text(const char *text, size_t len, const HoATextStyle *
                               double *longest)
 {
     double fs = hoa_font_size(st);
-    double lineH = (st && st->fontHeight > 0.0) ? fs * st->fontHeight : fs * 1.2;
-    double ascent = fs * 0.8;
-    double descent = fs * 0.2;
+    double lineH, ascent, descent;
+    hoa_line_metrics(fs, st ? st->fontHeight : 0.0, &ascent, &descent, &lineH);
     size_t lineCount = 0;
     size_t lineStart = 0;
     size_t pos = 0;
@@ -551,6 +697,85 @@ done:
     return lineCount;
 }
 
+
+/* Run-aware greedy layout: identical to hoa_layout_text but resolves each
+ * codepoint's font size/weight/family from t->runs. */
+static size_t hoa_layout_text_runs(HoATypography *t, const HoATextStyle *st,
+                                   double maxWidth, int32_t maxLines,
+                                   HoaLine *out, size_t outCap, bool *exceeded,
+                                   double *longest)
+{
+    const char *text = t->text ? t->text : "";
+    size_t len = t->textLen;
+    double defaultFs = hoa_font_size(st);
+    double lineH, ascent, descent;
+    hoa_line_metrics(defaultFs, st ? st->fontHeight : 0.0, &ascent, &descent, &lineH);
+    size_t lineCount = 0;
+    size_t lineStart = 0;
+    size_t pos = 0;
+    double x = 0.0;
+
+    if (exceeded) *exceeded = false;
+    if (longest) *longest = 0.0;
+
+    while (pos < len) {
+        size_t start = pos;
+        uint32_t cp = hoa_utf8_next(text, len, &pos);
+        double fs = hoa_run_font_size(t, start, defaultFs);
+        double adv = hoa_glyph_advance_run(t, start, cp, defaultFs);
+        if (st && st->letterSpacing != 0.0) adv += st->letterSpacing;
+        if (cp == ' ' && st && st->wordSpacing != 0.0) adv += st->wordSpacing;
+        bool canBreak = (cp == ' ' || cp == '\t' || cp == '-' || cp >= 0x2E80);
+        if (maxWidth > 0.0 && x + adv > maxWidth && pos - start > 0) {
+            if (out && lineCount < outCap) {
+                out[lineCount].startIndex = lineStart;
+                out[lineCount].endIndex = start;
+                out[lineCount].width = x;
+                out[lineCount].height = lineH;
+                out[lineCount].ascent = ascent;
+                out[lineCount].descent = descent;
+            }
+            if (longest && x > *longest) *longest = x;
+            lineCount++;
+            if (maxLines > 0 && (int32_t)lineCount >= maxLines) {
+                if (exceeded) *exceeded = true;
+                goto done;
+            }
+            lineStart = start;
+            x = 0.0;
+            pos = start;
+            if (maxWidth > 0.0 && adv > maxWidth) {
+                size_t p2 = start;
+                uint32_t cp2 = hoa_utf8_next(text, len, &p2);
+                x = hoa_glyph_advance_run(t, start, cp2, defaultFs);
+                pos = p2;
+            }
+            (void)fs; (void)canBreak;
+            continue;
+        }
+        x += adv;
+    }
+    if (out && lineCount < outCap) {
+        out[lineCount].startIndex = lineStart;
+        out[lineCount].endIndex = len;
+        out[lineCount].width = x;
+        out[lineCount].height = lineH;
+        out[lineCount].ascent = ascent;
+        out[lineCount].descent = descent;
+    }
+    if (longest && x > *longest) *longest = x;
+    lineCount++;
+done:
+    if (lineCount == 0) {
+        if (out && outCap > 0) {
+            out[0].startIndex = 0; out[0].endIndex = 0; out[0].width = 0.0;
+            out[0].height = lineH; out[0].ascent = ascent; out[0].descent = descent;
+        }
+        lineCount = 1;
+    }
+    return lineCount;
+}
+
 /* ── Layout helpers used by the typography entry points ──────────────── */
 
 static size_t hoa_layout_break(const char *text, size_t len, size_t startIndex, double width)
@@ -589,6 +814,14 @@ static void hoa_typo_ensure(HoATypography *t)
         if (t->style->wordSpacing != 0) fallback.wordSpacing = t->style->wordSpacing;
         maxLines = t->style->maxLines;
         textAlign = t->style->textAlign;
+    } else {
+        /* TypographyStyle was destroyed after CreateTypography(); use the
+         * snapshot taken at creation time. */
+        maxLines = t->snapMaxLines;
+        textAlign = t->snapTextAlign;
+        if (t->snapFontHeight > 0) fallback.fontHeight = t->snapFontHeight;
+        if (t->snapLetterSpacing != 0) fallback.letterSpacing = t->snapLetterSpacing;
+        if (t->snapWordSpacing != 0) fallback.wordSpacing = t->snapWordSpacing;
     }
     if (t->hasSnap) {
         /* Callers destroy the OH_Drawing_TextStyle before CreateTypography, so
@@ -615,8 +848,10 @@ static void hoa_typo_ensure(HoATypography *t)
     if (!lines) return;
     double longest = 0.0;
     bool exceeded = false;
-    size_t n = hoa_layout_text(t->text, t->textLen, st, t->maxWidth, maxLines,
-                               lines, cap, &exceeded, &longest);
+    size_t n = (t->runCount > 0)
+        ? hoa_layout_text_runs(t, st, t->maxWidth, maxLines, lines, cap, &exceeded, &longest)
+        : hoa_layout_text(t->text, t->textLen, st, t->maxWidth, maxLines,
+                          lines, cap, &exceeded, &longest);
     if (n > cap) n = cap;
     double y = 0.0;
     double alignFactor = 0.0;
@@ -644,6 +879,18 @@ static void hoa_typo_ensure(HoATypography *t)
     t->alphabeticBaseline = n > 0 ? lines[0].ascent : 0.0;
     t->ideographicBaseline = n > 0 ? lines[0].ascent + lines[0].descent : 0.0;
     t->exceededMaxLines = exceeded;
+    {
+        extern int hoa_text_debug_on(void);
+        extern void hoa_text_layout_log(const char *text, size_t len, double maxWidth,
+                                        int32_t maxLines, size_t n, double layoutHeight,
+                                        double lineH, double ascent, double descent);
+        if (hoa_text_debug_on()) {
+            hoa_text_layout_log(t->text, t->textLen, t->maxWidth, maxLines, n,
+                                t->layoutHeight, n > 0 ? lines[0].height : 0.0,
+                                n > 0 ? lines[0].ascent : 0.0,
+                                n > 0 ? lines[0].descent : 0.0);
+        }
+    }
 }
 
 /* ══════════════════════════════════════════════════════════════════════ */
@@ -745,6 +992,32 @@ EXPORT OH_Drawing_Typography* OH_Drawing_CreateTypography(OH_Drawing_TypographyC
             t->hasSnap = true;
         }
         if (t->snapFontSize <= 0.0) t->snapFontSize = 16.0;
+        /* Snapshot the TypographyStyle too: callers may destroy the
+         * OH_Drawing_TypographyStyle after CreateTypography(), leaving
+         * t->style dangling.  Without this, maxLines/textAlign fell back to
+         * unlimited when the style was freed and single-line titles wrapped
+         * onto a second line and overlapped following text. */
+        if (t->style && hoa_valid(t->style, HOA_TYS_MAGIC)) {
+            t->snapMaxLines = t->style->maxLines;
+            t->snapTextAlign = t->style->textAlign;
+            if (t->style->ellipsis && t->style->ellipsis[0])
+                t->snapEllipsis = strdup(t->style->ellipsis);
+            if (t->style->fontSize > 0) t->snapFontSize = t->style->fontSize;
+            if (t->style->fontHeight > 0) t->snapFontHeight = t->style->fontHeight;
+            if (t->style->letterSpacing != 0) t->snapLetterSpacing = t->style->letterSpacing;
+            if (t->style->wordSpacing != 0) t->snapWordSpacing = t->style->wordSpacing;
+        }
+        if (h->runCount > 0 && h->runs) {
+            t->runs = (HoaStyleRun *)calloc(h->runCount, sizeof(HoaStyleRun));
+            if (t->runs) {
+                t->runCount = h->runCount;
+                t->runCap = h->runCount;
+                for (size_t ri = 0; ri < h->runCount; ri++) {
+                    t->runs[ri] = h->runs[ri];
+                    t->runs[ri].fontFamily = h->runs[ri].fontFamily ? strdup(h->runs[ri].fontFamily) : NULL;
+                }
+            }
+        }
     } return (OH_Drawing_Typography *)t;
 }
 
@@ -890,12 +1163,19 @@ EXPORT void OH_Drawing_DestroyTextTab(OH_Drawing_TextTab* a)
 
 EXPORT void OH_Drawing_DestroyTypography(OH_Drawing_Typography* a)
 {
-    if (!hoa_valid(a, HOA_TY_MAGIC)) return; HoATypography *t = (HoATypography *)a; free(t->text); free(t->lines); free(t->indents); t->magic = 0; free(t);
+    if (!hoa_valid(a, HOA_TY_MAGIC)) return; HoATypography *t = (HoATypography *)a; free(t->text); free(t->lines); free(t->indents);
+    for (size_t ri = 0; ri < t->runCount; ri++) free(t->runs[ri].fontFamily);
+    free(t->runs);
+    free(t->snapEllipsis);
+    t->magic = 0; free(t);
 }
 
 EXPORT void OH_Drawing_DestroyTypographyHandler(OH_Drawing_TypographyCreate* a)
 {
-    if (!hoa_valid(a, HOA_TH_MAGIC)) return; HoATypoHandler *h = (HoATypoHandler *)a; free(h->text); h->magic = 0; free(h);
+    if (!hoa_valid(a, HOA_TH_MAGIC)) return; HoATypoHandler *h = (HoATypoHandler *)a; free(h->text);
+    for (size_t ri = 0; ri < h->runCount; ri++) free(h->runs[ri].fontFamily);
+    free(h->runs);
+    h->magic = 0; free(h);
 }
 
 EXPORT void OH_Drawing_DestroyTypographyStyle(OH_Drawing_TypographyStyle* a)
@@ -2078,7 +2358,15 @@ EXPORT OH_Drawing_Range* OH_Drawing_TypographyGetWordBoundary(OH_Drawing_Typogra
 
 EXPORT void OH_Drawing_TypographyHandlerAddEncodedText(OH_Drawing_TypographyCreate* a, const void* b, size_t c, OH_Drawing_TextEncoding d)
 {
-    if (!hoa_valid(a, HOA_TH_MAGIC) || !b) return; HoATypoHandler *h = (HoATypoHandler *)a; size_t n = c; if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
+    (void)d;
+    if (!hoa_valid(a, HOA_TH_MAGIC) || !b || c == 0) return; HoATypoHandler *h = (HoATypoHandler *)a; size_t n = c;
+    if (h->current) { h->textStyle = h->current; hoa_handler_snapshot_style(h, (HoATextStyle *)h->current); }
+    size_t start = h->textLen;
+    if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
+    HoaStyleRun run;
+    hoa_run_from_style(&run, start, h->textLen, h->current);
+    hoa_runs_append(&h->runs, &h->runCount, &h->runCap, &run);
+    free(run.fontFamily);
 }
 
 EXPORT void OH_Drawing_TypographyHandlerAddPlaceholder(OH_Drawing_TypographyCreate* a, OH_Drawing_PlaceholderSpan* b)
@@ -2088,12 +2376,20 @@ EXPORT void OH_Drawing_TypographyHandlerAddPlaceholder(OH_Drawing_TypographyCrea
 
 EXPORT void OH_Drawing_TypographyHandlerAddSymbol(OH_Drawing_TypographyCreate* a, uint32_t b)
 {
-    if (!hoa_valid(a, HOA_TH_MAGIC)) return; HoATypoHandler *h = (HoATypoHandler *)a; char buf[8]; int n = 0; uint32_t cp = b; if (cp < 0x80) buf[n++] = (char)cp; else if (cp < 0x800) { buf[n++] = (char)(0xC0 | (cp >> 6)); buf[n++] = (char)(0x80 | (cp & 0x3F)); } else if (cp < 0x10000) { buf[n++] = (char)(0xE0 | (cp >> 12)); buf[n++] = (char)(0x80 | ((cp >> 6) & 0x3F)); buf[n++] = (char)(0x80 | (cp & 0x3F)); } else { buf[n++] = (char)(0xF0 | (cp >> 18)); buf[n++] = (char)(0x80 | ((cp >> 12) & 0x3F)); buf[n++] = (char)(0x80 | ((cp >> 6) & 0x3F)); buf[n++] = (char)(0x80 | (cp & 0x3F)); } if (h->textLen + (size_t)n + 1 > h->textCap) { size_t cap = (h->textLen + (size_t)n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, buf, (size_t)n); h->textLen += (size_t)n; h->text[h->textLen] = 0;
+    if (!hoa_valid(a, HOA_TH_MAGIC)) return; HoATypoHandler *h = (HoATypoHandler *)a; char buf[8]; int n = 0; size_t start = h->textLen; uint32_t cp = b; if (cp < 0x80) buf[n++] = (char)cp; else if (cp < 0x800) { buf[n++] = (char)(0xC0 | (cp >> 6)); buf[n++] = (char)(0x80 | (cp & 0x3F)); } else if (cp < 0x10000) { buf[n++] = (char)(0xE0 | (cp >> 12)); buf[n++] = (char)(0x80 | ((cp >> 6) & 0x3F)); buf[n++] = (char)(0x80 | (cp & 0x3F)); } else { buf[n++] = (char)(0xF0 | (cp >> 18)); buf[n++] = (char)(0x80 | ((cp >> 12) & 0x3F)); buf[n++] = (char)(0x80 | ((cp >> 6) & 0x3F)); buf[n++] = (char)(0x80 | (cp & 0x3F)); } if (h->textLen + (size_t)n + 1 > h->textCap) { size_t cap = (h->textLen + (size_t)n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, buf, (size_t)n); h->textLen += (size_t)n; h->text[h->textLen] = 0;
+    HoaStyleRun run; hoa_run_from_style(&run, start, h->textLen, h->current); hoa_runs_append(&h->runs, &h->runCount, &h->runCap, &run); free(run.fontFamily);
 }
 
 EXPORT void OH_Drawing_TypographyHandlerAddText(OH_Drawing_TypographyCreate* a, const char* b)
 {
-    if (!hoa_valid(a, HOA_TH_MAGIC) || !b) return; HoATypoHandler *h = (HoATypoHandler *)a; if (h->current) { h->textStyle = h->current; hoa_handler_snapshot_style(h, (HoATextStyle *)h->current); } size_t n = strlen(b); if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
+    if (!hoa_valid(a, HOA_TH_MAGIC) || !b) return; HoATypoHandler *h = (HoATypoHandler *)a; if (h->current) { h->textStyle = h->current; hoa_handler_snapshot_style(h, (HoATextStyle *)h->current); } size_t n = strlen(b);
+    if (n == 0) return;
+    size_t start = h->textLen;
+    if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
+    HoaStyleRun run;
+    hoa_run_from_style(&run, start, h->textLen, h->current);
+    hoa_runs_append(&h->runs, &h->runCount, &h->runCap, &run);
+    free(run.fontFamily);
 }
 
 EXPORT void OH_Drawing_TypographyHandlerPopTextStyle(OH_Drawing_TypographyCreate* a)
@@ -2175,7 +2471,10 @@ EXPORT void OH_Drawing_TypographyPaint(OH_Drawing_Typography* a, OH_Drawing_Canv
     }
 
     /* Emit one HoaTextGlyph per codepoint, in the same greedy layout pass as
-     * hoa_layout_text (same advance heuristic, same per-line origin). */
+     * hoa_layout_text / hoa_layout_text_runs (same advance, same per-line
+     * origin).  When the typography carries per-run styles (rich text spans
+     * emitted via PushTextStyle/AddText), every glyph resolves its own font
+     * size, weight, slant, colour and requested family from its byte range. */
     size_t glyphCap = textLen + 8;
     HoaTextGlyph *glyphs = (HoaTextGlyph *)calloc(glyphCap, sizeof(HoaTextGlyph));
     if (!glyphs) return;
@@ -2189,25 +2488,95 @@ EXPORT void OH_Drawing_TypographyPaint(OH_Drawing_Typography* a, OH_Drawing_Canv
         size_t end = ln->endIndex;
         if (end > textLen) end = textLen;
         while (pos < end) {
+            size_t startPos = pos;
             uint32_t cp = hoa_utf8_next(text, end, &pos);
             if (cp == 0) continue;
-            double adv = hoa_glyph_advance(cp, fs);
-            if (t->hasSnap) {
-                if (t->snapLetterSpacing != 0.0) adv += t->snapLetterSpacing;
-                if (cp == ' ' && t->snapWordSpacing != 0.0) adv += t->snapWordSpacing;
+            const HoaStyleRun *r = hoa_run_at(t, startPos);
+            double gfs = (r && r->fontSize > 0) ? r->fontSize : fs;
+            int32_t gweight = (r && r->fontWeight > 0) ? r->fontWeight : weight;
+            int32_t gstyle = r ? r->fontStyle : style;
+            uint32_t gcolor = (r && r->color != 0) ? r->color : color;
+            const char *gfam = r ? r->fontFamily : NULL;
+            double gletter = r ? r->letterSpacing : (t->hasSnap ? t->snapLetterSpacing : 0.0);
+            double gword = r ? r->wordSpacing : (t->hasSnap ? t->snapWordSpacing : 0.0);
+            double adv;
+            if (r) {
+                adv = hoa_text_advance_family(cp, gfs, gweight, gstyle, gfam);
+                if (adv <= 0.0) adv = hoa_advance_em(cp) * gfs;
+            } else {
+                adv = hoa_glyph_advance(cp, gfs);
             }
+            if (gletter != 0.0) adv += gletter;
+            if (cp == ' ' && gword != 0.0) adv += gword;
             if (nGlyph < glyphCap) {
                 HoaTextGlyph *g = &glyphs[nGlyph++];
                 g->codepoint = cp;
                 g->x = x;
                 g->y = baseline;
-                g->fontSize = fs;
-                g->fontWeight = weight;
-                g->fontStyle = style;
-                g->color = color;
+                g->fontSize = gfs;
+                g->fontWeight = gweight;
+                g->fontStyle = gstyle;
+                g->color = gcolor;
+                g->fontFamily = gfam;
             }
             x += adv;
         }
+    }
+
+    /* Ellipsis: when maxLines truncated the text and a typography ellipsis
+     * string was configured (weishi sets "..."), paint the ellipsis at the end
+     * of the last visible line.  Without this, truncated titles just lost the
+     * tail characters with no visual ellipsis marker. */
+    if (t->exceededMaxLines && t->snapEllipsis && t->snapEllipsis[0] && t->lineCount > 0) {
+        HoaLine *last = &t->lines[t->lineCount - 1];
+        double endX = last->x + last->width;
+        double maxW = t->maxWidth;
+        double efs = t->snapFontSize > 0 ? t->snapFontSize : fs;
+        double ewidth = 0.0;
+        size_t ep = 0;
+        size_t eLen = strlen(t->snapEllipsis);
+        while (ep < eLen) {
+            uint32_t cp = hoa_utf8_next(t->snapEllipsis, eLen, &ep);
+            ewidth += hoa_glyph_advance(cp, efs);
+        }
+        /* Back off glyphs on the last line so ellipsis fits inside maxW. */
+        double avail = (maxW > 0.0) ? maxW : endX + ewidth;
+        double ex = endX;
+        if (maxW > 0.0 && endX + ewidth > maxW) {
+            /* drop trailing glyphs that overflow once ellipsis is appended */
+            size_t keep = nGlyph;
+            while (keep > 0 && glyphs[keep - 1].y >= last->y - 0.5 &&
+                   glyphs[keep - 1].x + ewidth > maxW) {
+                keep--;
+                nGlyph = keep;
+            }
+            ex = keep > 0 ? glyphs[keep - 1].x + hoa_glyph_advance(glyphs[keep - 1].codepoint, efs) : last->x;
+        } else {
+            ex = endX;
+        }
+        if (ex + ewidth > maxW && maxW > 0.0) ex = maxW - ewidth;
+        if (ex < last->x) ex = last->x;
+        double baseY = last->y + last->ascent;
+        double capX = ex;
+        ep = 0;
+        size_t add = 0;
+        while (ep < eLen) {
+            uint32_t cp = hoa_utf8_next(t->snapEllipsis, eLen, &ep);
+            if (nGlyph < glyphCap) {
+                HoaTextGlyph *g = &glyphs[nGlyph++];
+                g->codepoint = cp;
+                g->x = capX;
+                g->y = baseY;
+                g->fontSize = efs;
+                g->fontWeight = weight;
+                g->fontStyle = style;
+                g->color = color;
+                g->fontFamily = NULL;
+                capX += hoa_glyph_advance(cp, efs);
+                add++;
+            }
+        }
+        (void)avail; (void)add;
     }
 
     if (nGlyph > 0) {

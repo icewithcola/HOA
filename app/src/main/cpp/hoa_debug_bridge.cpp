@@ -555,10 +555,15 @@ void appendNode(DumpContext& ctx, ArkUINodeHandle node, int depth)
     bool hasChildren = depth < ctx.maxDepth;
     if (hasChildren) {
         size_t before = o.size();
-        o += ",\"children\":";
         size_t childrenStart = o.size();
         appendChildren(ctx, node, depth);
-        if (o.size() == childrenStart + 2) { // empty array "[]" -> omit
+        /* appendChildren() writes "[]" for an empty child list; only emit the
+         * "children" key when it actually wrote a non-empty array.  Checking
+         * "o.size() == childrenStart + 2" assumed it always wrote "[]", which
+         * it does not when count==0 -> produced malformed `"children":}`. */
+        if (o.size() > childrenStart + 2) {
+            o.insert(childrenStart, ",\"children\":");
+        } else {
             o.resize(before);
         }
     }

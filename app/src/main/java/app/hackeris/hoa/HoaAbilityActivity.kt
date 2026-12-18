@@ -137,14 +137,24 @@ open class HoaAbilityActivity : StageActivity() {
             else -> currentOrientation  // UNSPECIFIED, BEHIND, etc. — don't change
         }
 
-        if (targetOrientation == currentOrientation) {
-            Log.d(TAG, "setRequestedOrientation($requestedOrientation) — already in target orientation, forwarding")
+        /* Forward orientation requests to the platform.  Our activity declares
+         * configChanges=orientation|screenSize|smallestScreenSize|density, so
+         * Android delivers onConfigurationChanged() instead of recreating the
+         * activity.  Blocking landscape requests here broke HAP fullscreen
+         * (video full-screen, weishi "全屏观看") because the OHOS SubWindowManager
+         * -> Activity.setRequestedOrientation() path was swallowed. */
+        LogWriter.i(TAG, "setRequestedOrientation($requestedOrientation) — current=$currentOrientation target=$targetOrientation, forwarding")
+        try {
             super.setRequestedOrientation(requestedOrientation)
-        } else {
-            LogWriter.w(TAG, "setRequestedOrientation($requestedOrientation) — BLOCKED: " +
-                "current=$currentOrientation target=$targetOrientation. " +
-                "Would trigger MIUI Activity restart and lose ArkUI navigation state.")
+        } catch (e: Exception) {
+            LogWriter.w(TAG, "setRequestedOrientation($requestedOrientation) failed", e)
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        LogWriter.i(TAG, "onConfigurationChanged orientation=${newConfig.orientation} " +
+            "screen=${newConfig.screenWidthDp}x${newConfig.screenHeightDp} density=${newConfig.densityDpi}")
     }
 
     // ================================================================

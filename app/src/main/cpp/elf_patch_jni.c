@@ -83,9 +83,15 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
      * implementation.  &func resolves to libb.so's own definition via
      * -Wl,-Bsymbolic.
      */
+    extern void *eglCreateWindowSurface(void *, void *, void *, const int *);
+    extern void *eglCreatePlatformWindowSurface(void *, void *, void *, const int *);
     struct got_target targets[] = {
         { "sigaction", (void *)&sigaction },
         { "abort",     (void *)&abort },
+        /* OHOS players (weishi libThumbPlayer) pass HOA's OHNativeWindow* straight
+         * to Android EGL; unwrap it to the real ANativeWindow* first. */
+        { "eglCreateWindowSurface", (void *)&eglCreateWindowSurface },
+        { "eglCreatePlatformWindowSurface", (void *)&eglCreatePlatformWindowSurface },
     };
 
     int n = elf_patch_got_signal(basename, targets,

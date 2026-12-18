@@ -135,6 +135,13 @@
         setitimer;
         sysconf;
         sigaction;
+
+        /* EGL window interposition: unwrap HOA OHNativeWindow* -> ANativeWindow*
+         * before Android libEGL reads it (weishi TPVideoRender passes the OH
+         * window straight to eglCreateWindowSurface). */
+        eglCreateWindowSurface;
+        eglCreatePlatformWindowSurface;
+        hoa_egl_unwrap_window;
         sigaddset;
         sigaltstack;
         sigandset;
