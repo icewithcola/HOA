@@ -2,7 +2,7 @@ package app.hackeris.hoa.vibrator
 
 import app.hackeris.hoa.control.TestControlServer
 import app.hackeris.hoa.sensor.SHM_FILE_NAME
-import app.hackeris.hoa.sensor.SensorCommandHandler
+import app.hackeris.hoa.control.SensorCommandHandler
 import app.hackeris.hoa.sensor.SensorStateStore
 import org.json.JSONObject
 import org.junit.After

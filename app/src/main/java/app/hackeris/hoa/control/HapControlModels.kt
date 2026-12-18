@@ -1,11 +1,12 @@
 package app.hackeris.hoa.control
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
 import java.io.File
 
 const val ACTION_HAP_INSTALLED = "app.hackeris.hoa.HAP_INSTALLED"
 
+@Serializable
 data class HapAbilityInfo(
     val name: String,
     val type: String,
@@ -13,6 +14,7 @@ data class HapAbilityInfo(
     val exported: Boolean
 )
 
+@Serializable
 data class HapSummary(
     val bundleName: String,
     val moduleName: String,
@@ -26,6 +28,7 @@ data class HapSummary(
     val runningSlots: List<Int> = emptyList()
 )
 
+@Serializable
 data class HapSlotInfo(
     val slot: Int,
     val state: String,
@@ -37,6 +40,7 @@ data class HapSlotInfo(
     val rssKb: Long? = null
 )
 
+@Serializable
 data class HapLaunchResult(
     val bundleName: String,
     val moduleName: String,
@@ -45,6 +49,7 @@ data class HapLaunchResult(
     val stoppedSlots: List<Int> = emptyList()
 )
 
+@Serializable
 data class HapInstallResult(
     val hap: HapSummary,
     val launched: Boolean = false,
@@ -74,7 +79,7 @@ class HapSlotsFullException(
 
 /**
  * Abstraction over Android HAP installation, slot management, and launching,
- * allowing [HapCommandHandler] and [HapControlServer] to be unit-tested on the JVM.
+ * allowing [HapCommandHandler] and [HoaControlServer] to be unit-tested on the JVM.
  */
 interface HapControlBackend {
     val maxSlots: Int get() = 10
@@ -108,43 +113,48 @@ interface HapControlBackend {
 
     fun getSlots(): List<HapSlotInfo>
 
-    fun getDiagnostics(): JSONObject {
+    fun getDiagnostics(): JsonObject {
         val slots = getSlots()
-        return JSONObject()
-            .put("bootTimings", getBootTimings(null))
-            .put("nativeLibs", getNativeLibs())
-            .put("activeSlots", slots.count { it.state != "free" })
-            .put("maxSlots", maxSlots)
+        return buildJsonObject {
+            put("bootTimings", getBootTimings(null))
+            put("nativeLibs", getNativeLibs())
+            put("activeSlots", slots.count { it.state != "free" })
+            put("maxSlots", maxSlots)
+        }
     }
 
-    fun getBootTimings(bundleName: String? = null): JSONObject {
-        return JSONObject()
-            .put("mainProcess", JSONObject.NULL)
-            .put("lastHapLaunch", JSONObject.NULL)
-            .put("recentHapLaunches", JSONArray())
+    fun getBootTimings(bundleName: String? = null): JsonObject {
+        return buildJsonObject {
+            put("mainProcess", JsonNull)
+            put("lastHapLaunch", JsonNull)
+            put("recentHapLaunches", JsonArray(emptyList()))
+        }
     }
 
-    fun getNativeLibs(): JSONObject {
-        return JSONObject()
-            .put("loadedCount", 0)
-            .put("failedCount", 0)
-            .put("loaded", JSONArray())
-            .put("failed", JSONArray())
+    fun getNativeLibs(): JsonObject {
+        return buildJsonObject {
+            put("loadedCount", 0)
+            put("failedCount", 0)
+            put("loaded", JsonArray(emptyList()))
+            put("failed", JsonArray(emptyList()))
+        }
     }
 
-    fun getLogs(level: String? = null, tag: String? = null, lines: Int = 200): JSONObject {
-        return JSONObject()
-            .put("count", 0)
-            .put("level", level ?: "ALL")
-            .put("tag", tag ?: "")
-            .put("limit", lines.coerceIn(1, 2000))
-            .put("entries", JSONArray())
+    fun getLogs(level: String? = null, tag: String? = null, lines: Int = 200): JsonObject {
+        return buildJsonObject {
+            put("count", 0)
+            put("level", level ?: "ALL")
+            put("tag", tag ?: "")
+            put("limit", lines.coerceIn(1, 2000))
+            put("entries", JsonArray(emptyList()))
+        }
     }
 
-    fun clearElfPatchCache(bundleName: String? = null, moduleName: String? = null): JSONObject {
-        return JSONObject()
-            .put("cleared", 0)
-            .put("bundleName", bundleName ?: JSONObject.NULL)
-            .put("moduleName", moduleName ?: JSONObject.NULL)
+    fun clearElfPatchCache(bundleName: String? = null, moduleName: String? = null): JsonObject {
+        return buildJsonObject {
+            put("cleared", 0)
+            put("bundleName", bundleName)
+            put("moduleName", moduleName)
+        }
     }
 }

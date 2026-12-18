@@ -333,24 +333,6 @@ class VibratorStateStore(private val stateFile: File) {
                 .put("amplitudes", ampsArr)
         }
 
-        fun statusToJson(status: VibratorStatus): JSONObject {
-            val eventsArr = JSONArray()
-            for (ev in status.events) {
-                eventsArr.put(eventToJson(ev))
-            }
-            return JSONObject()
-                .put("passthroughEnabled", status.passthroughEnabled)
-                .put("triggered", status.triggered)
-                .put("triggeredSinceSeq", status.triggeredSinceSeq)
-                .put("active", status.active)
-                .put("triggerCount", status.triggerCount)
-                .put("totalEventCount", status.totalEventCount)
-                .put("sequence", status.sequence)
-                .put("lastTriggeredAtMs", status.lastTriggeredAtMs)
-                .put("lastEvent", status.lastEvent?.let { eventToJson(it) } ?: JSONObject.NULL)
-                .put("events", eventsArr)
-        }
-
         private fun jsonToEvent(obj: JSONObject): VibratorEvent {
             val timings = ArrayList<Long>()
             val timingsArr = obj.optJSONArray("timingsMs")

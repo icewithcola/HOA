@@ -1,7 +1,7 @@
-package app.hackeris.hoa.deviceinfo
+package app.hackeris.hoa.control
 
-import org.json.JSONArray
-import org.json.JSONObject
+import app.hackeris.hoa.deviceinfo.*
+import kotlinx.serialization.json.*
 import java.net.URLDecoder
 
 data class DeviceInfoCommandResult(
@@ -9,14 +9,8 @@ data class DeviceInfoCommandResult(
     val closeConnection: Boolean = false
 )
 
-data class DeviceInfoHttpResponse(
-    val statusCode: Int,
-    val statusText: String,
-    val jsonBody: String
-)
-
 /**
- * Parses and executes both persistent TCP line/JSON commands and HTTP REST
+ * Parses and executes both local line/JSON commands and HTTP REST
  * requests against [DeviceInfoStateStore].
  */
 class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
@@ -34,17 +28,17 @@ class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
 
     private fun handleJsonLine(line: String): DeviceInfoCommandResult {
         val obj = try {
-            JSONObject(line)
+            parseObject(line)
         } catch (e: Exception) {
             return DeviceInfoCommandResult(errorJson("invalid JSON: ${e.message}").toString())
         }
 
-        val cmd = obj.optString("cmd", "").trim().lowercase()
+        val cmd = obj.string("cmd", "").trim().lowercase()
         return when (cmd) {
-            "ping" -> DeviceInfoCommandResult(okJson("ping", JSONObject().put("pong", true)).toString())
+            "ping" -> DeviceInfoCommandResult(okJson("ping", buildJsonObject { put("pong", true) }).toString())
             "status", "list" -> DeviceInfoCommandResult(okJson(cmd, statusJson(store.getStatus())).toString())
             "get" -> {
-                val target = obj.optString("field", "all").trim()
+                val target = obj.string("field", "all").trim()
                 if (target.isEmpty() || target.equals("all", ignoreCase = true)) {
                     DeviceInfoCommandResult(okJson("get", statusJson(store.getStatus())).toString())
                 } else {
@@ -54,7 +48,7 @@ class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
                 }
             }
             "set", "override" -> {
-                val payload = obj.optJSONObject("overrides") ?: obj
+                val payload = (obj["overrides"] as? JsonObject) ?: obj
                 val updates = parseOverridesObject(payload, skipCmdKey = payload === obj)
                     ?: return DeviceInfoCommandResult(errorJson("invalid or empty override fields").toString())
                 try {
@@ -79,23 +73,18 @@ class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
         val parts = line.split(Regex("\\s+"), limit = 3)
         val verb = parts[0].lowercase()
         return when (verb) {
-            "ping" -> DeviceInfoCommandResult(okJson("ping", JSONObject().put("pong", true)).toString())
+            "ping" -> DeviceInfoCommandResult(okJson("ping", buildJsonObject { put("pong", true) }).toString())
             "status", "list" -> DeviceInfoCommandResult(okJson(verb, statusJson(store.getStatus())).toString())
             "help" -> DeviceInfoCommandResult(
                 okJson(
                     "help",
-                    JSONObject().put(
-                        "commands",
-                        JSONArray(
-                            listOf(
-                                "ping",
-                                "status",
-                                "get [field|all]",
-                                "set <field> <value>",
-                                "reset [field|all]",
-                                "quit"
-                            )
-                        )
+                    commandHelp(
+                        "ping",
+                        "status",
+                        "get [field|all]",
+                        "set <field> <value>",
+                        "reset [field|all]",
+                        "quit"
                     )
                 ).toString()
             )
@@ -138,7 +127,7 @@ class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
         }
     }
 
-    fun handleHttp(method: String, rawTarget: String, body: String): DeviceInfoHttpResponse {
+    fun handleHttp(method: String, rawTarget: String, body: String): ControlResponse {
         val m = method.trim().uppercase()
         val qIdx = rawTarget.indexOf('?')
         val path = (if (qIdx >= 0) rawTarget.substring(0, qIdx) else rawTarget).trimEnd('/')
@@ -146,85 +135,86 @@ class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
         val query = if (qIdx >= 0) parseQuery(rawTarget.substring(qIdx + 1)) else emptyMap()
 
         if (m == "OPTIONS") {
-            return DeviceInfoHttpResponse(204, "No Content", "")
+            return ControlResponse(204, "No Content")
         }
 
         if (m == "GET" && path == "/ping") {
-            return DeviceInfoHttpResponse(200, "OK", okJson("ping", JSONObject().put("pong", true)).toString())
+            return ControlResponse(200, "OK", okJson("ping", buildJsonObject { put("pong", true) }))
         }
 
         if (m == "GET" && (path == "/" || path == "/status" || path == "/current" || path == "/deviceinfo")) {
-            return DeviceInfoHttpResponse(200, "OK", okJson("status", statusJson(store.getStatus())).toString())
+            return ControlResponse(200, "OK", okJson("status", statusJson(store.getStatus())))
         }
 
         if (m == "GET" && path.startsWith("/deviceinfo/")) {
             val token = path.removePrefix("/deviceinfo/")
             val field = DeviceInfoField.fromName(token)
-                ?: return DeviceInfoHttpResponse(404, "Not Found", errorJson("unknown field: $token").toString())
-            return DeviceInfoHttpResponse(200, "OK", okJson("field", fieldSnapshotJson(store.getFieldSnapshot(field))).toString())
+                ?: return ControlResponse(404, "Not Found", errorJson("unknown field: $token"))
+            return ControlResponse(200, "OK", okJson("field", fieldSnapshotJson(store.getFieldSnapshot(field))))
         }
 
         if ((m == "POST" || m == "PUT") && (path == "/override" || path == "/set")) {
             if (body.isBlank()) {
-                return DeviceInfoHttpResponse(400, "Bad Request", errorJson("empty JSON body").toString())
+                return ControlResponse(400, "Bad Request", errorJson("empty JSON body"))
             }
             val obj = try {
-                JSONObject(body)
+                parseObject(body)
             } catch (e: Exception) {
-                return DeviceInfoHttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
             }
-            val payload = obj.optJSONObject("overrides") ?: obj
+            val payload = (obj["overrides"] as? JsonObject) ?: obj
             val updates = parseOverridesObject(payload, skipCmdKey = false)
-                ?: return DeviceInfoHttpResponse(400, "Bad Request", errorJson("unknown or empty override fields").toString())
+                ?: return ControlResponse(400, "Bad Request", errorJson("unknown or empty override fields"))
             return try {
                 val status = store.applyOverrides(updates)
-                DeviceInfoHttpResponse(200, "OK", okJson("override", statusJson(status)).toString())
+                ControlResponse(200, "OK", okJson("override", statusJson(status)))
             } catch (e: IllegalArgumentException) {
-                DeviceInfoHttpResponse(400, "Bad Request", errorJson(e.message ?: "invalid value").toString())
+                ControlResponse(400, "Bad Request", errorJson(e.message ?: "invalid value"))
             }
         }
 
         if ((m == "POST" || m == "PUT") && path.startsWith("/deviceinfo/")) {
             val token = path.removePrefix("/deviceinfo/")
             val field = DeviceInfoField.fromName(token)
-                ?: return DeviceInfoHttpResponse(404, "Not Found", errorJson("unknown field: $token").toString())
+                ?: return ControlResponse(404, "Not Found", errorJson("unknown field: $token"))
             val rawVal: Any? = if (body.isNotBlank()) {
                 val obj = try {
-                    JSONObject(body)
+                    parseObject(body)
                 } catch (e: Exception) {
-                    return DeviceInfoHttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                    return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
                 }
-                if (!obj.has("value")) {
-                    return DeviceInfoHttpResponse(400, "Bad Request", errorJson("missing 'value' in JSON body").toString())
+                if (!obj.containsKey("value")) {
+                    return ControlResponse(400, "Bad Request", errorJson("missing 'value' in JSON body"))
                 }
-                val v = obj.opt("value")
-                if (v == null || v === JSONObject.NULL) null else v
+                val value = obj["value"] as? JsonPrimitive
+                    ?: return ControlResponse(400, "Bad Request", errorJson("expected a scalar value"))
+                value.scalar()
             } else {
                 query["value"]
-                    ?: return DeviceInfoHttpResponse(400, "Bad Request", errorJson("missing 'value'").toString())
+                    ?: return ControlResponse(400, "Bad Request", errorJson("missing 'value'"))
             }
             return try {
                 val status = store.applyOverrides(mapOf(field to rawVal))
-                DeviceInfoHttpResponse(200, "OK", okJson("override", statusJson(status)).toString())
+                ControlResponse(200, "OK", okJson("override", statusJson(status)))
             } catch (e: IllegalArgumentException) {
-                DeviceInfoHttpResponse(400, "Bad Request", errorJson(e.message ?: "invalid value").toString())
+                ControlResponse(400, "Bad Request", errorJson(e.message ?: "invalid value"))
             }
         }
 
         if (m == "POST" && path == "/reset") {
             val targets = if (body.isNotBlank()) {
                 val obj = try {
-                    JSONObject(body)
+                    parseObject(body)
                 } catch (e: Exception) {
-                    return DeviceInfoHttpResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}").toString())
+                    return ControlResponse(400, "Bad Request", errorJson("invalid JSON: ${e.message}"))
                 }
                 extractResetFields(obj)
-                    ?: return DeviceInfoHttpResponse(400, "Bad Request", errorJson("unknown field in reset request").toString())
+                    ?: return ControlResponse(400, "Bad Request", errorJson("unknown field in reset request"))
             } else {
                 emptyList()
             }
             val status = store.reset(targets.ifEmpty { null })
-            return DeviceInfoHttpResponse(200, "OK", okJson("reset", statusJson(status)).toString())
+            return ControlResponse(200, "OK", okJson("reset", statusJson(status)))
         }
 
         if ((m == "POST" && path.startsWith("/reset/")) || (m == "DELETE" && path.startsWith("/deviceinfo/"))) {
@@ -234,41 +224,39 @@ class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
                 path.removePrefix("/deviceinfo/")
             }
             val field = DeviceInfoField.fromName(token)
-                ?: return DeviceInfoHttpResponse(404, "Not Found", errorJson("unknown field: $token").toString())
+                ?: return ControlResponse(404, "Not Found", errorJson("unknown field: $token"))
             val status = store.reset(listOf(field))
-            return DeviceInfoHttpResponse(200, "OK", okJson("reset", statusJson(status)).toString())
+            return ControlResponse(200, "OK", okJson("reset", statusJson(status)))
         }
 
-        return DeviceInfoHttpResponse(404, "Not Found", errorJson("unknown endpoint: $m $path").toString())
+        return ControlResponse(404, "Not Found", errorJson("unknown endpoint: $m $path"))
     }
 
-    private fun parseOverridesObject(obj: JSONObject, skipCmdKey: Boolean): Map<DeviceInfoField, Any?>? {
+    private fun parseOverridesObject(obj: JsonObject, skipCmdKey: Boolean): Map<DeviceInfoField, Any?>? {
         val updates = LinkedHashMap<DeviceInfoField, Any?>()
-        val keys = obj.keys()
-        while (keys.hasNext()) {
-            val key = keys.next()
+        for ((key, value) in obj) {
             if (skipCmdKey && key == "cmd") continue
             val field = DeviceInfoField.fromName(key) ?: return null
-            val raw = obj.opt(key)
-            updates[field] = if (raw == null || raw === JSONObject.NULL) null else raw
+            if (value !is JsonPrimitive) return null
+            updates[field] = value.scalar()
         }
         return if (updates.isEmpty()) null else updates
     }
 
-    private fun extractResetFields(obj: JSONObject): List<DeviceInfoField>? {
-        if (obj.optBoolean("all", false)) return emptyList()
+    private fun extractResetFields(obj: JsonObject): List<DeviceInfoField>? {
+        if (obj.boolean("all", false)) return emptyList()
         val result = ArrayList<DeviceInfoField>()
-        if (obj.has("field")) {
-            val token = obj.optString("field", "").trim()
+        if (obj.containsKey("field")) {
+            val token = (obj["field"] as? JsonPrimitive)?.contentOrNull?.trim() ?: return null
             if (token.isNotEmpty() && !token.equals("all", ignoreCase = true)) {
                 val f = DeviceInfoField.fromName(token) ?: return null
                 result.add(f)
             }
         }
-        val arr = obj.optJSONArray("fields")
-        if (arr != null) {
-            for (i in 0 until arr.length()) {
-                val token = arr.optString(i, "").trim()
+        if ("fields" in obj) {
+            val fields = obj["fields"] as? JsonArray ?: return null
+            for (field in fields) {
+                val token = (field as? JsonPrimitive)?.contentOrNull?.trim() ?: return null
                 if (token.isNotEmpty()) {
                     val f = DeviceInfoField.fromName(token) ?: return null
                     result.add(f)
@@ -278,54 +266,31 @@ class DeviceInfoCommandHandler(private val store: DeviceInfoStateStore) {
         return result
     }
 
-    private fun statusJson(status: DeviceInfoStatus): JSONObject {
-        val overridesObj = JSONObject()
-        val fieldsObj = JSONObject()
-        var overrideCount = 0
-        for (snap in status.snapshots) {
-            if (snap.overridden) {
-                overrideCount++
-                overridesObj.put(
-                    snap.field.jsonName,
-                    if (snap.field.isInt) snap.intValue else snap.stringValue
-                )
-            }
-            fieldsObj.put(snap.field.jsonName, fieldSnapshotBody(snap))
+    private fun statusJson(status: DeviceInfoStatus) = buildJsonObject {
+        val overrides = status.snapshots.filter { it.overridden }
+        put("globalSeq", status.globalSeq)
+        put("overrideCount", overrides.size)
+        putJsonObject("overrides") {
+            for (snap in overrides) put(snap.field.jsonName, snap.valueJson())
         }
-        return JSONObject()
-            .put("globalSeq", status.globalSeq)
-            .put("overrideCount", overrideCount)
-            .put("overrides", overridesObj)
-            .put("fields", fieldsObj)
-    }
-
-    private fun fieldSnapshotJson(snap: DeviceInfoFieldSnapshot): JSONObject {
-        return fieldSnapshotBody(snap).put("field", snap.field.jsonName)
-    }
-
-    private fun fieldSnapshotBody(snap: DeviceInfoFieldSnapshot): JSONObject {
-        val value: Any = if (!snap.overridden) {
-            JSONObject.NULL
-        } else if (snap.field.isInt) {
-            snap.intValue ?: JSONObject.NULL
-        } else {
-            snap.stringValue ?: JSONObject.NULL
+        putJsonObject("fields") {
+            for (snap in status.snapshots) put(snap.field.jsonName, fieldSnapshotJson(snap, false))
         }
-        return JSONObject()
-            .put("type", if (snap.field.isInt) "int" else "string")
-            .put("overridden", snap.overridden)
-            .put("value", value)
-            .put("updateCount", snap.updateCount)
     }
 
-    private fun okJson(cmd: String, data: Any?): JSONObject {
-        val root = JSONObject().put("ok", true).put("cmd", cmd)
-        if (data != null) root.put("data", data)
-        return root
+    private fun DeviceInfoFieldSnapshot.valueJson() = when {
+        !overridden -> JsonNull
+        field.isInt -> JsonPrimitive(intValue)
+        else -> JsonPrimitive(stringValue)
     }
 
-    private fun errorJson(msg: String): JSONObject =
-        JSONObject().put("ok", false).put("error", msg)
+    private fun fieldSnapshotJson(snap: DeviceInfoFieldSnapshot, includeName: Boolean = true) = buildJsonObject {
+        if (includeName) put("field", snap.field.jsonName)
+        put("type", if (snap.field.isInt) "int" else "string")
+        put("overridden", snap.overridden)
+        put("value", snap.valueJson())
+        put("updateCount", snap.updateCount)
+    }
 
     private fun parseQuery(qs: String): Map<String, String> {
         if (qs.isEmpty()) return emptyMap()

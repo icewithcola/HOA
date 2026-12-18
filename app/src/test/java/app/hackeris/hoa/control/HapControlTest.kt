@@ -80,6 +80,10 @@ class HapControlTest {
         assertEquals(200, slotsResp.statusCode)
         val slotsArr = JSONObject(slotsResp.jsonBody).getJSONArray("data")
         assertEquals(10, slotsArr.length())
+        val free = slotsArr.getJSONObject(1)
+        for (key in listOf("pid", "bundleName", "moduleName", "contentDir", "uptimeMs", "rssKb")) {
+            assertTrue("Missing null slot field $key", free.has(key) && free.isNull(key))
+        }
         assertEquals("running", slotsArr.getJSONObject(0).getString("state"))
 
         // Launch again & force-stop launch via path segment

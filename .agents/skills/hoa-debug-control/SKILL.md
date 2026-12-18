@@ -173,6 +173,6 @@ curl -s "http://127.0.0.1:8711/screenshot/b64?slot=0"
 ## Further Reference
 
 - CLI source: [`scripts/debug_ctl.py`](../../../scripts/debug_ctl.py)
-- Shared server in `app/src/main/java/app/hackeris/hoa/control/` (`HoaControlServer.kt`, `HoaControlService.kt`)
-- Debug implementation in `app/src/main/java/app/hackeris/hoa/debug/` (`DebugCommandHandler.kt`, `AndroidDebugControlBackend.kt`, `HoaDebugAgent.kt`)
+- Shared server in `app/src/main/java/app/hackeris/hoa/control/` (`HoaControlServer.kt`, `HoaControlService.kt`, `DebugCommandHandler.kt`)
+- Debug implementation in `app/src/main/java/app/hackeris/hoa/debug/` (`AndroidDebugControlBackend.kt`, `HoaDebugAgent.kt`)
 - Native bridge: `app/src/main/cpp/hoa_debug_bridge.cpp`

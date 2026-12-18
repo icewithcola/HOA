@@ -248,7 +248,7 @@ HOA 提供原生 HAP 页面调试通道（HTTP 8711）：dump 当前页面的 Ar
 |------|------|
 | `app/src/main/java/app/hackeris/hoa/control/HoaControlService.kt` | Android foreground service（设置开发者开关控制） |
 | `app/src/main/java/app/hackeris/hoa/control/HoaControlServer.kt` | Ktor REST server（默认 8711） |
-| `app/src/main/java/app/hackeris/hoa/debug/DebugCommandHandler.kt` | 命令/HTTP 路由 |
+| `app/src/main/java/app/hackeris/hoa/control/DebugCommandHandler.kt` | 命令/HTTP 路由 |
 | `app/src/main/java/app/hackeris/hoa/debug/AndroidDebugControlBackend.kt` | 主进程 → `:hapN` 代理转发（抽象 Unix socket） |
 | `app/src/main/java/app/hackeris/hoa/debug/HoaDebugAgent.kt` | HAP 进程内代理（UI 线程执行树遍历与 PixelCopy） |
 | `app/src/main/cpp/hoa_debug_bridge.cpp` | `libhoa_debug.so`：ArkUI `GetArkUIAnyFullNodeAPI` 树遍历 JNI |

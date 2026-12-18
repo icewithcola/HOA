@@ -1,9 +1,9 @@
 package app.hackeris.hoa.control
 
-import app.hackeris.hoa.debug.DebugCommandHandler
-import app.hackeris.hoa.deviceinfo.DeviceInfoCommandHandler
-import app.hackeris.hoa.sensor.SensorCommandHandler
 import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import kotlinx.serialization.json.JsonObject
 import io.ktor.server.application.*
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
@@ -36,6 +36,7 @@ class HoaControlServer(
     }
 
     private val engine = embeddedServer(CIO, host = bindHost, port = port) {
+        install(ContentNegotiation) { json(controlJson) }
         intercept(ApplicationCallPipeline.Call) {
             withContext(Dispatchers.IO) { serve(call) }
         }
@@ -53,11 +54,13 @@ class HoaControlServer(
 
     fun stop() = engine.stop(100, 1000)
 
-    private suspend fun ApplicationCall.json(code: Int, body: String) =
-        respondText(body, ContentType.Application.Json, HttpStatusCode.fromValue(code))
+    private suspend fun ApplicationCall.sendJson(code: Int, payload: JsonObject?) {
+        val status = HttpStatusCode.fromValue(code)
+        if (payload == null) respond(status) else respond(status, payload)
+    }
 
     private suspend fun ApplicationCall.errorResponse(code: Int, message: String) =
-        json(code, """{"ok":false,"error":"$message"}""")
+        sendJson(code, errorJson(message))
 
     private suspend fun serve(call: ApplicationCall) = with(call) {
         response.header(HttpHeaders.AccessControlAllowOrigin, "*")
@@ -83,7 +86,11 @@ class HoaControlServer(
             resource in DEBUG_RESOURCES -> {
                 val target = if (path.startsWith("/debug/")) uri.removePrefix("/debug") else uri
                 val result = debug.handleHttp(method, target, body)
-                respondBytes(result.body, ContentType.parse(result.contentType), HttpStatusCode.fromValue(result.statusCode))
+                if (result.payload != null) {
+                    sendJson(result.statusCode, result.payload)
+                } else {
+                    respondBytes(result.body, ContentType.parse(result.contentType), HttpStatusCode.fromValue(result.statusCode))
+                }
             }
             resource in DEVICE_RESOURCES || path.startsWith("/reset/") -> {
                 val target = when {
@@ -92,16 +99,16 @@ class HoaControlServer(
                     else -> uri
                 }
                 val result = device.handleHttp(method, target, body)
-                json(result.statusCode, result.jsonBody)
+                sendJson(result.statusCode, result.payload)
             }
             resource in SENSOR_RESOURCES -> {
                 val result = sensors.handleHttp(method, uri, body)
-                json(result.statusCode, result.jsonBody)
+                sendJson(result.statusCode, result.payload)
             }
             else -> {
                 val target = if (path == "/hap/ping" && method == "GET") uri.removePrefix("/hap") else uri
                 val result = hap.handleHttp(method, target, body)
-                json(result.statusCode, result.jsonBody)
+                sendJson(result.statusCode, result.payload)
             }
         }
     }
@@ -131,7 +138,7 @@ class HoaControlServer(
                 return errorResponse(400, "Empty or incomplete upload")
             }
             val result = hap.handleHttpBinaryInstall(uri, file)
-            json(result.statusCode, result.jsonBody)
+            sendJson(result.statusCode, result.payload)
         } finally {
             file.delete()
         }
