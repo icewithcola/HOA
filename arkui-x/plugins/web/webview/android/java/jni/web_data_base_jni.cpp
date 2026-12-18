@@ -154,6 +154,7 @@ ErrCode WebDataBaseJni::GetHttpAuthCredentials(const std::string& host, const st
         env->ExceptionClear();
         return INIT_ERROR;
     }
+    CHECK_NULL_RETURN(jResult, INIT_ERROR);
     jclass cls = env->GetObjectClass(jResult);
     CHECK_NULL_RETURN(cls, INIT_ERROR);
     username = GetName(env, cls, jResult);
@@ -171,7 +172,7 @@ std::string WebDataBaseJni::GetName(JNIEnv* env, jclass cls, jobject jobj)
     jmethodID getUsername = env->GetMethodID(cls, "getUsername", "()Ljava/lang/String;");
     CHECK_NULL_RETURN(getUsername, result);
     jstring jResult = static_cast<jstring>(env->CallObjectMethod(jobj, getUsername));
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
@@ -188,7 +189,7 @@ std::string WebDataBaseJni::GetPassword(JNIEnv* env, jclass cls, jobject jobj)
     jmethodID getPassword = env->GetMethodID(cls, "getPassword", "()Ljava/lang/String;");
     CHECK_NULL_RETURN(getPassword, result);
     jstring jResult = static_cast<jstring>(env->CallObjectMethod(jobj, getPassword));
-    const char* content = env->GetStringUTFChars(jResult, nullptr);
+    const char* content = (jResult != nullptr) ? env->GetStringUTFChars(jResult, nullptr) : nullptr;
     if (content != nullptr) {
         result.assign(content);
         env->ReleaseStringUTFChars(jResult, content);
