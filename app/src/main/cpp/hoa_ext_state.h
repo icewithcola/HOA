@@ -108,6 +108,11 @@ static inline int hoa_ext_state_get_int(uint32_t field_id, int32_t *out)
  */
 #define HOA_EXT_DEFAULT_OAID  "0d000721-1145-1400-8000-000000114514"
 #define HOA_EXT_DEFAULT_AAID  "114514"
+/* Synthetic signing identity for HAPs that require a non-empty appId /
+ * appIdentifier / fingerprint (Qimei36, Bugly).  Controllable via 8713. */
+#define HOA_EXT_DEFAULT_BUNDLE_APP_ID        "AB:CD:EF:01:23:45:67:89"
+#define HOA_EXT_DEFAULT_BUNDLE_FINGERPRINT   "ab:cd:ef:01:23:45:67:89"
+#define HOA_EXT_DEFAULT_BUNDLE_APP_IDENTIFIER "114514"
 
 /* Static default for a string field, or NULL when the field has no default. */
 static inline const char *hoa_ext_state_default_str(uint32_t field_id)
@@ -115,6 +120,9 @@ static inline const char *hoa_ext_state_default_str(uint32_t field_id)
     switch (field_id) {
         case HOA_DI_OAID: return HOA_EXT_DEFAULT_OAID;
         case HOA_DI_AAID: return HOA_EXT_DEFAULT_AAID;
+        case HOA_DI_BUNDLE_APP_ID: return HOA_EXT_DEFAULT_BUNDLE_APP_ID;
+        case HOA_DI_BUNDLE_FINGERPRINT: return HOA_EXT_DEFAULT_BUNDLE_FINGERPRINT;
+        case HOA_DI_BUNDLE_APP_IDENTIFIER: return HOA_EXT_DEFAULT_BUNDLE_APP_IDENTIFIER;
         default: return NULL;
     }
 }
