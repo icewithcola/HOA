@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <unistd.h>
+#include <cstring>
 
 #include "base/geometry/ng/offset_t.h"
 #include "base/i18n/localization.h"
@@ -146,6 +147,107 @@ std::vector<RSUIColor> CreateGradientUIColorVector(const std::vector<Ace::Gradie
     }
     return colors;
 }
+
+bool FilterParamIsDigit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+/* Parse "\d+(\.\d+)?" at s[i], advancing i on success.  Returns false
+ * without modifying i when the input does not match. */
+bool ParseFilterNumber(const std::string& s, size_t& i)
+{
+    size_t start = i;
+    while (i < s.size() && FilterParamIsDigit(s[i])) {
+        ++i;
+    }
+    if (i == start) {
+        return false;
+    }
+    if (i < s.size() && s[i] == '.') {
+        size_t dot = i++;
+        if (i >= s.size() || !FilterParamIsDigit(s[i])) {
+            i = dot;
+            return false;
+        }
+        while (i < s.size() && FilterParamIsDigit(s[i])) {
+            ++i;
+        }
+    }
+    return true;
+}
+
+bool FilterParamEndsWith(const std::string& s, size_t pos, const char* unit)
+{
+    size_t n = strlen(unit);
+    return s.size() - pos == n && s.compare(pos, n, unit) == 0;
+}
+
+/* Manual equivalents of the three std::regex patterns used by
+ * CheckFilterProperty.  ArkUI-X is built with -fno-exceptions, so any
+ * std::regex error (e.g. error_complexity / __re_err_unknown) turns into
+ * abort() inside libc++; parsing by hand keeps the process alive. */
+bool IsContrastFilterValue(const std::string& s)
+{
+    if (s.empty()) {
+        return false;
+    }
+    if (s == "0" || s == "-0") {
+        return true;
+    }
+    if (!FilterParamIsDigit(s[0])) {
+        return false;
+    }
+    size_t i = 0;
+    if (!ParseFilterNumber(s, i)) {
+        return false;
+    }
+    if (i < s.size() && s[i] == '%') {
+        ++i;
+    }
+    return i == s.size();
+}
+
+bool IsBlurFilterValue(const std::string& s)
+{
+    if (s.empty()) {
+        return false;
+    }
+    if (s == "0" || s == "-0") {
+        return true;
+    }
+    if (!FilterParamIsDigit(s[0])) {
+        return false;
+    }
+    size_t i = 0;
+    if (!ParseFilterNumber(s, i)) {
+        return false;
+    }
+    return FilterParamEndsWith(s, i, "px") || FilterParamEndsWith(s, i, "vp") ||
+           FilterParamEndsWith(s, i, "rem");
+}
+
+bool IsHueRotateFilterValue(const std::string& s)
+{
+    if (s.empty()) {
+        return false;
+    }
+    if (s == "0" || s == "-0") {
+        return true;
+    }
+    size_t i = 0;
+    if (s[0] == '-') {
+        i = 1;
+    }
+    if (i >= s.size() || !FilterParamIsDigit(s[i])) {
+        return false;
+    }
+    if (!ParseFilterNumber(s, i)) {
+        return false;
+    }
+    return FilterParamEndsWith(s, i, "deg") || FilterParamEndsWith(s, i, "grad") ||
+           FilterParamEndsWith(s, i, "rad") || FilterParamEndsWith(s, i, "turn");
+}
 } // namespace
 
 const LinearMapNode<void (*)(std::shared_ptr<RSImage>&, std::shared_ptr<RSShaderEffect>&, RSMatrix&)>
@@ -204,18 +306,12 @@ bool CustomPaintPaintMethod::CheckFilterProperty(FilterType filterType, const st
         case FilterType::INVERT:
         case FilterType::OPACITY:
         case FilterType::BRIGHTNESS:
-        case FilterType::CONTRAST: {
-            static const std::regex contrastRegexExpression(R"((?:-?0)|(?:\d+(?:\.\d+)?%?))");
-            return filterParam.empty() ? true : std::regex_match(filterParam, contrastRegexExpression);
-        }
-        case FilterType::BLUR: {
-            static const std::regex blurRegexExpression(R"((?:-?0)|(?:\d+(?:\.\d+)?(?:px|vp|rem)))");
-            return filterParam.empty() ? true : std::regex_match(filterParam, blurRegexExpression);
-        }
-        case FilterType::HUE_ROTATE: {
-            static const std::regex hueRotateRegexExpression(R"((?:-?0)|(?:-?\d+(?:\.\d+)?(?:deg|grad|rad|turn)))");
-            return filterParam.empty() ? true : std::regex_match(filterParam, hueRotateRegexExpression);
-        }
+        case FilterType::CONTRAST:
+            return filterParam.empty() ? true : IsContrastFilterValue(filterParam);
+        case FilterType::BLUR:
+            return filterParam.empty() ? true : IsBlurFilterValue(filterParam);
+        case FilterType::HUE_ROTATE:
+            return filterParam.empty() ? true : IsHueRotateFilterValue(filterParam);
         default:
             return false;
     }
