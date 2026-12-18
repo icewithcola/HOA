@@ -214,10 +214,10 @@ adb logcat -d | grep -iE "(HOA|DevTest|DOSBox|SIGABRT|SIGSEGV|malloc_bridge)"
 版本号在 `app/build.gradle.kts` 中定义：
 
 ```
-versionName = YY.M.D.B    (年.月.日.当日构建次数)
-versionCode = YYMMDDBB    (年年月月日日次次，共 9 位)
+versionName = YY.M.D.SSSSS  (北京时间日期与当天秒数，秒数固定五位)
+versionCode = 1000000000 + 自 2020-01-01 00:00:00 UTC 起的秒数
 
-示例: 26.6.5.1 → versionCode 260605001 (2026-06-05 第 1 次构建)
+本地 Gradle 与 release.sh 使用同一规则，旧版九位 versionCode 可直接升级。
 ```
 
 ---

@@ -1,9 +1,17 @@
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+}
+
+// Reading a ValueSource during configuration invalidates a stale configuration cache.
+abstract class BuildInstantSource : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
 }
 
 android {
@@ -14,19 +22,16 @@ android {
         applicationId = "app.hackeris.hoa"
         minSdk = 30
         targetSdk = 33
-        // 版本号编制规则:
-        //   release.sh 发布: versionName = YY.M.D.B, versionCode = YYMMDDBBB (B 为当日发布序号)
-        //   本地默认构建:    versionName = YY.M.D.HHMM, versionCode = YYMMDDTTT (TTT = 当日秒数 / 87, 000..993)
-        val defaultBuildDateTime = LocalDateTime.now()
-        val defaultYy = defaultBuildDateTime.year % 100
-        val defaultTimeSlot = defaultBuildDateTime.toLocalTime().toSecondOfDay() / 87
-        val defaultVersionCode = defaultYy * 10_000_000 +
-            defaultBuildDateTime.monthValue * 100_000 +
-            defaultBuildDateTime.dayOfMonth * 1_000 +
-            defaultTimeSlot
-        val defaultTimeLabel = defaultBuildDateTime.format(DateTimeFormatter.ofPattern("HHmm"))
+        // 本地与 release.sh 统一使用 UTC+8、秒级时间戳，兼容旧版 APK 升级。
+        val buildInstant = Instant.parse(providers.of(BuildInstantSource::class.java) {}.get())
+        val buildTime = buildInstant.atOffset(ZoneOffset.ofHours(8))
+        val versionEpoch = Instant.parse("2020-01-01T00:00:00Z")
+        val defaultVersionCode = Math.toIntExact(
+            1_000_000_000L + buildInstant.epochSecond - versionEpoch.epochSecond
+        )
+        val secondsOfDay = buildTime.toLocalTime().toSecondOfDay()
         val defaultVersionName =
-            "${defaultYy}.${defaultBuildDateTime.monthValue}.${defaultBuildDateTime.dayOfMonth}.${defaultTimeLabel}"
+            "${buildTime.year % 100}.${buildTime.monthValue}.${buildTime.dayOfMonth}.${secondsOfDay.toString().padStart(5, '0')}"
         val hoaVersionCode = providers.gradleProperty("hoaVersionCode").orNull?.toIntOrNull()
             ?: System.getenv("HOA_VERSION_CODE")?.toIntOrNull()
             ?: defaultVersionCode
