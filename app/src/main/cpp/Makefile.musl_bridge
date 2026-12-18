@@ -287,5 +287,8 @@ $(OBJDIR)/bridge/%.o: $(SRCDIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CCACHE) $(CC) $(CFLAGS_COMMON) $(CFLAGS_BRIDGE) -c -o $@ $<
 
+# abort_bridge.c includes this shared helper header; make header edits rebuild it.
+$(OBJDIR)/bridge/abort_bridge.o: $(SRCDIR)/art_code_range.h
+
 clean:
 	rm -rf $(OBJDIR) $(TARGET)
