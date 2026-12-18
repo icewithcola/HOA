@@ -241,6 +241,35 @@ class HapResourceAndInstallTest {
     }
 
     @Test
+    fun resfileSubdirsExposedUnderRawfileAsRelativeSymlinks() {
+        val moduleDir = tempFolder.newFolder("resfile_module")
+        val drawable = File(moduleDir, "resources/resfile/drawable")
+        drawable.mkdirs()
+        val icon = File(drawable, "like_icon.png")
+        icon.writeBytes(byteArrayOf(1, 2, 3))
+        File(moduleDir, "resources/rawfile/iconfont").mkdirs()
+
+        HapExtractor.linkResfileIntoRawfile(moduleDir)
+
+        val link = File(moduleDir, "resources/rawfile/drawable")
+        assertTrue(java.nio.file.Files.isSymbolicLink(link.toPath()))
+        assertEquals("../resfile/drawable", java.nio.file.Files.readSymbolicLink(link.toPath()).toString())
+        assertEquals(
+            icon.canonicalPath,
+            File(link, "like_icon.png").canonicalPath
+        )
+        // Idempotent: a second pass keeps the existing link.
+        HapExtractor.linkResfileIntoRawfile(moduleDir)
+        assertEquals("../resfile/drawable", java.nio.file.Files.readSymbolicLink(link.toPath()).toString())
+
+        // A resfile dir without any resfile child is left untouched.
+        val plainModule = tempFolder.newFolder("plain_module")
+        File(plainModule, "resources/rawfile").mkdirs()
+        HapExtractor.linkResfileIntoRawfile(plainModule)
+        assertFalse(File(plainModule, "resources/rawfile/drawable").exists())
+    }
+
+    @Test
     fun zipSlip_rejectedAcrossLoaderExtractorAndInstaller() {
         val targetDir = tempFolder.newFolder("safe_target")
         try {

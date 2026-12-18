@@ -223,6 +223,11 @@ class HapInstaller internal constructor(
                 preloadedIndexBytes = indexBytes
             )
 
+            // Expose resources/resfile under resources/rawfile so image src
+            // paths that ArkUI-X resolves against rawfile also find assets
+            // shipped in the HarmonyOS-era resfile layout.
+            HapExtractor.linkResfileIntoRawfile(stagingDir)
+
             // Atomically swap staging directory into target directory with rollback protection
             HapExtractor.atomicSwapDirectory(stagingDir, targetDir)
 
