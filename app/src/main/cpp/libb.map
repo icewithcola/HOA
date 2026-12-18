@@ -197,6 +197,9 @@
         atexit;
         __h_errno_location;
         h_errno;
+        getaddrinfo;
+        freeaddrinfo;
+        gethostbyname;
 
         /* fatal_message & abort bridge */
         set_fatal_message;
@@ -204,6 +207,7 @@
 
         /* OHOS NetConn compat symbols */
         Java_app_hackeris_hoa_net_HoaNetConnBridge_nativeInit;
+        Java_app_hackeris_hoa_net_HoaNetConnBridge_nativeSetDnsServers;
         OH_NetConn_HasDefaultNet;
         OH_NetConn_GetDefaultNet;
         OH_NetConn_IsDefaultNetMetered;

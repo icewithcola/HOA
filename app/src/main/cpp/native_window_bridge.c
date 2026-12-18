@@ -17,6 +17,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 
+#include <dlfcn.h>
 #include <errno.h>
 #include <poll.h>
 #include <pthread.h>
@@ -1077,14 +1078,51 @@ int32_t OH_NativeWindow_GetSurfaceId(OHNativeWindow *window, uint64_t *surfaceId
     return HOA_GSERROR_OK;
 }
 
+/* ArkUI-X (libarkui_android.so) also exports
+ * OH_NativeWindow_CreateNativeWindowFromSurfaceId; its implementation looks
+ * up the native window in ArkUI-X's own SurfaceUtils registry, which is where
+ * ArkUI-X registers XComponent surfaces (RenderSurfaceImpl::CreateNativeWindow
+ * -> SurfaceUtils::AddNativeWindow(surfaceId_, nativeWindow_)).  HOA's
+ * libnative_window.so shadows that symbol, so our small surfaceIds (0,1,...)
+ * are not found in our own registry (which only holds ids we allocated
+ * ourselves, >= 0x100000000).
+ * Fall back to ArkUI-X's implementation for surface ids we don't know. */
+typedef int32_t (*arkui_create_from_surface_id_fn)(uint64_t, OHNativeWindow **);
+
+static arkui_create_from_surface_id_fn resolve_arkui_create_from_surface_id(void)
+{
+    static arkui_create_from_surface_id_fn fn;
+    static int tried;
+    if (!tried) {
+        tried = 1;
+        void *h = dlopen("libarkui_android.so", RTLD_NOW | RTLD_NOLOAD);
+        if (!h) h = dlopen("libarkui_android.so", RTLD_NOW | RTLD_GLOBAL);
+        if (h) fn = (arkui_create_from_surface_id_fn)dlsym(
+            h, "OH_NativeWindow_CreateNativeWindowFromSurfaceId");
+    }
+    return fn;
+}
+
 int32_t OH_NativeWindow_CreateNativeWindowFromSurfaceId(uint64_t surfaceId, OHNativeWindow **window)
 {
-    if (window == NULL || surfaceId == 0) {
+    if (window == NULL) {
         return HOA_SURFACE_ERROR_INVALID_PARAM;
     }
     ANativeWindow *anw = NULL;
     bool found = lookup_surface_anw(surfaceId, &anw);
     if (!found) {
+        /* Try ArkUI-X's own registry (XComponent surface ids). */
+        arkui_create_from_surface_id_fn arkui_fn = resolve_arkui_create_from_surface_id();
+        if (arkui_fn) {
+            OHNativeWindow *ark_win = NULL;
+            int32_t rc = arkui_fn(surfaceId, &ark_win);
+            if (rc == 0 && ark_win != NULL) {
+                LOGW("CreateNativeWindowFromSurfaceId: surfaceId=%llu resolved by ArkUI-X %p",
+                     (unsigned long long)surfaceId, (void *)ark_win);
+                *window = ark_win;
+                return HOA_GSERROR_OK;
+            }
+        }
         LOGW("CreateNativeWindowFromSurfaceId: surfaceId=%llu not found in registry",
              (unsigned long long)surfaceId);
     }
