@@ -221,7 +221,11 @@ class HoaApplication : StageApplication() {
                 "hms_account",
                 "hms_iap",
                 "hms_share",
-                "arkui_component"
+                "arkui_component",
+                // Loaded after libarkui_android.so so our napi_module_register
+                // lands on the module list head and overrides the statically
+                // registered bundle.bundleManager (whose signatureInfo is empty).
+                "bundle_bundlemanager"
             )
             for (lib in hmsAndArkuiNapiLibs) {
                 loadLibraryTracked(lib)

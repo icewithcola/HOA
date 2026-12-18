@@ -128,7 +128,14 @@ static void close_shm_locked(void)
 
 static int is_int_field(uint32_t field_id)
 {
-    return field_id >= HOA_DI_MAJOR_VERSION && field_id <= HOA_DI_DISTRIBUTION_OS_API_VERSION;
+    if (field_id >= HOA_DI_MAJOR_VERSION && field_id <= HOA_DI_DISTRIBUTION_OS_API_VERSION) {
+        return 1;
+    }
+    /* HOA extension fields stored as int32: default-net / metered switches. */
+    if (field_id == HOA_DI_NET_HAS_DEFAULT || field_id == HOA_DI_NET_METERED) {
+        return 1;
+    }
+    return 0;
 }
 
 static void init_shm_contents(void *base)

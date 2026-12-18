@@ -38,7 +38,20 @@ enum class DeviceInfoField(
     BUILD_VERSION(27, "buildVersion", true),
     SDK_API_VERSION(28, "sdkApiVersion", true),
     FIRST_API_VERSION(29, "firstApiVersion", true),
-    DISTRIBUTION_OS_API_VERSION(30, "distributionOSApiVersion", true);
+    DISTRIBUTION_OS_API_VERSION(30, "distributionOSApiVersion", true),
+
+    // HOA extension fields -- not part of the OHOS DeviceInfo NDK, but read by
+    // the @ohos NAPI shims (bundle / oaid / net.connection) so the 8713
+    // control surface can drive app identity, signature and network state
+    // at runtime without restarting the HAP.
+    BUNDLE_APP_ID(31, "bundleAppId", false),
+    BUNDLE_FINGERPRINT(32, "bundleFingerprint", false),
+    BUNDLE_APP_IDENTIFIER(33, "bundleAppIdentifier", false),
+    OAID(34, "oaid", false),
+    AAID(35, "aaid", false),
+    NET_HAS_DEFAULT(36, "netHasDefault", true),
+    NET_TYPE(37, "netType", false),
+    NET_METERED(38, "netMetered", true);
 
     companion object {
         private val byNormalizedName: Map<String, DeviceInfoField> by lazy {

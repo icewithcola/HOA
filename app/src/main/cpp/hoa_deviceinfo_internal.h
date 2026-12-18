@@ -60,7 +60,19 @@ typedef enum {
     HOA_DI_SDK_API_VERSION = 28,
     HOA_DI_FIRST_API_VERSION = 29,
     HOA_DI_DISTRIBUTION_OS_API_VERSION = 30,
-    HOA_DI_FIELD_COUNT = 31
+    /* ── HOA extension fields (31..) not exposed via OH_Get* but read by
+     *    the @ohos NAPI shims / JNI bridges: they let the 8713 control
+     *    surface drive app identity, network state and bundle signature
+     *    without restarting the HAP. ────────────────────────────────── */
+    HOA_DI_BUNDLE_APP_ID = 31,            /* bundleInfo.appId / signatureInfo.appId */
+    HOA_DI_BUNDLE_FINGERPRINT = 32,       /* signatureInfo.fingerprint / appInfo.fingerprint */
+    HOA_DI_BUNDLE_APP_IDENTIFIER = 33,    /* bundleInfo.appIdentifier */
+    HOA_DI_OAID = 34,                     /* @ohos.identifier.oaid getOAID() */
+    HOA_DI_AAID = 35,                     /* qimei AAID */
+    HOA_DI_NET_HAS_DEFAULT = 36,          /* @ohos.net.connection hasDefaultNetSync() (0/1) */
+    HOA_DI_NET_TYPE = 37,                 /* wifi | 4g | 5g | ethernet | none */
+    HOA_DI_NET_METERED = 38,              /* isDefaultNetMeteredSync() (0/1) */
+    HOA_DI_FIELD_COUNT = 39
 } HoaDeviceInfoFieldId;
 
 /*

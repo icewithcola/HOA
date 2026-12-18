@@ -115,6 +115,13 @@ copy_so_dir() {
     for so in "$src_dir"/*.so; do
         [ -f "$so" ] || continue
         local name=$(basename "$so")
+        # libnet_connection.so is built by app/CMakeLists.txt (napi_net_connection.c);
+        # skipping the ArkUI-X copy here prevents duplicate-file merge errors and
+        # keeps the sync API implementation (hasDefaultNetSync/getNetCapabilitiesSync...).
+        if [ "$name" = "libnet_connection.so" ]; then
+            log "跳过 $name（由 app/CMakeLists.txt 构建）"
+            continue
+        fi
         if copy_file "$so" "$JNILIBS_DIR/$name"; then
             ((count++)) || true
         fi
