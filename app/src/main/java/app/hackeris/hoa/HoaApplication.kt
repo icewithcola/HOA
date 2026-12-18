@@ -4,9 +4,11 @@ import android.app.Application
 import android.os.Build
 import android.webkit.WebView
 import app.hackeris.hoa.hap.ElfPatcher
+import app.hackeris.hoa.logging.AceLogFilter
 import app.hackeris.hoa.logging.BootProfiler
 import app.hackeris.hoa.logging.LogWriter
 import app.hackeris.hoa.logging.PrivateLogSettings
+import ohos.ace.adapter.ALog
 import ohos.ace.adapter.ILogger
 import ohos.stage.ability.adapter.StageApplication
 import ohos.stage.ability.adapter.StageApplicationDelegate
@@ -398,7 +400,10 @@ class HoaApplication : StageApplication() {
             val delegate = field.get(this) as? StageApplicationDelegate ?: return
             val aceLogger = object : ILogger {
                 override fun isDebuggable(): Boolean = false
-                override fun d(tag: String, msg: String) = LogWriter.fileOnly("D", tag, msg)
+                override fun d(tag: String, msg: String) {
+                    if (AceLogFilter.shouldDropDebug(tag, msg)) return
+                    LogWriter.fileOnly("D", tag, msg)
+                }
                 override fun i(tag: String, msg: String) = LogWriter.fileOnly("I", tag, msg)
                 override fun w(tag: String, msg: String) = LogWriter.w(tag, msg)
                 override fun e(tag: String, msg: String) = LogWriter.e(tag, msg)
@@ -406,7 +411,14 @@ class HoaApplication : StageApplication() {
                 override fun jankLog(tag: Int, msg: String) = Unit
             }
             delegate.setLogInterface(aceLogger)
+            // Native side stays at INFO; the Java `ALog` facade must be forced to
+            // LOG_DEBUG, because `ALog.d()` only forwards to the injected ILogger
+            // when its own level is <= LOG_DEBUG. With LOG_INFO every `d()` call
+            // falls through to `android.util.Log.d`, dumping per-frame adapter
+            // chatter (DisplayInfo.getWidth/getHeight/... on every frame) straight
+            // into logcat. AceLogFilter drops those noise lines in the logger.
             delegate.setLogLevel(ILogger.LOG_INFO)
+            ALog.setLoggerLevel(ILogger.LOG_DEBUG)
         } catch (e: Exception) {
             LogWriter.w(TAG, "installAceLogger failed: ${e.message}")
         }
