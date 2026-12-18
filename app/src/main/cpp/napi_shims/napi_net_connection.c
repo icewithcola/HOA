@@ -39,6 +39,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <android/log.h>
 
 /* ── enum values from net_all_capabilities.h ─────────────────────────── */
 enum {
@@ -475,6 +476,16 @@ static void hoa_net_dispatch_conn(napi_env env, HoaNetConn *conn)
         if (st != napi_ok) {
             napi_value ex = 0;
             (void)napi_get_and_clear_last_exception(env, &ex);
+            if (ex) {
+                char msg[256] = {0};
+                size_t ml = 0;
+                napi_value mv = 0;
+                if (napi_get_named_property(env, ex, "message", &mv) == napi_ok && mv) {
+                    napi_get_value_string_utf8(env, mv, msg, sizeof(msg) - 1, &ml);
+                }
+                __android_log_print(ANDROID_LOG_WARN, "HOA-NET",
+                    "listener threw ev=%s msg=%s", l->event, msg);
+            }
         }
     }
     dispatching = 0;

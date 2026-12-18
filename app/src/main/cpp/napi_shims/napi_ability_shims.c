@@ -5,9 +5,12 @@
 
 #include "hoa_napi_shim.h"
 
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #if defined(HOA_MOD_WANTCONSTANT)
@@ -77,8 +80,74 @@ static int32_t read_proc_rss_kb(int32_t pid)
     return (int32_t)(((unsigned long long)rss_pages * (unsigned long long)psize) / 1024ULL);
 }
 
+/*
+ * On OHOS the callback path inside an app process reports its OWN bundle name
+ * as `processName` (e.g. com.tencent.weishi.hm).  Under HOA the process is
+ * actually `app.hackeris.hoa:hapN`, so /proc/self/cmdline cannot be used
+ * verbatim: HAP SDKs such as Qimei compare
+ *   bundleManager.getBundleInfoForSelfSync().name === processName
+ * (AppInfo.u6 in qimei 8.1.8) and abort the whole init when they differ.
+ *
+ * Resolve the active HAP bundle name from its module.json instead, falling
+ * back to the Android process name only when no HAP slot is mapped.  The
+ * bundle name contains no ':' or '/', so it is a safe processName value for
+ * any SDK pattern-matching on the string.
+ */
+static int read_active_bundle_name(char *out, size_t out_sz)
+{
+    const char *base = "/data/user/0/app.hackeris.hoa/files/hap";
+    char best_path[512] = "";
+    time_t best_mtime = 0;
+    DIR *d = opendir(base);
+    if (!d) return 0;
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL) {
+        if (ent->d_name[0] == '.') continue;
+        char path[512];
+        snprintf(path, sizeof(path), "%s/%s/module.json", base, ent->d_name);
+        struct stat st;
+        if (stat(path, &st) == 0 && S_ISREG(st.st_mode) && st.st_mtime >= best_mtime) {
+            best_mtime = st.st_mtime;
+            snprintf(best_path, sizeof(best_path), "%s", path);
+        }
+    }
+    closedir(d);
+    if (!best_path[0]) return 0;
+
+    FILE *fp = fopen(best_path, "rb");
+    if (!fp) return 0;
+    char buf[65536];
+    size_t n = fread(buf, 1, sizeof(buf) - 1, fp);
+    fclose(fp);
+    if (n == 0) return 0;
+    buf[n] = '\0';
+
+    const char *key = "\"bundleName\"";
+    const char *p = strstr(buf, key);
+    if (!p) return 0;
+    p += strlen(key);
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    if (*p != ':') return 0;
+    p++;
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    if (*p != '"') return 0;
+    p++;
+    size_t i = 0;
+    while (*p && *p != '"' && i + 1 < out_sz) {
+        if (*p == '\\' && p[1]) p++;
+        out[i++] = *p++;
+    }
+    out[i] = '\0';
+    return i > 0;
+}
+
 static void read_proc_name(char *out, size_t out_sz)
 {
+    char bundle[128] = "";
+    if (read_active_bundle_name(bundle, sizeof(bundle))) {
+        snprintf(out, out_sz, "%s", bundle);
+        return;
+    }
     FILE *fp = fopen("/proc/self/cmdline", "rb");
     snprintf(out, out_sz, "app.hackeris.hoa");
     if (!fp) {
