@@ -14,6 +14,7 @@
 #include <string.h>
 #include <sys/resource.h>
 #include <unistd.h>
+#include <android/log.h>
 
 #define HOA_UNUSED __attribute__((unused))
 
@@ -738,13 +739,32 @@ static napi_value RadioNetworkState(napi_env env, napi_callback_info info)
 {
     napi_value obj = 0;
     napi_create_object(env, &obj);
-    hoa_napi_set_str(env, obj, "longOperatorName", "");
-    hoa_napi_set_str(env, obj, "shortOperatorName", "");
-    hoa_napi_set_str(env, obj, "plmnNumeric", "");
+    hoa_napi_set_str(env, obj, "longOperatorName", "CHINA MOBILE");
+    hoa_napi_set_str(env, obj, "shortOperatorName", "CMCC");
+    hoa_napi_set_str(env, obj, "plmnNumeric", "46000");
     hoa_napi_set_bool(env, obj, "isRoaming", 0);
-    hoa_napi_set_int(env, obj, "regState", 0);
+    /* REG_STATE_IN_SERVICE so SDKs that gate network requests on radio
+     * registration state (Qimei strategy/query, TPNS) see a usable network. */
+    hoa_napi_set_int(env, obj, "regState", 1);
     hoa_napi_set_int(env, obj, "nsaState", 0);
     return hoa_napi_async_return(env, info, obj);
+}
+
+static napi_value RadioSignalInformation(napi_env env, napi_callback_info info)
+{
+    /* Return one entry so callers indexing [0].signalType / .signalLevel
+     * do not dereference undefined. */
+    napi_value arr = 0;
+    napi_create_array(env, &arr);
+    napi_value sig = 0;
+    napi_create_object(env, &sig);
+    hoa_napi_set_int(env, sig, "signalType", 1); /* SIGNAL_TYPE_LTE */
+    hoa_napi_set_int(env, sig, "signalLevel", 4);
+    hoa_napi_set_int(env, sig, "rsrp", -90);
+    hoa_napi_set_int(env, sig, "rsrq", -10);
+    hoa_napi_set_int(env, sig, "sinr", 10);
+    napi_set_element(env, arr, 0, sig);
+    return hoa_napi_async_return(env, info, arr);
 }
 
 static napi_value RadioInit(napi_env env, napi_value exports)
@@ -754,7 +774,7 @@ static napi_value RadioInit(napi_env env, napi_value exports)
     napi_value reg = 0;
     hoa_napi_set_fn(env, exports, "isRadioOn", ReturnFalseAsync);
     hoa_napi_set_fn(env, exports, "getNetworkState", RadioNetworkState);
-    hoa_napi_set_fn(env, exports, "getSignalInformation", ReturnEmptyArrayAsync);
+    hoa_napi_set_fn(env, exports, "getSignalInformation", RadioSignalInformation);
     hoa_napi_set_fn(env, exports, "getPrimarySlotId", ReturnZeroAsync);
 
     napi_create_object(env, &technology);

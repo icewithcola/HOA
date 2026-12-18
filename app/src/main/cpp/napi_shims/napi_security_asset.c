@@ -327,6 +327,12 @@ static napi_value AssetInit(napi_env env, napi_value exports)
     hoa_napi_set_fn(env, exports, "addSync", AssetAdd);
     hoa_napi_set_fn(env, exports, "querySync", AssetQuery);
     hoa_napi_set_fn(env, exports, "removeSync", AssetRemove);
+    hoa_napi_set_fn(env, exports, "updateSync", AssetUpdate);
+    hoa_napi_set_fn(env, exports, "preQuery", AssetQuery);
+    hoa_napi_set_fn(env, exports, "preQuerySync", AssetQuery);
+    hoa_napi_set_fn(env, exports, "postQuery", AssetRemove);
+    hoa_napi_set_fn(env, exports, "postQuerySync", AssetRemove);
+    hoa_napi_set_fn(env, exports, "querySyncResult", AssetQuery);
 
     napi_create_object(env, &tag_type);
     hoa_napi_set_int(env, tag_type, "BOOL", 0x04000000);
@@ -379,6 +385,29 @@ static napi_value AssetInit(napi_env env, napi_value exports)
     hoa_napi_set_int(env, rt, "ATTRIBUTES", 1);
     napi_set_named_property(env, exports, "ReturnType", rt);
 
+    {
+        napi_value st = NULL;
+        napi_create_object(env, &st);
+        hoa_napi_set_int(env, st, "NEVER", 0);
+        hoa_napi_set_int(env, st, "THIS_DEVICE", 1 << 0);
+        hoa_napi_set_int(env, st, "TRUSTED_DEVICE", 1 << 1);
+        hoa_napi_set_int(env, st, "TRUSTED_ACCOUNT", 1 << 2);
+        napi_set_named_property(env, exports, "SyncType", st);
+    }
+    {
+        napi_value wt = NULL;
+        napi_create_object(env, &wt);
+        hoa_napi_set_int(env, wt, "NEVER", 0);
+        hoa_napi_set_int(env, wt, "TRUSTED_ACCOUNT", 1);
+        napi_set_named_property(env, exports, "WrapType", wt);
+    }
+    {
+        napi_value ot = NULL;
+        napi_create_object(env, &ot);
+        hoa_napi_set_int(env, ot, "NEED_SYNC", 0);
+        hoa_napi_set_int(env, ot, "NEED_LOGOUT", 1);
+        napi_set_named_property(env, exports, "OperationType", ot);
+    }
     napi_create_object(env, &ec);
     hoa_napi_set_int(env, ec, "PERMISSION_DENIED", 201);
     hoa_napi_set_int(env, ec, "INVALID_ARGUMENT", 401);
