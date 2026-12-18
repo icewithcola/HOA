@@ -925,5 +925,10 @@ void hoa_abrt_recheck(void)
             (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigsegv_log) {
             hoa_install_sig_raw(SIGSEGV, hoa_sigsegv_log);
         }
+        memset(&cur, 0, sizeof(cur));
+        if (syscall(134, SIGBUS, 0, &cur, sizeof(unsigned long)) == 0 &&
+            (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigsegv_log) {
+            hoa_install_sig_raw(SIGBUS, hoa_sigsegv_log);
+        }
     }
 }
