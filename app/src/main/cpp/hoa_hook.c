@@ -367,6 +367,18 @@ static uintptr_t find_symbol_in_so(const char *so_basename, const char *sym)
                     else if (shdrs[i].sh_type == SHT_STRTAB && strcmp(nm, ".strtab") == 0)
                         strtab = &shdrs[i];
                 }
+                /* Fall back to the dynamic symbol table when .symtab was
+                 * stripped (e.g. libarkui_android.so).  This lets hooks target
+                 * exported NAPI entry points such as napi_throw_error. */
+                if (!symtab) {
+                    for (int i = 0; i < eh.e_shnum; i++) {
+                        const char *nm = names + shdrs[i].sh_name;
+                        if (shdrs[i].sh_type == SHT_DYNSYM && strcmp(nm, ".dynsym") == 0)
+                            symtab = &shdrs[i];
+                        else if (shdrs[i].sh_type == SHT_STRTAB && strcmp(nm, ".dynstr") == 0)
+                            strtab = &shdrs[i];
+                    }
+                }
             }
             free(names);
         }
