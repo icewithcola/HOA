@@ -32,6 +32,8 @@
 #define HOA_DRAW_PARAM_INVALID 401
 #define HOA_DRAW_NOT_SUPPORTED 201
 
+#include "hoa_text_render.h"
+
 /* ── Forward declarations of OHOS text NDK types ─────────────────────── */
 
 typedef struct OH_Drawing_Array OH_Drawing_Array;
@@ -232,6 +234,20 @@ typedef struct {
     size_t textLen;
     HoATypoStyle *style;
     HoATextStyle *textStyle;   /* active TextStyle pushed when text was added */
+    /* Snapshot of the text style taken at OH_Drawing_CreateTypography time.
+     * Callers (e.g. Kuikly) destroy the OH_Drawing_TextStyle right after
+     * creating the typography, so the pointers above may dangle by the time
+     * Layout/Paint run; the snapshot is safe to read then. */
+    double snapFontSize;
+    int32_t snapFontWeight;
+    int32_t snapFontStyle;
+    uint32_t snapColor;
+    double snapLetterSpacing;
+    double snapWordSpacing;
+    double snapFontHeight;
+    int32_t snapMaxLines;
+    int32_t snapTextAlign;
+    bool hasSnap;
     double *indents;
     int32_t indentCount;
 } HoATypography;
@@ -248,7 +264,19 @@ typedef struct {
     int32_t pushedCount;
     HoATextStyle *current;
     HoATextStyle *textStyle;   /* style active when the last AddText ran */
+    /* Snapshot of the style active at PushTextStyle/AddText time.  Callers
+     * (e.g. Kuikly) destroy the OH_Drawing_TextStyle *before* calling
+     * OH_Drawing_CreateTypography, so the pointer stored above is already
+     * dangling by the time CreateTypography runs. */
+    double snapFontSize;
+    int32_t snapFontWeight;
+    int32_t snapFontStyle;
+    uint32_t snapColor;
+    double snapLetterSpacing;
+    double snapWordSpacing;
+    bool hasSnap;
 } HoATypoHandler;
+
 
 typedef struct {
     uint32_t magic;
@@ -341,6 +369,18 @@ static int hoa_valid(const void *p, uint32_t magic)
     return p && *(const uint32_t *)p == magic;
 }
 
+static void hoa_handler_snapshot_style(HoATypoHandler *h, HoATextStyle *st)
+{
+    if (!h || !st || !hoa_valid(st, HOA_TS_MAGIC)) return;
+    h->snapFontSize = st->fontSize;
+    h->snapFontWeight = st->fontWeight;
+    h->snapFontStyle = st->fontStyle;
+    h->snapColor = st->color;
+    h->snapLetterSpacing = st->letterSpacing;
+    h->snapWordSpacing = st->wordSpacing;
+    h->hasSnap = true;
+}
+
 static uint32_t hoa_utf8_next(const char *s, size_t len, size_t *pos)
 {
     if (!s || *pos >= len) return 0;
@@ -392,6 +432,16 @@ static double hoa_font_size(const HoATextStyle *st)
     return 16.0;
 }
 
+/* Advance width in px: real font metrics when available, else the built-in
+ * heuristic.  Using the real advance keeps HOA's line layout consistent with
+ * the glyphs TypographyPaint actually draws. */
+static double hoa_glyph_advance(uint32_t cp, double fs)
+{
+    double adv = hoa_text_advance(cp, fs, 400, 0);
+    if (adv <= 0.0) adv = hoa_advance_em(cp) * fs;
+    return adv;
+}
+
 static double hoa_measure_text(const char *text, size_t len, const HoATextStyle *st)
 {
     double fs = hoa_font_size(st);
@@ -401,7 +451,7 @@ static double hoa_measure_text(const char *text, size_t len, const HoATextStyle 
     size_t pos = 0;
     while (pos < len) {
         uint32_t cp = hoa_utf8_next(text, len, &pos);
-        total += hoa_advance_em(cp) * fs;
+        total += hoa_glyph_advance(cp, fs);
         if (spacing != 0.0) total += spacing;
         if (cp == ' ' && word != 0.0) total += word;
     }
@@ -432,7 +482,7 @@ static size_t hoa_layout_text(const char *text, size_t len, const HoATextStyle *
     while (pos < len) {
         size_t start = pos;
         uint32_t cp = hoa_utf8_next(text, len, &pos);
-        double adv = hoa_advance_em(cp) * fs;
+        double adv = hoa_glyph_advance(cp, fs);
         if (st && st->letterSpacing != 0.0) adv += st->letterSpacing;
         if (cp == ' ' && st && st->wordSpacing != 0.0) adv += st->wordSpacing;
         bool canBreak = (cp == ' ' || cp == '\t' || cp == '-' || cp >= 0x2E80);
@@ -462,11 +512,11 @@ static size_t hoa_layout_text(const char *text, size_t len, const HoATextStyle *
             (void)lastBreakX;
             (void)canBreak;
             /* avoid infinite loop on a single oversized glyph */
-            if (maxWidth > 0.0 && hoa_advance_em(cp) * fs > maxWidth) {
+            if (maxWidth > 0.0 && hoa_glyph_advance(cp, fs) > maxWidth) {
                 pos = start;
                 size_t p2 = start;
                 uint32_t cp2 = hoa_utf8_next(text, len, &p2);
-                x = hoa_advance_em(cp2) * fs;
+                x = hoa_glyph_advance(cp2, fs);
                 pos = p2;
             }
             continue;
@@ -512,7 +562,7 @@ static size_t hoa_layout_break(const char *text, size_t len, size_t startIndex, 
     while (pos < len) {
         size_t next = pos;
         uint32_t cp = hoa_utf8_next(text, len, &next);
-        double adv = hoa_advance_em(cp) * fs;
+        double adv = hoa_glyph_advance(cp, fs);
         if (width > 0.0 && x + adv > width) break;
         x += adv;
         pos = next;
@@ -531,18 +581,29 @@ static void hoa_typo_ensure(HoATypography *t)
     fallback.fontSize = 16.0;
     HoATextStyle *st = &fallback;
     int32_t maxLines = 0;
-    if (t->style) {
+    int32_t textAlign = 0;
+    if (t->style && hoa_valid(t->style, HOA_TYS_MAGIC)) {
         if (t->style->fontSize > 0) fallback.fontSize = t->style->fontSize;
         if (t->style->fontHeight > 0) fallback.fontHeight = t->style->fontHeight;
         if (t->style->letterSpacing != 0) fallback.letterSpacing = t->style->letterSpacing;
         if (t->style->wordSpacing != 0) fallback.wordSpacing = t->style->wordSpacing;
         maxLines = t->style->maxLines;
+        textAlign = t->style->textAlign;
     }
-    {
+    if (t->hasSnap) {
+        /* Callers destroy the OH_Drawing_TextStyle before CreateTypography, so
+         * the live pointers below may dangle; trust the snapshot instead. */
+        if (t->snapFontSize > 0) fallback.fontSize = t->snapFontSize;
+        fallback.fontWeight = t->snapFontWeight;
+        fallback.fontStyle = t->snapFontStyle;
+        fallback.color = t->snapColor;
+        fallback.letterSpacing = t->snapLetterSpacing;
+        fallback.wordSpacing = t->snapWordSpacing;
+    } else {
         HoATextStyle *ts = t->textStyle ? t->textStyle
                           : (t->style && t->style->textStyle
                                  ? (HoATextStyle *)t->style->textStyle : NULL);
-        if (ts) {
+        if (ts && hoa_valid(ts, HOA_TS_MAGIC)) {
             if (ts->fontSize > 0) fallback.fontSize = ts->fontSize;
             if (ts->fontHeight > 0) fallback.fontHeight = ts->fontHeight;
             fallback.letterSpacing = ts->letterSpacing;
@@ -559,13 +620,11 @@ static void hoa_typo_ensure(HoATypography *t)
     if (n > cap) n = cap;
     double y = 0.0;
     double alignFactor = 0.0;
-    if (t->style) {
-        switch (t->style->textAlign) {
-            case 1: alignFactor = 0.0; break;   /* left */
-            case 2: alignFactor = 0.5; break;   /* center */
-            case 3: alignFactor = 1.0; break;   /* right */
-            default: alignFactor = 0.0; break;
-        }
+    switch (textAlign) {
+        case 1: alignFactor = 0.0; break;   /* left */
+        case 2: alignFactor = 0.5; break;   /* center */
+        case 3: alignFactor = 1.0; break;   /* right */
+        default: alignFactor = 0.0; break;
     }
     for (size_t i = 0; i < n; i++) {
         lines[i].y = y;
@@ -661,7 +720,32 @@ EXPORT OH_Drawing_TextTab* OH_Drawing_CreateTextTab(OH_Drawing_TextAlign a, floa
 
 EXPORT OH_Drawing_Typography* OH_Drawing_CreateTypography(OH_Drawing_TypographyCreate* a)
 {
-    HoATypography *t = (HoATypography *)hoa_alloc(HOA_TY_MAGIC, sizeof(HoATypography)); if (t && hoa_valid(a, HOA_TH_MAGIC)) { HoATypoHandler *h = (HoATypoHandler *)a; t->style = h->style; t->textStyle = h->textStyle ? h->textStyle : h->current; t->textLen = h->textLen; t->text = malloc(h->textLen + 1); if (t->text) { memcpy(t->text, h->text, h->textLen); t->text[h->textLen] = 0; } t->dirty = true; } return (OH_Drawing_Typography *)t;
+    HoATypography *t = (HoATypography *)hoa_alloc(HOA_TY_MAGIC, sizeof(HoATypography)); if (t && hoa_valid(a, HOA_TH_MAGIC)) { HoATypoHandler *h = (HoATypoHandler *)a; t->style = h->style; t->textStyle = h->textStyle ? h->textStyle : h->current; t->textLen = h->textLen; t->text = malloc(h->textLen + 1); if (t->text) { memcpy(t->text, h->text, h->textLen); t->text[h->textLen] = 0; } t->dirty = true;
+        /* Snapshot the active text style now: callers often destroy the
+         * OH_Drawing_TextStyle right after this call, so the pointer stored in
+         * t->textStyle may dangle by the time Layout/Paint run. */
+        HoATextStyle *snap = (HoATextStyle *)t->textStyle;
+        if (snap && hoa_valid(snap, HOA_TS_MAGIC)) {
+            t->snapFontSize = snap->fontSize;
+            t->snapFontWeight = snap->fontWeight;
+            t->snapFontStyle = snap->fontStyle;
+            t->snapColor = snap->color;
+            t->snapLetterSpacing = snap->letterSpacing;
+            t->snapWordSpacing = snap->wordSpacing;
+            t->hasSnap = true;
+        } else if (h->hasSnap) {
+            /* The caller destroyed the OH_Drawing_TextStyle before this call;
+             * fall back to the snapshot taken at PushTextStyle/AddText time. */
+            t->snapFontSize = h->snapFontSize;
+            t->snapFontWeight = h->snapFontWeight;
+            t->snapFontStyle = h->snapFontStyle;
+            t->snapColor = h->snapColor;
+            t->snapLetterSpacing = h->snapLetterSpacing;
+            t->snapWordSpacing = h->snapWordSpacing;
+            t->hasSnap = true;
+        }
+        if (t->snapFontSize <= 0.0) t->snapFontSize = 16.0;
+    } return (OH_Drawing_Typography *)t;
 }
 
 EXPORT OH_Drawing_TypographyCreate* OH_Drawing_CreateTypographyHandler(OH_Drawing_TypographyStyle* a, OH_Drawing_FontCollection* b)
@@ -1181,16 +1265,27 @@ EXPORT OH_Drawing_FontDescriptor* OH_Drawing_MatchFontDescriptors(OH_Drawing_Fon
 
 EXPORT uint32_t OH_Drawing_RegisterFont(OH_Drawing_FontCollection* a, const char* b, const char* c)
 {
+    /* b = fontFamily, c = familySrc (path to a font file) */
+    if (c && c[0]) {
+        hoa_text_register_font_path(b, c);
+    }
     return 0;
 }
 
 EXPORT uint32_t OH_Drawing_RegisterFontBuffer(OH_Drawing_FontCollection* a, const char* b, uint8_t* c, size_t d)
 {
+    if (c && d > 0) {
+        hoa_text_register_font_buffer(b, c, d, 0);
+    }
+    (void)a;
     return 0;
 }
 
 EXPORT uint32_t OH_Drawing_RegisterFontBufferByIndex(OH_Drawing_FontCollection* a, const char* b, uint8_t* c, size_t d, uint32_t e)
 {
+    if (c && d > 0) {
+        hoa_text_register_font_buffer(b, c, d, (int)e);
+    }
     return 0;
 }
 
@@ -1998,7 +2093,7 @@ EXPORT void OH_Drawing_TypographyHandlerAddSymbol(OH_Drawing_TypographyCreate* a
 
 EXPORT void OH_Drawing_TypographyHandlerAddText(OH_Drawing_TypographyCreate* a, const char* b)
 {
-    if (!hoa_valid(a, HOA_TH_MAGIC) || !b) return; HoATypoHandler *h = (HoATypoHandler *)a; if (h->current) h->textStyle = h->current; size_t n = strlen(b); if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
+    if (!hoa_valid(a, HOA_TH_MAGIC) || !b) return; HoATypoHandler *h = (HoATypoHandler *)a; if (h->current) { h->textStyle = h->current; hoa_handler_snapshot_style(h, (HoATextStyle *)h->current); } size_t n = strlen(b); if (h->textLen + n + 1 > h->textCap) { size_t cap = (h->textLen + n + 1) * 2; char *nt = realloc(h->text, cap); if (!nt) return; h->text = nt; h->textCap = cap; } memcpy(h->text + h->textLen, b, n); h->textLen += n; h->text[h->textLen] = 0;
 }
 
 EXPORT void OH_Drawing_TypographyHandlerPopTextStyle(OH_Drawing_TypographyCreate* a)
@@ -2009,6 +2104,7 @@ EXPORT void OH_Drawing_TypographyHandlerPopTextStyle(OH_Drawing_TypographyCreate
 EXPORT void OH_Drawing_TypographyHandlerPushTextStyle(OH_Drawing_TypographyCreate* a, OH_Drawing_TextStyle* b)
 {
     if (!hoa_valid(a, HOA_TH_MAGIC)) return; HoATypoHandler *h = (HoATypoHandler *)a; if (h->pushedCount < 16) h->pushed[h->pushedCount++] = (HoATextStyle *)b; h->current = (HoATextStyle *)b;
+    hoa_handler_snapshot_style(h, (HoATextStyle *)b);
 }
 
 EXPORT bool OH_Drawing_TypographyIsEllipsized(OH_Drawing_TypographyStyle* a)
@@ -2039,7 +2135,85 @@ EXPORT void OH_Drawing_TypographyMarkDirty(OH_Drawing_Typography* a)
 
 EXPORT void OH_Drawing_TypographyPaint(OH_Drawing_Typography* a, OH_Drawing_Canvas* b, double c, double d)
 {
-    return;
+    if (!hoa_valid(a, HOA_TY_MAGIC) || !b) return;
+    HoATypography *t = (HoATypography *)a;
+    hoa_typo_ensure(t);
+    const char *text = t->text ? t->text : "";
+    size_t textLen = t->textLen;
+    if (textLen == 0 || t->lineCount == 0) return;
+
+    /* Resolve the effective text style (font size / weight / color).
+     * Prefer the snapshot taken when the typography was created: callers
+     * (Kuikly) destroy the OH_Drawing_TextStyle right after CreateTypography,
+     * so t->textStyle / t->style->textStyle may dangle here. */
+    double fs = 16.0;
+    int32_t weight = 400;
+    int32_t style = 0;
+    uint32_t color = 0xFF000000u;
+    if (t->hasSnap) {
+        if (t->snapFontSize > 0) fs = t->snapFontSize;
+        if (t->snapFontWeight > 0) weight = t->snapFontWeight;
+        style = t->snapFontStyle;
+        if (t->snapColor != 0) color = t->snapColor;
+    } else {
+        HoATextStyle *ts = t->textStyle;
+        if (!ts && t->style && hoa_valid(t->style, HOA_TYS_MAGIC)) {
+            ts = (HoATextStyle *)t->style->textStyle;
+        }
+        if (t->style && hoa_valid(t->style, HOA_TYS_MAGIC) && t->style->fontSize > 0) fs = t->style->fontSize;
+        if (ts && hoa_valid(ts, HOA_TS_MAGIC)) {
+            if (ts->fontSize > 0) fs = ts->fontSize;
+            if (ts->fontWeight > 0) weight = ts->fontWeight;
+            style = ts->fontStyle;
+            if (ts->color != 0) color = ts->color;
+            else if (ts->fgBrush) {
+                extern uint32_t OH_Drawing_BrushGetColor(const OH_Drawing_Brush *b);
+                uint32_t bc = OH_Drawing_BrushGetColor(ts->fgBrush);
+                if (bc != 0) color = bc;
+            }
+        }
+    }
+
+    /* Emit one HoaTextGlyph per codepoint, in the same greedy layout pass as
+     * hoa_layout_text (same advance heuristic, same per-line origin). */
+    size_t glyphCap = textLen + 8;
+    HoaTextGlyph *glyphs = (HoaTextGlyph *)calloc(glyphCap, sizeof(HoaTextGlyph));
+    if (!glyphs) return;
+    size_t nGlyph = 0;
+    for (size_t li = 0; li < t->lineCount; li++) {
+        HoaLine *ln = &t->lines[li];
+        double x = ln->x;
+        double baseline = ln->y + ln->ascent;
+        size_t pos = ln->startIndex;
+        if (pos > textLen) pos = textLen;
+        size_t end = ln->endIndex;
+        if (end > textLen) end = textLen;
+        while (pos < end) {
+            uint32_t cp = hoa_utf8_next(text, end, &pos);
+            if (cp == 0) continue;
+            double adv = hoa_glyph_advance(cp, fs);
+            if (t->hasSnap) {
+                if (t->snapLetterSpacing != 0.0) adv += t->snapLetterSpacing;
+                if (cp == ' ' && t->snapWordSpacing != 0.0) adv += t->snapWordSpacing;
+            }
+            if (nGlyph < glyphCap) {
+                HoaTextGlyph *g = &glyphs[nGlyph++];
+                g->codepoint = cp;
+                g->x = x;
+                g->y = baseline;
+                g->fontSize = fs;
+                g->fontWeight = weight;
+                g->fontStyle = style;
+                g->color = color;
+            }
+            x += adv;
+        }
+    }
+
+    if (nGlyph > 0) {
+        hoa_drawing_paint_glyphs((void *)b, glyphs, nGlyph, c, d);
+    }
+    free(glyphs);
 }
 
 EXPORT void OH_Drawing_TypographyPaintOnPath(OH_Drawing_Typography* a, OH_Drawing_Canvas* b, OH_Drawing_Path* c, double d, double e)

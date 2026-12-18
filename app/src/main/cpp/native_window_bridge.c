@@ -33,6 +33,8 @@
 #include <android/data_space.h>
 #include <android/log.h>
 #include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include <jni.h>
 #define LOG_TAG "HOA.NativeWindow"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
@@ -1089,6 +1091,140 @@ int32_t OH_NativeWindow_GetSurfaceId(OHNativeWindow *window, uint64_t *surfaceId
  * Fall back to ArkUI-X's implementation for surface ids we don't know. */
 typedef int32_t (*arkui_create_from_surface_id_fn)(uint64_t, OHNativeWindow **);
 
+/* -------------------------------------------------------------------------
+ * JNI bridge: ArkUI-X XComponent surfaceId -> Android ANativeWindow*
+ *
+ * ArkUI-X's SurfaceUtils registry stores its own C++ OHNativeWindow object,
+ * not an Android ANativeWindow*.  But ArkUI-X also registers the real
+ * android.view.Surface in `ohos.ace.adapter.AceSurfaceHolder`, and Android's
+ * ANativeWindow_fromSurface() can convert that to an ANativeWindow*.
+ * We look it up through `app.hackeris.hoa.graphics.HoaSurfaceBridge`.
+ * ------------------------------------------------------------------------- */
+#ifdef __ANDROID__
+static _Atomic(JavaVM *) g_jvm;
+static pthread_mutex_t g_jni_lock = PTHREAD_MUTEX_INITIALIZER;
+static jclass g_ace_surface_holder_cls = NULL;
+static jmethodID g_get_surface_mid = NULL;
+
+static pthread_once_t g_jni_detach_once = PTHREAD_ONCE_INIT;
+static pthread_key_t g_jni_detach_key;
+
+static void jni_thread_detach_destructor(void *value)
+{
+    JavaVM *vm = (JavaVM *)value;
+    if (vm != NULL) {
+        JNIEnv *env = NULL;
+        if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) == JNI_OK) {
+            (*vm)->DetachCurrentThread(vm);
+        }
+    }
+}
+
+static void create_detach_key_once(void)
+{
+    pthread_key_create(&g_jni_detach_key, jni_thread_detach_destructor);
+}
+
+static JNIEnv *acquire_env(void)
+{
+    JavaVM *vm = atomic_load_explicit(&g_jvm, memory_order_acquire);
+    if (vm == NULL) {
+        return NULL;
+    }
+    JNIEnv *env = NULL;
+    jint res = (*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6);
+    if (res == JNI_OK) {
+        return env;
+    }
+    if (res == JNI_EDETACHED) {
+        pthread_once(&g_jni_detach_once, create_detach_key_once);
+        if ((*vm)->AttachCurrentThreadAsDaemon(vm, &env, NULL) != JNI_OK) {
+            return NULL;
+        }
+        pthread_setspecific(g_jni_detach_key, vm);
+        return env;
+    }
+    return NULL;
+}
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
+{
+    (void)reserved;
+    JNIEnv *env = NULL;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
+        return JNI_ERR;
+    }
+    /* ArkUI-X's AceSurfaceHolder maps (instanceId, surfaceId) -> android.view.Surface.
+     * It lives in the app's dex, so resolve and cache the class here (JNI_OnLoad runs on
+     * a Java thread with the app classloader) and later invoke the static method from
+     * native threads via the cached jclass/methodID. */
+    jclass local_cls = (*env)->FindClass(env, "ohos/ace/adapter/AceSurfaceHolder");
+    if (local_cls != NULL) {
+        jmethodID mid = (*env)->GetStaticMethodID(
+            env, local_cls, "getSurface", "(IJ)Landroid/view/Surface;");
+        if (mid != NULL) {
+            pthread_mutex_lock(&g_jni_lock);
+            g_ace_surface_holder_cls = (jclass)(*env)->NewGlobalRef(env, local_cls);
+            g_get_surface_mid = mid;
+            pthread_mutex_unlock(&g_jni_lock);
+        } else {
+            if ((*env)->ExceptionCheck(env)) {
+                (*env)->ExceptionClear(env);
+            }
+            LOGE("JNI_OnLoad: AceSurfaceHolder.getSurface missing");
+        }
+        (*env)->DeleteLocalRef(env, local_cls);
+    } else {
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+        }
+        LOGW("JNI_OnLoad: AceSurfaceHolder class not found");
+    }
+    atomic_store_explicit(&g_jvm, vm, memory_order_release);
+    return JNI_VERSION_1_6;
+}
+
+/* Returns a new ANativeWindow* reference (caller must ANativeWindow_release), or NULL. */
+static ANativeWindow *anw_from_ace_surface_id(uint64_t surfaceId)
+{
+    pthread_mutex_lock(&g_jni_lock);
+    jclass cls = g_ace_surface_holder_cls;
+    jmethodID mid = g_get_surface_mid;
+    pthread_mutex_unlock(&g_jni_lock);
+    if (cls == NULL || mid == NULL) {
+        return NULL;
+    }
+    JNIEnv *env = acquire_env();
+    if (env == NULL) {
+        return NULL;
+    }
+    /* The instance id is not known to native code; probe a small range of ids
+     * (a HAP process runs a single ArkUI-X instance, normally instance 0..7). */
+    jobject surface = NULL;
+    for (int instance = 0; instance < 8 && surface == NULL; instance++) {
+        surface = (*env)->CallStaticObjectMethod(
+            env, cls, mid, (jint)instance, (jlong)surfaceId);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            surface = NULL;
+            break;
+        }
+    }
+    if (surface == NULL) {
+        return NULL;
+    }
+    ANativeWindow *anw = ANativeWindow_fromSurface(env, surface);
+    (*env)->DeleteLocalRef(env, surface);
+    return anw;
+}
+#else
+static ANativeWindow *anw_from_ace_surface_id(uint64_t surfaceId)
+{
+    (void)surfaceId;
+    return NULL;
+}
+#endif
+
 static arkui_create_from_surface_id_fn resolve_arkui_create_from_surface_id(void)
 {
     static arkui_create_from_surface_id_fn fn;
@@ -1111,7 +1247,23 @@ int32_t OH_NativeWindow_CreateNativeWindowFromSurfaceId(uint64_t surfaceId, OHNa
     ANativeWindow *anw = NULL;
     bool found = lookup_surface_anw(surfaceId, &anw);
     if (!found) {
-        /* Try ArkUI-X's own registry (XComponent surface ids). */
+        /* ArkUI-X XComponent surface: resolve the real Android ANativeWindow via JNI
+         * (AceSurfaceHolder -> android.view.Surface -> ANativeWindow_fromSurface), then
+         * wrap it in a HOA OHNativeWindow so every OH_NativeWindow_* API works and
+         * media decoders can extract the ANativeWindow* (extract_anw). */
+        anw = anw_from_ace_surface_id(surfaceId);
+        if (anw != NULL) {
+            LOGW("CreateNativeWindowFromSurfaceId: surfaceId=%llu resolved to ANativeWindow %p",
+                 (unsigned long long)surfaceId, (void *)anw);
+            OHNativeWindow *win_jni = hoa_native_window_create_with_id(anw, surfaceId);
+            anw_release(anw);
+            if (win_jni != NULL) {
+                *window = win_jni;
+                return HOA_GSERROR_OK;
+            }
+            return HOA_SURFACE_ERROR_NO_MEM;
+        }
+        /* Fall back to ArkUI-X's own registry (returns an ArkUI-X OHNativeWindow object). */
         arkui_create_from_surface_id_fn arkui_fn = resolve_arkui_create_from_surface_id();
         if (arkui_fn) {
             OHNativeWindow *ark_win = NULL;

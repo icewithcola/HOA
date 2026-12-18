@@ -345,10 +345,39 @@ target_link_libraries(hoa_debug PRIVATE dl log)
 set(HOA_ROSEN_DRAWING_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../arkui-x/foundation/graphic/graphic_2d)
 set(HOA_ARKUI_X_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../arkui-x)
 
+# FreeType: HOA's text renderer (hoa_text_render.c) rasterizes glyphs itself
+# because ArkUI-X's libarkui_android.so does not export its text engine.  The
+# source archive is vendored under arkui-x/third_party/freetype; unpack it
+# into the build tree at configure time so 20 MB of source doesn't have to be
+# committed twice.
+set(HOA_FREETYPE_ARCHIVE ${HOA_ARKUI_X_ROOT}/third_party/freetype/freetype-2.13.3.tar.xz)
+set(HOA_FREETYPE_SRC_DIR ${CMAKE_CURRENT_BINARY_DIR}/freetype-src)
+if(NOT EXISTS ${HOA_FREETYPE_SRC_DIR}/freetype-2.13.3/CMakeLists.txt)
+    message(STATUS "Unpacking vendored FreeType sources")
+    file(MAKE_DIRECTORY ${HOA_FREETYPE_SRC_DIR})
+    execute_process(
+        COMMAND ${CMAKE_COMMAND} -E tar xf ${HOA_FREETYPE_ARCHIVE}
+        WORKING_DIRECTORY ${HOA_FREETYPE_SRC_DIR}
+        RESULT_VARIABLE HOA_FT_UNPACK_RC)
+    if(NOT HOA_FT_UNPACK_RC EQUAL 0)
+        message(FATAL_ERROR "Failed to unpack ${HOA_FREETYPE_ARCHIVE}")
+    endif()
+endif()
+# Minimal, dependency-free build (no zlib / bzip2 / png / harfbuzz / brotli).
+set(FT_DISABLE_ZLIB ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_PNG ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF)
+add_subdirectory(${HOA_FREETYPE_SRC_DIR}/freetype-2.13.3
+                 ${CMAKE_CURRENT_BINARY_DIR}/freetype-build EXCLUDE_FROM_ALL)
+
 add_library(native_drawing SHARED
     src/main/cpp/native_drawing_bridge.c
     src/main/cpp/native_drawing_stubs.c
     src/main/cpp/native_drawing_rosen_bridge.cpp
+    src/main/cpp/hoa_text_render.c
 )
 
 set_target_properties(native_drawing PROPERTIES
@@ -372,7 +401,7 @@ target_include_directories(native_drawing PRIVATE
 # native_drawing_rosen_bridge.cpp resolve at link time (the .so is present in
 # the APK and loaded by every HAP process anyway).
 target_link_directories(native_drawing PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
-target_link_libraries(native_drawing PRIVATE arkui_android log m)
+target_link_libraries(native_drawing PRIVATE arkui_android log m freetype)
 
 # libnative_display_manager.so — OHOS DisplayManager C NDK + Android DisplayMetrics JNI bridge
 add_library(native_display_manager SHARED src/main/cpp/native_display_manager_bridge.c)

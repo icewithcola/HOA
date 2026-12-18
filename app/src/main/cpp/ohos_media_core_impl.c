@@ -712,6 +712,30 @@ static const char *ohos_key_to_android(const char *k)
     return k;
 }
 
+/* Derive an Android mime type from a codec component name.
+ * OH_VideoDecoder_CreateByName()/OH_AudioCodec_CreateByName() take a name only, so
+ * the OH format handed to Configure() normally carries no codec_mime. Android's
+ * AMediaCodec_configure() rejects a format without "mime" (BAD_VALUE / -22), so we
+ * must reconstruct it from the component name. */
+static const char *hoa_guess_mime_from_name(const char *name)
+{
+    if (!name || !name[0]) return NULL;
+    if (strstr(name, "hevc") || strstr(name, "h265")) return "video/hevc";
+    if (strstr(name, "avc") || strstr(name, "h264") || strstr(name, "h.264")) return "video/avc";
+    if (strstr(name, "vp9")) return "video/x-vnd.on2.vp9";
+    if (strstr(name, "vp8")) return "video/x-vnd.on2.vp8";
+    if (strstr(name, "av1")) return "video/av01";
+    if (strstr(name, "mpeg4")) return "video/mp4v-es";
+    if (strstr(name, "mpeg2")) return "video/mpeg2";
+    if (strstr(name, "aac")) return "audio/mp4a-latm";
+    if (strstr(name, "opus")) return "audio/opus";
+    if (strstr(name, "vorbis")) return "audio/vorbis";
+    if (strstr(name, "flac")) return "audio/flac";
+    if (strstr(name, "mp3")) return "audio/mpeg";
+    if (strstr(name, "raw")) return "audio/raw";
+    return NULL;
+}
+
 static AMediaFormat *ohos_format_to_android(const OH_AVFormat *src, const char *fallbackMime)
 {
     if (!g_mndk.loaded || !g_mndk.fmtNew) return NULL;
@@ -926,6 +950,7 @@ struct OH_AVCodec {
     /* Async pump thread */
     bool workerRunning;
     bool workerStop;
+    bool mcConfigured;   /* AMediaCodec configure() done (deferred until Start) */
     pthread_t workerThread;
 };
 
@@ -1233,18 +1258,11 @@ static OH_AVErrCode codec_configure_common(OH_AVCodec *c, const OH_AVFormat *for
         OH_AVFormat_Copy(c->outputFmt, c->configFmt);
     }
 
-    if (c->mc && g_mndk.loaded) {
-        AMediaFormat *af = ohos_format_to_android(format, c->mime);
-        if (af) {
-            int32_t st = g_mndk.configure(c->mc, af, c->anw, NULL, c->isEncoder ? 1u : 0u);
-            g_mndk.fmtDelete(af);
-            if (st != 0) {
-                LOGW("AMediaCodec_configure failed (%d); falling back to software mode", st);
-                g_mndk.deleteCodec(c->mc);
-                c->mc = NULL;
-            }
-        }
-    }
+    /* Android's AMediaCodec_configure() must be called with the output surface. The OHOS
+     * API allows OH_VideoDecoder_SetSurface() to be called after Configure() (players
+     * routinely do so to attach an XComponent surface created later), so defer the
+     * actual AMediaCodec configure/start to Start(). */
+    c->mcConfigured = false;
     if (!c->mc) {
         sw_ensure_buffers_locked(c);
     }
@@ -1276,13 +1294,47 @@ static OH_AVErrCode codec_start_common(OH_AVCodec *c, bool expectVideo)
         return AV_ERR_INVALID_STATE;
     }
     if (c->mc && g_mndk.loaded) {
-        int32_t st = g_mndk.start(c->mc);
-        if (st != 0) {
-            LOGW("AMediaCodec_start failed (%d)", st);
-            c->state = CODEC_STATE_ERROR;
-            pthread_mutex_unlock(&c->mu);
-            return AV_ERR_UNKNOWN;
+        int32_t st = 0;
+        bool fresh = false;
+        if (!c->mcConfigured) {
+            const char *mime = c->mime[0] ? c->mime : NULL;
+            if (!mime) mime = hoa_guess_mime_from_name(c->name[0] ? c->name : NULL);
+            AMediaFormat *af = c->configFmt ? ohos_format_to_android(c->configFmt, mime) : NULL;
+            if (af) {
+                st = g_mndk.configure(c->mc, af, c->anw, NULL, c->isEncoder ? 1u : 0u);
+                g_mndk.fmtDelete(af);
+                if (st != 0) {
+                    LOGW("AMediaCodec_configure failed (%d); falling back to software mode", st);
+                    g_mndk.deleteCodec(c->mc);
+                    c->mc = NULL;
+                } else {
+                    c->mcConfigured = true;
+                    fresh = true;
+                    LOGD("configured %s (mime=%s, surface=%p, %ux%u)",
+                         c->name[0] ? c->name : c->mime, mime ? mime : "?", c->anw,
+                         (unsigned)0, (unsigned)0);
+                }
+            } else {
+                /* No format available - cannot configure, bail to software path. */
+                LOGW("no format for AMediaCodec_configure; software fallback");
+                g_mndk.deleteCodec(c->mc);
+                c->mc = NULL;
+                st = -1;
+            }
         }
+        if (c->mc && g_mndk.loaded) {
+            if (fresh || c->state == CODEC_STATE_CONFIGURED || c->state == CODEC_STATE_PREPARED) {
+                st = g_mndk.start(c->mc);
+                if (st != 0) {
+                    LOGW("AMediaCodec_start failed (%d)", st);
+                    c->state = CODEC_STATE_ERROR;
+                    pthread_mutex_unlock(&c->mu);
+                    return AV_ERR_UNKNOWN;
+                }
+            }
+            /* After flush()/stop() the Android codec remains Running: do not call start() again. */
+        }
+        if (!c->mc) sw_ensure_buffers_locked(c);
     } else {
         sw_ensure_buffers_locked(c);
     }
