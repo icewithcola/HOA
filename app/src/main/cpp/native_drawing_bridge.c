@@ -6328,6 +6328,35 @@ int32_t OH_Drawing_LatticeCreate(const int *xDivs, const int *yDivs, uint32_t xC
 
 /* ── Text glyph painting (FreeType-backed, see hoa_text_render.c) ──────── */
 
+/* Blend a premultiplied BGRA color glyph bitmap (COLR emoji) onto the HOA
+ * bitmap at integer device coordinates, respecting the canvas clip. */
+static void hoa_blit_color_mask(OH_Drawing_Canvas *c, int32_t x0, int32_t y0,
+                                const uint8_t *bgra, int32_t w, int32_t h,
+                                int32_t pitch)
+{
+    if (!c || !c->bitmap || !c->bitmap->pixels || !bgra || w <= 0 || h <= 0) return;
+    int32_t cl, ct, cr, cb;
+    canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
+    for (int32_t gy = 0; gy < h; gy++) {
+        int32_t y = y0 + gy;
+        if (y < ct || y >= cb) continue;
+        const uint8_t *row = bgra + (size_t)gy * (size_t)pitch;
+        for (int32_t gx = 0; gx < w; gx++) {
+            int32_t x = x0 + gx;
+            if (x < cl || x >= cr) continue;
+            const uint8_t *px = row + (size_t)gx * 4;
+            uint32_t a = px[3];
+            if (a == 0) continue;
+            /* BGRA -> ARGB, keep premultiplied alpha for blend_argb */
+            uint32_t src = ((uint32_t)a << 24) | ((uint32_t)px[2] << 16) |
+                           ((uint32_t)px[1] << 8) | (uint32_t)px[0];
+            uint32_t dst = read_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y);
+            uint32_t out = blend_argb(src, dst, BLEND_MODE_SRC_OVER);
+            write_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y, out);
+        }
+    }
+}
+
 /* Blend an 8-bit coverage mask of `color` onto the HOA bitmap at integer
  * device coordinates (x0,y0). Clipping is applied per pixel. */
 static void hoa_blit_alpha_mask(OH_Drawing_Canvas *c, int32_t x0, int32_t y0,
@@ -6362,7 +6391,8 @@ static bool hoa_paint_glyph_soft(OH_Drawing_Canvas *c, const HoaTextGlyph *g,
                                  double originX, double originY)
 {
     HoaGlyphMask mask;
-    if (!hoa_text_glyph_mask(g->codepoint, g->fontSize, g->fontWeight, g->fontStyle, &mask)) {
+    if (!hoa_text_glyph_mask_family(g->codepoint, g->fontSize, g->fontWeight,
+                                    g->fontStyle, g->fontFamily, &mask)) {
         return false;
     }
     if (mask.width <= 0 || mask.height <= 0 || mask.alpha == NULL) {
@@ -6382,7 +6412,11 @@ static bool hoa_paint_glyph_soft(OH_Drawing_Canvas *c, const HoaTextGlyph *g,
     }
     int32_t x0 = (int32_t)floorf(dev[0] + 0.5f);
     int32_t y0 = (int32_t)floorf(dev[1] + 0.5f);
-    hoa_blit_alpha_mask(c, x0, y0, mask.alpha, mask.width, mask.height, mask.pitch, g->color);
+    if (mask.is_color) {
+        hoa_blit_color_mask(c, x0, y0, mask.alpha, mask.width, mask.height, mask.pitch);
+    } else {
+        hoa_blit_alpha_mask(c, x0, y0, mask.alpha, mask.width, mask.height, mask.pitch, g->color);
+    }
     return true;
 }
 
@@ -6391,6 +6425,22 @@ static bool hoa_paint_glyph_soft(OH_Drawing_Canvas *c, const HoaTextGlyph *g,
 static bool hoa_paint_glyph_rosen_prepared(void *canvas, void *rp, const HoaTextGlyph *g,
                                            double originX, double originY)
 {
+    if (!canvas) return false;
+    /* Color glyphs (COLR emoji) have no outline path; blit the rendered BGRA
+     * bitmap through the Rosen image draw path instead. */
+    HoaGlyphMask cmask;
+    if (hoa_text_glyph_mask_family(g->codepoint, g->fontSize, g->fontWeight,
+                                   g->fontStyle, g->fontFamily, &cmask) &&
+        cmask.is_color && cmask.width > 0 && cmask.height > 0 && cmask.alpha) {
+        float l = (float)(originX + g->x) + (float)cmask.left;
+        float t = (float)(originY + g->y) - (float)cmask.top;
+        float r = l + (float)cmask.width;
+        float b = t + (float)cmask.height;
+        /* Rosen ColorType: 5=BGRA_8888, AlphaType: 2=PREMUL */
+        hoa_rosen_draw_rgba_pixels(canvas, cmask.alpha, cmask.width, cmask.height,
+                                   cmask.pitch, 5, 2, l, t, r, b, 0);
+        return true;
+    }
     if (!rp) return false;
     uint8_t *verbs = NULL;
     float *points = NULL;

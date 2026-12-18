@@ -9,6 +9,7 @@ import app.hackeris.hoa.logging.LogWriter
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 
 /**
@@ -139,11 +140,24 @@ class AndroidDebugControlBackend(private val context: Context) : DebugControlBac
     private fun sendAgentCommand(slot: Int, request: JSONObject): JSONObject {
         val socket = LocalSocket()
         try {
-            socket.soTimeout = AGENT_TIMEOUT_MS
+            /* AOSP LocalSocket.connect(endpoint, timeout) throws
+             * UnsupportedOperationException (only the single-arg overload is
+             * implemented), so use connect(endpoint). */
             socket.connect(
-                LocalSocketAddress(agentSocketName(slot), LocalSocketAddress.Namespace.ABSTRACT),
-                AGENT_CONNECT_TIMEOUT_MS
+                LocalSocketAddress(agentSocketName(slot), LocalSocketAddress.Namespace.ABSTRACT)
             )
+            /* LocalSocket.soTimeout must be set AFTER connect(): on Android
+             * setSoTimeout() on an unconnected LocalSocket throws
+             * IOException("socket not created"), which made every 8714 agent
+             * request fail.  On AF_UNIX sockets Android also throws
+             * UnsupportedOperationException for SO_TIMEOUT, so treat the read
+             * timeout as best-effort (the per-slot agent always replies or
+             * closes quickly). */
+            try {
+                socket.soTimeout = AGENT_TIMEOUT_MS
+            } catch (_: UnsupportedOperationException) {
+            } catch (_: IOException) {
+            }
             val out = socket.outputStream
             out.write(request.toString().toByteArray(Charsets.UTF_8))
             out.write('\n'.code)

@@ -387,12 +387,13 @@ class HoaDebugAgent private constructor(
         fun isAgentSocketReady(slot: Int): Boolean {
             return try {
                 val socket = LocalSocket()
+                /* AOSP LocalSocket.connect(endpoint, timeout) is unimplemented
+                 * (throws UnsupportedOperationException); use the 1-arg form. */
                 socket.connect(
                     android.net.LocalSocketAddress(
                         agentSocketName(slot),
                         android.net.LocalSocketAddress.Namespace.ABSTRACT
-                    ),
-                    1_000
+                    )
                 )
                 socket.close()
                 true
