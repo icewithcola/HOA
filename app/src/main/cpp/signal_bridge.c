@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <stddef.h>
+#include <sys/syscall.h>
 
 /* SA_RESTORER — must match kernel UAPI (not exposed by musl on all archs) */
 #ifndef SA_RESTORER
@@ -97,7 +98,7 @@ int sigaction(int sig, const struct sigaction *restrict act, struct sigaction *r
                           ? __restore_rt : __restore;
     }
 
-    long r = _sig_syscall(134 /* SYS_rt_sigaction */,
+    long r = _sig_syscall(SYS_rt_sigaction,
                           sig,
                           (long)(act ? &ksa : 0),
                           (long)(old ? &ksa_old : 0),
