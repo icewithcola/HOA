@@ -111,6 +111,17 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     extern int hoa_hook_apply_for(const char *so_basename);
     hoa_hook_apply_for(basename);
 
+    /* Also honor hooks that target libarkui_android.so itself (exported NAPI
+     * entry points like napi_throw_error).  patchGot only runs for HAP .so
+     * files, so libarkui_android.so would otherwise never be hooked. */
+    {
+        static int hoa_arkui_hooks_attempted = 0;
+        if (!hoa_arkui_hooks_attempted) {
+            hoa_arkui_hooks_attempted = 1;
+            hoa_hook_apply_for("libarkui_android.so");
+        }
+    }
+
     /* Register HOA's @ohos:bundle.bundleManager shim (signatureInfo driven by
      * the 8713 DeviceInfo overrides) after libarkui_android.so's statically
      * registered bundle.bundleManager, so our module lands at the head of
