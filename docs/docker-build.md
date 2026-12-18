@@ -119,6 +119,17 @@ docker run --rm \
 
 ### 构建 Debug APK
 
+在仓库根目录直接运行：
+
+```bash
+./build.sh
+```
+
+默认使用现有 Docker 环境增量打包 Debug APK。也可使用 `./build.sh assembleRelease` 构建 Release APK，
+或在已配置本地 JDK/SDK 的环境中使用 `BUILD_MODE=local ./build.sh`。
+
+等效的 Docker 命令：
+
 ```bash
 docker run --rm \
   -v "$PWD:$PWD" \
