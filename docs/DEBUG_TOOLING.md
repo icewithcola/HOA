@@ -24,8 +24,41 @@ adb shell "run-as app.hackeris.hoa rm files/hoa_text_debug"
   `OH_Drawing_RegisterFont*` 注册的字体（如 iconfont）匹配情况。
 - `face: U+XXXX -> system CJK Noto Sans CJK SC` / `emoji ... has_color=1`：
   每个字符实际选用的字体 face。
-- `selftest ...`：进程内一次性自测（CJK、emoji、iconfont PUA），
+- `selftest ...` / `colrv1 U+XXXX gi=... ok w=.. h=..`：进程内一次性自测（CJK、emoji、iconfont PUA），
   输出 ok / w / h / color / adv，用于无需 UI 即可验证字形光栅化。
+- `selftest dumped emoji U+XXXX ... to files/hoa_emoji_UXXXX.ppm`：开启 debug 时
+  把 COLR v1 彩色 emoji 位图以 PPM 写到 app files 目录，可 `adb exec-out run-as
+  app.hackeris.hoa cat files/hoa_emoji_U1F600.ppm > emoji.ppm` 后转 PNG 做视觉对照。
+
+### 彩色 emoji（COLR v1）
+
+Android 的 `/system/fonts/NotoColorEmoji.ttf` 是 **COLR v1** 字体（不是 CBDT/sbix）：
+FreeType 2.13 不负责光栅化 COLR v1 的 paint graph，`FT_Render_Glyph` 只得到 0x0 位图。
+`hoa_text_render.c` 新增 `hoa_rasterize_colr_v1_locked()` 软件合成器：
+
+- 用 `FT_Get_Color_Glyph_Paint` / `FT_Get_Paint` / `FT_Get_Paint_Layers` /
+  `FT_Get_Colorline_Stops` / `FT_Get_Color_Glyph_ClipBox` 遍历 paint graph；
+- 递归处理 `PaintColrLayers`、`PaintGlyph`、`PaintSolid`、`PaintLinearGradient`、
+  `PaintRadialGradient`、`PaintTransform` / `Translate` / `Scale` / `Rotate` / `Skew`、
+  `PaintComposite`、`PaintColrGlyph`；
+- 每个 `PaintGlyph` 轮廓用 `FT_LOAD_NO_SCALE`（字体单位）加载，经累积仿射变换到
+  像素空间，用 `FT_Outline_Render` + `FT_RASTER_FLAG_AA` 8-bit coverage 光栅化，
+  按 solid / 线性渐变 / 径向渐变（含 COLRv1 orthogonal projection 端点修正）
+  逐像素填色后 premultiplied BGRA source-over 合成；
+- 优先于旧 COLR v0 路径，失败时回退。
+
+设备端验证（2026-12-18 22:39，weishi 进程启动 selftest）：
+
+```
+D/HOA-TEXT: colrv1 U+1F600 gi=1849 ok w=37 h=36 left=1 top=29
+D/HOA-TEXT: selftest emoji 😀 U+1F600 ok=1 w=37 h=36 color=1 adv=40.00
+D/HOA-TEXT: selftest emoji 👍 U+1F44D ok=1 w=33 h=36 color=1 adv=40.00
+D/HOA-TEXT: selftest emoji ❤ U+2764 ok=1 w=38 h=36 color=1 adv=40.00
+D/HOA-TEXT: selftest dumped emoji U+1F600 71x69 to .../files/hoa_emoji_U1F600.ppm
+```
+
+把 dump 出的 64px 位图转成 PNG 目视确认：😀 黄色渐变脸、👍 黄色手势、❤
+红色渐变心形均为标准 Noto Color Emoji 外观（颜色与渐变正确）。
 
 ## 2. 快速单 .so 热替换脚本（`scripts/patch_so.sh`）
 
