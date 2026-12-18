@@ -53,7 +53,11 @@
 #include "draw/clip.h"
 #include "draw/path.h"
 #include "draw/pen.h"
+#include "image/bitmap.h"
+#include "image/image.h"
+#include "image/image_info.h"
 #include "utils/point.h"
+#include "utils/sampling_options.h"
 #include "utils/rect.h"
 #include "utils/round_rect.h"
 
@@ -85,6 +89,7 @@ struct SlotDelta {
     static constexpr int DrawCircle = -54;
     static constexpr int DrawPath = -53;
     static constexpr int DrawColor = -47;
+    static constexpr int DrawImageRect = -33;  /* DrawImageRect(image, src, dst, sampling, constraint) */
     static constexpr int DrawTextBlob = -28;
     static constexpr int ClipRect = -25;
     static constexpr int ClipPath = -21;
@@ -456,4 +461,38 @@ extern "C" void hoa_rosen_path_build(void *rosen_path, const void *verbs,
         }
     }
     p->SetFillStyle(static_cast<PathFillType>(fill_type));
+}
+
+
+// ── raster image blitting ───────────────────────────────────────────────
+// Build a Rosen Drawing::Bitmap / Image from raw pixels and blit it through
+// the canvas' (vtable-dispatched) DrawImageRect override.  The ArkUI-X canvas
+// is a RecordingCanvas: calling the base-class symbol directly would record
+// nothing, so we go through the same slot table as the other draw calls.
+extern "C" void hoa_rosen_draw_rgba_pixels(void *canvas, const uint8_t *pixels,
+                                           int32_t width, int32_t height, int32_t stride,
+                                           int32_t colorType, int32_t alphaType,
+                                           float l, float t, float r, float b,
+                                           int32_t linearSampling)
+{
+    if (!canvas || !pixels || width <= 0 || height <= 0) return;
+    if (r <= l || b <= t) return;
+
+    Bitmap bm;
+    ImageInfo info(width, height, static_cast<ColorType>(colorType),
+                   static_cast<AlphaType>(alphaType));
+    if (!bm.Build(info, stride)) return;
+    bm.SetPixels(const_cast<uint8_t *>(pixels));
+    Image img;
+    if (!img.BuildFromBitmap(bm, false)) return;
+
+    SamplingOptions sampling(linearSampling ? FilterMode::LINEAR : FilterMode::NEAREST);
+    Rect src(0.0f, 0.0f, (float)width, (float)height);
+    Rect dst(l, t, r, b);
+
+    using f_t = void (*)(void *, const Image &, const Rect &, const Rect &,
+                         const SamplingOptions &, SrcRectConstraint);
+    f_t f = reinterpret_cast<f_t>(slot_fn(canvas, SlotDelta::DrawImageRect));
+    if (!f) return;
+    f(canvas, img, src, dst, sampling, SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT);
 }
