@@ -100,4 +100,43 @@ static inline int hoa_ext_state_get_int(uint32_t field_id, int32_t *out)
     return ok;
 }
 
+/*
+ * Deterministic synthetic defaults for the identity extension fields.  Used when
+ * the SHM slot is not overridden (or the SHM file does not exist yet), so HAPs
+ * that require a non-empty OAID/AAID see a stable fake value out of the box.
+ * The 8713 control surface can still override / reset them at runtime.
+ */
+#define HOA_EXT_DEFAULT_OAID  "0d000721-1145-1400-8000-000000114514"
+#define HOA_EXT_DEFAULT_AAID  "114514"
+
+/* Static default for a string field, or NULL when the field has no default. */
+static inline const char *hoa_ext_state_default_str(uint32_t field_id)
+{
+    switch (field_id) {
+        case HOA_DI_OAID: return HOA_EXT_DEFAULT_OAID;
+        case HOA_DI_AAID: return HOA_EXT_DEFAULT_AAID;
+        default: return NULL;
+    }
+}
+
+/* Default for an int field, or -1 when the field has no default. */
+static inline int32_t hoa_ext_state_default_int(uint32_t field_id, int32_t *has_default)
+{
+    (void)field_id;
+    if (has_default) *has_default = 0;
+    return 0;
+}
+
+/* Reads the SHM override, else copies the synthetic default (if any). */
+static inline int hoa_ext_state_get_str_or_default(uint32_t field_id, char *out, size_t out_sz)
+{
+    if (hoa_ext_state_get_str(field_id, out, out_sz)) {
+        if (out[0] != '\0') return 1;
+    }
+    const char *def = hoa_ext_state_default_str(field_id);
+    if (!def || !out || out_sz == 0) return 0;
+    snprintf(out, out_sz, "%s", def);
+    return 1;
+}
+
 #endif /* HOA_EXT_STATE_H */

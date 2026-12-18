@@ -579,6 +579,20 @@ add_hoa_napi_shim(multimedia_camerapicker multimedia_camerapicker src/main/cpp/n
 add_hoa_napi_shim(networkboost_handover networkboost_handover src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HANDOVER)
 add_hoa_napi_shim(core_appgalleryservice_updatemanager core_appgalleryservice_updatemanager src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_UPDATE_MANAGER)
 
+# libcore_aaid.so -- @hms:core.AAID shim backed by the 8713 DeviceInfo SHM
+# `aaid` override (default HOA_EXT_DEFAULT_AAID).
+add_library(core_aaid SHARED src/main/cpp/napi_shims/napi_aaid.c)
+set_target_properties(core_aaid PROPERTIES
+    OUTPUT_NAME "core_aaid"
+    LINK_FLAGS "-Wl,-soname,libcore_aaid.so"
+)
+target_include_directories(core_aaid PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp/napi_shims
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+)
+target_link_directories(core_aaid PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(core_aaid PRIVATE arkui_android log)
+
 # libbundle_bundlemanager.so -- @ohos:bundle.bundleManager shim backed by module.json
 # + 8713 DeviceInfo SHM signature overrides.
 add_library(bundle_bundlemanager SHARED src/main/cpp/napi_shims/napi_bundle_manager.c)
