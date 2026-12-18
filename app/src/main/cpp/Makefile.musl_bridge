@@ -73,8 +73,7 @@ LDLIBS := \
 
 ASFLAGS := \
     --target=aarch64-linux-android26 \
-    --sysroot=$(SYSROOT) \
-    -I$(MUSL)/src/internal
+    --sysroot=$(SYSROOT)
 
 # ── Source files ──────────────────────────────────────────────────────
 
@@ -224,13 +223,16 @@ BRIDGE_SRCS := \
     $(SRCDIR)/cxa_probe.c \
     $(SRCDIR)/hoa_hook.c \
 
+BRIDGE_ASMS := $(SRCDIR)/hoa_hook_asm.S
+
 # ── Object files ──────────────────────────────────────────────────────
 
 MUSL_OBJS := $(patsubst $(MUSL)/%.c,$(OBJDIR)/musl/%.o,$(MUSL_SRCS))
 MUSL_AOBJ := $(patsubst $(MUSL)/%.s,$(OBJDIR)/musl/%.o,$(MUSL_ASMS))
 BRIDGE_OBJ := $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/bridge/%.o,$(BRIDGE_SRCS))
+BRIDGE_AOBJ := $(patsubst $(SRCDIR)/%.S,$(OBJDIR)/bridge/%.o,$(BRIDGE_ASMS))
 
-ALL_OBJS := $(MUSL_OBJS) $(MUSL_AOBJ) $(BRIDGE_OBJ)
+ALL_OBJS := $(MUSL_OBJS) $(MUSL_AOBJ) $(BRIDGE_OBJ) $(BRIDGE_AOBJ)
 
 # ── Generated headers ─────────────────────────────────────────────────
 
@@ -280,12 +282,17 @@ $(OBJDIR)/musl/%.o: $(MUSL)/%.c $(GENERATED)
 # musl assembly sources
 $(OBJDIR)/musl/%.o: $(MUSL)/%.s
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c -o $@ $<
+	$(CC) $(ASFLAGS) -I$(MUSL)/src/internal -c -o $@ $<
 
 # bridge C sources (NDK headers only)
 $(OBJDIR)/bridge/%.o: $(SRCDIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CCACHE) $(CC) $(CFLAGS_COMMON) $(CFLAGS_BRIDGE) -c -o $@ $<
+
+# bridge assembly sources
+$(OBJDIR)/bridge/%.o: $(SRCDIR)/%.S
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -fPIC -c -o $@ $<
 
 # abort_bridge.c includes this shared helper header; make header edits rebuild it.
 $(OBJDIR)/bridge/abort_bridge.o: $(SRCDIR)/art_code_range.h
