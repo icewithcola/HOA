@@ -458,15 +458,27 @@ set_target_properties(ffrt_z PROPERTIES
 
 target_link_libraries(ffrt_z PRIVATE log)
 
-# libjsvm.so — OHOS JSVM C NDK stub
-add_library(jsvm SHARED src/main/cpp/jsvm_stub.c)
-
+# libjsvm.so — OpenHarmony JSVM backed by QuickJS
+set(QUICKJS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp/third_party/quickjs")
+add_library(jsvm SHARED
+    src/main/cpp/jsvm_quickjs.c
+    ${QUICKJS_ROOT}/quickjs.c
+    ${QUICKJS_ROOT}/cutils.c
+    ${QUICKJS_ROOT}/dtoa.c
+    ${QUICKJS_ROOT}/libregexp.c
+    ${QUICKJS_ROOT}/libunicode.c
+)
+target_include_directories(jsvm PRIVATE
+    ${QUICKJS_ROOT}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp/third_party/jsvm
+)
+target_compile_definitions(jsvm PRIVATE _GNU_SOURCE CONFIG_VERSION="2026-06-04")
 set_target_properties(jsvm PROPERTIES
     OUTPUT_NAME "jsvm"
+    C_VISIBILITY_PRESET hidden
     LINK_FLAGS "-Wl,-soname,libjsvm.so"
 )
-
-target_link_libraries(jsvm PRIVATE log)
+target_link_libraries(jsvm PRIVATE m log)
 
 # libnative_media_codecbase.so — OHOS AVCodec Base & Capability C NDK stub
 add_library(native_media_codecbase SHARED src/main/cpp/native_media_codecbase_stub.c)
