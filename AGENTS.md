@@ -5,11 +5,13 @@
 ## 文档导航
 
 - **实时架构、构建命令与已知问题**：[`CLAUDE.md`](CLAUDE.md)
-- **AI 开发任务路由与知识库总指南**：[`agents/README.md`](agents/README.md)（强烈建议先读，包含真实基线校准、6 类开发场景 Playbook 与 39 篇技术文档的时效标注）
+- **AI 开发任务路由与知识库总指南**：[`agents/README.md`](agents/README.md)（强烈建议先读，包含真实基线校准、6 类开发场景与验证步骤）
 - **全量技术文档目录**：[`agents/SUMMARY.md`](agents/SUMMARY.md)
 - **ArkUI-X 补丁与构建文档**：[`docs/ARKUI-X_PATCHES.md`](docs/ARKUI-X_PATCHES.md)、[`docs/BUILD.md`](docs/BUILD.md)、[`docs/docker-build.md`](docs/docker-build.md)
 
 ## 实机操控与验证 Skills（`.agents/skills/`）
+
+实机任务先看 [AI 操控 HOA 实机指南](docs/AI_CONTROL.md)。先确认设备、包名和前台槽位，再执行操作并验证页面结果。
 
 当需要连接 Android 真机/模拟器进行 HAP 安装、调试或验证时，先阅读对应 `SKILL.md`：
 

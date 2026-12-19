@@ -1,6 +1,6 @@
 # libarkui_android.so 构建内容分析
 
-**源码路径**: ArkUI-X 源码
+> 早期构建快照。依赖树描述引擎内部组成，APK 的实际库和资源由[同步脚本](../scripts/sync_arkui_x.sh)及 [CMake](../app/CMakeLists.txt) 决定。确认外部调用能否解析某个符号时，检查实际产物的动态符号表，参见[符号可见性](symbol-visibility-control.md)。
 
 ## 构建入口
 

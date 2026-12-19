@@ -9,15 +9,15 @@
 | 能力 | 状态 | 说明 |
 |------|------|------|
 | ArkTS 页面渲染 | 支持 | SurfaceView + Skia，SDK 5.0/6.0 ABC 格式兼容 |
-| HAP 安装与启动 | 支持 | ZIP 解析、流式解压、多进程槽位管理（5 槽） |
+| HAP 安装与启动 | 支持 | ZIP 解析、流式解压、多进程槽位管理（10 槽） |
 | resources.index 解析 | 支持 | V1（OHOS 5.0）和 V2（SDK 6.0）双版本 |
 | 原生 .so 加载 | 支持 | 无 RUNPATH 的闭源 .so 拓扑依赖加载 + musl ABI bridge（libb.so） |
+| 原生 JSVM | 部分 | [QuickJS 兼容层](docs/JSVM.md) 支持动态脚本、回调和 Promise，WebAssembly、快照和调试器待实现 |
 | C++ STL（libc++_shared） | 支持 | std::string/vector/map/thread/exception/RTTI 等全部通过 |
 | HDC 协议 | 支持 | TCP 8710，支持 install/uninstall/shell/file send，DevEco Studio 可识别为设备 |
 | 权限映射 | 部分 | 普通权限自动映射（INTERNET 等），危险权限需手动处理 |
 | 生命周期 | 部分 | onCreate/onResume/onPause/onDestroy 已对接，部分中间状态未实现 |
 | HDS 组件 | 部分 | 70+ 导出 mock，功能正确但视觉与原版差异较大 |
-
 | 完整 Bundle Manager | 不支持 | 未实现，`bundleInfo_ is nullptr` 日志警告 |
 | 后台能力 / Service | 不支持 | 未实现 |
 | 分布式 / 多设备 | 不支持 | 未实现 |
@@ -55,6 +55,7 @@ HOA 基于 ArkUI-X 的 Android 构建体系，将裁剪后的 ArkUI-X 源码直�
 │  HOA Application                │
 │  ├── StageApplication           │  ← ArkUI-X Android 适配器
 │  ├── libarkui_android.so        │  ← 内嵌 ETS VM + ACE 渲染引擎
+│  ├── libjsvm.so                 │  ← 原生 OH_JSVM_* 调用 → QuickJS
 │  ├── libb.so (musl bridge)      │  ← musl ABI 桥接（pthread/stdio/dirent/signal）
 │  └── OHOS HAP Mode Patches      │  ← 内置 arkui-x/ 定向适配
 └──────────┬──────────────────────┘
@@ -98,28 +99,35 @@ export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 
 要求：Android 11+，arm64-v8a 设备。
 
+### 用 AI 操控 HOA
+
+在仓库中打开 AI 编程助手，连接已授权 adb 的测试机，开启 HOA 设置中的「HOA 控制」。可直接交给助手这样的任务：
+
+> 按 [AI 操控 HOA 实机指南](docs/AI_CONTROL.md) 检查当前前台 HAP，保存组件树和截图，指出“设置”按钮的位置。保持页面不变。
+
+指南还涵盖部署 HAP、点击验证、模拟传感器与恢复测试环境。控制服务无需认证，请在可信网络使用。
+
 ### HiLog 隐私内容
 
 在 HOA 设置中切换「显示 HiLog 隐私内容」。默认关闭，设置会保存，切换后立即应用到运行中的 HAP 新日志。开启后，ArkTS HiLog 和原生 `OH_LOG_Print` 输出到 Logcat 的隐私参数会以原值显示。
 
-Agent 可在启动「传感器控制」并转发默认端口后查询或修改同一开关。
+按[实机指南](docs/AI_CONTROL.md)建立转发后，可查询开关。临时修改时记录并恢复原值。
 
 ```bash
-adb forward tcp:8711 tcp:8711
-python3 scripts/log_ctl.py private-logs
-python3 scripts/log_ctl.py private-logs on
-python3 scripts/log_ctl.py private-logs off
+python3 scripts/log_ctl.py --port "$PORT" private-logs
+python3 scripts/log_ctl.py --port "$PORT" private-logs on
+python3 scripts/log_ctl.py --port "$PORT" private-logs off
 ```
 
 HTTP 客户端可用 `GET /settings` 读取 `data.showPrivateLogs`，并用 `POST /settings` 提交 `{"showPrivateLogs":true}` 或 `{"showPrivateLogs":false}`。
 
 ## 致谢
 
-HOA 的早期版本来自上游 HOA 项目（作者 hackeris），感谢其为项目打下的基础；也感谢 ArkUI-X 与 OpenHarmony 社区的开源贡献。
+感谢 QuickJS 为原生 JSVM 接口提供 JavaScript 引擎。HOA 的早期版本来自上游 HOA 项目（作者 hackeris），感谢其为项目打下的基础；也感谢 ArkUI-X 与 OpenHarmony 社区的开源贡献。
 
 ## 相关文档
 
-- `docs/BUILD.md` — 完整构建文档
-- `docs/ARKUI-X_PATCHES.md` — ArkUI-X 源码修改说明
-- `agents/PLAN.md` — 技术方案
-- `agents/PROGRESS.md` — 项目进展
+- [构建指南](docs/BUILD.md) · [Docker 构建](docs/docker-build.md)
+- [JSVM 与 QuickJS](docs/JSVM.md) — 调用路径、测试命令、兼容范围与开发清单
+- [ArkUI-X 补丁](docs/ARKUI-X_PATCHES.md) — ArkTS 加载与平台适配
+- [技术文档索引](agents/SUMMARY.md) · [开发任务指南](agents/README.md)
