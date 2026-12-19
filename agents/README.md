@@ -1,26 +1,15 @@
-# HOA AI 开发导向与技术知识库指南
+# HOA 开发任务指南
 
-> **给 AI 开发者的入口文档**：本文件将 `agents/` 目录下的 39 篇技术调研、架构设计与适配记录整理为可执行的开发导向。  
-> **实时基线请先读** [`../CLAUDE.md`](../CLAUDE.md) 与 [`../AGENTS.md`](../AGENTS.md)；**实机操控能力见** [`.agents/skills/`](../.agents/skills/)。
+从下面的场景定位实现和验证步骤。按技术主题查阅[文档索引](SUMMARY.md)，开发约束见 [AGENTS.md](../AGENTS.md)，运行时架构见 [CLAUDE.md](../CLAUDE.md)。
 
----
+## 一、源码入口
 
-## 一、先校对真实基线：如何正确使用 `agents/` 知识库
-
-`agents/` 中的大部分深度文档写于项目早期（2026-05 至 2026-06-13），随后代码库经历了持续演进（至当前 Monorepo 结构与大量 NDK/NAPI 桥接实现）。**AI 在开始修改代码前，必须区分「不变的底层原理」与「已演进的代码现状」**：
-
-| 维度 | 早期文档中的描述（`PLAN.md` / `PROGRESS.md` 等） | 当前代码库真实基线（以源码为准） |
-|------|-----------------------------------------------|----------------------------------|
-| 仓库结构 | 多仓库 + `repo` manifest（`hoa-6.1` / `weekly_20260518`） | **Monorepo**：Android 宿主 `app/` 与裁剪版 ArkUI-X `arkui-x/` 同库管理 |
-| APK C++ 层 | 仅 3 个 stub `.so`（`ace_napi.z` / `hilog_ndk.z` / `ohaudio`） | **`app/CMakeLists.txt` 构建 ~50+ 目标**：`ohos_compat`（[`scripts/gen_ohos_compat.py`](../scripts/gen_ohos_compat.py) 生成 trampoline + 本地实现）+ 17 个空 SONAME stub + 12 个纯 C NAPI shim + `hoa_platform_bridge` 与 11 个 Kotlin JSON-RPC NAPI shim + `ohaudio`/`rawfile.z`/`bundle_ndk.z`/`ohsensor`/`ohvibrator.z`/`native_window`/`native_image`/`native_drawing`/`native_display_manager`/`pixelmap_ndk.z`/`ohcrypto`/`ffrt.z`/`jsvm`/`avplayer`/`hoa_debug` 等 |
-| STL 配置 | `ANDROID_STL=c++_shared` | [`app/build.gradle.kts`](../app/build.gradle.kts) 使用 `-DANDROID_STL=c++_static` |
-| 进程槽位 | 5 个槽位 | [`ProcessSlotManager.kt`](../app/src/main/java/app/hackeris/hoa/ProcessSlotManager.kt) 中 `MAX_SLOTS = 10`（`:hap0`–`:hap9`） |
-| 控制与调试通道 | 仅 HDC (`8710`) | `8710` HDC、`8711` Ktor REST（传感器、振动、HiLog、HAP、DeviceInfo、ArkUI 树与截图） |
-| 单测体系 | 无专门说明 | Kotlin 单测 [`app/src/test/java/`](../app/src/test/java/) + Host C 单测 [`app/src/test/cpp/`](../app/src/test/cpp/) |
-
-**Code-First 原则**：`agents/` 用来解释「**为什么这样设计**」「**OHOS / ArkUI-X 内部调用链是什么**」「**有哪些踩坑经验**」；具体的函数签名、行号、CMake 目标和开关状态，一律用搜索/读源码确认当前仓库实现。
-
----
+| 方向 | 先看这里 |
+|---|---|
+| Android 宿主与进程管理 | [HoaApplication.kt](../app/src/main/java/app/hackeris/hoa/HoaApplication.kt) · [ProcessSlotManager.kt](../app/src/main/java/app/hackeris/hoa/ProcessSlotManager.kt) |
+| APK 原生库与 N-API | [CMake 目标](../app/CMakeLists.txt) · [N-API 适配](../app/src/main/cpp/napi_shims/) · [JSVM](../docs/JSVM.md) |
+| ArkUI-X 引擎与插件 | [补丁说明](../docs/ARKUI-X_PATCHES.md) · [插件目录](../arkui-x/plugins/) |
+| 验证 | [JVM 单测](../app/src/test/java/) · [主机 C 测试](../app/src/test/cpp/) · [AI 操控 HOA 实机指南](../docs/AI_CONTROL.md) |
 
 ## 二、AI 开发黄金法则（不可违背的约束）
 
@@ -81,12 +70,13 @@
 1. **先确认问题属于哪一层**：
    - **`libc.so` musl ABI 差异**（`pthread_*` / `FILE*` / `DIR*` / `sigaction` / `malloc` TLS / `errno` / `clone`）→ 修改 `libb.so`（[`app/src/main/cpp/`](../app/src/main/cpp/) 下 `*_bridge.c`、`libb.map`、`Makefile.musl_bridge`）。必读 [`native-so-compat.md`](native-so-compat.md) 与 [`native-so-compat-analysis.md`](native-so-compat-analysis.md)。
    - **OHOS NDK C/C++ 符号缺失（如 `OH_ArkUI_*` / `libqos.so` / `libnative_window_manager.so` 等）**：
+     - 遇到 `libjsvm.so` 或 `OH_JSVM_*` 时，先查 [QuickJS 适配层与回归测试](../docs/JSVM.md)。ArkTS 字节码加载问题见场景 D。
      - 查 [`harmonyos-ndk-api.md`](harmonyos-ndk-api.md) 了解 OHOS NDK 全景。
      - 若只是缺失某个系统库 SONAME 且可由 `libohos_compat.so` 统一提供符号，用 `add_ohos_compat_stub`（[`app/CMakeLists.txt`](../app/CMakeLists.txt)）添加空桩链接 `ohos_compat`，实现在 [`ohos_compat_impl.c`](../app/src/main/cpp/ohos_compat_impl.c) 或 [`scripts/gen_ohos_compat.py`](../scripts/gen_ohos_compat.py) + [`ohos_compat.c`](../app/src/main/cpp/ohos_compat.c)。
      - 若需完整 Android 桥接（如图形/音视频/加密/Sensor/Window），独立建 `.so` 目标并在 [`HoaApplication.kt`](../app/src/main/java/app/hackeris/hoa/HoaApplication.kt) 加入 `sysLibs` 与 `globalLibs`（`RTLD_GLOBAL` 预加载）。
    - **无 RUNPATH 的依赖链加载**：由 [`elf_patch.c`](../app/src/main/cpp/elf_patch.c) 的 `elf_load_with_deps()` 递归拓扑加载，同时将 `.dynstr` 中的 `libc.so` 原地覆写为 `libb.so`。
 2. **内存破坏定位**：若怀疑堆破坏（UAF / double-free / overflow），在 `Makefile.musl_bridge` 的 `CFLAGS_BRIDGE` 加入 `-DMALLOC_CANARY_DEBUG` 编译 `libb.so` 验证。
-3. **验证**：编译 `libb.so`（`bash app/src/main/cpp/build_musl_bridge.sh`），快速热替换测试可用 [`scripts/quick_libb.sh`](../scripts/quick_libb.sh)，并在 [`app/src/test/cpp/`](../app/src/test/cpp/) 补充 host C 测试。
+3. **验证**：按场景 F 选择对应的构建目标，运行相关[主机 C 测试](../app/src/test/cpp/)。JSVM 可[单独编译并验证](../docs/JSVM.md)。
 
 ---
 
@@ -123,100 +113,4 @@
 1. **JVM / Kotlin 单元测试**：`./gradlew testDebugUnitTest`（或 `--tests "app.hackeris.hoa.xxx"`）。
 2. **仅修改 `libb.so`**：`bash app/src/main/cpp/build_musl_bridge.sh && ./gradlew assembleDebug`（或快速注入设备已装 APK：`./scripts/quick_libb.sh`）。
 3. **修改 APK Java/Kotlin 或 CMake C/C++**：`./gradlew assembleDebug && adb install -r app/build/outputs/apk/debug/app-debug.apk`。
-4. **实机自动化验证优先使用 `.agents/skills/`**：
-   - 上传/安装/启动/重启用 **`hoa-hap-control`**（8711，`scripts/hap_ctl.py`），或用 `DevTestActivity`：
-     `adb shell am force-stop app.hackeris.hoa && adb shell am start -n app.hackeris.hoa/.DevTestActivity -e installHapPath /data/local/tmp/xxx.hap --ez autoLaunch true`
-   - 查 UI 树与截图用 **`hoa-debug-control`**（8711，`scripts/debug_ctl.py`）——**ArkUI 内容在 SurfaceView 内渲染，标准 `uiautomator dump` 看不到内部组件，请使用 debug_ctl.py**。
-   - 查隐私 HiLog / 模拟传感器 / 查振动用 **`hoa-control`**（8711，`scripts/log_ctl.py` / `sensor_ctl.py` / `vibrator_ctl.py`）。
-  - 观察 HAP 原生 `.so` 函数入口参数 / 排查 native 崩溃与异常值传参用 **`hoa-native-hook`**（adb + `HOA-HOOK`，`scripts/hook_ctl.py`：`set` / `get` / `clear` / `logs` / `resolve`）。
-   - 测不同机型/API 兼容用 **`hoa-deviceinfo-control`**（8711，`scripts/deviceinfo_ctl.py`）。
-
----
-
-## 四、`agents/` 全量文档分类导航（全部 39 篇）
-
-> 状态标签说明：
-> - **`[现行导向]`**：当前 AI 开发入口、索引与指南。
-> - **`[现行原理]`**：解析 OHOS / ArkCompiler / ArkUI-X 底层机制，源码结构基本稳定，可持续作为原理参考。
-> - **`[专题指南]`**：HDS、Pure-ABC、Native `.so` 兼容、ETS→JS 等可复用的实施模式与踩坑经验。
-> - **`[覆盖率基线]`**：特定时间点的 SDK API 覆盖率盘点；使用前需与当前 `app/CMakeLists.txt` 及 `arkui-x/plugins/` 核对最新增量。
-> - **`[历史方案]`**：早期（2026-05/06）立项调研、阶段日志与 Plan A/B 论证；仅作背景理解，**勿直接当作当前代码现状**。
-
-### 1. 总览、导向与项目演进（5 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`README.md`](README.md) | `[现行导向]` | **本文档**：AI 开发任务路由、基线校准与全量知识库导航 |
-| [`SUMMARY.md`](SUMMARY.md) | `[现行导向]` | 39 篇技术文档的精简全景索引（按专题分组） |
-| [`PROGRESS.md`](PROGRESS.md) | `[历史方案]` | 2026-05 至 2026-06-13 的详细里程碑排障记录（包含大量真实踩坑复盘：6.1 白屏、WebView、OOM、HDS V2、signal GOT、Pure-ABC、ohtotptoken 等） |
-| [`PLAN.md`](PLAN.md) | `[历史方案]` | 早期总体技术方案、双维度 record 阻塞点分析、Plan A/B 对比 |
-| [`technical-plan.md`](technical-plan.md) | `[历史方案]` | 与 `PLAN.md` 同期的完整技术落地路线与 6 阶段规划 |
-
-### 2. 核心不兼容点与模块路由（4 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`srcEntry-to-entrypoint-chain.md`](srcEntry-to-entrypoint-chain.md) | `[现行原理]` | **必读**：`module.json` `srcEntry` → `entryPoint` 逐行源码追踪，双维度差异（`bundleName` + `src/main/`）根因 |
-| [`abc-path-routing.md`](abc-path-routing.md) | `[现行原理]` | `ParseAbcPathAndOhmUrl` 三路分支与 `GetOutEntryPoint` 平台差异；改 `ets_runtime` 路由前必读 |
-| [`module-record-mismatch.md`](module-record-mismatch.md) | `[现行原理]` | OHOS HAP 与 ArkUI-X 的 ABC record 命名冲突，以及 `AdaptOldIsaRecord` 误截断问题 |
-| [`why-patch-needed.md`](why-patch-needed.md) | `[现行原理]` | 解释「为何 ArkCompiler 源码相同却必须打 Patch」（运行时条件差异与不改源码方案的局限） |
-
-### 3. 脚本加载、VM 与 ABC 字节码（7 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`arkui-x-script-loading.md`](arkui-x-script-loading.md) | `[现行原理]` | ArkUI-X 6 层加载调用链、`RunScriptBuffer` 路径与 Plan A 失败原因 |
-| [`ohos-script-loading.md`](ohos-script-loading.md) | `[现行原理]` | OpenHarmony 原生 8 阶段脚本加载与双路径分流（OhmUrl vs 文件路径） |
-| [`ohos-hap-boot-flow.md`](ohos-hap-boot-flow.md) | `[现行原理]` | OHOS 原生启动链（`AppSpawn` → `MainThread` → `JsRuntime` → `JsUIAbility`） |
-| [`bundle-vs-esmodule.md`](bundle-vs-esmodule.md) | `[现行原理]` | Bundle 模式 vs ES Module 模式两层决策链与行为差异 |
-| [`ecmavm-creation.md`](ecmavm-creation.md) | `[现行原理]` | `EcmaVM` 创建、选项配置与预加载机制 |
-| [`abc-bytecode-format.md`](abc-bytecode-format.md) | `[现行原理]` | PANDA `.abc` 二进制格式、`es2panda` 管线与跨平台执行条件 |
-| [`ohos-build-pipeline.md`](ohos-build-pipeline.md) | `[现行原理]` | HAP 编译流水线（ETS → ABC、`module.json5`、record 构造规则） |
-
-### 4. ArkUI-X Android 架构、JNI 与渲染（7 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`jni-bridge-analysis.md`](jni-bridge-analysis.md) | `[现行原理]` | Java ↔ C++ 两个 JNI 渠道、`LoadModule`/`DispatchOnCreate` 与 `instanceName` 格式 |
-| [`arkui-x-android-init.md`](arkui-x-android-init.md) | `[现行原理]` | `Activity.onCreate()` 到首帧渲染的 8 阶段初始化序列 |
-| [`stage-model-architecture.md`](stage-model-architecture.md) | `[现行原理]` | Stage 模型生命周期、单引擎共享设计、Context 与 Android 映射关系 |
-| [`platform-abstraction-layer.md`](platform-abstraction-layer.md) | `[现行原理]` | 7 个平台抽象层（Asset/路径/窗口/文件系统/进程/路由/系统模块）差异总表 |
-| [`arkui-rendering-android.md`](arkui-rendering-android.md) | `[现行原理]` | Virtual Rosen Window + `SurfaceView`/Skia 渲染管线与 `UIContent` |
-| [`hap-resource-integration.md`](hap-resource-integration.md) | `[现行原理]` | `HapParser` + minizip 读取、`resources.index` 解析流程与资源集成 |
-| [`arkui-x-build-system.md`](arkui-x-build-system.md) | `[现行原理]` | ArkUI-X GN 构建体系、平台动态发现机制与目录分层 |
-
-### 5. ArkTS / NAPI / HMS Stub 开发专题（6 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`napi-module-resolution.md`](napi-module-resolution.md) | `[现行原理]` | `@ohos:`/`@bundle:`/`@native:`/`@app:` 模块前缀解析与 `NativeModuleManager` |
-| [`napi-module-registration.md`](napi-module-registration.md) | `[专题指南]` | NAPI 静态/动态注册、Android 磁盘查找规则与三种 stub 注入方式 |
-| [`symbol-visibility-control.md`](symbol-visibility-control.md) | `[现行原理]` | linker version script (`.map`) 如何控制符号导出；排查 `dlsym` 不可见时必读 |
-| [`pure-abc-module-build.md`](pure-abc-module-build.md) | `[专题指南]` | Pure-ABC stub 模块接入 `plugins/` + GN `ohos_abc` 全流程，及扁平 `export default` 规范 |
-| [`hms-hds-stub.md`](hms-hds-stub.md) | `[专题指南]` | **HDS Stub 实战指南**：嵌入式 ABC、`ReplaceModuleThroughFeature` 重定向、`ViewPU` vs `ViewV2` 对照与最小骨架 |
-| [`ets-to-js.md`](ets-to-js.md) | `[专题指南]` | **ETS → JS 手写参照**：`ViewPU`、`SynchedProperty*`、`observeComponentCreation2` 等转译模式 |
-
-### 6. Native `.so` 与 NDK 兼容性（3 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`native-so-compat.md`](native-so-compat.md) | `[专题指南]` | `libb.so`（musl ABI bridge）架构、`gettid()` 查表、`malloc_bridge` TLS-swap、`signal_bridge` 与构建策略 |
-| [`native-so-compat-analysis.md`](native-so-compat-analysis.md) | `[专题指南]` | **bionic vs musl 源码交叉验证**：`tpidr_el0`、`struct pthread` 字段偏移、scudo TLS slot、mutex/cond 内存布局 |
-| [`harmonyos-ndk-api.md`](harmonyos-ndk-api.md) | `[覆盖率基线]` | HarmonyOS 6.x NDK C/C++ 全景（OHOS 97 域 + HMS 20 域）；补充 NDK bridge 前先对照 `app/CMakeLists.txt` |
-
-### 7. API 覆盖率盘点（3 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`api-coverage.md`](api-coverage.md) | `[覆盖率基线]` | 对照 OHOS API 22 (619 个声明) 与 `weekly_20260518` 支持情况，含 P0/P1/P2 优先级；需结合 `app/src/main/cpp/napi_shims/` 最新增量判断 |
-| [`hms-api-coverage.md`](hms-api-coverage.md) | `[覆盖率基线]` | 对照 174 个 HMS SDK 声明的覆盖分类（A 硬件强依赖忽略 / B 需桥接 / C 可 stub） |
-| [`sample-in-harmonyos-analysis.md`](sample-in-harmonyos-analysis.md) | `[覆盖率基线]` | 华为官方代码工坊 App 的 30+ `@kit.*` API 支持现状与演进建议 |
-
-### 8. 早期样本与可行性评估（4 篇）
-
-| 文档 | 状态 | 核心内容与 AI 何时阅读 |
-|------|:----:|----------------------|
-| [`arkui-x-android-build.md`](arkui-x-android-build.md) | `[历史方案]` | 早期对标准 ArkUI-X APK 产物结构与 `libarkui_android.so` 导出符号的摸底 |
-| [`libarkui-android-contents.md`](libarkui-android-contents.md) | `[历史方案]` | `libarkui_android.so` 内部模块拆解与依赖树分析 |
-| [`information-gap-analysis.md`](information-gap-analysis.md) | `[历史方案]` | 调研阶段的 8 项源码交叉验证结论与 6 项信息缺口追踪（均已闭环） |
-| [`test-hap-analysis.md`](test-hap-analysis.md) | `[历史方案]` | 最初样本 `entry-default-unsigned.hap`（123KB）的内部文件、record 与 10 个外部依赖分析 |
+4. **实机验证**：按 [AI 操控 HOA 实机指南](../docs/AI_CONTROL.md)选择 Skill、连接设备并确认前台槽位。加载问题记录包名、PID 和崩溃日志，渲染问题保留操作前后的 ArkUI 组件树与截图。

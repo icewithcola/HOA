@@ -1,6 +1,8 @@
-# HOA 项目进展
+# HOA 早期里程碑与排障记录（2026 年 5–6 月）
 
-## 当前状态
+> 本文记录当时的仓库组织、测试样本与排障结论。当前构建步骤见[构建指南](../docs/BUILD.md)，按专题查阅[技术索引](SUMMARY.md)。
+
+## 截至 2026-06-13 的状态
 
 **里程碑**: Phase 2 原生 .so 支持（2026-05-29），hilog 日志系统迁移（2026-05-30），HDC 调试/部署支持（2026-06-01），拓扑依赖加载（2026-06-02），Pure-ABC 模块集成（2026-06-03），ohbili 白屏定位并解决（2026-06-03），LinyBrowser + ViewPU 修复 + Window API stub（2026-06-08），stateMgmt 构建可靠化（2026-06-08），settings C→Pure-ABC 迁移（2026-06-08），ohtotptoken HAP 全功能适配（2026-06-13）。
 
@@ -680,24 +682,3 @@ ARKUI_BUILD=<path-to-build> ./scripts/sync_arkui_x.sh
 | `stage_asset_provider.cpp` read file failed | 无 | 日志噪音，不影响渲染 |
 | `bundleInfo_ is nullptr` | 无 | HOA 未实现完整 Bundle Manager |
 | `__thread` / `_Thread_local` 变量不支持 | HAP C/C++ 代码中的线程局部变量 | ~~clone_bridge 剥离 CLONE_SETTLS~~ **已修正**：OHOS NDK (BiSheng) 和 Android NDK 均默认将 `__thread` 编译为 emutls（`__emutls_get_address`，编译器内置软件 TLS），不依赖 TPIDR_EL0，在主线程开箱即用。TestThreadLocal 已通过验证。musl 子线程的 native TLS（`-fno-emulated-tls` 编译的 TLSDESC）仍需后续干预 TLSDESC entry |
-
----
-
-## 文档索引
-
-| 文档 | 说明 |
-|------|------|
-| `agents/PLAN.md` | 完整技术方案、阻塞点分析、替代方案 |
-| `agents/PROGRESS.md` | 本文件，项目进展总览 |
-| `agents/hms-hds-stub.md` | HDS Stub 实现方案、ViewV2 模式、构建流水线、组件委托策略 |
-| `agents/ets-to-js.md` | ETS → JS transpiler 模式参考，ViewPU/V1 组件写法 |
-| `agents/native-so-compat.md` | Native .so 兼容方案设计文档（问题、架构、构建、关键决策） |
-| `agents/native-so-compat-analysis.md` | musl/bionic 源码交叉验证（TLS/TCB 布局、struct pthread 字段偏移出处） |
-| `docs/BUILD.md` | 构建文档、build_all.sh 一键构建、musl bridge 编译 |
-| `docs/ARKUI-X_PATCHES.md` | ArkUI-X 6.1-Release 源码修改详细说明 |
-| `agents/harmonyos-ndk-api.md` | HarmonyOS NDK native C/C++ API 全景（OpenHarmony 97 域 + HMS 20 域，~2000 头文件） |
-| `agents/hms-api-coverage.md` | HMS ArkTS API 覆盖分析（174 个 API，分 A/B/C 三档优先级） |
-| `agents/pure-abc-module-build.md` | Pure-ABC 模块 GN 构建集成方案 |
-| `agents/sample-in-harmonyos-analysis.md` | sample_in_harmonyos 仓库 API 使用分析 |
-| `scripts/build_all.sh` | 全流程构建脚本（ArkUI-X → libb.so → sync → APK） |
-| `scripts/sync_arkui_x.sh` | 产物同步脚本 |

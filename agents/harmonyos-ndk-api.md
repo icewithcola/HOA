@@ -11,25 +11,13 @@ HarmonyOS NDK 提供两层 native API：
 | **OpenHarmony NDK** | `openharmony/native/sysroot/usr/include/` | 97 个子目录, ~1997 个 .h | 平台基础 API + 设备能力 |
 | **HMS NDK** | `hms/native/sysroot/usr/include/` | 20 个子目录 | 华为移动服务专有 API |
 
-HAP 中的 .so 文件可能链接这些库中的任意一个。HOA 当前机制（ArkUI-X plugins）覆盖了 **ArkTS/JS 层**的模块导入，但 **C/C++ NDK 层的原生函数调用链路**几乎全部未覆盖。
-
----
+下文第一、二节保留早期 SDK 盘点的目录、数量和覆盖标记，供定位 API 域。当前实现请从第三节的源码入口核对。
 
 ## HOA 加载机制与 NDK 的关系
 
-```
-HAP .so 调用 OHOS NDK 函数 (如 OH_LOG_Print)
-  → DT_NEEDED: libhilog_ndk.z.so
-  → Android linker 找不到 → dlopen 失败
-  → HAP 启动崩溃
-```
+ArkTS 的模块导入由 ArkUI-X 插件和 N-API 模块处理。HAP 原生库通过 ELF 的 `DT_NEEDED` 声明库依赖，Android 动态链接器还需解析实际调用的符号。HOA 对 musl 的 `libc.so` 依赖执行 `libb.so` 替换，其他 NDK 调用按库名和符号查找各自实现。
 
-当前 HOA 通过以下方式处理：
-- **libb.so ELF patch**: 将 `libc.so` → `libb.so`，解决 musl C 库依赖
-- **hilog stub**: `libhilog_ndk.z.so` → 转发到 `__android_log_print`
-- **ArkUI-X plugins**: 提供 JS/ETS 层的 NAPI 模块注册
-
-**缺口**：HAP .so 直接调用的非 libc NDK 函数（如 `OH_LOG_Print`、`OH_Drawing_*`、`OH_Audio_*`）需要对应的 stub .so 提供符号。
+例如，`OH_JSVM_RunScript` 由 APK 内的 `libjsvm.so` 导出，再由 QuickJS 执行脚本。排查时依次检查依赖库、动态符号、返回码和脚本结果。详见 [JSVM 兼容层](../docs/JSVM.md)。
 
 ---
 
@@ -59,7 +47,7 @@ HAP .so 调用 OHOS NDK 函数 (如 OH_LOG_Print)
 | display | N/A | `display/` | ✅ | ❌ | 屏幕信息 |
 | buffer | N/A | `buffer/` | ✅ | ❌ | JS Buffer |
 
-### 类别 B: 高优先级 — HAP 常见依赖但 HOA 无插件
+### 类别 B: HAP 常见原生依赖
 
 这些是 HAP .so 最可能链接的库，缺少时会导致 HAP 启动失败。
 
@@ -74,15 +62,15 @@ HAP .so 调用 OHOS NDK 函数 (如 OH_LOG_Print)
 | **sensors/** | 4 | `oh_sensor.h`, `vibrator.h` | `OH_Sensor*`, `OH_Vibrator*` | `libohsensor.so` | 传感器/振动 |
 | **window_manager/** | 7 | `oh_window.h`, `oh_display_manager.h`, `oh_display_capture.h` | `OH_Window*` | `libohwindow_manager.so` | 窗口/PiP/截屏/Display |
 | **resourcemanager/** | 2 | `ohresmgr.h` | `OH_ResourceManager_*` | `libohresmgr.so` | 资源/字符串/媒体访问 |
-| **rawfile/** | 3 | `raw_file_manager.h`, `raw_dir.h` | `OH_ResourceManager_*` | `librawfile.so` | HAP 内 assets 文件访问 |
+| **rawfile/** | 3 | `raw_file_manager.h`, `raw_dir.h` | `OH_ResourceManager_*` | `librawfile.z.so` | HAP 内 assets 文件访问 |
 | **ohcamera/** | 11 | `camera.h`, `camera_manager.h`, `capture_session.h`, `photo_output.h` | `OH_Camera*` | `libohcamera.so` | 相机管线 |
 
 ### 类别 C: 中优先级 — 特定类型 HAP 使用
 
 | 域 | 头文件数 | 关键函数 | 对应 .so | 场景 |
 |----|---------|---------|---------|------|
-| **ffrt/** | 10 | `ffrt_*` 任务/协程/定时器 | `libffrt.so` | 并发/异步任务框架 |
-| **ark_runtime/** | 2 | `JSVM_*` | `libark_runtime.so` | JS 虚拟机 C API |
+| **ffrt/** | 10 | `ffrt_*` 任务/协程/定时器 | `libffrt.z.so` | 并发/异步任务框架 |
+| **ark_runtime/** | 2 | `OH_JSVM_*` | `libjsvm.so` | [QuickJS 适配与限制](../docs/JSVM.md) |
 | **mindspore/** | 7 | `OH_AI_*` | `libmindspore-lite.so` | AI 推理 (ONNX/MindIR) |
 | **neural_network_runtime/** | 3 | `OH_NN_*` | `libneural_network_runtime.so` | 硬件加速 NN 推理 |
 | **telephony/** | 3 | `OH_Telephony_*` | `libtelephony.so` | 蜂窝网络状态 |
@@ -142,7 +130,7 @@ HAP .so 调用 OHOS NDK 函数 (如 OH_LOG_Print)
 
 ## 二、HMS NDK
 
-HMS NDK 全部位于 `hms/native/sysroot/usr/include/`，共 20 个域。当前 HOA HMS plugins/ 全部是 ArkTS/JS 层 mock（ABC-only），**C NDK 层零覆盖**。
+HMS NDK 全部位于 `hms/native/sysroot/usr/include/`，共 20 个域。表中记录的是早期 HMS 插件盘点结果。
 
 | HMS 域 | 头文件数 | 关键 C 函数前缀 | 对应 .so | HOA JS 插件 | 说明 |
 |---------|----------|----------------|---------|-------------|------|
@@ -169,72 +157,23 @@ HMS NDK 全部位于 `hms/native/sysroot/usr/include/`，共 20 个域。当前 
 
 ---
 
-## 三、HOA 当前 NDK 层覆盖
+## 三、HOA 原生库实现入口
 
-### 已有 C NDK stub (真正可被 HAP .so 链接)
+| 依赖库 | 源码 | 检查内容 |
+|---|---|---|
+| `libb.so` | [Makefile.musl_bridge](../app/src/main/cpp/Makefile.musl_bridge) | musl ABI、pthread、stdio 和信号 |
+| `libace_napi.z.so` | [ace_napi_z_stub.c](../app/src/main/cpp/ace_napi_z_stub.c) | ArkUI-X 的 N-API 符号依赖 |
+| `libhilog_ndk.z.so` | [hilog_stub.c](../app/src/main/cpp/hilog_stub.c) | HiLog 格式化与日志输出 |
+| `libohaudio.so` | [ohaudio_bridge.c](../app/src/main/cpp/ohaudio_bridge.c) | miniaudio 音频桥接 |
+| `libnative_drawing.so` | [native_drawing_bridge.c](../app/src/main/cpp/native_drawing_bridge.c) | OH_Drawing 接口 |
+| `libjsvm.so` | [jsvm_quickjs.c](../app/src/main/cpp/jsvm_quickjs.c) | JavaScript 编译、执行与原生回调 |
 
-| .so | 来源 | 覆盖的 NDK 函数 | 状态 |
-|-----|------|----------------|------|
-| `libb.so` | HOA 自建 (musl bridge) | pthread/stdio/dirent/signal/malloc 等 musl C 库 | ✅ 核心 |
-| `libhilog_ndk.z.so` | HOA CMake | `OH_LOG_Print`, `OH_LOG_PrintMsg`, `OH_LOG_IsLoggable` | ✅ |
-| `libohaudio.so` | HOA CMake (ohaudio_stub.c) | `OH_Audio*` (空实现) | ⚠️ stub only |
-| `libace_napi.z.so` | HOA CMake | NAPI 基础设施 | ✅ |
+更多目标见 [APK CMake 配置](../app/CMakeLists.txt)。同一库中可能同时存在完整实现、部分实现和仅导出符号的占位函数。
 
-### ArkTS/JS 层 mock (不提供 C NDK 符号)
+## 四、按 HAP 实际依赖定位缺口
 
-ArkUI-X plugins/ 中的所有 HMS stub（`hms_*_stub.cpp`）通过 `napi_module_with_js_register` 注册 NAPI 模块，使 JS import 成功。但**不导出 C 符号**供 HAP .so 的 `DT_NEEDED` 链接。
+1. 用 `readelf -d <HAP原生库路径>` 查看 `NEEDED`，再用 `readelf --dyn-syms --wide <HAP原生库路径>` 检查未定义符号。
+2. 对照 APK 内同架构的库及其传递依赖，确认 SONAME、导出符号和函数签名。
+3. 若加载成功但运行异常，检查对应函数的参数、状态码和资源生命周期。为实际触发的调用补充主机回归，并在设备上复现原 HAP 路径。
 
----
-
-## 四、关键发现
-
-### 1. JS 层覆盖 ≠ C 层覆盖
-
-HOA 当前有 7 个 HMS plugins（account/security/push/iap/hds/share），全部是 ABC-only mock。它们处理的是 ArkTS `import from '@kit.XXX'` 的场景，对应 HAP 中的 `modules.abc` (ArkTS 字节码)。
-
-HAP 中的 `libs/arm64-v8a/*.so` 可以通过 `DT_NEEDED` 直接链接 NDK 库，走的是完全不同的路径。例如：
-- `libhilog_ndk.z.so` → HOA 有 C stub ✅
-- `libnative_drawing.so` → HOA 无 C stub ❌
-- `librcp_c.so` (HMS HTTP) → HOA 无 C stub ❌
-- `libohaudio.so` → HOA 有空 stub ⚠️
-
-### 2. 优先级判断标准
-
-一个 NDK 域是否需要 stub，取决于：
-1. 是否有已知 HAP 的 .so 链接了该库（观测到的 DT_NEEDED）
-2. 该域的使用普遍性（如 audio/drawing 比 spatial/AR 更常用）
-
-### 3. 典型 HAP 示例
-
-| HAP | 可能 DT_NEEDED 的 NDK 库 | 说明 |
-|-----|--------------------------|------|
-| zbox (DOSBox-X) | `libc.so` (→ libb.so), `libohaudio.so` | SDL audio → OHOS audio |
-| ohbili | `libc.so` (→ libb.so), media/codec | ijkplayer .so |
-| 音乐播放器 | `libohaudio.so`, `libnative_drawing.so` | 音频 + 波形可视化 |
-| 网络应用 | `librcp_c.so` 或 `libnet_http.so` | HTTP 请求 |
-
----
-
-## 五、建议路线
-
-### 短期 — 被现有 HAP 触达的
-
-1. **libohaudio.so stub 完善** — 当前是空 stub，需要至少提供能工作（不崩溃）的空实现链路
-2. **libnative_drawing.so stub** — 如果遇到图形密集型 HAP
-
-### 中期 — 通用覆盖率
-
-3. **CryptoArchitectureKit** — 加密是常用功能
-4. **filemanagement** — 文件 I/O 是基础能力
-5. **network** — HTTP/WebSocket 客户端
-
-### 长期
-
-6. 基于 ArkUI-X plugin 模式扩展 C NDK stub 框架
-7. 按 HAP 实测需求逐个补齐
-
----
-
-## 参考
-
-- 相关文档: `agents/hms-api-coverage.md` (ArkTS 层 HMS API 覆盖分析)
+ArkTS 层的历史盘点见 [HMS API 覆盖分析](hms-api-coverage.md)。

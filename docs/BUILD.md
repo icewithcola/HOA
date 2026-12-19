@@ -177,6 +177,10 @@ bash app/src/main/cpp/build_musl_bridge.sh
 
 ## 常见工作流
 
+### 修改了 JSVM 或 QuickJS
+
+`libjsvm.so` 由 APK CMake 目标 `jsvm` 构建，QuickJS 源码随仓库提供。可先运行 [JSVM 主机回归与 ARM64 单目标构建](JSVM.md)，再用 `./gradlew assembleDebug` 打包。首次构建完整 APK 需先完成上面的引擎和桥接库同步。
+
 ### 完整重建
 
 ```bash

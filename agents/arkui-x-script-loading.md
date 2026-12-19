@@ -1,5 +1,7 @@
 # ArkUI-X HAP 加载流程分析
 
+排查首屏加载时，先用单页 HAP 跟踪 `module.json` 中的主 Ability、`modules.abc` 的入口 record 和 `pages/Index`。将备份等扩展 Ability 的依赖单独记录，避免把未执行路径的模块缺失误判为首屏失败原因。参考[入口转换链](srcEntry-to-entrypoint-chain.md)与[路径路由](abc-path-routing.md)。
+
 ## 概述
 
 ArkUI-X 是 OpenHarmony 的跨平台移植版本，其 Android APK 包含完整的 NAPI/EcmaVM 运行时，

@@ -25,7 +25,8 @@ HAP (.hap, ZIP format)
 │  ├── StageApplication       ArkUI-X 适配器  │
 │  ├── libarkui_android.so    内嵌 ETS VM     │
 │  ├── libb.so               musl ABI bridge  │  ← 关键组件
-│  └── libohaudio.so         音频 stub (mock) │
+│  ├── libjsvm.so            QuickJS         │
+│  └── libohaudio.so         miniaudio       │
 └──────────────┬──────────────────────────────┘
                │ setOhosHapMode(true)
                ▼
@@ -41,15 +42,15 @@ HAP (.hap, ZIP format)
 3. **进程槽位**: 10 个独立进程 (`:hap0`–`:hap9`)，通过 `HoaAbilityActivity0`–`HoaAbilityActivity9` 管理
 4. **启动**: `HoaApplication.onCreate()` → 加载 `libb.so` → 加载 `libarkui_android.so` → HMS stub libs → `setOhosHapMode(true)`
 
-### 源码组成 (157 个预编译 .so + 4 个构建产物)
+### 原生库来源与打包
 
-| 来源 | 数量 | 说明 |
-|------|------|------|
-| ArkUI-X 构建 (`sync_arkui_x.sh`) | ~153 | libarkui_android.so + ACE 引擎 + plugins + third-party |
-| libb.so (`build_musl_bridge.sh`) | 1 | musl ABI bridge，NDK 28+ 独立构建 |
-| APK CMake (`CMakeLists.txt`) | 3 | libace_napi.z.so, libhilog_ndk.z.so, libohaudio.so (NDK 21) |
+| 来源 | 产物与打包路径 |
+|------|----------------|
+| ArkUI-X（GN + Ninja） | `scripts/sync_arkui_x.sh` 将引擎、插件及依赖同步到 `app/src/main/jniLibs/arm64-v8a/` |
+| musl bridge（独立 Makefile） | `build_musl_bridge.sh` 将 `libb.so` 写入同一目录 |
+| [APK CMake](app/CMakeLists.txt) | Gradle 通过 externalNativeBuild 构建并打包 NDK 桥接库、N-API 模块和 SONAME 兼容库 |
 
-所有 .so 置于 `app/src/main/jniLibs/arm64-v8a/`，打包进 APK。
+HAP 原生库通过 `libjsvm.so` 的 `OH_JSVM_*` 接口运行动态 JavaScript。QuickJS 直接编入 APK 的 `jsvm` 目标。ArkTS 的 `modules.abc` 由 ArkUI-X 的 EcmaVM 执行。详见 [JSVM 兼容范围与回归测试](docs/JSVM.md)。
 
 ---
 
@@ -68,7 +69,6 @@ HAP (.hap, ZIP format)
 **桥接的实现方式**:
 - **musl 源码编译**: pthread/stdio/dirent/signal/setjmp 等从 musl 源码直接编译进 libb.so，提供完整 musl ABI 实现。
 - **bridge .c 文件**: `pthread_bridge.c` (线程创建/pthread_self), `malloc_bridge.c` (分配器 TLS 交换), `clone_bridge.c` (clone 包装), `signal_bridge.c`, `musl_stubs.c`。
-- **stub .c 文件**: `ohaudio_stub.c` (libohaudio.so), `hilog_stub.c` (libhilog_ndk.z.so) — 提供 OHOS 特有 API 的空实现或 fallback。
 
 ### malloc_bridge.c — 分配器桥接 (最关键)
 
@@ -107,9 +107,10 @@ malloc/free 入口
 | `app/src/main/cpp/libb.map` | 版本脚本，控制导出符号 |
 | `app/src/main/cpp/Makefile.musl_bridge` | libb.so 构建 (NDK 28+, 独立于 APK 的 NDK 21) |
 | `app/src/main/cpp/build_musl_bridge.sh` | libb.so 构建 wrapper |
-| `app/src/main/cpp/ohaudio_stub.c` | libohaudio.so stub |
+| `app/src/main/cpp/ohaudio_bridge.c` | OHAudio 音频桥接 |
+| `app/src/main/cpp/jsvm_quickjs.c` | JSVM C API 与 QuickJS 适配 |
 | `app/src/main/cpp/hilog_stub.c` | libhilog_ndk.z.so stub |
-| `app/CMakeLists.txt` | APK CMake: 3 个 stub .so (NDK 21) |
+| `app/CMakeLists.txt` | APK 原生库目标、源文件与链接依赖 |
 | `app/build.gradle.kts` | APK 构建配置 (版本号、依赖、NDK 配置) |
 | `scripts/build_all.sh` | 一键构建 (ArkUI-X→libb.so→sync→APK) |
 | `scripts/sync_arkui_x.sh` | 从 ArkUI-X 产物同步到 HOA |
@@ -134,7 +135,7 @@ export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 | 组件 | NDK | 说明 |
 |------|-----|------|
 | libb.so | NDK 28+ (`$ANDROID_NDK_HOME`) | aarch64-linux-android26-clang, `-nostdlib` |
-| APK stub .so | NDK 21.3.6528147 (`$ANDROID_HOME/ndk/21.3.6528147`) | CMake, `c++_shared` |
+| APK 原生库（项目基线） | NDK 21.3.6528147 (`$ANDROID_HOME/ndk/21.3.6528147`) | CMake, `c++_static` |
 | ArkUI-X 本体 | NDK 28+ (ArkUI-X 自带 toolchain) | gn + ninja |
 
 > **警告**: 两套 NDK 工具链独立，不可混用。修改 libb.so 后只需重编译 libb.so + APK，不需要重编译 ArkUI-X。
@@ -254,7 +255,7 @@ HOA 提供原生 HAP 页面调试通道（HTTP 8711）：dump 当前页面的 Ar
 | `app/src/main/cpp/hoa_debug_bridge.cpp` | `libhoa_debug.so`：ArkUI `GetArkUIAnyFullNodeAPI` 树遍历 JNI |
 | `scripts/debug_ctl.py` | CLI（`ping` / `slots` / `tree` / `screenshot`） |
 
-文档：`docs/debug-control-protocol.md`、`.agents/skills/hoa-debug-control/SKILL.md`。
+操作步骤见 [AI 操控 HOA 实机指南](docs/AI_CONTROL.md)，接口和返回字段见[调试协议](docs/debug-control-protocol.md)和[调试 Skill](.agents/skills/hoa-debug-control/SKILL.md)。
 
 ---
 
@@ -287,13 +288,7 @@ HOA 提供原生 HAP 页面调试通道（HTTP 8711）：dump 当前页面的 Ar
 
 ## 相关文档
 
-- `README.md` — 项目概述、支持能力、已知限制
-- `AGENTS.md` — AI Agent 入口导航与开发约束
-- `agents/README.md` — AI 开发导向、任务路由与 39 篇技术文档分类指南
-- `agents/SUMMARY.md` — `agents/` 全量技术文档索引
-- `docs/BUILD.md` — 完整构建文档 (前提条件、分步构建、常见工作流)
-- `docs/docker-build.md` — Docker 构建工作流 (`hoa-builder:ubuntu22` 增量编译、签名、单测与安装)
-- `docs/ARKUI-X_PATCHES.md` — ArkUI-X 源码修改说明
-- `agents/PROGRESS.md` — 项目进展 (早期里程碑与排障记录)
-- `agents/PLAN.md` — 早期技术方案
-- `.agents/skills/hoa-native-hook/SKILL.md` — HAP 原生 .so 运行时 inline hook（控制文件 `files/hoa_hooks.txt`，日志 `HOA-HOOK`，CLI `scripts/hook_ctl.py`）
+- [项目概述与兼容范围](README.md) · [开发约束](AGENTS.md)
+- [按任务查找实现与验证步骤](agents/README.md) · [技术文档索引](agents/SUMMARY.md)
+- [本地构建](docs/BUILD.md) · [Docker 构建](docs/docker-build.md) · [ArkUI-X 补丁](docs/ARKUI-X_PATCHES.md)
+- [JSVM 与 QuickJS](docs/JSVM.md) · [原生库兼容](agents/native-so-compat.md) · [原生函数调试](.agents/skills/hoa-native-hook/SKILL.md)
