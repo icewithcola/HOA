@@ -17,6 +17,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -267,6 +268,17 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<View>(R.id.row_feedback).setOnClickListener {
             showFeedbackDialog()
         }
+
+        val showMascot = View.OnClickListener {
+            val artwork = ImageView(this).apply {
+                adjustViewBounds = true
+                setImageResource(R.drawable.hoa_mascot)
+            }
+            val dialog = MaterialAlertDialogBuilder(this).setView(artwork).show()
+            artwork.setOnClickListener { dialog.dismiss() }
+        }
+        findViewById<View>(R.id.settings_mascot).setOnClickListener(showMascot)
+        findViewById<View>(R.id.row_app_version).setOnClickListener(showMascot)
 
         val versionText = findViewById<TextView>(R.id.text_app_version)
         try {

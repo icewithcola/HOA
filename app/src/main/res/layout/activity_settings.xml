@@ -401,8 +401,7 @@
                                 android:layout_height="24dp"
                                 android:layout_marginEnd="16dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_info"
-                                app:tint="@color/hoa_on_surface_variant" />
+                                android:src="@mipmap/hoa_launcher" />
 
                             <TextView
                                 android:layout_width="0dp"
@@ -484,6 +483,16 @@
                             app:tint="@color/hoa_on_surface_variant" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <ImageView
+                    android:id="@+id/settings_mascot"
+                    android:layout_width="128dp"
+                    android:layout_height="128dp"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="12dp"
+                    android:alpha="0.55"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/hoa_mascot" />
             </LinearLayout>
 
             <!-- DEVELOPER SETTINGS CONTAINER -->
