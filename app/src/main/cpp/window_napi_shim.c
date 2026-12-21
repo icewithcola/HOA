@@ -335,17 +335,25 @@ static napi_value cb_set_preferred_orientation(napi_env env, napi_callback_info 
         if (g_api.get_value_uint32(env, argv[0], &v) == NAPI_OK) orient = (int32_t)v;
     }
     /* ArkUI-X's Java adapter (ohos.stage.ability.adapter.SubWindowManager
-     * .requestOrientation) only understands 0..4; anything else (e.g. the SDK
-     * enum AUTO_ROTATION_LANDSCAPE = 7 that weishi sends for fullscreen) falls
-     * into its default branch and ends in setRequestedOrientation(-1), so the
-     * device never rotates.  Translate the SDK orientation into an ArkUI-X
-     * value that reaches the right Android SCREEN_ORIENTATION_*. */
+     * .requestOrientation) only understands 0..4 and maps them to Android:
+     *   0/1 -> SCREEN_ORIENTATION_PORTRAIT(1)
+     *   2   -> SCREEN_ORIENTATION_REVERSE_LANDSCAPE(8)
+     *   3   -> SCREEN_ORIENTATION_REVERSE_PORTRAIT(9)
+     *   4   -> SCREEN_ORIENTATION_LANDSCAPE(0)
+     *   other -> setRequestedOrientation(-1) == SCREEN_ORIENTATION_UNSPECIFIED,
+     *            i.e. follow the Android sensor / system auto-rotate setting.
+     *
+     * The SDK Orientation enum has different values than this legacy 0..4
+     * table, so translate only the values that request a fixed direction.
+     * AUTO_ROTATION(5) and AUTO_ROTATION_RESTRICTED(8) must NOT become 2:
+     * 2 means HORIZONTAL here and forces REVERSE_LANDSCAPE, which made any
+     * HAP with `"orientation": "auto_rotation"` (e.g. Mosaic-Demo) open in
+     * landscape.  Leaving them untranslated falls through to
+     * SCREEN_ORIENTATION_UNSPECIFIED, which is what auto-rotation means. */
     int32_t native_orient = orient;
     switch (orient) {
-        case 5: /* AUTO_ROTATION */                  native_orient = 2; break;
         case 6: /* AUTO_ROTATION_PORTRAIT */         native_orient = 1; break;
         case 7: /* AUTO_ROTATION_LANDSCAPE */        native_orient = 2; break;
-        case 8: /* AUTO_ROTATION_RESTRICTED */       native_orient = 2; break;
         case 9: /* AUTO_ROTATION_PORTRAIT_RESTRICTED */ native_orient = 1; break;
         case 10: /* AUTO_ROTATION_LANDSCAPE_RESTRICTED */ native_orient = 2; break;
         case 11: /* LOCKED */                        native_orient = 1; break;
