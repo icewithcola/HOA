@@ -148,7 +148,7 @@ class AndroidDebugControlBackend(private val context: Context) : DebugControlBac
             )
             /* LocalSocket.soTimeout must be set AFTER connect(): on Android
              * setSoTimeout() on an unconnected LocalSocket throws
-             * IOException("socket not created"), which made every 8714 agent
+             * IOException("socket not created"), which made every debug agent
              * request fail.  On AF_UNIX sockets Android also throws
              * UnsupportedOperationException for SO_TIMEOUT, so treat the read
              * timeout as best-effort (the per-slot agent always replies or
