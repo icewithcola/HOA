@@ -125,7 +125,7 @@ HTTP 客户端可用 `GET /settings` 读取 `data.showPrivateLogs`，并用 `POS
 
 感谢 QuickJS 为原生 JSVM 接口提供 JavaScript 引擎。HOA 的早期版本来自上游 HOA 项目（作者 hackeris），感谢其为项目打下的基础；也感谢 ArkUI-X 与 OpenHarmony 社区的开源贡献。
 
-## 相关文档
+## [相关文档](docs/README.md)
 
 - [构建指南](docs/BUILD.md) · [Docker 构建](docs/docker-build.md)
 - [JSVM 与 QuickJS](docs/JSVM.md) — 调用路径、测试命令、兼容范围与开发清单

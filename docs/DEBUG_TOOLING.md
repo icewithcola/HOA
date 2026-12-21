@@ -1,7 +1,6 @@
-# HOA 诊断/调试工具（本次微视适配新增）
+# HOA 诊断工具与运行时调试
 
-以下能力在让微视（com.tencent.weishi.hm）近乎完美运行于 HOA 的过程中新增或修复，
-均可在真机上复现使用。
+设备连接和控制服务配置见[实机指南](AI_CONTROL.md)，检查步骤见[运行时复验清单](RUNTIME_CHECKS.md)。
 
 ## 1. 文本引擎诊断日志（HOA-TEXT）
 
@@ -47,7 +46,7 @@ FreeType 2.13 不负责光栅化 COLR v1 的 paint graph，`FT_Render_Glyph` 只
   逐像素填色后 premultiplied BGRA source-over 合成；
 - 优先于旧 COLR v0 路径，失败时回退。
 
-设备端验证（2026-12-18 22:39，weishi 进程启动 selftest）：
+设备端验证（进程启动自测）：
 
 ```
 D/HOA-TEXT: colrv1 U+1F600 gi=1849 ok w=37 h=36 left=1 top=29
@@ -73,7 +72,7 @@ bash scripts/patch_so.sh libnative_drawing.so
 注意：必须用 `zip -u` 更新 `lib/arm64-v8a/<so>` 路径（`zip -j` 会把文件写到
 zip 根目录而不会替换真正的库，这是本次踩过的坑，脚本已修正）。
 
-## 3. Debug Control（8714）修复
+## 3. Debug Control 修复（Ktor 默认端口 8711）
 
 - `AndroidDebugControlBackend.sendAgentCommand`：AOSP `LocalSocket.connect(endpoint, timeout)`
   是未实现的重载（直接抛 `UnsupportedOperationException`），且 `soTimeout`
@@ -93,33 +92,21 @@ python3 scripts/debug_ctl.py tree --slot 0  # ok:true, ~300 nodes
 python3 scripts/debug_ctl.py screenshot --slot 0 --out /tmp/shot.png
 ```
 
-## 4. 微视压测脚本（`scripts/stress_wesee.py`）
+## 4. 稳定性诊断
 
-```bash
-python3 scripts/stress_wesee.py --swipes 40              # 纯滑动
-python3 scripts/stress_wesee.py --swipes 30 --tabs       # 滑动 + 顶部频道切换
-```
+连续滑动或切换页面时，记录目标进程的 PID 和同一时段的 logcat。若 PID 发生变化，先核对重启、重装等操作记录，再结合 Fatal signal 和 tombstone 判断是否崩溃。
 
-- 记录整个过程的 logcat 到 `/tmp/stress_wesee.log`，按滑动次数检测 :hap0 pid 变化。
-- 自动区分真正崩溃（SIGSEGV/SIGABRT/SIGBUS/Fatal signal/tombstone）与外部被杀
-  （HOA 主进程 `Sending signal ... SIG: 9` = 并行 `hap_ctl.py launch --restart`；
-  Android `killDueToPackageUpdate` = 并行重装 APK）。
-- 基线中已存在的 `HOA-FATAL SEGV sig=7`（进程不退出）被归为噪声，不误判崩溃。
+## 5. 窗口方向切换
 
-## 5. 全屏功能（已修复，实测进入 + 退出均通过）
-
-### 根因
-
-微视 ArkTS 的全屏路由（`OhosLandscapePageRoute` / `VideoRotation`）走 OHOS 窗口 API，
-ArkUI-X 适配层有 4 处缺口，全部在 `libarkui_android.so` / `arkui_android_adapter.jar` 内：
+ArkTS 通过 OHOS 窗口 API 请求旋转时，需检查以下兼容性问题。
 
 1. `JsWindow` NAPI 属性表缺少 `getPreferredOrientation()` / `getEnabledSystemBars()`
-   → ArkTS 端 `shown=false`（`Unable to open Harmony landscape playback window`）。
+  可能导致窗口打开失败。
 2. `JsWindowRegisterManager` 白名单缺少 `rotationChange` 事件 → `Type rotationChange
    is not supported`。
 3. window 模块未导出 `RotationChangeType` / `RectType` 枚举 → `Cannot read property
    WINDOW_WILL_ROTATE of undefined`。
-4. `SubWindowManager.requestOrientation(int)`（Java adapter）只认 0..4；微视传 SDK 枚举
+4. `SubWindowManager.requestOrientation(int)`（Java adapter）只认 0..4；调用方传入 SDK 枚举
    `AUTO_ROTATION_LANDSCAPE = 7` → 落入 default 分支 → `setRequestedOrientation(-1)`，
    设备永不旋转。
 
@@ -138,42 +125,3 @@ ArkUI-X 适配层有 4 处缺口，全部在 `libarkui_android.so` / `arkui_andr
   枚举翻译（SDK 5→2 / 6→1 / 7→2 / 8→2 / 9→1 / 10→2 / 11→1），再调原实现，随后派发合成
   的 `WINDOW_WILL_ROTATE(0)` / `WINDOW_DID_ROTATE(1)` 事件（携带 orientation + displayRect）。
 - 日志 tag `HOA-WIN`。
-
-### 设备端验证（2026-12-18 22:00，`mRotation` 从 ROTATION_0 变为 ROTATION_2 再恢复）
-
-进入全屏（点击「全屏观看」按钮 `input tap 540 1540`）：
-
-```
-I/NavigationBridge: 请求在鸿蒙主窗口切换横屏
-I/HOA-WIN: getPreferredOrientation -> 1
-I/VideoRotation: landscape=true elapsedMs=6 begin source=0 layer=0 waitFrame=true
-I/HOA-WIN: rotationChange listener stored (count=1)
-I/HOA-WIN: setPreferredOrientation(7) intercepted -> native 2
-I/HOA-WIN: rotationChange dispatched type=0 orientation=7
-I/HOA-WIN: rotationChange dispatched type=1 orientation=7
-I/HOA.Ability: setRequestedOrientation(8) — current=1 target=2, forwarding
-I/HOA.Ability: onConfigurationChanged orientation=2 screen=802x332 density=480
-I/VideoRotation: landscape=true elapsedMs=450 hostShown index=2 entering=true sample=0
-I/NavigationBridge: 鸿蒙横屏窗口展示结果 shown=true
-I/LandscapeVideo/Entry: route succeeded feedId=... from=icon_full_screen
-I/ComposeView/PageTrace: record: landscape_full_screen, onPageCreate
-```
-
-- `dumpsys window` 的 `mRotation=ROTATION_2`；截图为 2520x1080 横屏全屏视频（无状态栏/导航栏）。
-
-退出全屏（系统返回键）：
-
-```
-I/VideoRotation: landscape=false elapsedMs=3 begin source=0 layer=0 waitFrame=true
-I/HOA-WIN: setPreferredOrientation(1) intercepted -> native 1
-I/HOA.Ability: onConfigurationChanged orientation=1 screen=360x802 density=480
-I/VideoRotation: landscape=false elapsedMs=171 hostShown index=1 entering=false sample=0
-I/VideoRotation: landscape=false elapsedMs=174 landscapePageRemoved
-I/LandscapeVideo/AutoLandscape: page inactive reason=dispose removed=true activeCount=0
-```
-
-- `mRotation` 回到 `ROTATION_0`；截图恢复 1080x2520 竖屏。
-
-`HoaAbilityActivity.setRequestedOrientation` 现已被真实触发（日志 `setRequestedOrientation(8)
-— current=1 target=2, forwarding`），不再阻塞，`configChanges=orientation|screenSize`
-使 Activity 不重建、ArkUI 导航状态保留。

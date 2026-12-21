@@ -109,7 +109,7 @@ static inline int hoa_ext_state_get_int(uint32_t field_id, int32_t *out)
 #define HOA_EXT_DEFAULT_OAID  "0d000721-1145-1400-8000-000000114514"
 #define HOA_EXT_DEFAULT_AAID  "114514"
 /* Synthetic signing identity for HAPs that require a non-empty appId /
- * appIdentifier / fingerprint (Qimei36, Bugly).  Controllable via 8713. */
+ * appIdentifier / fingerprint (Qimei36, Bugly).  Configurable via DeviceInfo on the Ktor control server (port 8711). */
 #define HOA_EXT_DEFAULT_BUNDLE_APP_ID        "AB:CD:EF:01:23:45:67:89"
 #define HOA_EXT_DEFAULT_BUNDLE_FINGERPRINT   "ab:cd:ef:01:23:45:67:89"
 #define HOA_EXT_DEFAULT_BUNDLE_APP_IDENTIFIER "114514"
