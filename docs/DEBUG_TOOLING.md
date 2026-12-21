@@ -106,9 +106,10 @@ ArkTS 通过 OHOS 窗口 API 请求旋转时，需检查以下兼容性问题。
    is not supported`。
 3. window 模块未导出 `RotationChangeType` / `RectType` 枚举 → `Cannot read property
    WINDOW_WILL_ROTATE of undefined`。
-4. `SubWindowManager.requestOrientation(int)`（Java adapter）只认 0..4；调用方传入 SDK 枚举
-   `AUTO_ROTATION_LANDSCAPE = 7` → 落入 default 分支 → `setRequestedOrientation(-1)`，
-   设备永不旋转。
+4. `SubWindowManager.requestOrientation(int)`（Java adapter）只认 0..4（0/1→PORTRAIT、
+   2→REVERSE_LANDSCAPE、3→REVERSE_PORTRAIT、4→LANDSCAPE）；调用方传入其他值会落入 default
+   分支 → `setRequestedOrientation(-1)`（= `SCREEN_ORIENTATION_UNSPECIFIED`，跟随系统自动旋转）。
+   注意 0..4 不是 SDK `Orientation` 枚举，2 在 adapter 里是横屏（REVERSE_LANDSCAPE）。
 
 ### 修复（`app/src/main/cpp/window_napi_shim.c`，编译进 libb.so）
 
@@ -122,6 +123,10 @@ ArkTS 通过 OHOS 窗口 API 请求旋转时，需检查以下兼容性问题。
   导出），追加 `RotationChangeType{WINDOW_WILL_ROTATE:0, WINDOW_DID_ROTATE:1}` 和
   `RectType{RELATIVE_TO_SCREEN:0, RELATIVE_TO_PARENT_WINDOW:1}`。
 - 包装 `on('rotationChange', cb)` 记录回调（napi_ref）；`setPreferredOrientation` 先做
-  枚举翻译（SDK 5→2 / 6→1 / 7→2 / 8→2 / 9→1 / 10→2 / 11→1），再调原实现，随后派发合成
+  枚举翻译（SDK 6→1 / 7→2 / 9→1 / 10→2 / 11→1；5 与 8 不翻译，直接落入 adapter default
+  → `SCREEN_ORIENTATION_UNSPECIFIED` 跟随自动旋转），再调原实现，随后派发合成
   的 `WINDOW_WILL_ROTATE(0)` / `WINDOW_DID_ROTATE(1)` 事件（携带 orientation + displayRect）。
+- 早期版本把 `AUTO_ROTATION = 5` 翻译成 2，导致 `"orientation": "auto_rotation"` 的
+  HAP（如 Mosaic-Demo）一打开就被锁定为 `SCREEN_ORIENTATION_REVERSE_LANDSCAPE` 横屏；
+  已修正为不翻译 5/8。
 - 日志 tag `HOA-WIN`。
