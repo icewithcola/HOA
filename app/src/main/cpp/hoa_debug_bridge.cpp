@@ -41,6 +41,8 @@ constexpr size_t kNodeCap = 6000;
 struct ApiHandle {
     ArkUIFullNodeAPI* full = nullptr;
     const ArkUIFrameNodeModifier* frame = nullptr;
+    const ArkUIBasicAPI* basic = nullptr;
+    const ArkUINavigation* navigation = nullptr;
 };
 
 ApiHandle resolveApi()
@@ -81,6 +83,8 @@ ApiHandle resolveApi()
     }
     out.full = full;
     out.frame = frame;
+    out.basic = full->getBasicAPI ? full->getBasicAPI() : nullptr;
+    out.navigation = full->getNavigation ? full->getNavigation() : nullptr;
     return out;
 }
 
@@ -331,10 +335,19 @@ bool readJsonString(const char* s, size_t n, size_t vb, size_t ve, std::string& 
     return true;
 }
 
+/*
+ * Read a scalar member of a JSON object as a normalized token: quoted strings
+ * are unescaped, booleans/numbers keep their literal text (`true`/`false`/...).
+ * The inspector mixes bool attrs (enabled/focusable/focused) with stringified
+ * booleans (`isOn":"false"`), so both forms must compare equal to "true"/"false".
+ */
 bool readJsonScalarRaw(const char* s, size_t n, size_t vb, size_t ve, std::string& out)
 {
     if (vb >= ve) {
         return false;
+    }
+    if (s[vb] == '"') {
+        return readJsonString(s, n, vb, ve, out);
     }
     out.assign(s + vb, ve - vb);
     return true;
@@ -378,6 +391,8 @@ bool extractAttrScalar(const char* json, size_t n, size_t ab, size_t ae, const c
 
 struct DumpContext {
     const ArkUIFrameNodeModifier* frame = nullptr;
+    const ArkUIBasicAPI* basic = nullptr;
+    const ArkUINavigation* navigation = nullptr;
     ArkUI_Int32 instanceId = -1;
     int maxDepth = kDefaultMaxDepth;
     bool includeInvisible = false;
@@ -388,10 +403,22 @@ struct DumpContext {
     bool truncated = false;
     std::unordered_set<ArkUINodeHandle> visited;
     std::string out;
+    std::string pageUrl;
 };
 
 void appendNode(DumpContext& ctx, ArkUINodeHandle node, int depth);
 
+/*
+ * Enumerate the direct frame children of `node`.
+ *
+ * With includeInvisible=false (the default) invisible and detached nodes are
+ * skipped: `isVisible()` already folds parent visibility in (see
+ * ArkUIFrameNodeModifier::isVisible), so dropping an invisible node also drops
+ * its invisible subtree and never hides a visible descendant.
+ * With includeInvisible=true every child is emitted, and appendNode() writes
+ * the explicit `visible:false` / `detached:true` flags for the exceptional
+ * nodes.
+ */
 void appendChildren(DumpContext& ctx, ArkUINodeHandle node, int depth)
 {
     if (depth >= ctx.maxDepth) {
@@ -412,6 +439,11 @@ void appendChildren(DumpContext& ctx, ArkUINodeHandle node, int depth)
         ArkUINodeHandle child = fm->getChild(node, static_cast<ArkUI_Int32>(i), 0 /* NOT_EXPAND */);
         if (child == nullptr) {
             continue;
+        }
+        if (!ctx.includeInvisible) {
+            if (fm->isVisible(child) == 0 || fm->isAttached(child) == 0) {
+                continue;
+            }
         }
         if (!ctx.visited.insert(child).second) {
             continue;
@@ -511,6 +543,8 @@ void appendNode(DumpContext& ctx, ArkUINodeHandle node, int depth)
     o += rectBuf;
     if (visible) {
         o += ",\"visible\":true";
+    } else if (ctx.includeInvisible) {
+        o += ",\"visible\":false";
     }
     if (!attached) {
         o += ",\"detached\":true";
@@ -534,7 +568,8 @@ void appendNode(DumpContext& ctx, ArkUINodeHandle node, int depth)
     if (focused == "true") {
         o += ",\"focused\":true";
     }
-    if (scrollable == "true") {
+    if (scrollable == "true" ||
+        (scrollable.rfind("ScrollDirection.", 0) == 0 && scrollable != "ScrollDirection.None")) {
         o += ",\"scrollable\":true";
     }
     if (checked == "true") {
@@ -580,6 +615,17 @@ void appendNode(DumpContext& ctx, ArkUINodeHandle node, int depth)
  * SafelyId() (singleton/recent-active container), which resolves the only
  * container present in each `:hapN` process.
  */
+struct ScopedWalk {
+    DumpContext* ctx = nullptr;
+    ArkUINodeHandle root = nullptr;
+};
+
+void scopedWalkCallback(void* userData)
+{
+    auto* walk = static_cast<ScopedWalk*>(userData);
+    appendNode(*walk->ctx, walk->root, 0);
+}
+
 ArkUI_Int32 dumpWithInstance(DumpContext& ctx, int32_t instanceId)
 {
     const ArkUIFrameNodeModifier* fm = ctx.frame;
@@ -587,11 +633,45 @@ ArkUI_Int32 dumpWithInstance(DumpContext& ctx, int32_t instanceId)
     if (root == nullptr) {
         return -1;
     }
-    ctx.instanceId = instanceId;
+    ArkUI_Int32 resolved = instanceId;
+    if (ctx.basic != nullptr && ctx.basic->getContextByNode != nullptr) {
+        ArkUI_Int32 fromNode = ctx.basic->getContextByNode(root);
+        if (fromNode >= 0) {
+            resolved = fromNode;
+        }
+    }
+    if (ctx.pageUrl.empty() && ctx.navigation != nullptr) {
+        char nameBuf[512] = { 0 };
+        ArkUI_Int32 nameLen = 0;
+        if (ctx.navigation->getRouterPageName != nullptr &&
+            ctx.navigation->getRouterPageName(root, nameBuf, sizeof(nameBuf), &nameLen) == 0 &&
+            nameLen > 0) {
+            ctx.pageUrl.assign(nameBuf, static_cast<size_t>(nameLen));
+        }
+        if (ctx.pageUrl.empty() && ctx.navigation->getRouterPagePath != nullptr) {
+            char pathBuf[512] = { 0 };
+            ArkUI_Int32 pathLen = 0;
+            if (ctx.navigation->getRouterPagePath(root, pathBuf, sizeof(pathBuf), &pathLen) == 0 &&
+                pathLen > 0) {
+                ctx.pageUrl.assign(pathBuf, static_cast<size_t>(pathLen));
+            }
+        }
+        LOGI("router pageUrl='%s'", ctx.pageUrl.c_str());
+    }
+    ctx.instanceId = resolved;
     ctx.visited.insert(root);
-    appendNode(ctx, root, 0);
-    // The instance id ACE actually used is exposed by the root walk; clients
-    // usually pass -1 and get the resolved container back via the request.
+    ScopedWalk walk;
+    walk.ctx = &ctx;
+    walk.root = root;
+    /* Inspector::GetInspectorOfNode() resolves PipelineContext::GetCurrentContext()
+     * through Container::Current() -> ContainerScope::CurrentId(); without an
+     * active container scope the walk returns `{}` for every node.  Wrap the
+     * traversal in runScopedTask(resolvedInstanceId) so ACE sees the container. */
+    if (resolved >= 0 && fm->runScopedTask != nullptr) {
+        fm->runScopedTask(resolved, &walk, scopedWalkCallback);
+    } else {
+        scopedWalkCallback(&walk);
+    }
     return 0;
 }
 
@@ -614,6 +694,8 @@ jstring dumpTreeJni(JNIEnv* env, jint instanceId, jint maxDepth, jboolean includ
     int32_t resolvedInstanceId = instanceId;
     DumpContext ctx;
     ctx.frame = api.frame;
+    ctx.basic = api.basic;
+    ctx.navigation = api.navigation;
     ctx.maxDepth = maxDepth > 0 ? static_cast<int>(maxDepth) : kDefaultMaxDepth;
     if (ctx.maxDepth > 256) {
         ctx.maxDepth = 256;
@@ -646,6 +728,11 @@ jstring dumpTreeJni(JNIEnv* env, jint instanceId, jint maxDepth, jboolean includ
     result += std::to_string(ctx.nodeCount);
     if (ctx.truncated) {
         result += ",\"truncated\":true";
+    }
+    if (!ctx.pageUrl.empty()) {
+        result += ",\"pageUrl\":\"";
+        result += jsonEscape(ctx.pageUrl);
+        result += "\"";
     }
     result += ",\"root\":";
     result += ctx.out;
