@@ -59,6 +59,41 @@ static void test_non_exec_and_other_mappings_rejected(void)
     assert(hoa_parse_art_code_line(art, strlen(art), &a, &b) == 0);
 }
 
+static void test_art_heap_ranges(void)
+{
+    uintptr_t a = 0, b = 0;
+    /* main space: target of userfaultfd GC SIGBUS (BUS_ADRERR) faults */
+    const char *main_space =
+        "02000000-02c73000 rw-p 00000000 00:00 0                                  "
+        "[anon:dalvik-main space]";
+    assert(hoa_parse_art_heap_line(main_space, strlen(main_space), &a, &b) == 1);
+    assert(a == 0x02000000UL);
+    assert(b == 0x02c73000UL);
+
+    const char *linear =
+        "6dc0000000-6e00000000 rw-p 00000000 00:00 0                              "
+        "[anon:dalvik-LinearAlloc]";
+    assert(hoa_parse_art_heap_line(linear, strlen(linear), &a, &b) == 1);
+    assert(a == 0x6dc0000000UL);
+    assert(b == 0x6e00000000UL);
+
+    const char *boot =
+        "6f260000-6f564000 rw-p 00000000 00:00 0                                  "
+        "[anon:dalvik-/system/framework/boot.art]";
+    assert(hoa_parse_art_heap_line(boot, strlen(boot), &a, &b) == 1);
+
+    /* non-heap mappings must not qualify */
+    const char *lib =
+        "71557b5000-71557e3000 r-xp 00000000 00:9a 105364                         "
+        "/data/app/foo/lib/arm64/libb.so";
+    assert(hoa_parse_art_heap_line(lib, strlen(lib), &a, &b) == 0);
+    const char *jit =
+        "48000000-4a000000 r-xs 02000000 00:01 10074770                          "
+        "/memfd:jit-cache (deleted)";
+    assert(hoa_parse_art_heap_line(jit, strlen(jit), &a, &b) == 0);
+    assert(hoa_parse_art_heap_line("", 0, &a, &b) == 0);
+}
+
 static void test_malformed_lines_rejected(void)
 {
     uintptr_t a = 0, b = 0;
@@ -74,6 +109,7 @@ int main(void)
     test_jit_cache_range();
     test_oat_range();
     test_non_exec_and_other_mappings_rejected();
+    test_art_heap_ranges();
     test_malformed_lines_rejected();
     printf("art_implicit_null_parse_test: ALL PASSED\n");
     return 0;
