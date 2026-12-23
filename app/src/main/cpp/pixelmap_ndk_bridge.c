@@ -988,9 +988,17 @@ EXPORT Image_ErrorCode OH_PixelmapNative_CreatePixelmapFromNativeBuffer(void *na
     typedef int32_t (*fn_map_t)(void *, void **);
     typedef int32_t (*fn_unmap_t)(void *);
 
-    fn_get_cfg_t fn_get_cfg = (fn_get_cfg_t)dlsym(RTLD_DEFAULT, "OH_NativeBuffer_GetConfig");
-    fn_map_t fn_map = (fn_map_t)dlsym(RTLD_DEFAULT, "OH_NativeBuffer_Map");
-    fn_unmap_t fn_unmap = (fn_unmap_t)dlsym(RTLD_DEFAULT, "OH_NativeBuffer_Unmap");
+    /* Resolve the NativeBuffer entry points once instead of per frame. */
+    static fn_get_cfg_t fn_get_cfg;
+    static fn_map_t fn_map;
+    static fn_unmap_t fn_unmap;
+    static int resolved;
+    if (!__atomic_load_n(&resolved, __ATOMIC_ACQUIRE)) {
+        fn_get_cfg = (fn_get_cfg_t)dlsym(RTLD_DEFAULT, "OH_NativeBuffer_GetConfig");
+        fn_map = (fn_map_t)dlsym(RTLD_DEFAULT, "OH_NativeBuffer_Map");
+        fn_unmap = (fn_unmap_t)dlsym(RTLD_DEFAULT, "OH_NativeBuffer_Unmap");
+        __atomic_store_n(&resolved, 1, __ATOMIC_RELEASE);
+    }
 
     if (fn_get_cfg) {
         HoaNativeBufferConfig cfg;

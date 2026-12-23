@@ -104,11 +104,102 @@ static int g_font_path_count = 0;
 static HoaGlyphEntry g_glyph_cache[HOA_GLYPH_CACHE_SIZE];
 static int g_glyph_cache_next = 0;
 
+/* O(1) open-addressing index over g_glyph_cache.  Every painted glyph used to
+ * linearly scan all 2048 entries (and again after rasterizing); text-heavy
+ * pages pay that per glyph per frame.  Slots hold (entry index + 1), 0 = empty.
+ * Deletion uses backward-shift so probe chains stay intact. */
+#define HOA_GLYPH_INDEX_SIZE 4096u
+static uint16_t g_glyph_index[HOA_GLYPH_INDEX_SIZE];
+
 static void glyph_entry_free(HoaGlyphEntry *e)
 {
     if (!e) return;
     free(e->alpha);
     memset(e, 0, sizeof(*e));
+}
+
+static inline uint32_t glyph_key_hash(uint32_t cp, double sizePx, int weight,
+                                      int slant, const void *face_key)
+{
+    uint64_t h = (uint64_t)cp * 0x9E3779B97F4A7C15ull;
+    uint64_t sz;
+    memcpy(&sz, &sizePx, sizeof(sz));
+    h ^= sz * 0xBF58476D1CE4E5B9ull;
+    h ^= ((uint64_t)(uint32_t)weight << 32) ^ (uint64_t)(uint32_t)slant;
+    h *= 0x94D049BB133111EBull;
+    h ^= (uint64_t)(uintptr_t)face_key * 0xD6E8FEB86659FD93ull;
+    h ^= h >> 29;
+    return (uint32_t)h;
+}
+
+static void glyph_index_clear_locked(void)
+{
+    memset(g_glyph_index, 0, sizeof(g_glyph_index));
+}
+
+static inline bool glyph_entry_matches(const HoaGlyphEntry *e, uint32_t cp,
+                                       double sizePx, int weight, int slant,
+                                       const void *face_key)
+{
+    return e->valid && e->codepoint == cp && e->sizePx == sizePx &&
+           e->weight == weight && e->slant == slant && e->face_key == face_key;
+}
+
+static HoaGlyphEntry *glyph_cache_find_locked(uint32_t cp, double sizePx, int weight,
+                                              int slant, const void *face_key)
+{
+    uint32_t mask = HOA_GLYPH_INDEX_SIZE - 1u;
+    uint32_t i = glyph_key_hash(cp, sizePx, weight, slant, face_key) & mask;
+    for (uint32_t probe = 0; probe < HOA_GLYPH_INDEX_SIZE; probe++) {
+        uint16_t slot = g_glyph_index[i];
+        if (slot == 0) return NULL;
+        HoaGlyphEntry *e = &g_glyph_cache[slot - 1];
+        if (glyph_entry_matches(e, cp, sizePx, weight, slant, face_key)) return e;
+        i = (i + 1u) & mask;
+    }
+    return NULL;
+}
+
+/* Backward-shift delete of the index slot pointing at `e` (if present). */
+static void glyph_index_remove_locked(const HoaGlyphEntry *e)
+{
+    uint32_t mask = HOA_GLYPH_INDEX_SIZE - 1u;
+    uint32_t i = glyph_key_hash(e->codepoint, e->sizePx, e->weight, e->slant,
+                                e->face_key) & mask;
+    uint16_t want = (uint16_t)((e - g_glyph_cache) + 1);
+    for (uint32_t probe = 0; probe < HOA_GLYPH_INDEX_SIZE; probe++) {
+        uint16_t slot = g_glyph_index[i];
+        if (slot == 0) return;
+        if (slot == want) break;
+        i = (i + 1u) & mask;
+    }
+    for (;;) {
+        uint32_t j = (i + 1u) & mask;
+        uint16_t slot = g_glyph_index[j];
+        if (slot == 0) { g_glyph_index[i] = 0; return; }
+        const HoaGlyphEntry *ce = &g_glyph_cache[slot - 1];
+        uint32_t home = glyph_key_hash(ce->codepoint, ce->sizePx, ce->weight,
+                                       ce->slant, ce->face_key) & mask;
+        if (((j - home) & mask) >= ((i - home) & mask)) {
+            g_glyph_index[i] = slot;
+            i = j;
+        }
+    }
+}
+
+static void glyph_index_insert_locked(HoaGlyphEntry *e)
+{
+    uint32_t mask = HOA_GLYPH_INDEX_SIZE - 1u;
+    uint32_t i = glyph_key_hash(e->codepoint, e->sizePx, e->weight, e->slant, e->face_key) & mask;
+    while (g_glyph_index[i] != 0) i = (i + 1u) & mask;
+    g_glyph_index[i] = (uint16_t)((e - g_glyph_cache) + 1);
+}
+
+static void glyph_cache_invalidate_all_locked(void)
+{
+    for (int i = 0; i < HOA_GLYPH_CACHE_SIZE; i++) glyph_entry_free(&g_glyph_cache[i]);
+    g_glyph_cache_next = 0;
+    glyph_index_clear_locked();
 }
 
 static void reset_faces_locked(void)
@@ -458,7 +549,7 @@ void hoa_text_register_font_buffer(const char *family, const uint8_t *data,
         dst->len = len;
         dst->index = index;
         /* Invalidate cached glyphs that may have come from an older font. */
-        for (int i = 0; i < HOA_GLYPH_CACHE_SIZE; i++) glyph_entry_free(&g_glyph_cache[i]);
+        glyph_cache_invalidate_all_locked();
     }
     pthread_mutex_unlock(&g_ft_lock);
 }
@@ -483,7 +574,7 @@ void hoa_text_reset(void)
 {
     pthread_mutex_lock(&g_ft_lock);
     reset_faces_locked();
-    for (int i = 0; i < HOA_GLYPH_CACHE_SIZE; i++) glyph_entry_free(&g_glyph_cache[i]);
+    glyph_cache_invalidate_all_locked();
     for (int i = 0; i < g_font_buf_count; i++) {
         free(g_font_bufs[i].family);
         free(g_font_bufs[i].data);
@@ -537,20 +628,6 @@ static bool hoa_text_debug_enabled(void)
 
 /* ── glyph cache ───────────────────────────────────────────────────────── */
 
-static HoaGlyphEntry *glyph_cache_find_locked(uint32_t cp, double sizePx, int weight,
-                                              int slant, const void *face_key)
-{
-    for (int i = 0; i < HOA_GLYPH_CACHE_SIZE; i++) {
-        HoaGlyphEntry *e = &g_glyph_cache[i];
-        if (e->valid && e->codepoint == cp &&
-            e->sizePx == sizePx && e->weight == weight && e->slant == slant &&
-            e->face_key == face_key) {
-            return e;
-        }
-    }
-    return NULL;
-}
-
 static HoaGlyphEntry *glyph_cache_slot_locked(void)
 {
     /* Prefer an unused slot, otherwise overwrite round-robin. */
@@ -559,6 +636,7 @@ static HoaGlyphEntry *glyph_cache_slot_locked(void)
     }
     HoaGlyphEntry *e = &g_glyph_cache[g_glyph_cache_next];
     g_glyph_cache_next = (g_glyph_cache_next + 1) % HOA_GLYPH_CACHE_SIZE;
+    glyph_index_remove_locked(e);
     glyph_entry_free(e);
     return e;
 }
@@ -1588,7 +1666,7 @@ static bool hoa_text_glyph_face_locked(FT_Face face, uint32_t cp, double sizePx,
                     ok = true;
                 }
             }
-            if (ok) e->valid = true;
+            if (ok) { e->valid = true; glyph_index_insert_locked(e); }
             else glyph_entry_free(e);
         }
     }
