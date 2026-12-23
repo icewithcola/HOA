@@ -31,6 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdatomic.h>
+#include <pthread.h>
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -3688,6 +3689,45 @@ typedef int32_t (*fn_pm_info_get_i32)(void *, int32_t *);
 typedef int32_t (*fn_pm_access)(void *, void **);
 typedef int32_t (*fn_pm_unaccess)(void *);
 
+/* Resolve the PixelMap interop entry points once.  These used to be looked up
+ * with dlsym(RTLD_DEFAULT) on every wrap/dissolve, i.e. 8-9 global-scope
+ * symbol walks per image draw on the UI thread. */
+typedef struct {
+    fn_pm_info_create infoCreate;
+    fn_pm_info_release infoRelease;
+    fn_pm_get_info getInfo;
+    fn_pm_info_get_u32 getW;
+    fn_pm_info_get_u32 getH;
+    fn_pm_info_get_u32 getStride;
+    fn_pm_info_get_i32 getFmt;
+    fn_pm_access accessPx;
+    fn_pm_unaccess unaccessPx;
+    int state; /* 0 = unresolved, 1 = resolving, 2 = done */
+} HoaPmFns;
+
+static HoaPmFns g_pm_fns;
+static pthread_mutex_t g_pm_fns_mu = PTHREAD_MUTEX_INITIALIZER;
+
+static const HoaPmFns *pm_fns(void)
+{
+    if (__atomic_load_n(&g_pm_fns.state, __ATOMIC_ACQUIRE) == 2) return &g_pm_fns;
+    pthread_mutex_lock(&g_pm_fns_mu);
+    if (g_pm_fns.state != 2) {
+        g_pm_fns.infoCreate = (fn_pm_info_create)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_Create");
+        g_pm_fns.infoRelease = (fn_pm_info_release)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_Release");
+        g_pm_fns.getInfo = (fn_pm_get_info)dlsym(RTLD_DEFAULT, "OH_PixelmapNative_GetImageInfo");
+        g_pm_fns.getW = (fn_pm_info_get_u32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetWidth");
+        g_pm_fns.getH = (fn_pm_info_get_u32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetHeight");
+        g_pm_fns.getStride = (fn_pm_info_get_u32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetRowStride");
+        g_pm_fns.getFmt = (fn_pm_info_get_i32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetPixelFormat");
+        g_pm_fns.accessPx = (fn_pm_access)dlsym(RTLD_DEFAULT, "OH_PixelmapNative_AccessPixels");
+        g_pm_fns.unaccessPx = (fn_pm_unaccess)dlsym(RTLD_DEFAULT, "OH_PixelmapNative_UnaccessPixels");
+        __atomic_store_n(&g_pm_fns.state, 2, __ATOMIC_RELEASE);
+    }
+    pthread_mutex_unlock(&g_pm_fns_mu);
+    return &g_pm_fns;
+}
+
 static OH_Drawing_PixelMap *wrap_pixelmap_native(void *pm)
 {
     if (!pm) { set_err(OH_DRAWING_ERROR_INVALID_PARAMETER); return NULL; }
@@ -3695,14 +3735,15 @@ static OH_Drawing_PixelMap *wrap_pixelmap_native(void *pm)
     if (!dpm) return NULL;
     dpm->ohPixelmap = pm;
 
-    fn_pm_info_create infoCreate = (fn_pm_info_create)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_Create");
-    fn_pm_info_release infoRelease = (fn_pm_info_release)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_Release");
-    fn_pm_get_info getInfo = (fn_pm_get_info)dlsym(RTLD_DEFAULT, "OH_PixelmapNative_GetImageInfo");
-    fn_pm_info_get_u32 getW = (fn_pm_info_get_u32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetWidth");
-    fn_pm_info_get_u32 getH = (fn_pm_info_get_u32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetHeight");
-    fn_pm_info_get_u32 getStride = (fn_pm_info_get_u32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetRowStride");
-    fn_pm_info_get_i32 getFmt = (fn_pm_info_get_i32)dlsym(RTLD_DEFAULT, "OH_PixelmapImageInfo_GetPixelFormat");
-    fn_pm_access accessPx = (fn_pm_access)dlsym(RTLD_DEFAULT, "OH_PixelmapNative_AccessPixels");
+    const HoaPmFns *fns = pm_fns();
+    fn_pm_info_create infoCreate = fns->infoCreate;
+    fn_pm_info_release infoRelease = fns->infoRelease;
+    fn_pm_get_info getInfo = fns->getInfo;
+    fn_pm_info_get_u32 getW = fns->getW;
+    fn_pm_info_get_u32 getH = fns->getH;
+    fn_pm_info_get_u32 getStride = fns->getStride;
+    fn_pm_info_get_i32 getFmt = fns->getFmt;
+    fn_pm_access accessPx = fns->accessPx;
 
     if (infoCreate && infoRelease && getInfo && getW && getH && accessPx) {
         void *info = NULL;
@@ -3740,8 +3781,8 @@ void OH_Drawing_PixelMapDissolve(OH_Drawing_PixelMap *dpm)
 {
     if (!dpm) return;
     if (dpm->locked && dpm->ohPixelmap) {
-        fn_pm_unaccess unaccess = (fn_pm_unaccess)dlsym(RTLD_DEFAULT, "OH_PixelmapNative_UnaccessPixels");
-        if (unaccess) unaccess(dpm->ohPixelmap);
+        const HoaPmFns *fns = pm_fns();
+        if (fns->unaccessPx) fns->unaccessPx(dpm->ohPixelmap);
     }
     free(dpm);
 }
@@ -6331,6 +6372,40 @@ int32_t OH_Drawing_LatticeCreate(const int *xDivs, const int *yDivs, uint32_t xC
 
 /* ── Text glyph painting (FreeType-backed, see hoa_text_render.c) ──────── */
 
+/* Integer SRC_OVER for straight-alpha ARGB, matching blend_argb()'s SRC_OVER
+ * result without the per-pixel float unpack/pack and format switches. */
+static inline uint32_t hoa_blend_src_over_int(uint32_t src, uint32_t dst)
+{
+    uint32_t a = src >> 24;
+    if (a == 0) return dst;
+    if (a == 255) return src;
+    uint32_t da = dst >> 24;
+    uint32_t sr = (src >> 16) & 0xFFu, sg = (src >> 8) & 0xFFu, sb = src & 0xFFu;
+    uint32_t dr = (dst >> 16) & 0xFFu, dg = (dst >> 8) & 0xFFu, db = dst & 0xFFu;
+    uint32_t r, g, b, oa;
+    if (da == 255) {
+        /* Opaque destination: the common case for glyph over background. */
+        uint32_t ia = 255u - a;
+        r = (sr * a + dr * ia + 127u) / 255u;
+        g = (sg * a + dg * ia + 127u) / 255u;
+        b = (sb * a + db * ia + 127u) / 255u;
+        return 0xFF000000u | (r << 16) | (g << 8) | b;
+    }
+    uint32_t w = da * (255u - a);
+    uint32_t den = a * 255u + w;
+    if (den == 0) return 0;
+    uint32_t half = den / 2;
+    r = (sr * a * 255u + dr * w + half) / den;
+    g = (sg * a * 255u + dg * w + half) / den;
+    b = (sb * a * 255u + db * w + half) / den;
+    oa = (den + 127u) / 255u;
+    if (r > 255u) r = 255u;
+    if (g > 255u) g = 255u;
+    if (b > 255u) b = 255u;
+    if (oa > 255u) oa = 255u;
+    return (oa << 24) | (r << 16) | (g << 8) | b;
+}
+
 /* Blend a premultiplied BGRA color glyph bitmap (COLR emoji) onto the HOA
  * bitmap at integer device coordinates, respecting the canvas clip. */
 static void hoa_blit_color_mask(OH_Drawing_Canvas *c, int32_t x0, int32_t y0,
@@ -6338,24 +6413,54 @@ static void hoa_blit_color_mask(OH_Drawing_Canvas *c, int32_t x0, int32_t y0,
                                 int32_t pitch)
 {
     if (!c || !c->bitmap || !c->bitmap->pixels || !bgra || w <= 0 || h <= 0) return;
+    OH_Drawing_Bitmap *bm = c->bitmap;
     int32_t cl, ct, cr, cb;
     canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
-    for (int32_t gy = 0; gy < h; gy++) {
-        int32_t y = y0 + gy;
-        if (y < ct || y >= cb) continue;
+    /* Intersect the glyph box with the clip once instead of per pixel: a
+     * scrolled-out glyph used to iterate its whole bitmap and `continue`. */
+    int32_t gx0 = cl > x0 ? cl - x0 : 0;
+    int32_t gy0 = ct > y0 ? ct - y0 : 0;
+    int32_t gx1 = cr < x0 + w ? cr - x0 : w;
+    int32_t gy1 = cb < y0 + h ? cb - y0 : h;
+    if (gx0 >= gx1 || gy0 >= gy1) return;
+    const int fmt = bm->colorFormat;
+    if (fmt == COLOR_FORMAT_RGBA_8888 || fmt == COLOR_FORMAT_BGRA_8888) {
+        const bool bgraOut = (fmt == COLOR_FORMAT_BGRA_8888);
+        for (int32_t gy = gy0; gy < gy1; gy++) {
+            const uint8_t *srcRow = bgra + (size_t)gy * (size_t)pitch;
+            uint8_t *dstRow = bm->pixels + (size_t)(y0 + gy) * (size_t)bm->rowBytes;
+            for (int32_t gx = gx0; gx < gx1; gx++) {
+                const uint8_t *px = srcRow + (size_t)gx * 4;
+                uint32_t a = px[3];
+                if (a == 0) continue;
+                uint32_t src = (a << 24) | ((uint32_t)px[2] << 16) |
+                               ((uint32_t)px[1] << 8) | (uint32_t)px[0];
+                uint8_t *p = dstRow + (size_t)(x0 + gx) * 4;
+                uint32_t dst = bgraOut
+                    ? ((uint32_t)p[3] << 24) | ((uint32_t)p[2] << 16) | ((uint32_t)p[1] << 8) | p[0]
+                    : ((uint32_t)p[3] << 24) | ((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 8) | p[2];
+                uint32_t out = hoa_blend_src_over_int(src, dst);
+                uint8_t oa = (uint8_t)(out >> 24), orr = (uint8_t)(out >> 16),
+                        og = (uint8_t)(out >> 8), ob = (uint8_t)out;
+                if (bgraOut) { p[0] = ob; p[1] = og; p[2] = orr; p[3] = oa; }
+                else         { p[0] = orr; p[1] = og; p[2] = ob; p[3] = oa; }
+            }
+        }
+        return;
+    }
+    for (int32_t gy = gy0; gy < gy1; gy++) {
         const uint8_t *row = bgra + (size_t)gy * (size_t)pitch;
-        for (int32_t gx = 0; gx < w; gx++) {
+        int32_t y = y0 + gy;
+        for (int32_t gx = gx0; gx < gx1; gx++) {
             int32_t x = x0 + gx;
-            if (x < cl || x >= cr) continue;
             const uint8_t *px = row + (size_t)gx * 4;
             uint32_t a = px[3];
             if (a == 0) continue;
-            /* BGRA -> ARGB, keep premultiplied alpha for blend_argb */
             uint32_t src = ((uint32_t)a << 24) | ((uint32_t)px[2] << 16) |
                            ((uint32_t)px[1] << 8) | (uint32_t)px[0];
-            uint32_t dst = read_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y);
+            uint32_t dst = read_pixel_argb(bm, (uint32_t)x, (uint32_t)y);
             uint32_t out = blend_argb(src, dst, BLEND_MODE_SRC_OVER);
-            write_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y, out);
+            write_pixel_argb(bm, (uint32_t)x, (uint32_t)y, out);
         }
     }
 }
@@ -6367,24 +6472,54 @@ static void hoa_blit_alpha_mask(OH_Drawing_Canvas *c, int32_t x0, int32_t y0,
                                 int32_t pitch, uint32_t color)
 {
     if (!c || !c->bitmap || !c->bitmap->pixels || !alpha || w <= 0 || h <= 0) return;
+    OH_Drawing_Bitmap *bm = c->bitmap;
     int32_t cl, ct, cr, cb;
     canvas_get_dev_clip(c, &cl, &ct, &cr, &cb);
+    int32_t gx0 = cl > x0 ? cl - x0 : 0;
+    int32_t gy0 = ct > y0 ? ct - y0 : 0;
+    int32_t gx1 = cr < x0 + w ? cr - x0 : w;
+    int32_t gy1 = cb < y0 + h ? cb - y0 : h;
+    if (gx0 >= gx1 || gy0 >= gy1) return;
     int32_t baseA = (int32_t)(color >> 24);
-    for (int32_t gy = 0; gy < h; gy++) {
+    const int fmt = bm->colorFormat;
+    if (fmt == COLOR_FORMAT_RGBA_8888 || fmt == COLOR_FORMAT_BGRA_8888) {
+        const bool bgraOut = (fmt == COLOR_FORMAT_BGRA_8888);
+        const uint32_t rgb = color & 0x00FFFFFFu;
+        for (int32_t gy = gy0; gy < gy1; gy++) {
+            const uint8_t *row = alpha + (size_t)gy * (size_t)pitch;
+            uint8_t *dstRow = bm->pixels + (size_t)(y0 + gy) * (size_t)bm->rowBytes;
+            for (int32_t gx = gx0; gx < gx1; gx++) {
+                uint32_t cov = row[gx];
+                if (cov == 0) continue;
+                uint32_t a = (uint32_t)(((baseA * (int32_t)cov) + 127) / 255);
+                if (a == 0) continue;
+                uint32_t src = rgb | (a << 24);
+                uint8_t *p = dstRow + (size_t)(x0 + gx) * 4;
+                uint32_t dst = bgraOut
+                    ? ((uint32_t)p[3] << 24) | ((uint32_t)p[2] << 16) | ((uint32_t)p[1] << 8) | p[0]
+                    : ((uint32_t)p[3] << 24) | ((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 8) | p[2];
+                uint32_t out = hoa_blend_src_over_int(src, dst);
+                uint8_t oa = (uint8_t)(out >> 24), orr = (uint8_t)(out >> 16),
+                        og = (uint8_t)(out >> 8), ob = (uint8_t)out;
+                if (bgraOut) { p[0] = ob; p[1] = og; p[2] = orr; p[3] = oa; }
+                else         { p[0] = orr; p[1] = og; p[2] = ob; p[3] = oa; }
+            }
+        }
+        return;
+    }
+    for (int32_t gy = gy0; gy < gy1; gy++) {
         int32_t y = y0 + gy;
-        if (y < ct || y >= cb) continue;
         const uint8_t *row = alpha + (size_t)gy * (size_t)pitch;
-        for (int32_t gx = 0; gx < w; gx++) {
+        for (int32_t gx = gx0; gx < gx1; gx++) {
             int32_t x = x0 + gx;
-            if (x < cl || x >= cr) continue;
             uint32_t cov = row[gx];
             if (cov == 0) continue;
             uint32_t a = (uint32_t)(((baseA * (int32_t)cov) + 127) / 255);
             if (a == 0) continue;
             uint32_t src = (color & 0x00FFFFFFu) | (a << 24);
-            uint32_t dst = read_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y);
+            uint32_t dst = read_pixel_argb(bm, (uint32_t)x, (uint32_t)y);
             uint32_t out = blend_argb(src, dst, BLEND_MODE_SRC_OVER);
-            write_pixel_argb(c->bitmap, (uint32_t)x, (uint32_t)y, out);
+            write_pixel_argb(bm, (uint32_t)x, (uint32_t)y, out);
         }
     }
 }
