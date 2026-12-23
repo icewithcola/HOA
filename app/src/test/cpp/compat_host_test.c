@@ -352,7 +352,8 @@ typedef struct Rcp_Request {
     void *requestPrivate;
 } Rcp_Request;
 typedef struct Rcp_Response {
-    Rcp_Request *request;
+    void *field_00;
+    void *field_08;
     int32_t statusCode;
     Rcp_Headers *headers;
     Rcp_Buffer body;
