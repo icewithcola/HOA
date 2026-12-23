@@ -160,31 +160,42 @@ static HoaGlyphEntry *glyph_cache_find_locked(uint32_t cp, double sizePx, int we
     return NULL;
 }
 
-/* Backward-shift delete of the index slot pointing at `e` (if present). */
+/* Backward-shift delete of the index slot pointing at `e` (if present).
+ *
+ * Standard terminating variant: scan the remainder of the probe cluster,
+ * moving each entry that can legally live in the hole (its home lies on the
+ * cyclic path home..hole), and stop at the first empty slot.  `j` advances on
+ * every iteration, so the loop can only end at an empty slot - the index is
+ * never more than half full (2048 entries in 4096 slots), so an empty slot
+ * always exists. */
 static void glyph_index_remove_locked(const HoaGlyphEntry *e)
 {
     uint32_t mask = HOA_GLYPH_INDEX_SIZE - 1u;
-    uint32_t i = glyph_key_hash(e->codepoint, e->sizePx, e->weight, e->slant,
-                                e->face_key) & mask;
     uint16_t want = (uint16_t)((e - g_glyph_cache) + 1);
+    uint32_t hole = glyph_key_hash(e->codepoint, e->sizePx, e->weight, e->slant,
+                                   e->face_key) & mask;
     for (uint32_t probe = 0; probe < HOA_GLYPH_INDEX_SIZE; probe++) {
-        uint16_t slot = g_glyph_index[i];
+        uint16_t slot = g_glyph_index[hole];
         if (slot == 0) return;
         if (slot == want) break;
-        i = (i + 1u) & mask;
+        hole = (hole + 1u) & mask;
     }
-    for (;;) {
-        uint32_t j = (i + 1u) & mask;
+    uint32_t j = (hole + 1u) & mask;
+    for (uint32_t n = 0; n < HOA_GLYPH_INDEX_SIZE; n++) {
         uint16_t slot = g_glyph_index[j];
-        if (slot == 0) { g_glyph_index[i] = 0; return; }
+        if (slot == 0) break;
         const HoaGlyphEntry *ce = &g_glyph_cache[slot - 1];
         uint32_t home = glyph_key_hash(ce->codepoint, ce->sizePx, ce->weight,
                                        ce->slant, ce->face_key) & mask;
-        if (((j - home) & mask) >= ((i - home) & mask)) {
-            g_glyph_index[i] = slot;
-            i = j;
+        /* The entry at j can fill the hole iff the hole is on its probe path,
+         * i.e. home <= hole < j cyclically. */
+        if (((hole - home) & mask) < ((j - home) & mask)) {
+            g_glyph_index[hole] = slot;
+            hole = j;
         }
+        j = (j + 1u) & mask;
     }
+    g_glyph_index[hole] = 0;
 }
 
 static void glyph_index_insert_locked(HoaGlyphEntry *e)
