@@ -704,6 +704,96 @@ static int hoa_is_art_implicit_null_check(uintptr_t pc, uintptr_t addr)
     return hoa_is_art_generated_code(pc);
 }
 
+/* True when `addr` falls inside an ART GC heap mapping ([anon:dalvik-*]).
+ * ART's userfaultfd GC (ro.dalvik.vm.enable_uffd_gc=true) leaves GC heap
+ * pages missing and relies on the kernel delivering SIGBUS/BUS_ADRERR when a
+ * thread touches one; libart.so's FaultManager::HandleSigbusFault() resolves
+ * the page and resumes the thread.  These are normal GC faults, not process
+ * crashes, and must never be logged as FATAL or handed to debuggerd.
+ *
+ * Only faults in ART heap mappings qualify: a SIGBUS anywhere else (file
+ * mapping beyond EOF, device memory, etc.) is a genuine crash. */
+struct hoa_heap_range { uintptr_t start, end; };
+#define HOA_MAX_HEAP_RANGES 32
+static struct hoa_heap_range g_art_heap_ranges[HOA_MAX_HEAP_RANGES];
+static int g_art_heap_range_count;
+
+static int hoa_is_art_heap_addr(uintptr_t addr)
+{
+    /* Fast path: the cached ranges cover the common case with no syscalls. */
+    int n = __atomic_load_n(&g_art_heap_range_count, __ATOMIC_ACQUIRE);
+    for (int i = 0; i < n; i++) {
+        if (addr >= g_art_heap_ranges[i].start &&
+            addr < g_art_heap_ranges[i].end)
+            return 1;
+    }
+
+    int fd = (int)syscall(SYS_openat, -100, "/proc/self/maps", 0, 0);
+    if (fd < 0)
+        return 0;
+    int found = 0;
+    int count = 0;
+    char buf[4096];
+    char carry[512];
+    size_t carry_len = 0;
+    long got;
+    while ((got = syscall(SYS_read, fd, buf, sizeof(buf))) > 0) {
+        /* Concatenate the tail of the previous chunk so lines split across
+         * read() boundaries are still parsed as one line. */
+        char line[4608];
+        size_t total = carry_len + (size_t)got;
+        if (total > sizeof(line))
+            total = sizeof(line);
+        memcpy(line, carry, carry_len);
+        memcpy(line + carry_len, buf,
+               total > carry_len ? total - carry_len : 0);
+        carry_len = 0;
+        size_t off = 0;
+        while (off < total) {
+            size_t nl = off;
+            while (nl < total && line[nl] != '\n') nl++;
+            uintptr_t a = 0, b = 0;
+            if (hoa_parse_art_heap_line(line + off, nl - off, &a, &b)) {
+                if (addr >= a && addr < b)
+                    found = 1;
+                if (count < HOA_MAX_HEAP_RANGES) {
+                    g_art_heap_ranges[count].start = a;
+                    g_art_heap_ranges[count].end = b;
+                    count++;
+                }
+            }
+            off = nl + 1;
+        }
+        if (found)
+            break;
+        /* Keep the trailing partial line for the next chunk. */
+        if (total > 0 && line[total - 1] != '\n') {
+            size_t start = total;
+            while (start > 0 && line[start - 1] != '\n') start--;
+            size_t rem = total - start;
+            if (rem > sizeof(carry))
+                rem = sizeof(carry);
+            memcpy(carry, line + start, rem);
+            carry_len = rem;
+        }
+    }
+    syscall(SYS_close, fd);
+    __atomic_store_n(&g_art_heap_range_count, count, __ATOMIC_RELEASE);
+    return found;
+}
+
+static int hoa_is_art_uffd_gc_fault(int sig, int code, uintptr_t addr)
+{
+    /* userfaultfd GC page-missing faults are SIGBUS/BUS_ADRERR on an ART
+     * heap page.  SIGSEGV never comes from that path, and a SIGBUS with any
+     * other si_code (BUS_OBJERR, BUS_ADRALN, ...) is a genuine crash. */
+    if (sig != SIGBUS || code != BUS_ADRERR)
+        return 0;
+    if (addr < 0x10000)
+        return 0;
+    return hoa_is_art_heap_addr(addr);
+}
+
 /* Hand the fault to the saved original owner (ART's libsigchain handler) and
  * return so the kernel re-delivers the signal to it; if there is no saved
  * handler, re-raise with the default action. */
@@ -752,6 +842,19 @@ static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
      * ART's libsigchain handler without logging: they are not process
      * crashes and spamming FATAL for them buries real faults. */
     if (sig == SIGSEGV && hoa_is_art_implicit_null_check(pc, addr)) {
+        struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
+        if (slot && slot->saved && slot->handler) {
+            hoa_chain_to_prev_or_die(sig, si, ucv);
+            return;
+        }
+    }
+
+    /* ART's userfaultfd GC leaves GC heap pages missing and handles the
+     * resulting SIGBUS/BUS_ADRERR itself (FaultManager::HandleSigbusFault).
+     * Those faults are normal GC traffic: hand them back to ART's signal
+     * chain silently so the page fault is resolved instead of dumping a fake
+     * FATAL block (which also stalls the GC thread while it logs). */
+    if (hoa_is_art_uffd_gc_fault(sig, si ? si->si_code : 0, addr)) {
         struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
         if (slot && slot->saved && slot->handler) {
             hoa_chain_to_prev_or_die(sig, si, ucv);
@@ -847,41 +950,49 @@ static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
                 }
             }
         }
-        /* Also report which mapping holds pc and lr (via /proc/self/maps). */
+        /* Also report which mapping holds pc and lr (via /proc/self/maps).
+         * Lines are reassembled across read() chunk boundaries so a long
+         * mapping path never produces a truncated/garbled "map:" line. */
         int mfd = (int)syscall(SYS_openat, -100, "/proc/self/maps", 0, 0);
         if (mfd >= 0) {
             char mbuf[4096];
+            char carry[512];
+            size_t carry_len = 0;
             long got;
-            while ((got = syscall(SYS_read, mfd, mbuf, sizeof(mbuf) - 1)) > 0) {
-                char *p = mbuf, *end = mbuf + got;
-                while (p < end) {
-                    char *nl = p;
-                    while (nl < end && *nl != '\n') nl++;
-                    *nl = 0;
-                    unsigned long a = 0, b = 0;
-                    int k = 0;
-                    while (p[k] && p[k] != '-') {
-                        char c = p[k];
-                        if (c >= '0' && c <= '9') a = a * 16 + (unsigned long)(c - '0');
-                        else if (c >= 'a' && c <= 'f') a = a * 16 + (unsigned long)(c - 'a' + 10);
-                        k++;
+            uintptr_t x0v = (uintptr_t)uc->uc_mcontext.regs[0];
+            while ((got = syscall(SYS_read, mfd, mbuf, sizeof(mbuf))) > 0) {
+                char line[4608];
+                size_t total = carry_len + (size_t)got;
+                if (total > sizeof(line))
+                    total = sizeof(line);
+                memcpy(line, carry, carry_len);
+                memcpy(line + carry_len, mbuf,
+                       total > carry_len ? total - carry_len : 0);
+                carry_len = 0;
+                size_t off = 0;
+                while (off < total) {
+                    size_t nl = off;
+                    while (nl < total && line[nl] != '\n') nl++;
+                    if (nl == total && total > 0 && line[total - 1] != '\n') {
+                        /* Incomplete line: carry it into the next chunk. */
+                        size_t rem = total - off;
+                        if (rem > sizeof(carry))
+                            rem = sizeof(carry);
+                        memcpy(carry, line + off, rem);
+                        carry_len = rem;
+                        break;
                     }
-                    if (p[k] == '-') {
-                        k++;
-                        while (p[k] && p[k] != ' ') {
-                            char c = p[k];
-                            if (c >= '0' && c <= '9') b = b * 16 + (unsigned long)(c - '0');
-                            else if (c >= 'a' && c <= 'f') b = b * 16 + (unsigned long)(c - 'a' + 10);
-                            k++;
-                        }
-                        uintptr_t x0v = (uintptr_t)uc->uc_mcontext.regs[0];
+                    line[nl] = '\0';
+                    uintptr_t a = 0, b = 0;
+                    if (hoa_parse_maps_prefix(line + off, nl - off,
+                                              &a, &b, NULL, NULL)) {
                         if ((pc >= a && pc < b) || (lr >= a && lr < b) ||
                             (x0v >= a && x0v < b) || (addr >= a && addr < b)) {
                             __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_FATAL,
-                                "  map: %s", p);
+                                "  map: %s", line + off);
                         }
                     }
-                    p = nl + 1;
+                    off = nl + 1;
                 }
             }
             syscall(SYS_close, mfd);
