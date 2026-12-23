@@ -315,7 +315,7 @@ bool _ZNSt4__n15mutex8try_lockEv(void *m)
 
 // ── CRT startup symbols referenced by Kotlin/Native shared objects ──
 //
-// libumbrella.so is a KN binary packaged as a .so. Its dynamic symbol
+// A KN binary packaged as a .so (e.g. libexample.so). Its dynamic symbol
 // table still has undefined references to main and __libc_start_main
 // even though nothing calls them. RTLD_NOW fails the whole dlopen
 // unless some already-loaded library exports them. These weak

@@ -46,13 +46,13 @@ The hook list is a text file read on every install pass:
 One hook per line — `<so_basename> <symbol_name>`, `#` starts a comment:
 
 ```text
-# hook a Kuikly composable default function in libumbrella.so
-libumbrella.so kfun:com.tencent.weishi.compose.home.view#homeChannelBarIndicator$default(com.tencent.kuikly.compose.foundation.pager.PagerState;kotlin.Function1<...>){}...
+# hook a Kuikly composable default function in libexample.so
+libexample.so kfun:com.example.app.compose.home.view#homeChannelBarIndicator$default(com.tencent.kuikly.compose.foundation.pager.PagerState;kotlin.Function1<...>){}...
 ```
 
 Notes:
 
-- `<so_basename>` is the bare file name (`libumbrella.so`), matched against the
+- `<so_basename>` is the bare file name (`libexample.so`), matched against the
   basename of the loaded `.so` (`dl_iterate_phdr`).
 - `<symbol_name>` must be the **full mangled symbol** including the entire Kotlin
   parameter signature (`kfun:...#foo(...){}...`).  There is no substring or
@@ -76,17 +76,36 @@ truncated to 0 bytes on newer adb releases.
 
 ## 2. CLI: `scripts/hook_ctl.py`
 
-Pure-stdlib helper driving `adb` (no other repo modules).  Run it with the
-repo Python 3.12:
+Pure-stdlib helper driving `adb` (no other repo modules).  It needs **Python
+>= 3.10** (the repo scripts use PEP 604 `X | None` annotations); 3.12 is
+recommended.
+
+macOS's built-in `/usr/bin/python3` is **3.9** (shipped with the Xcode command
+line tools) and dies at import time with
+`TypeError: unsupported operand type(s) for |` on `scripts/hap_ctl.py`,
+`scripts/deviceinfo_ctl.py` and `scripts/hook_ctl.py`.  Do **not** hardcode an
+absolute interpreter path — discover one at runtime instead:
 
 ```bash
-PY=~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3
+# Pick the first Python >= 3.10 on PATH (3.12+ recommended)
+PY=$(for c in python3.13 python3.12 python3.11 python3.10 python3; do
+       command -v "$c" >/dev/null 2>&1 || continue
+       "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' >/dev/null 2>&1 || continue
+       command -v "$c"; break
+     done)
+$PY -V   # must print 3.10 or newer; empty $PY means: install a newer Python
+```
 
+If that loop prints nothing, install a modern interpreter once — e.g.
+`uv python install 3.12` (puts a `python3.12` shim on PATH) or
+`brew install python@3.12` — then re-run the loop.
+
+```bash
 # Show the current hooks file
 $PY scripts/hook_ctl.py get
 
 # Replace it with one hook (or several lines as separate args)
-$PY scripts/hook_ctl.py set "libumbrella.so kfun:com.tencent.weishi.compose.home.view#homeChannelBarIndicator\$default(...){}..."
+$PY scripts/hook_ctl.py set "libexample.so kfun:com.example.app.compose.home.view#homeChannelBarIndicator\$default(...){}..."
 
 # Replace it from a local file / heredoc via stdin
 $PY scripts/hook_ctl.py set - < hoa_hooks.txt
@@ -100,8 +119,8 @@ $PY scripts/hook_ctl.py logs
 $PY scripts/hook_ctl.py logs --since "12-17 16:16:00.000"
 
 # Pull the installed HAP's .so to a temp file and grep kfun: symbols with llvm-nm
-$PY scripts/hook_ctl.py resolve libumbrella.so 'homeChannelBarIndicator$default'
-$PY scripts/hook_ctl.py resolve libumbrella.so --bundle com.tencent.weishi.hm --module entry --pattern homeChannelBar
+$PY scripts/hook_ctl.py resolve libexample.so 'homeChannelBarIndicator$default'
+$PY scripts/hook_ctl.py resolve libexample.so --bundle com.example.app --module entry --pattern homeChannelBar
 ```
 
 - `set` accepts arguments, `-`, or piped stdin; blank lines and `#` comments are
@@ -110,8 +129,8 @@ $PY scripts/hook_ctl.py resolve libumbrella.so --bundle com.tencent.weishi.hm --
   truncate on newer adb builds.
 - `resolve` expects the installed module at
   `files/hap/<bundle>.<module>/libs/arm64-v8a/<so>`; `--bundle` defaults to
-  `com.tencent.weishi.hm` and `--module` to `entry`, so the default path is
-  `files/hap/com.tencent.weishi.hm.entry/libs/arm64-v8a/<so>`.  It reads the
+  `com.example.app` and `--module` to `entry`, so the default path is
+  `files/hap/com.example.app.entry/libs/arm64-v8a/<so>`.  It reads the
   **device** copy (the one that actually runs) into a temp file,
   runs `llvm-nm -n` and prints matching lines (`--keep` retains the `.so`).
 
@@ -128,12 +147,11 @@ adb shell am start-foreground-service \
   -n app.hackeris.hoa/.control.HoaControlService --ei port 8711
 adb forward tcp:8711 tcp:8711
 
-PY=~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3
-$PY scripts/hap_ctl.py slots          # see running HAP slots
+$PY scripts/hap_ctl.py slots          # see running HAP slots (see section 2 for $PY)
 ```
 
-The system `python3` (3.9) lacks the syntax used by the repo scripts; always
-use the `uv` Python 3.12 path above.
+Always use the discovered `$PY` (>= 3.10) from section 2 instead of letting a
+bare `python3` resolve to macOS's system 3.9.
 
 ### 3.2 Hook loop
 
@@ -258,11 +276,10 @@ NDK=~/Library/Android/sdk/ndk/30.0.15729638/toolchains/llvm/prebuilt/darwin-x86_
 $NDK/llvm-nm -n /tmp/dev.so | grep ' t kfun:' | head
 
 # narrow to the function of interest (name part before "(")
-$NDK/llvm-nm -n /tmp/dev.so | grep 'kfun:com.tencent.weishi.compose.home.view#homeChannelBarIndicator'
+$NDK/llvm-nm -n /tmp/dev.so | grep 'kfun:com.example.app.compose.home.view#homeChannelBarIndicator'
 
 # or let the CLI do the pull + search
-PY=~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3
-$PY scripts/hook_ctl.py resolve libumbrella.so 'homeChannelBarIndicator$default' --limit 5
+$PY scripts/hook_ctl.py resolve libexample.so 'homeChannelBarIndicator$default' --limit 5   # $PY: see section 2
 ```
 
 Copy the **whole** symbol name (`kfun:...#name(<full params>){}<full return>`)

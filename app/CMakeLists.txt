@@ -510,7 +510,7 @@ set_target_properties(ohos_compat PROPERTIES
     OUTPUT_NAME "ohos_compat"
     LINK_FLAGS "-Wl,-soname,libohos_compat.so -Wl,--no-as-needed"
 )
-# libumbrella.so reaches deviceinfo / display / vibrator / pixelmap NDK
+# A HAP's .so (e.g. libexample.so) reaches deviceinfo / display / vibrator / pixelmap NDK
 # symbols only through libqos.so and libhitrace_ndk.z.so, both of which
 # DT_NEEDED libohos_compat.so. Keep those edges even when this .so does
 # not call the symbols directly.
@@ -633,7 +633,7 @@ target_link_libraries(bundle_bundlemanager PRIVATE arkui_android hoa_platform_br
 # libnet_connection.so -- @ohos:net.connection implementation.
 # Replaces the ArkUI-X plugin copy (which lacked getNetCapabilitiesSync /
 # hasDefaultNetSync / getConnectionPropertiesSync / getAllNetsSync etc. and
-# made HAPs like Weishi fail with "undefined is not callable").  Reads
+# made HAPs fail with "undefined is not callable").  Reads
 # network-state overrides from the DeviceInfo SHM.
 add_library(net_connection SHARED src/main/cpp/napi_shims/napi_net_connection.c)
 set_target_properties(net_connection PROPERTIES

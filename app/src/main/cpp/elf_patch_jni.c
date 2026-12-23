@@ -88,7 +88,7 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     struct got_target targets[] = {
         { "sigaction", (void *)&sigaction },
         { "abort",     (void *)&abort },
-        /* OHOS players (weishi libThumbPlayer) pass HOA's OHNativeWindow* straight
+        /* OHOS players (e.g. libThumbPlayer) pass HOA's OHNativeWindow* straight
          * to Android EGL; unwrap it to the real ANativeWindow* first. */
         { "eglCreateWindowSurface", (void *)&eglCreateWindowSurface },
         { "eglCreatePlatformWindowSurface", (void *)&eglCreatePlatformWindowSurface },
@@ -113,7 +113,7 @@ Java_app_hackeris_hoa_hap_ElfPatcher_patchGot(JNIEnv *env, jclass cls, jstring p
     extern int hoa_cxa_probe_install(const char *so_basename);
     hoa_cxa_probe_install(basename);
 
-    /* Patch libarkui_android.so's JsWindow objects: weishi fullscreen calls
+    /* Patch libarkui_android.so's JsWindow objects: HAP fullscreen calls
      * window.getPreferredOrientation / getEnabledSystemBars which HOA's
      * JsWindow property table lacks -> shown=false.  Intercept napi_wrap to
      * add them when a JsWindow JS object is created. */
