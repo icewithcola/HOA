@@ -226,7 +226,8 @@ open class HoaAbilityActivity : StageActivity() {
         bundleName: String, moduleName: String, @Suppress("UNUSED_PARAMETER") abilityName: String
     ) {
         val fullModuleName = "$bundleName.$moduleName"
-        val moduleJsonFile = File(filesDir, "hap/$fullModuleName/module.json")
+        val moduleDir = File(filesDir, "hap/$fullModuleName")
+        val moduleJsonFile = File(moduleDir, "module.json")
         if (!moduleJsonFile.exists()) {
             setTitle(bundleName)
             return
@@ -243,7 +244,6 @@ open class HoaAbilityActivity : StageActivity() {
                 if (rawLabel.isNotBlank()) {
                     if (rawLabel.startsWith("\$string:")) {
                         val key = rawLabel.removePrefix("\$string:")
-                        val moduleDir = File(filesDir, "hap/$fullModuleName")
                         val resolved = app.hackeris.hoa.hap.HapBundleLoader.parseStringFromIndex(moduleDir, key)
                         if (resolved != null) displayName = resolved
                     } else {
@@ -252,6 +252,21 @@ open class HoaAbilityActivity : StageActivity() {
                 }
             } catch (e: Exception) {
                 LogWriter.e(TAG, "applyHapTaskDescription failed", e)
+            }
+
+            // Supply HoaDebugAgent with the module's entry page URL as a fallback
+            // for the live ArkUI router page URL (which libhoa_debug resolves
+            // per dump).  HAPs with a pages profile (module.json "pages":
+            // "$profile:main_pages") expose their entry page as pages[0].
+            try {
+                val moduleConfig = app.hackeris.hoa.hap.HapBundleLoader.loadOrParseModuleConfig(moduleDir)
+                val entryPage = moduleConfig?.pages?.firstOrNull()
+                if (!entryPage.isNullOrBlank()) {
+                    HoaDebugAgent.current()?.updatePageUrl(entryPage)
+                    LogWriter.d(TAG, "applyHapTaskDescription: pageUrl fallback=$entryPage")
+                }
+            } catch (e: Exception) {
+                LogWriter.w(TAG, "resolve entry page URL failed: ${e.message}")
             }
 
             val bitmap = app.hackeris.hoa.hap.HapBundleLoader.loadHapIcon(

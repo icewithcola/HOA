@@ -224,7 +224,15 @@ class HoaDebugAgent private constructor(
         parsed.put("bundleName", bundleName)
         parsed.put("moduleName", moduleName)
         parsed.put("abilityName", abilityName)
-        parsed.put("pageUrl", pageUrl)
+        /* Prefer the live page URL resolved by libhoa_debug from ArkUI's router
+         * page info (`getRouterPageName` -> "pages/Index"); fall back to the
+         * static entry page passed by HoaAbilityActivity.updatePageUrl(). */
+        val nativePageUrl = parsed.optString("pageUrl", "")
+        val effectivePageUrl = nativePageUrl.ifBlank { pageUrl }
+        if (effectivePageUrl.isNotBlank()) {
+            pageUrl = effectivePageUrl
+        }
+        parsed.put("pageUrl", effectivePageUrl)
         return parsed.toString()
     }
 
