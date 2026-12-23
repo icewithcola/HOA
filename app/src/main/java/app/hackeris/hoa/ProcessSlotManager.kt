@@ -172,17 +172,31 @@ object ProcessSlotManager {
         return result
     }
 
-    @Synchronized
     fun stopSlot(context: Context, slot: Int): Boolean {
-        if (slot !in 0 until MAX_SLOTS) return false
+        val pidToWait: Int
+        synchronized(this) {
+            pidToWait = stopSlotLocked(context, slot)
+        }
+        // Wait for the process to die *outside* the monitor so a 300 ms poll
+        // never blocks slot allocation or the UI thread.
+        if (pidToWait > 0) waitForDeath(listOf(pidToWait))
+        return pidToWait != NO_SUCH_SLOT
+    }
+
+    /** Signals the slot's process and clears its lock file.  Must be called
+     *  with the ProcessSlotManager monitor held.  Returns the pid to wait for,
+     *  0 when there is nothing to wait for, or NO_SUCH_SLOT when the slot was
+     *  already free. */
+    private fun stopSlotLocked(context: Context, slot: Int): Int {
+        if (slot !in 0 until MAX_SLOTS) return NO_SUCH_SLOT
         val lockFile = File(slotDir(context), "$SLOT_PREFIX$slot")
-        if (!lockFile.exists()) return false
+        if (!lockFile.exists()) return NO_SUCH_SLOT
         val content = try {
             lockFile.readText()
         } catch (_: Exception) {
             ""
         }
-        var pidToWait: Int? = null
+        var pidToWait = 0
         if (content.isNotBlank() && !content.startsWith(RESERVED_PREFIX)) {
             val (pid, _) = parsePidAndTimestamp(content.substringBefore(SEPARATOR))
             if (pid != null && pid > 0 && pid != Process.myPid() && isProcessAlive(pid)) {
@@ -191,47 +205,59 @@ object ProcessSlotManager {
             }
         }
         lockFile.delete()
+        return pidToWait
+    }
 
-        // Wait for the process to die *outside* the @Synchronized monitor so a
-        // 300 ms poll never blocks slot allocation or the UI thread.
-        if (pidToWait != null) {
-            val deadline = System.currentTimeMillis() + 300L
-            while (isProcessAlive(pidToWait) && System.currentTimeMillis() < deadline) {
+    private const val NO_SUCH_SLOT = -1
+
+    /** Result of the locked phase of a stop: slots that were signalled and the
+     *  pids whose death we should wait for outside the monitor. */
+    private class StopBatch {
+        val stopped = ArrayList<Int>()
+        val waiting = ArrayList<Int>()
+    }
+
+    @Synchronized
+    private fun signalSlotsLocked(context: Context, bundleName: String?): StopBatch {
+        val batch = StopBatch()
+        for (status in getSlotStatus(context)) {
+            if (status.state == "free") continue
+            if (bundleName != null && status.bundleName != bundleName) continue
+            val pid = stopSlotLocked(context, status.slot)
+            if (pid == NO_SUCH_SLOT) continue
+            batch.stopped.add(status.slot)
+            if (pid > 0) batch.waiting.add(pid)
+        }
+        return batch
+    }
+
+    /** Wait for already-signalled pids to disappear.  Must be called without
+     *  the ProcessSlotManager monitor held. */
+    private fun waitForDeath(pids: List<Int>) {
+        if (pids.isEmpty()) return
+        val deadline = System.currentTimeMillis() + 300L * pids.size
+        for (pid in pids) {
+            while (isProcessAlive(pid) && System.currentTimeMillis() < deadline) {
                 try {
                     Thread.sleep(20L)
                 } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
-                    break
+                    return
                 }
             }
         }
-        return true
     }
 
-    @Synchronized
     fun stopBundle(context: Context, bundleName: String): List<Int> {
-        val stopped = ArrayList<Int>()
-        for (status in getSlotStatus(context)) {
-            if (status.state != "free" && status.bundleName == bundleName) {
-                if (stopSlot(context, status.slot)) {
-                    stopped.add(status.slot)
-                }
-            }
-        }
-        return stopped.sorted()
+        val batch = signalSlotsLocked(context, bundleName)
+        waitForDeath(batch.waiting)
+        return batch.stopped.sorted()
     }
 
-    @Synchronized
     fun stopAll(context: Context): List<Int> {
-        val stopped = ArrayList<Int>()
-        for (status in getSlotStatus(context)) {
-            if (status.state != "free") {
-                if (stopSlot(context, status.slot)) {
-                    stopped.add(status.slot)
-                }
-            }
-        }
-        return stopped.sorted()
+        val batch = signalSlotsLocked(context, null)
+        waitForDeath(batch.waiting)
+        return batch.stopped.sorted()
     }
 
     internal fun readProcessRssKb(pid: Int): Long? {
