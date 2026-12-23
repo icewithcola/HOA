@@ -218,7 +218,7 @@ typedef struct {
 
 /* One styled byte range of the typography text.  A typography is built from a
  * sequence of PushTextStyle/AddText/PopTextStyle operations; each AddText run
- * inherits the style active at that point.  Kuikly (and therefore 微视) emits
+ * inherits the style active at that point.  Kuikly (and therefore example apps) emits
  * one run per inline style span (bold / coloured words / custom font family),
  * so the style must be recorded per byte range, not once for the whole text. */
 typedef struct {
@@ -492,6 +492,11 @@ static double hoa_advance_em(uint32_t cp)
 {
     if (cp == 0) return 0.0;
     if (cp < 0x20) return 0.0;
+    /* Invisible format characters (ZWSP U+200B, ZWJ, BOM, variation selectors,
+     * bidi controls) never occupy space.  Has to be checked before the width
+     * heuristics below, otherwise the `adv <= 0` fallback in
+     * hoa_glyph_advance() would resurrect a phantom gap for them. */
+    if (hoa_text_is_zero_width(cp)) return 0.0;
     if (cp < 0x7F) {
         if (cp == ' ') return 0.28;
         if (cp >= '0' && cp <= '9') return 0.56;
