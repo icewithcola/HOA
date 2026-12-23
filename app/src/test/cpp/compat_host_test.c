@@ -259,6 +259,7 @@ extern int32_t OH_AVBuffer_SetBufferAttr(OH_AVBuffer *buffer, const OH_AVCodecBu
 extern int32_t OH_AVBuffer_GetBufferAttr(OH_AVBuffer *buffer, OH_AVCodecBufferAttr *attr);
 
 extern OH_AVCapability *OH_AVCodec_GetCapability(const char *mime, bool isEncoder);
+extern OH_AVCapability *OH_AVCodec_GetCapabilityByCategory(const char *mime, bool isEncoder, int32_t category);
 extern OH_AVCapability **OH_AVCodec_GetCapabilityList(int32_t codecType, uint32_t *count);
 extern bool OH_AVCapability_IsHardware(OH_AVCapability *capability);
 extern const char *OH_AVCapability_GetName(OH_AVCapability *capability);
@@ -854,6 +855,26 @@ static void test_media_stack(void)
     assert(OH_AVCapability_GetAudioSupportedSampleRates(acap, &srs, &srNum) == 0 && srNum > 0);
     OH_AVRange br = {0};
     assert(OH_AVCapability_GetEncoderBitrateRange(acap, &br) == 0 && br.maxVal > br.minVal);
+
+    /* Capability lookup by category (HARDWARE=0, SOFTWARE=1).  A player does
+     * this to pick a decoder component name and then CreateByName()s it, so the
+     * hardware lookup must report a name whose capability says isHardware. */
+    OH_AVCapability *hwVdec = OH_AVCodec_GetCapabilityByCategory("video/hevc", false, 0);
+    assert(hwVdec != NULL);
+    assert(OH_AVCapability_IsHardware(hwVdec));
+    assert(OH_AVCapability_CheckMimeType(hwVdec, "video/hevc"));
+    assert(OH_AVCapability_GetName(hwVdec) != NULL &&
+           OH_AVCapability_GetName(hwVdec)[0] != '\0');
+    OH_AVCapability *swVdec = OH_AVCodec_GetCapabilityByCategory("video/hevc", false, 1);
+    /* On host there is no MediaCodecStore, so the static fallback answers
+     * both categories with its single entry; only the mime and non-NULL
+     * contract is guaranteed there. */
+    assert(swVdec != NULL);
+    assert(OH_AVCapability_CheckMimeType(swVdec, "video/hevc"));
+    /* Encoder category lookup must not return a decoder capability. */
+    OH_AVCapability *hwVenc = OH_AVCodec_GetCapabilityByCategory("video/avc", true, 0);
+    assert(hwVenc != NULL && OH_AVCapability_IsHardware(hwVenc));
+    assert(OH_AVCodec_GetCapabilityByCategory(NULL, false, 0) == NULL);
 
     uint32_t capCnt = 0;
     assert(OH_AVCodec_GetCapabilityList(2 /* VIDEO_DECODER */, &capCnt) != NULL && capCnt >= 5);

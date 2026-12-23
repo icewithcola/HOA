@@ -32,8 +32,10 @@ zip -q "$WORK/unsigned.apk" lib/arm64-v8a/libb.so
 
 # libohos_compat.so / libnative_drawing.so / libnative_window.so: prefer the
 # fresh CMake/ninja build outputs when present (native-only iteration without a
-# full Gradle build).
-for so in libohos_compat.so libnative_drawing.so libnative_window.so; do
+# full Gradle build).  libnative_media_codecbase.so carries the device codec
+# capability table (hardware decoder names) and libohaudio.so the audio stream
+# bridge, so media-only iterations must push them too.
+for so in libohos_compat.so libnative_drawing.so libnative_window.so libnative_media_codecbase.so libohaudio.so libavplayer.so; do
     if [ -f "$CXX_OBJ/$so" ]; then
         cp "$CXX_OBJ/$so" "lib/arm64-v8a/$so"
         zip -q "$WORK/unsigned.apk" "lib/arm64-v8a/$so"

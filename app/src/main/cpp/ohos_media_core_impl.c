@@ -484,6 +484,21 @@ static OH_AVBuffer *avbuffer_wrap_external(uint8_t *ptr, int32_t capacity)
     return buf;
 }
 
+/* Reuse a pre-allocated external-buffer wrapper instead of calloc/free per
+ * frame.  The Android MediaCodec buffer index -> OH_AVBuffer* mapping is stable
+ * for the life of a codec, so the wrappers are created once alongside the
+ * codec and only their data/capacity/attr fields are refreshed per callback. */
+static void avbuffer_rebind_external(OH_AVBuffer *buf, uint8_t *ptr, int32_t capacity)
+{
+    buf->data = ptr;
+    buf->capacity = capacity;
+    buf->owns_data = false;
+    buf->attr.pts = 0;
+    buf->attr.size = 0;
+    buf->attr.offset = 0;
+    buf->attr.flags = 0;
+}
+
 EXPORT OH_AVBuffer *OH_AVBuffer_Create(int32_t capacity)
 {
     if (capacity <= 0) return NULL;
@@ -933,6 +948,7 @@ struct OH_AVCodec {
     OH_AVBuffer *mcOutWrap[HOA_CODEC_MAX_SLOTS];
     OH_AVMemory *mcInMem[HOA_CODEC_MAX_SLOTS];
     OH_AVMemory *mcOutMem[HOA_CODEC_MAX_SLOTS];
+    bool mcWrapReady;   /* per-slot wrappers pre-allocated (no churn per frame) */
 
     /* Software fallback buffer queues */
     OH_AVBuffer *swInBufs[HOA_CODEC_SLOTS];
@@ -1017,6 +1033,24 @@ static void free_mc_wrappers(OH_AVCodec *c)
         if (c->mcInMem[i]) { OH_AVMemory_Destroy(c->mcInMem[i]); c->mcInMem[i] = NULL; }
         if (c->mcOutMem[i]) { OH_AVMemory_Destroy(c->mcOutMem[i]); c->mcOutMem[i] = NULL; }
     }
+    c->mcWrapReady = false;
+}
+
+/* Allocate the per-slot OH_AVBuffer/OH_AVMemory wrappers exactly once.  Buffer
+ * indices handed out by Android MediaCodec live as long as the configured
+ * codec, and we refresh the pointer/capacity/attr fields in place on every
+ * callback -- this removes a calloc()+free() pair for each input and output
+ * frame (4 allocations/frame at 30 fps = ~240/s). */
+static void ensure_mc_wrappers_locked(OH_AVCodec *c)
+{
+    if (c->mcWrapReady) return;
+    for (int i = 0; i < HOA_CODEC_MAX_SLOTS; i++) {
+        if (!c->mcInWrap[i]) c->mcInWrap[i] = avbuffer_wrap_external(NULL, 0);
+        if (!c->mcOutWrap[i]) c->mcOutWrap[i] = avbuffer_wrap_external(NULL, 0);
+        if (!c->mcInMem[i]) c->mcInMem[i] = (OH_AVMemory *)calloc(1, sizeof(OH_AVMemory));
+        if (!c->mcOutMem[i]) c->mcOutMem[i] = (OH_AVMemory *)calloc(1, sizeof(OH_AVMemory));
+    }
+    c->mcWrapReady = true;
 }
 
 static void *codec_async_worker(void *arg)
@@ -1038,23 +1072,29 @@ static void *codec_async_worker(void *arg)
 
         if (mc && g_mndk.loaded) {
             pthread_mutex_unlock(&c->mu);
-            /* Poll Android MediaCodec input & output with short timeout */
-            ssize_t inIdx = g_mndk.dequeueInputBuffer(mc, 5000);
+            /* Adaptive polling.  The old loop called
+             * dequeueInputBuffer(5000) then dequeueOutputBuffer(5000): an idle
+             * codec (paused / seeking / buffering) was woken ~400x/s per codec,
+             * and even a busy codec paid a 5 ms stall whenever the input side
+             * was temporarily full.  Now input is non-blocking, and the output
+             * wait is only blocking when there was no input work to do -- so a
+             * busy 30 fps codec never sleeps, while an idle one parks until the
+             * next frame is decodable (still returning immediately when it is). */
+            ssize_t inIdx = g_mndk.dequeueInputBuffer(mc, 0);
             if (inIdx >= 0 && inIdx < HOA_CODEC_MAX_SLOTS) {
                 size_t cap = 0;
                 uint8_t *ptr = g_mndk.getInputBuffer(mc, (size_t)inIdx, &cap);
                 pthread_mutex_lock(&c->mu);
                 if (!c->workerStop && c->state == CODEC_STATE_RUNNING) {
-                    if (c->mcInWrap[inIdx]) OH_AVBuffer_Destroy(c->mcInWrap[inIdx]);
-                    c->mcInWrap[inIdx] = avbuffer_wrap_external(ptr, (int32_t)cap);
+                    ensure_mc_wrappers_locked(c);
                     OH_AVBuffer *b = c->mcInWrap[inIdx];
-                    if (c->mcInMem[inIdx]) OH_AVMemory_Destroy(c->mcInMem[inIdx]);
-                    c->mcInMem[inIdx] = (OH_AVMemory *)calloc(1, sizeof(OH_AVMemory));
-                    if (c->mcInMem[inIdx]) {
-                        c->mcInMem[inIdx]->data = ptr;
-                        c->mcInMem[inIdx]->size = (int32_t)cap;
-                    }
                     OH_AVMemory *m = c->mcInMem[inIdx];
+                    if (b) avbuffer_rebind_external(b, ptr, (int32_t)cap);
+                    if (m) {
+                        m->data = ptr;
+                        m->size = (int32_t)cap;
+                        m->owns_data = false;
+                    }
                     pthread_mutex_unlock(&c->mu);
                     if (hasNew && newCb.onNeedInputBuffer && b) {
                         newCb.onNeedInputBuffer(c, (uint32_t)inIdx, b, ud);
@@ -1068,7 +1108,12 @@ static void *codec_async_worker(void *arg)
 
             HoaAMediaCodecBufferInfo info;
             memset(&info, 0, sizeof(info));
-            ssize_t outIdx = g_mndk.dequeueOutputBuffer(mc, &info, 5000);
+            /* If an input buffer was just handed to the client, keep the loop
+             * non-blocking so its PushInputBuffer() is picked up immediately;
+             * otherwise block briefly (10 ms rather than the old 5 ms spin on
+             * both dequeue calls) so an idle codec stops waking 400x/s. */
+            int64_t outTimeoutUs = (inIdx >= 0) ? 0 : 10000;
+            ssize_t outIdx = g_mndk.dequeueOutputBuffer(mc, &info, outTimeoutUs);
             if (outIdx == -2) { /* AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED */
                 AMediaFormat *af = g_mndk.getOutputFormat ? g_mndk.getOutputFormat(mc) : NULL;
                 OH_AVFormat *of = android_format_to_ohos(af);
@@ -1093,17 +1138,15 @@ static void *codec_async_worker(void *arg)
 
                 pthread_mutex_lock(&c->mu);
                 if (!c->workerStop && c->state == CODEC_STATE_RUNNING) {
-                    if (c->mcOutWrap[outIdx]) OH_AVBuffer_Destroy(c->mcOutWrap[outIdx]);
-                    c->mcOutWrap[outIdx] = avbuffer_wrap_external(ptr, (int32_t)cap);
-                    if (c->mcOutWrap[outIdx]) c->mcOutWrap[outIdx]->attr = attr;
+                    ensure_mc_wrappers_locked(c);
                     OH_AVBuffer *b = c->mcOutWrap[outIdx];
-                    if (c->mcOutMem[outIdx]) OH_AVMemory_Destroy(c->mcOutMem[outIdx]);
-                    c->mcOutMem[outIdx] = (OH_AVMemory *)calloc(1, sizeof(OH_AVMemory));
-                    if (c->mcOutMem[outIdx]) {
-                        c->mcOutMem[outIdx]->data = ptr;
-                        c->mcOutMem[outIdx]->size = (int32_t)cap;
-                    }
                     OH_AVMemory *m = c->mcOutMem[outIdx];
+                    if (b) { avbuffer_rebind_external(b, ptr, (int32_t)cap); b->attr = attr; }
+                    if (m) {
+                        m->data = ptr;
+                        m->size = (int32_t)cap;
+                        m->owns_data = false;
+                    }
                     pthread_mutex_unlock(&c->mu);
                     if (hasNew && newCb.onNewOutputBuffer && b) {
                         newCb.onNewOutputBuffer(c, (uint32_t)outIdx, b, ud);
@@ -1479,8 +1522,8 @@ static OH_AVErrCode codec_query_input_common(OH_AVCodec *c, uint32_t *index, int
         size_t cap = 0;
         uint8_t *ptr = g_mndk.getInputBuffer(mc, (size_t)idx, &cap);
         pthread_mutex_lock(&c->mu);
-        if (c->mcInWrap[idx]) OH_AVBuffer_Destroy(c->mcInWrap[idx]);
-        c->mcInWrap[idx] = avbuffer_wrap_external(ptr, (int32_t)cap);
+        ensure_mc_wrappers_locked(c);
+        if (c->mcInWrap[idx]) avbuffer_rebind_external(c->mcInWrap[idx], ptr, (int32_t)cap);
         pthread_mutex_unlock(&c->mu);
         *index = (uint32_t)idx;
         return AV_ERR_OK;
@@ -1635,13 +1678,14 @@ static OH_AVErrCode codec_query_output_common(OH_AVCodec *c, uint32_t *index, in
         size_t cap = 0;
         uint8_t *ptr = g_mndk.getOutputBuffer(mc, (size_t)idx, &cap);
         pthread_mutex_lock(&c->mu);
-        if (c->mcOutWrap[idx]) OH_AVBuffer_Destroy(c->mcOutWrap[idx]);
-        c->mcOutWrap[idx] = avbuffer_wrap_external(ptr, (int32_t)cap);
-        if (c->mcOutWrap[idx]) {
-            c->mcOutWrap[idx]->attr.pts = info.presentationTimeUs;
-            c->mcOutWrap[idx]->attr.offset = info.offset;
-            c->mcOutWrap[idx]->attr.size = info.size;
-            c->mcOutWrap[idx]->attr.flags = android_flags_to_ohos(info.flags);
+        ensure_mc_wrappers_locked(c);
+        OH_AVBuffer *wrap = c->mcOutWrap[idx];
+        if (wrap) {
+            avbuffer_rebind_external(wrap, ptr, (int32_t)cap);
+            wrap->attr.pts = info.presentationTimeUs;
+            wrap->attr.offset = info.offset;
+            wrap->attr.size = info.size;
+            wrap->attr.flags = android_flags_to_ohos(info.flags);
         }
         pthread_mutex_unlock(&c->mu);
         *index = (uint32_t)idx;
