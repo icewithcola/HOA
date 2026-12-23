@@ -16,7 +16,10 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,6 +46,13 @@ class HoaDebugAgent private constructor(
     private var running = false
     private var serverSocket: LocalServerSocket? = null
     private var acceptThread: Thread? = null
+
+    /** Debug requests are short and rare; a small fixed pool avoids
+     *  unbounded thread creation per connection (a stuck client used to pin a
+     *  thread and its Activity reference forever).  Recreated on start() so a
+     *  stop()/start() cycle can reuse the agent. */
+    private var clientExecutor: ExecutorService? = null
+    private val openClients = ConcurrentLinkedQueue<LocalSocket>()
 
     @Volatile
     private var lastActivityTimeMs: Long = System.currentTimeMillis()
@@ -81,6 +91,9 @@ class HoaDebugAgent private constructor(
         if (running) return
         running = true
         try {
+            clientExecutor = Executors.newFixedThreadPool(2) { r ->
+                Thread(r, "hoa-debug-agent-conn-$slot").apply { isDaemon = true }
+            }
             val name = agentSocketName(slot)
             val ss = LocalServerSocket(name)
             serverSocket = ss
@@ -91,6 +104,8 @@ class HoaDebugAgent private constructor(
             LogWriter.i(TAG, "Debug agent listening on abstract socket $name (slot=$slot)")
         } catch (e: Exception) {
             running = false
+            clientExecutor?.shutdownNow()
+            clientExecutor = null
             LogWriter.e(TAG, "Failed to start debug agent for slot $slot", e)
         }
     }
@@ -100,6 +115,14 @@ class HoaDebugAgent private constructor(
         try { serverSocket?.close() } catch (_: Exception) {}
         serverSocket = null
         acceptThread = null
+        // Close every accepted socket so a handler blocked in read() cannot
+        // keep the agent (and its Activity reference) alive after detach.
+        while (true) {
+            val c = openClients.poll() ?: break
+            try { c.close() } catch (_: Exception) {}
+        }
+        clientExecutor?.shutdownNow()
+        clientExecutor = null
     }
 
     fun isRunning(): Boolean = running
@@ -108,13 +131,27 @@ class HoaDebugAgent private constructor(
         while (running) {
             try {
                 val client = server.accept()
-                Thread({ handleClient(client) }, "hoa-debug-agent-conn-$slot").apply {
-                    isDaemon = true
-                    start()
+                openClients.add(client)
+                val executor = clientExecutor
+                if (executor == null || executor.isShutdown) {
+                    openClients.remove(client)
+                    try { client.close() } catch (_: Exception) {}
+                    break
+                }
+                executor.execute {
+                    try {
+                        handleClient(client)
+                    } finally {
+                        openClients.remove(client)
+                    }
                 }
             } catch (e: Exception) {
                 if (running) {
+                    // A transient accept failure (e.g. one aborted client) must
+                    // not silently kill the agent for the rest of the process.
                     LogWriter.w(TAG, "Debug agent accept error: ${e.message}")
+                    try { Thread.sleep(20L) } catch (_: InterruptedException) { break }
+                    continue
                 }
                 break
             }
