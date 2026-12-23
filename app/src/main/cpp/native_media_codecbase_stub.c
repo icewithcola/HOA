@@ -19,6 +19,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -264,6 +265,7 @@ struct OH_AVCapability {
     uint32_t profileCount;
 };
 
+/* Fallback table used when the device's codec list cannot be enumerated. */
 static OH_AVCapability g_caps[] = {
     /* Video Decoders */
     { "c2.android.avc.decoder",   "video/avc",     true, false, true,  16, 64, 4096, 64, 4096, 2, 2, 1, 120, 1000, 120000000, 0, 0, kAvcProfiles, 3 },
@@ -292,19 +294,328 @@ static OH_AVCapability g_caps[] = {
     { "c2.android.opus.encoder",  "audio/opus",      false, true,  false, 32, 0, 0, 0, 0, 1, 1, 0, 0, 6000, 510000,  1, 8, kDefaultLevels, 1 },
 };
 
-static const size_t kNumCaps = sizeof(g_caps) / sizeof(g_caps[0]);
+static const size_t kNumStaticCaps = sizeof(g_caps) / sizeof(g_caps[0]);
+
+/*
+ * Device codec table, built once from Android's MediaCodecStore NDK API
+ * (API 36+) so OH_AVCodec_GetCapability* reports the *real* hardware
+ * component names (e.g. c2.qti.hevc.decoder) instead of a hardcoded guess.
+ *
+ * This matters: HAP players ask
+ *   OH_AVCodec_GetCapabilityByCategory(mime, false, HARDWARE)
+ * and then OH_VideoDecoder_CreateByName(capability_name).  If we return a
+ * software component (c2.android.hevc.decoder) or a name that does not exist
+ * on the device, the decoder falls back to software / fails and playback
+ * crawls.  Enumerating the device list also works for vendor decoders
+ * (c2.qti.*, c2.mtk.* ...) and gives real width/height/fps/alignment
+ * limits so player capability checks are accurate.
+ */
+
+#define HOA_MAX_DYN_CAPS 128
+#define HOA_MAX_CODEC_NAME 128
+#define HOA_MAX_MIME_LEN 64
+
+typedef struct {
+    char name[HOA_MAX_CODEC_NAME];
+    char mime[HOA_MAX_MIME_LEN];
+} HoaDynCodecName;
+
+static OH_AVCapability g_dyn_caps[HOA_MAX_DYN_CAPS];
+static HoaDynCodecName g_dyn_names[HOA_MAX_DYN_CAPS];
+static size_t g_dyn_cap_count;
+
+/* Android MediaCodecStore NDK symbols (API 36+); resolved dynamically so the
+ * stub still loads on older devices and host tests. */
+typedef struct AMediaCodecInfo AMediaCodecInfo;
+typedef struct ACodecVideoCapabilities ACodecVideoCapabilities;
+typedef struct ACodecAudioCapabilities ACodecAudioCapabilities;
+
+typedef struct {
+    int32_t mLower;
+    int32_t mUpper;
+} HoaAIntRange;
+
+typedef struct {
+    bool loaded;
+    void *handle;
+    int32_t (*store_findNextDecoderForFormat)(const void *format, const AMediaCodecInfo **outInfo);
+    int32_t (*store_findNextEncoderForFormat)(const void *format, const AMediaCodecInfo **outInfo);
+    const char *(*info_getCanonicalName)(const AMediaCodecInfo *info);
+    int32_t (*info_getMediaCodecInfoType)(const AMediaCodecInfo *info);
+    const char *(*info_getMediaType)(const AMediaCodecInfo *info);
+    int32_t (*info_getMaxSupportedInstances)(const AMediaCodecInfo *info);
+    int32_t (*info_getVideoCapabilities)(const AMediaCodecInfo *info, const ACodecVideoCapabilities **out);
+    int32_t (*info_getAudioCapabilities)(const AMediaCodecInfo *info, const ACodecAudioCapabilities **out);
+    int32_t (*video_getSupportedWidths)(const ACodecVideoCapabilities *caps, HoaAIntRange *out);
+    int32_t (*video_getSupportedHeights)(const ACodecVideoCapabilities *caps, HoaAIntRange *out);
+    int32_t (*video_getWidthAlignment)(const ACodecVideoCapabilities *caps);
+    int32_t (*video_getHeightAlignment)(const ACodecVideoCapabilities *caps);
+    int32_t (*video_getSupportedFrameRates)(const ACodecVideoCapabilities *caps, HoaAIntRange *out);
+    int32_t (*audio_getMaxInputChannelCount)(const ACodecAudioCapabilities *caps);
+    int32_t (*audio_getMinInputChannelCount)(const ACodecAudioCapabilities *caps);
+    void *(*format_new)(void);
+    int32_t (*format_delete)(void *fmt);
+    void (*format_setString)(void *fmt, const char *name, const char *value);
+} HoaCodecStoreApi;
+
+static HoaCodecStoreApi g_cstore;
+static pthread_once_t g_cstore_once = PTHREAD_ONCE_INIT;
+
+#define HOA_MC_TYPE_SOFTWARE_ONLY 1
+#define HOA_MC_TYPE_HARDWARE_ACCELERATED 2
+#define HOA_MC_TYPE_SOFTWARE_WITH_DEVICE_ACCESS 3
+
+static void init_codec_store(void)
+{
+    void *h = dlopen("libmediandk.so", RTLD_LAZY);
+    if (!h) return;
+    g_cstore.handle = h;
+    g_cstore.store_findNextDecoderForFormat = dlsym(h, "AMediaCodecStore_findNextDecoderForFormat");
+    g_cstore.store_findNextEncoderForFormat = dlsym(h, "AMediaCodecStore_findNextEncoderForFormat");
+    g_cstore.info_getCanonicalName = dlsym(h, "AMediaCodecInfo_getCanonicalName");
+    g_cstore.info_getMediaCodecInfoType = dlsym(h, "AMediaCodecInfo_getMediaCodecInfoType");
+    g_cstore.info_getMediaType = dlsym(h, "AMediaCodecInfo_getMediaType");
+    g_cstore.info_getMaxSupportedInstances = dlsym(h, "AMediaCodecInfo_getMaxSupportedInstances");
+    g_cstore.info_getVideoCapabilities = dlsym(h, "AMediaCodecInfo_getVideoCapabilities");
+    g_cstore.info_getAudioCapabilities = dlsym(h, "AMediaCodecInfo_getAudioCapabilities");
+    g_cstore.video_getSupportedWidths = dlsym(h, "ACodecVideoCapabilities_getSupportedWidths");
+    g_cstore.video_getSupportedHeights = dlsym(h, "ACodecVideoCapabilities_getSupportedHeights");
+    g_cstore.video_getWidthAlignment = dlsym(h, "ACodecVideoCapabilities_getWidthAlignment");
+    g_cstore.video_getHeightAlignment = dlsym(h, "ACodecVideoCapabilities_getHeightAlignment");
+    g_cstore.video_getSupportedFrameRates = dlsym(h, "ACodecVideoCapabilities_getSupportedFrameRates");
+    g_cstore.audio_getMaxInputChannelCount = dlsym(h, "ACodecAudioCapabilities_getMaxInputChannelCount");
+    g_cstore.audio_getMinInputChannelCount = dlsym(h, "ACodecAudioCapabilities_getMinInputChannelCount");
+    g_cstore.format_new = dlsym(h, "AMediaFormat_new");
+    g_cstore.format_delete = dlsym(h, "AMediaFormat_delete");
+    g_cstore.format_setString = dlsym(h, "AMediaFormat_setString");
+
+    if (g_cstore.store_findNextDecoderForFormat &&
+        g_cstore.info_getCanonicalName && g_cstore.info_getMediaCodecInfoType &&
+        g_cstore.info_getMediaType && g_cstore.format_new &&
+        g_cstore.format_delete && g_cstore.format_setString) {
+        g_cstore.loaded = true;
+    } else {
+        LOGW("MediaCodecStore API unavailable; using static capability table");
+    }
+}
+
+static int32_t hoa_codec_info_kind_to_hardware(const AMediaCodecInfo *info)
+{
+    int32_t t = g_cstore.info_getMediaCodecInfoType(info);
+    /* HARDWARE_ACCELERATED (2) counts as hardware; SOFTWARE_WITH_DEVICE_ACCESS (3)
+     * is a vendor software codec with device access -- treat as software for
+     * capability purposes because it still burns CPU to decode. */
+    return (t == HOA_MC_TYPE_HARDWARE_ACCELERATED) ? 1 : 0;
+}
+
+static void hoa_append_dyn_cap(const char *name, const char *mime, bool isVideo,
+                               bool isEncoder, bool isHardware, const AMediaCodecInfo *info)
+{
+    if (!name || !name[0] || !mime || !mime[0]) return;
+    if (g_dyn_cap_count >= HOA_MAX_DYN_CAPS) return;
+
+    HoaDynCodecName *slot_name = &g_dyn_names[g_dyn_cap_count];
+    snprintf(slot_name->name, sizeof(slot_name->name), "%s", name);
+    snprintf(slot_name->mime, sizeof(slot_name->mime), "%s", mime);
+
+    OH_AVCapability *cap = &g_dyn_caps[g_dyn_cap_count];
+    memset(cap, 0, sizeof(*cap));
+    cap->name = slot_name->name;
+    cap->mime = slot_name->mime;
+    cap->isVideo = isVideo;
+    cap->isEncoder = isEncoder;
+    cap->isHardware = isHardware;
+    cap->maxInstances = 1;
+    cap->widthAlign = 2;
+    cap->heightAlign = 2;
+    cap->minFps = 1;
+    cap->maxFps = isVideo ? 120 : 0;
+    cap->minBitrate = 1;
+    cap->maxBitrate = isVideo ? 120000000 : 512000;
+    cap->minChannels = isVideo ? 0 : 1;
+    cap->maxChannels = isVideo ? 0 : 8;
+    if (isVideo) {
+        cap->minWidth = 64; cap->maxWidth = 4096;
+        cap->minHeight = 64; cap->maxHeight = 4096;
+        if (strcasecmp(mime, "video/avc") == 0 || strcasecmp(mime, "video/hevc") == 0) {
+            cap->profiles = (strcasecmp(mime, "video/avc") == 0) ? kAvcProfiles : kHevcProfiles;
+            cap->profileCount = (strcasecmp(mime, "video/avc") == 0) ? 3 : 2;
+        } else {
+            cap->profiles = kDefaultLevels;
+            cap->profileCount = 2;
+        }
+    } else {
+        cap->profiles = kAacProfiles;
+        cap->profileCount = 3;
+    }
+
+    if (info) {
+        if (g_cstore.info_getMaxSupportedInstances) {
+            int32_t n = g_cstore.info_getMaxSupportedInstances(info);
+            if (n > 0) cap->maxInstances = n;
+        }
+        if (isVideo && g_cstore.info_getVideoCapabilities) {
+            const ACodecVideoCapabilities *vc = NULL;
+            if (g_cstore.info_getVideoCapabilities(info, &vc) == 0 && vc) {
+                HoaAIntRange r;
+                if (g_cstore.video_getSupportedWidths &&
+                    g_cstore.video_getSupportedWidths(vc, &r) == 0 && r.mUpper > 0) {
+                    cap->minWidth = r.mLower > 0 ? r.mLower : 64;
+                    cap->maxWidth = r.mUpper;
+                }
+                if (g_cstore.video_getSupportedHeights &&
+                    g_cstore.video_getSupportedHeights(vc, &r) == 0 && r.mUpper > 0) {
+                    cap->minHeight = r.mLower > 0 ? r.mLower : 64;
+                    cap->maxHeight = r.mUpper;
+                }
+                if (g_cstore.video_getWidthAlignment) {
+                    int32_t a = g_cstore.video_getWidthAlignment(vc);
+                    if (a > 0) cap->widthAlign = a;
+                }
+                if (g_cstore.video_getHeightAlignment) {
+                    int32_t a = g_cstore.video_getHeightAlignment(vc);
+                    if (a > 0) cap->heightAlign = a;
+                }
+                if (g_cstore.video_getSupportedFrameRates &&
+                    g_cstore.video_getSupportedFrameRates(vc, &r) == 0 && r.mUpper > 0) {
+                    cap->minFps = r.mLower > 0 ? r.mLower : 1;
+                    cap->maxFps = r.mUpper;
+                }
+            }
+        }
+        if (!isVideo && g_cstore.info_getAudioCapabilities) {
+            const ACodecAudioCapabilities *ac = NULL;
+            if (g_cstore.info_getAudioCapabilities(info, &ac) == 0 && ac) {
+                if (g_cstore.audio_getMinInputChannelCount) {
+                    int32_t n = g_cstore.audio_getMinInputChannelCount(ac);
+                    if (n > 0) cap->minChannels = n;
+                }
+                if (g_cstore.audio_getMaxInputChannelCount) {
+                    int32_t n = g_cstore.audio_getMaxInputChannelCount(ac);
+                    if (n > 0) cap->maxChannels = n;
+                }
+            }
+        }
+    }
+    g_dyn_cap_count++;
+}
+
+static void hoa_enumerate_device_codecs(void)
+{
+    if (!g_cstore.loaded) return;
+
+    static const char *kVideoMimes[] = {
+        "video/avc", "video/hevc", "video/x-vnd.on2.vp9", "video/x-vnd.on2.vp8",
+        "video/av01", "video/mp4v-es", "video/mpeg2", "video/h263", "video/vc1",
+    };
+    static const bool kMimeIsVideo[] = {
+        true, true, true, true, true, true, true, true, true,
+    };
+    static const char *kAudioMimes[] = {
+        "audio/mp4a-latm", "audio/mpeg", "audio/flac", "audio/vorbis",
+        "audio/opus", "audio/3gpp", "audio/amr-wb", "audio/raw",
+        "audio/ac3", "audio/eac3", "audio/alac",
+    };
+
+    /* Ask for supported media types once (API 36+), but the per-mime walks below
+     * are enough to discover every codec and are available on all API-36 builds. */
+    for (size_t i = 0; i < sizeof(kVideoMimes) / sizeof(kVideoMimes[0]); i++) {
+        const char *mime = kVideoMimes[i];
+        for (int enc = 0; enc < 2; enc++) {
+            void *fmt = g_cstore.format_new();
+            if (!fmt) continue;
+            g_cstore.format_setString(fmt, "mime", mime);
+            const AMediaCodecInfo *info = NULL;
+            while (true) {
+                int32_t rc = enc
+                    ? (g_cstore.store_findNextEncoderForFormat
+                           ? g_cstore.store_findNextEncoderForFormat(fmt, &info)
+                           : -1)
+                    : g_cstore.store_findNextDecoderForFormat(fmt, &info);
+                if (rc != 0 || info == NULL) break;
+                const char *name = g_cstore.info_getCanonicalName(info);
+                const char *info_mime = g_cstore.info_getMediaType(info);
+                if (!name || !name[0]) continue;
+                bool hw = hoa_codec_info_kind_to_hardware(info) != 0;
+                hoa_append_dyn_cap(name, (info_mime && info_mime[0]) ? info_mime : mime,
+                                   kMimeIsVideo[i], enc == 1, hw, info);
+            }
+            g_cstore.format_delete(fmt);
+        }
+    }
+    for (size_t i = 0; i < sizeof(kAudioMimes) / sizeof(kAudioMimes[0]); i++) {
+        const char *mime = kAudioMimes[i];
+        for (int enc = 0; enc < 2; enc++) {
+            void *fmt = g_cstore.format_new();
+            if (!fmt) continue;
+            g_cstore.format_setString(fmt, "mime", mime);
+            const AMediaCodecInfo *info = NULL;
+            while (true) {
+                int32_t rc = enc
+                    ? (g_cstore.store_findNextEncoderForFormat
+                           ? g_cstore.store_findNextEncoderForFormat(fmt, &info)
+                           : -1)
+                    : g_cstore.store_findNextDecoderForFormat(fmt, &info);
+                if (rc != 0 || info == NULL) break;
+                const char *name = g_cstore.info_getCanonicalName(info);
+                const char *info_mime = g_cstore.info_getMediaType(info);
+                if (!name || !name[0]) continue;
+                bool hw = hoa_codec_info_kind_to_hardware(info) != 0;
+                hoa_append_dyn_cap(name, (info_mime && info_mime[0]) ? info_mime : mime,
+                                   false, enc == 1, hw, info);
+            }
+            g_cstore.format_delete(fmt);
+        }
+    }
+
+    if (g_dyn_cap_count > 0) {
+        char hwList[256] = {0};
+        size_t pos = 0;
+        for (size_t i = 0; i < g_dyn_cap_count && pos + 40 < sizeof(hwList); i++) {
+            if (g_dyn_caps[i].isVideo && !g_dyn_caps[i].isEncoder && g_dyn_caps[i].isHardware) {
+                pos += (size_t)snprintf(hwList + pos, sizeof(hwList) - pos, "%s%s",
+                                        pos ? "," : "", g_dyn_caps[i].name);
+            }
+        }
+        LOGW("enumerated %zu device codecs; hw video decoders: %s",
+             g_dyn_cap_count, pos ? hwList : "(none)");
+    }
+}
+
+static void ensure_dyn_caps(void)
+{
+    pthread_once(&g_cstore_once, init_codec_store);
+    static pthread_once_t enum_once = PTHREAD_ONCE_INIT;
+    pthread_once(&enum_once, hoa_enumerate_device_codecs);
+}
+
 static OH_AVCapability *g_cap_list_cache[4][32];
 static pthread_mutex_t g_cap_mu = PTHREAD_MUTEX_INITIALIZER;
 
 static bool valid_cap(const OH_AVCapability *cap)
 {
-    return cap >= g_caps && cap < (g_caps + kNumCaps);
+    if (cap >= g_caps && cap < (g_caps + kNumStaticCaps)) return true;
+    if (cap >= g_dyn_caps && cap < (g_dyn_caps + g_dyn_cap_count)) return true;
+    return false;
 }
+
+EXPORT bool OH_AVCapability_IsSecure(OH_AVCapability *capability);
 
 EXPORT OH_AVCapability *OH_AVCodec_GetCapability(const char *mime, bool isEncoder)
 {
     if (!mime) return NULL;
-    for (size_t i = 0; i < kNumCaps; i++) {
+    ensure_dyn_caps();
+    /* Prefer a non-secure component: callers that did not ask for DRM must not
+     * get a secure decoder just because it enumerated first. */
+    OH_AVCapability *secure_match = NULL;
+    for (size_t i = 0; i < g_dyn_cap_count; i++) {
+        if (g_dyn_caps[i].isEncoder == isEncoder && strcasecmp(g_dyn_caps[i].mime, mime) == 0) {
+            if (!OH_AVCapability_IsSecure(&g_dyn_caps[i])) return &g_dyn_caps[i];
+            if (!secure_match) secure_match = &g_dyn_caps[i];
+        }
+    }
+    if (secure_match) return secure_match;
+    for (size_t i = 0; i < kNumStaticCaps; i++) {
         if (g_caps[i].isEncoder == isEncoder && strcasecmp(g_caps[i].mime, mime) == 0) {
             return &g_caps[i];
         }
@@ -315,14 +626,26 @@ EXPORT OH_AVCapability *OH_AVCodec_GetCapability(const char *mime, bool isEncode
 EXPORT OH_AVCapability *OH_AVCodec_GetCapabilityByCategory(const char *mime, bool isEncoder, OH_AVCodecCategory category)
 {
     if (!mime) return NULL;
-    bool wantHw = (category == 0);
-    for (size_t i = 0; i < kNumCaps; i++) {
-        if (g_caps[i].isEncoder == isEncoder && strcasecmp(g_caps[i].mime, mime) == 0) {
-            if (category == 0 && g_caps[i].isHardware) return &g_caps[i];
-            if (category == 1) return &g_caps[i];
+    ensure_dyn_caps();
+    /* OH_AVCodecCategory: HARDWARE = 0, SOFTWARE = 1 */
+    bool wantHardware = (category == 0);
+    OH_AVCapability *secure_match = NULL;
+    for (size_t i = 0; i < g_dyn_cap_count; i++) {
+        if (g_dyn_caps[i].isEncoder == isEncoder &&
+            strcasecmp(g_dyn_caps[i].mime, mime) == 0 &&
+            g_dyn_caps[i].isHardware == wantHardware) {
+            if (!OH_AVCapability_IsSecure(&g_dyn_caps[i])) return &g_dyn_caps[i];
+            if (!secure_match) secure_match = &g_dyn_caps[i];
         }
     }
-    (void)wantHw;
+    if (secure_match) return secure_match;
+    /* Device list missing this mime/mode: fall back to the static table. */
+    for (size_t i = 0; i < kNumStaticCaps; i++) {
+        if (g_caps[i].isEncoder == isEncoder && strcasecmp(g_caps[i].mime, mime) == 0) {
+            if (wantHardware && g_caps[i].isHardware) return &g_caps[i];
+            if (!wantHardware) return &g_caps[i];
+        }
+    }
     return NULL;
 }
 
@@ -332,10 +655,16 @@ EXPORT OH_AVCapability **OH_AVCodec_GetCapabilityList(OH_AVCodecType codecType, 
     if (codecType < 0 || codecType > 3 || !count) return NULL;
     bool wantVideo = (codecType == 2 || codecType == 3);
     bool wantEncoder = (codecType == 1 || codecType == 3);
+    ensure_dyn_caps();
 
     pthread_mutex_lock(&g_cap_mu);
     uint32_t n = 0;
-    for (size_t i = 0; i < kNumCaps && n < 32; i++) {
+    for (size_t i = 0; i < g_dyn_cap_count && n < 32; i++) {
+        if (g_dyn_caps[i].isVideo == wantVideo && g_dyn_caps[i].isEncoder == wantEncoder) {
+            g_cap_list_cache[codecType][n++] = &g_dyn_caps[i];
+        }
+    }
+    for (size_t i = 0; i < kNumStaticCaps && n < 32; i++) {
         if (g_caps[i].isVideo == wantVideo && g_caps[i].isEncoder == wantEncoder) {
             g_cap_list_cache[codecType][n++] = &g_caps[i];
         }
@@ -353,8 +682,9 @@ EXPORT bool OH_AVCapability_IsHardware(OH_AVCapability *capability)
 
 EXPORT bool OH_AVCapability_IsSecure(OH_AVCapability *capability)
 {
-    (void)capability;
-    return false;
+    if (!valid_cap(capability)) return false;
+    /* Android secure decoders are named "<base>.secure". */
+    return capability->name && strstr(capability->name, ".secure") != NULL;
 }
 
 EXPORT const char *OH_AVCapability_GetName(OH_AVCapability *capability)
