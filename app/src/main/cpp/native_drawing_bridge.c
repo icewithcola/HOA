@@ -4248,6 +4248,9 @@ static float glyph_advance(const OH_Drawing_Font *f, uint16_t glyph)
 {
     float sz = (f && f->textSize > 0.0f) ? f->textSize : 12.0f;
     float sx = (f && f->scaleX > 0.0f) ? f->scaleX : 1.0f;
+    /* Invisible format characters (ZWSP U+200B, ZWJ, BOM, VS16...) carry no
+     * advance; without this they got the 0.6em proportional width. */
+    if (hoa_text_is_zero_width(glyph)) return 0.0f;
     float factor = (glyph >= 0x2E80u) ? 1.0f : (glyph == ' ' ? 0.35f : 0.6f);
     return sz * sx * factor;
 }

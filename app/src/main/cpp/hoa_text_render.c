@@ -258,6 +258,42 @@ static bool face_has_char(FT_Face face, uint32_t cp)
     return gi != 0;
 }
 
+/* Unicode default-ignorable / zero-width codepoints.  Editors insert these
+ * (most commonly ZWSP U+200B) to create line-break opportunities inside
+ * hashtags and URLs; no font has a glyph for them and they must advance the
+ * pen by exactly zero, otherwise every following character is shifted right
+ * by a phantom inter-character gap (example "#example" rendered as
+ * "# e x a m p l e"). */
+bool hoa_text_is_zero_width(uint32_t cp)
+{
+    if (cp < 0x034F) return false;
+    /* Combining marks have their own (zero-advance) glyph; leave them alone. */
+    switch (cp) {
+        case 0x034F:  /* COMBINING GRAPHEME JOINER */
+        case 0x061C:  /* ARABIC LETTER MARK */
+        case 0x115F:  /* HANGUL CHOSEONG FILLER */
+        case 0x1160:  /* HANGUL JUNGSEONG FILLER */
+        case 0x17B4:  /* KHMER VOWEL INHERENT AQ */
+        case 0x17B5:  /* KHMER VOWEL INHERENT AA */
+        case 0x3164:  /* HANGUL FILLER */
+        case 0xFFA0:  /* HALFWIDTH HANGUL FILLER */
+            return true;
+        default:
+            break;
+    }
+    if (cp >= 0x180B && cp <= 0x180E) return true;  /* MONGOLIAN free variation selectors + vowel separator */
+    if (cp >= 0x200B && cp <= 0x200F) return true;  /* ZWSP, ZWNJ, ZWJ, LRM, RLM */
+    if (cp >= 0x202A && cp <= 0x202E) return true;  /* bidi embedding / override controls */
+    if (cp >= 0x2060 && cp <= 0x206F) return true;  /* word joiner, invisible operators, bidi isolates */
+    if (cp == 0xFEFF) return true;                  /* BOM / ZWNBSP */
+    if (cp >= 0xFE00 && cp <= 0xFE0F) return true;  /* variation selectors 1-16 */
+    if (cp >= 0xFFF0 && cp <= 0xFFF8) return true;  /* unassigned specials */
+    if (cp >= 0x1BCA0 && cp <= 0x1BCA3) return true; /* shorthand format controls */
+    if (cp >= 0x1D173 && cp <= 0x1D17A) return true; /* musical symbol format controls */
+    if (cp >= 0xE0000 && cp <= 0xE0FFF) return true; /* tags + variation selectors supplement */
+    return false;
+}
+
 static bool face_has_char(FT_Face face, uint32_t cp);
 
 /* Return a lazily-opened face for a registered font path, or NULL. */
@@ -1619,6 +1655,7 @@ bool hoa_text_glyph_mask_family(uint32_t cp, double sizePx, int32_t weight,
 double hoa_text_advance_family(uint32_t cp, double sizePx, int32_t weight,
                                int32_t slant, const char *family)
 {
+    if (hoa_text_is_zero_width(cp)) return 0.0;
     HoaGlyphMask m;
     if (hoa_text_glyph_mask_family(cp, sizePx, weight, slant, family, &m)) {
         return m.advanceX;
@@ -1631,6 +1668,7 @@ double hoa_text_advance(uint32_t cp, double sizePx, int32_t weight, int32_t slan
 {
     (void)weight; (void)slant;
     if (sizePx <= 0.0) return 0.0;
+    if (hoa_text_is_zero_width(cp)) return 0.0;
     pthread_mutex_lock(&g_ft_lock);
     hoa_text_maybe_selftest_locked();
     if (!ensure_ft_locked()) { pthread_mutex_unlock(&g_ft_lock); return 0.0; }

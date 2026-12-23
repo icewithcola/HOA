@@ -40,6 +40,12 @@ typedef struct HoaGlyphMask {
     double advanceX;        /* pen advance in pixels */
 } HoaGlyphMask;
 
+/* True for Unicode default-ignorable / zero-width codepoints (ZWSP U+200B,
+ * ZWNJ/ZWJ, word joiner, bidi controls, BOM, variation selectors...).  Rich
+ * text editors insert ZWSP to allow line breaks (e.g. example hashtags
+ * "#\u200bexample"); they must never contribute a pen advance. */
+bool hoa_text_is_zero_width(uint32_t cp);
+
 /* Register a font supplied by the HAP (OH_Drawing_RegisterFontBuffer). */
 void hoa_text_register_font_buffer(const char *family, const uint8_t *data,
                                    size_t len, int index);
