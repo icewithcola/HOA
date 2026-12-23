@@ -221,6 +221,32 @@ static void reset_faces_locked(void)
     }
 }
 
+/* Default-family face memo: codepoint -> face chosen by select_face_locked.
+ * Without this, every glyph picks its face by walking all HAP-registered
+ * fonts and calling FT_Get_Char_Index on each system face.  The table is
+ * flushed whenever the registry changes (register_* / reset). */
+#define HOA_FACE_MEMO_SIZE 1024
+#define HOA_FACE_MEMO_MASK (HOA_FACE_MEMO_SIZE - 1)
+struct HoaFaceMemo { uint32_t cp; FT_Face face; };
+static struct HoaFaceMemo g_face_memo[HOA_FACE_MEMO_SIZE];
+
+static void face_memo_flush_locked(void)
+{
+    memset(g_face_memo, 0, sizeof(g_face_memo));
+}
+
+static FT_Face face_memo_lookup(uint32_t cp)
+{
+    struct HoaFaceMemo *slot = &g_face_memo[cp & HOA_FACE_MEMO_MASK];
+    return (slot->cp == cp && slot->face) ? slot->face : NULL;
+}
+
+static void face_memo_store(uint32_t cp, FT_Face face)
+{
+    struct HoaFaceMemo *slot = &g_face_memo[cp & HOA_FACE_MEMO_MASK];
+    slot->cp = cp;
+    slot->face = face;
+}
 static bool ensure_ft_locked(void)
 {
     if (g_ft_tried) return g_ft_lib != NULL;
@@ -418,9 +444,8 @@ static bool family_matches(const char *reg_family, const char *want_family)
 /* Return the face to use for `cp`.  Registered HAP font buffers and font
  * files are tried first (preferring a requested family), then the CJK and
  * Latin system faces. */
-static FT_Face select_face_locked(uint32_t cp, const char *family)
+static FT_Face select_face_scan_locked(uint32_t cp, const char *family)
 {
-    ensure_faces_locked();
     /* 1. A HAP-registered family that matches the requested family. */
     if (family && family[0]) {
         for (int i = 0; i < g_font_buf_count; i++) {
@@ -516,6 +541,21 @@ static FT_Face select_face_locked(uint32_t cp, const char *family)
     return NULL;
 }
 
+/* Face selection with a per-codepoint memo for the default (no requested
+ * family) path.  select_face_scan_locked() walks all registered fonts and
+ * calls FT_Get_Char_Index on each system face, which is pure per-glyph cost
+ * once the glyph cache is warm. */
+static FT_Face select_face_locked(uint32_t cp, const char *family)
+{
+    ensure_faces_locked();
+    if (family && family[0]) return select_face_scan_locked(cp, family);
+    FT_Face memo = face_memo_lookup(cp);
+    if (memo) return memo;
+    FT_Face face = select_face_scan_locked(cp, NULL);
+    if (face) face_memo_store(cp, face);
+    return face;
+}
+
 /* ── public registration ───────────────────────────────────────────────── */
 
 void hoa_text_register_font_buffer(const char *family, const uint8_t *data,
@@ -550,6 +590,7 @@ void hoa_text_register_font_buffer(const char *family, const uint8_t *data,
         dst->index = index;
         /* Invalidate cached glyphs that may have come from an older font. */
         glyph_cache_invalidate_all_locked();
+        face_memo_flush_locked();
     }
     pthread_mutex_unlock(&g_ft_lock);
 }
@@ -566,6 +607,7 @@ void hoa_text_register_font_path(const char *family, const char *path)
         dst->family = family ? strdup(family) : NULL;
         dst->path = strdup(path);
         dst->index = 0;
+        face_memo_flush_locked();
     }
     pthread_mutex_unlock(&g_ft_lock);
 }
@@ -575,6 +617,7 @@ void hoa_text_reset(void)
     pthread_mutex_lock(&g_ft_lock);
     reset_faces_locked();
     glyph_cache_invalidate_all_locked();
+    face_memo_flush_locked();
     for (int i = 0; i < g_font_buf_count; i++) {
         free(g_font_bufs[i].family);
         free(g_font_bufs[i].data);
