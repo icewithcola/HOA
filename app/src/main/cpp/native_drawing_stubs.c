@@ -2524,7 +2524,7 @@ EXPORT void OH_Drawing_TypographyPaint(OH_Drawing_Typography* a, OH_Drawing_Canv
     }
 
     /* Ellipsis: when maxLines truncated the text and a typography ellipsis
-     * string was configured (weishi sets "..."), paint the ellipsis at the end
+     * string was configured ("..."), paint the ellipsis at the end
      * of the last visible line.  Without this, truncated titles just lost the
      * tail characters with no visual ellipsis marker. */
     if (t->exceededMaxLines && t->snapEllipsis && t->snapEllipsis[0] && t->lineCount > 0) {

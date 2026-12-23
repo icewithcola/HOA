@@ -42,11 +42,11 @@ python3 scripts/deviceinfo_ctl.py ping
 
 | Field | Consumed by | Effect |
 | :--- | :--- | :--- |
-| `bundleAppId` | `@ohos:bundle.bundleManager` → `signatureInfo.appId` | Signature appId (`weishi qimei36`, `bugly`) |
+| `bundleAppId` | `@ohos:bundle.bundleManager` → `signatureInfo.appId` | Signature appId (e.g. an app analytics/signature id) |
 | `bundleFingerprint` | `@ohos:bundle.bundleManager` → `signatureInfo.fingerprint` / `appInfo.fingerprint` | Signature fingerprint |
 | `bundleAppIdentifier` | `@ohos:bundle.bundleManager` → `BundleInfo.appIdentifier` | App identifier |
 | `oaid` | `@ohos:identifier.oaid` → `getOAID()` | OAID (supersedes `HOA_OAID` env) |
-| `aaid` | qimei AAID | Reserved |
+| `aaid` | anonymous analytics AAID | Reserved |
 | `netHasDefault` | `@ohos:net.connection` → `hasDefaultNetSync()` (0/1) | Network availability |
 | `netType` | `@ohos:net.connection` → `getNetCapabilitiesSync()` bearer (`wifi` \| `4g` \| `5g` \| `ethernet` \| `none`) | Network type |
 | `netMetered` | `@ohos:net.connection` → `isDefaultNetMeteredSync()` (0/1) | Metered flag |

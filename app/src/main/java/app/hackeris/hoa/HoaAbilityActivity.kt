@@ -141,7 +141,7 @@ open class HoaAbilityActivity : StageActivity() {
          * configChanges=orientation|screenSize|smallestScreenSize|density, so
          * Android delivers onConfigurationChanged() instead of recreating the
          * activity.  Blocking landscape requests here broke HAP fullscreen
-         * (video full-screen, weishi "全屏观看") because the OHOS SubWindowManager
+         * (video full-screen) because the OHOS SubWindowManager
          * -> Activity.setRequestedOrientation() path was swallowed. */
         LogWriter.i(TAG, "setRequestedOrientation($requestedOrientation) — current=$currentOrientation target=$targetOrientation, forwarding")
         try {

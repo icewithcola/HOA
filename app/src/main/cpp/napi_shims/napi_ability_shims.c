@@ -82,7 +82,7 @@ static int32_t read_proc_rss_kb(int32_t pid)
 
 /*
  * On OHOS the callback path inside an app process reports its OWN bundle name
- * as `processName` (e.g. com.tencent.weishi.hm).  Under HOA the process is
+ * as `processName` (e.g. com.example.app).  Under HOA the process is
  * actually `app.hackeris.hoa:hapN`, so /proc/self/cmdline cannot be used
  * verbatim: HAP SDKs such as Qimei compare
  *   bundleManager.getBundleInfoForSelfSync().name === processName

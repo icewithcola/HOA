@@ -6,7 +6,7 @@
  * module.json carries no signing material on HOA, so `signatureInfo`
  * comes back with empty appId/fingerprint.  HAPs that read
  * `bundleManager.getBundleInfoForSelfSync(GET_BUNDLE_INFO_WITH_SIGNATURE_INFO)`
- * (Weishi Qimei36, Bugly device fingerprint, ...) therefore see empty
+ * (device fingerprint / analytics SDKs) therefore see empty
  * signature data and refuse to initialize.
  *
  * This shim registers the same module name from its own shared library so

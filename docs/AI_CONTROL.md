@@ -1,6 +1,19 @@
 # AI 操控 HOA 实机指南
 
-在仓库根目录运行命令。主机需要 Python 3 和 adb，设备需要已安装 HOA 并授权 USB 调试。只查看当前页面时，按第 1、3、5 节操作即可，无需重新安装或启动应用。
+在仓库根目录运行命令。主机需要 **Python 3.10+**（推荐 3.12）和 adb，设备需要已安装 HOA 并授权 USB 调试。只查看当前页面时，按第 1、3、5 节操作即可，无需重新安装或启动应用。
+
+> **macOS 注意**：系统自带的 `/usr/bin/python3` 是 3.9，运行 `hap_ctl.py` / `deviceinfo_ctl.py` / `hook_ctl.py` 会在导入时直接报 `TypeError: unsupported operand type(s) for |`（脚本用了 PEP 604 的 `X | None` 注解）。不要写死某个绝对解释器路径，而是在运行时挑一个 >= 3.10 的：
+>
+> ```bash
+> PY=$(for c in python3.13 python3.12 python3.11 python3.10 python3; do
+>        command -v "$c" >/dev/null 2>&1 || continue
+>        "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' >/dev/null 2>&1 || continue
+>        command -v "$c"; break
+>      done)
+> $PY -V   # 需 >= 3.10；为空表示环境里没有，先 uv python install 3.12 或 brew install python@3.12
+> ```
+>
+> 后文所有 `python3 scripts/...` 都可以替换成 `"$PY" scripts/...`。
 
 ## 给 AI 的任务示例
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""stress_wesee.py -- swipe/page-switch stress test for weishi on HOA.
+"""stress_example.py -- swipe/page-switch stress test for a HAP on HOA.
 
-Repeatedly swipes the weishi feed while capturing logcat, then classifies every
+Repeatedly swipes the target HAP's feed while capturing logcat, then classifies every
 death of the :hap0 process:
 
   * CRASH      -- SIGSEGV/SIGABRT/SIGBUS, tombstone, "Fatal signal", or a
@@ -15,7 +15,7 @@ death of the :hap0 process:
 Exit code 0 = process survived the whole stress (or was killed only by an
 external restart), 1 = a real crash was detected.
 
-Usage: python3 scripts/stress_wesee.py [--swipes 40] [--bundle com.tencent.weishi.hm]
+Usage: python3 scripts/stress_example.py [--swipes 40] [--bundle com.example.app]
 """
 import argparse
 import json
@@ -74,9 +74,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--swipes", type=int, default=40)
     ap.add_argument("--settle", type=float, default=0.25)
-    ap.add_argument("--bundle", default="com.tencent.weishi.hm")
+    ap.add_argument("--bundle", default="com.example.app")
     ap.add_argument("--tabs", action="store_true",
-                    help="also tap the top channel tabs (关注/热点/看剧/推荐) between swipes")
+                    help="also tap the top channel tabs between swipes")
     args = ap.parse_args()
 
     env = dict(os.environ)
@@ -90,12 +90,12 @@ def main():
 
     pid0 = pid_of_hap()
     if pid0 is None:
-        print("[!] weishi did not start")
+        print(f"[!] {args.bundle} did not start")
         return 1
     print(f"[*] baseline pid={pid0}")
 
     adb("logcat", "-c")
-    log_path = "/tmp/stress_wesee.log"
+    log_path = "/tmp/stress_example.log"
     with open(log_path, "w") as lf:
         proc = subprocess.Popen(["adb", "logcat", "-v", "time"], stdout=lf, stderr=subprocess.STDOUT)
         time.sleep(0.5)
@@ -134,7 +134,7 @@ def main():
         print("   ", l[:200])
     if kind == "EXTERNAL":
         print("[*] process was killed externally (HOA /launch --restart from another agent or "
-              "package update) -- not a weishi crash; rerun when the restarter is quiet")
+              "package update) -- not a HAP crash; rerun when the restarter is quiet")
         return 0
     return 1
 

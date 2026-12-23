@@ -1,7 +1,7 @@
 /*
  * egl_window_shim.c -- unwrap HOA's OHNativeWindow* before Android EGL sees it.
  *
- * OHOS players (e.g. weishi's libThumbPlayer TPVideoRender) obtain a window
+ * OHOS players (e.g. libThumbPlayer TPVideoRender) obtain a window
  * through OH_NativeWindow_CreateNativeWindowFromSurfaceId() and pass that
  * pointer straight to eglCreateWindowSurface().  On OHOS, EGL's NativeWindowType
  * is OHNativeWindow*; on Android, EGL expects ANativeWindow*.

@@ -6,7 +6,7 @@
  * getDefaultNetSync among the synchronous APIs (ArkUI-X tree is missing
  * getNetCapabilitiesSync / hasDefaultNetSync / getConnectionPropertiesSync /
  * getAllNetsSync / isDefaultNetMeteredSync / getAppNetSync).  HAPs compiled
- * against SDK 5.1 (Weishi, dtreport, TPNS, turingantifraud) call the missing
+ * against SDK 5.1 (analytics / push / telemetry SDKs) call the missing
  * sync APIs from startup paths such as Qimei / beacon init, which throws
  * "undefined is not callable" and aborts Qimei36 generation.
  *

@@ -3812,7 +3812,7 @@ static bool send_all_stream(RcpStream *st, const void *buf, size_t len)
 
 /* ── HTTP transfer decoding (chunked) + gzip body decompression ─────────
  *
- * Real HTTP/1.1 servers (gw.weishi.qq.com) answer with
+ * Real HTTP/1.1 servers (e.g. api.example.com) answer with
  *   Transfer-Encoding: chunked
  * and/or
  *   Content-Encoding: gzip

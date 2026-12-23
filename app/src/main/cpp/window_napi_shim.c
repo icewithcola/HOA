@@ -1,7 +1,7 @@
 /*
- * window_napi_shim.c -- add missing JsWindow methods for weishi fullscreen.
+ * window_napi_shim.c -- add missing JsWindow methods for HAP fullscreen routes.
  *
- * weishi's ArkTS fullscreen route (OhosLandscapePageRoute / OhosWindowRotation)
+ * a HAP's ArkTS fullscreen route (OhosLandscapePageRoute / OhosWindowRotation)
  * calls window.getPreferredOrientation() and window.getEnabledSystemBars() to
  * save the current orientation / system bars before switching to landscape and
  * to restore them on exit.  HOA's libarkui_android.so JsWindow property table
@@ -137,7 +137,7 @@ static void resolve_api(void)
 }
 
 /* Current preferred orientation state, stored in OHOS Orientation enum values
- * (UNSPECIFIED=0, PORTRAIT=1, LANDSCAPE=2, ...).  weishi only uses it to save
+ * (UNSPECIFIED=0, PORTRAIT=1, LANDSCAPE=2, ...).  HAPs typically use it to save
  * the previous value and restore it on exit. */
 static int32_t g_preferred_orientation = 1; /* PORTRAIT */
 
@@ -181,7 +181,7 @@ static napi_value cb_get_enabled_system_bars(napi_env env, napi_callback_info in
 /* ── rotationChange event support ───────────────────────────────────────
  * ArkUI-X's JsWindowRegisterManager does not list "rotationChange", so
  * window.on('rotationChange', cb) throws "Type rotationChange is not
- * supported" and weishi's VideoRotation aborts ("no rotation event: Error").
+ * supported" and a HAP VideoRotation component aborts ("no rotation event: Error").
  * We trap on/off on the JsWindow object, remember the callback, and after
  * setPreferredOrientation() dispatch synthetic WILL_ROTATE(0) + DID_ROTATE(1)
  * events carrying the requested orientation. */
@@ -387,7 +387,7 @@ static napi_value cb_set_preferred_orientation(napi_env env, napi_callback_info 
 
 
 /* ── window module exports: add RotationChangeType / RectType ──────────
- * weishi's VideoRotation reads window.RotationChangeType.WINDOW_WILL_ROTATE
+ * HAP rotation listeners read window.RotationChangeType.WINDOW_WILL_ROTATE
  * (0) / WINDOW_DID_ROTATE (1) and window.RectType (RELATIVE_TO_SCREEN=0,
  * RELATIVE_TO_PARENT_WINDOW=1).  ArkUI-X's JsWindowManagerInit does not
  * export these enums, so the fullscreen route throws

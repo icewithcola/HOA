@@ -9,18 +9,24 @@ Manages the runtime inline-hook control file read by libb.so's `hoa_hook.c`
 dlopen()s that .so, so no APK reinstall is needed — only a HAP restart.
 
 Operates purely over `adb` (plus `run-as app.hackeris.hoa`) — no other modules
-are imported, so it runs under the repo Python 3.12:
+are imported.  Requires Python >= 3.10 (PEP 604 `X | None` annotations); 3.12 is
+recommended.  Note macOS's system /usr/bin/python3 is 3.9 and fails at import
+time, so pick an interpreter at runtime instead of hardcoding a path:
 
-  PY=~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3
+  PY=$(for c in python3.13 python3.12 python3.11 python3.10 python3; do
+         command -v "$c" >/dev/null 2>&1 || continue
+         "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' >/dev/null 2>&1 || continue
+         command -v "$c"; break
+       done)
 
-Usage examples:
+Usage examples (`--bundle` defaults to `com.example.app`):
   $PY scripts/hook_ctl.py get
-  $PY scripts/hook_ctl.py set libumbrella.so kfun:foo\(\)\{\}
+  $PY scripts/hook_ctl.py set libexample.so kfun:foo\(\)\{\}
   $PY scripts/hook_ctl.py set < hooks.txt
   cat hooks.txt | $PY scripts/hook_ctl.py set -
   $PY scripts/hook_ctl.py clear
   $PY scripts/hook_ctl.py logs --since '12-17 16:16:00.000'
-  $PY scripts/hook_ctl.py resolve libumbrella.so homeChannelBarIndicator --bundle com.tencent.weishi.hm
+  $PY scripts/hook_ctl.py resolve libexample.so homeChannelBarIndicator --bundle com.example.app
 """
 
 import argparse
@@ -37,7 +43,7 @@ HOOKS_LOG_TAG = "HOA-HOOK"
 # `adb shell run-as ... sh -c 'cat > ...'` is unreliable on current adb builds
 # (the shell wrapper can truncate stdin).
 HOOKS_HOST_TMP = "/data/local/tmp/hoa_hooks.txt"
-DEFAULT_HAP_BUNDLE = "com.tencent.weishi.hm"
+DEFAULT_HAP_BUNDLE = "com.example.app"
 DEFAULT_NDK_ROOT = os.path.expanduser("~/Library/Android/sdk/ndk/30.0.15729638")
 
 
@@ -265,7 +271,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Only lines since this logcat timestamp (e.g. '12-17 16:16:00.000')")
 
     p_resolve = sub.add_parser("resolve", help="Pull an installed HAP .so and locate kfun: symbols via llvm-nm")
-    p_resolve.add_argument("so", help="Library basename (e.g. libumbrella.so)")
+    p_resolve.add_argument("so", help="Library basename (e.g. libexample.so)")
     p_resolve.add_argument("sym", nargs="?", default=None, help="Symbol substring to match")
     p_resolve.add_argument("--pattern", default=None,
                            help="Override the substring filter (e.g. 'homeChannelBarIndicator')")
