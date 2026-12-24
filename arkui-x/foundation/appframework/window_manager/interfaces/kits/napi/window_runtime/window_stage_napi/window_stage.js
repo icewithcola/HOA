@@ -13,31 +13,6 @@
  * limitations under the License.
  */
 
-function __hoaWrapWindow(win) {
-  if (win == null || typeof win !== 'object') {
-    return win;
-  }
-  return new Proxy(win, {
-    get(target, prop, receiver) {
-      if (prop in target) {
-        const v = Reflect.get(target, prop, receiver);
-        if (typeof v === 'function') {
-          return function() {
-            const r = v.apply(target, arguments);
-            return (r && typeof r.then === 'function') ? r : r;
-          };
-        }
-        return v;
-      }
-      console.error('HOA-WS-DIAG missing Window prop: ' + String(prop));
-      return function() {
-        console.error('HOA-WS-DIAG called missing Window prop: ' + String(prop));
-        return Promise.resolve();
-      };
-    }
-  });
-}
-
 class WindowStage {
     constructor(obj) {
       this.__windowStage__ = obj;
@@ -77,15 +52,11 @@ class WindowStage {
     }
   
     getMainWindow(asyncCallback) {
-      const r = this.__windowStage__.getMainWindow(asyncCallback);
-      if (r && typeof r.then === 'function') {
-        return r.then(w => __hoaWrapWindow(w));
-      }
-      return r;
+      return this.__windowStage__.getMainWindow(asyncCallback);
     }
   
     getMainWindowSync() {
-      return __hoaWrapWindow(this.__windowStage__.getMainWindowSync());
+      return this.__windowStage__.getMainWindowSync();
     }
   
     createSubWindow(windowName, asyncCallback) {
