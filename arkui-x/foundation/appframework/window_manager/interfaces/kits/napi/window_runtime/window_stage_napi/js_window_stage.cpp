@@ -29,7 +29,6 @@ namespace Rosen {
 using namespace AbilityRuntime;
 
 std::unique_ptr<JsWindowRegisterManager> g_listenerManager = std::make_unique<JsWindowRegisterManager>();
-
 JsWindowStage::JsWindowStage(const std::shared_ptr<Rosen::WindowStage>& windowStage) : windowStage_(windowStage) {}
 
 JsWindowStage::~JsWindowStage() {}
@@ -383,6 +382,40 @@ napi_value JsWindowStage::SetWindowRectAutoSave(napi_env env, napi_callback_info
     return result;
 }
 
+napi_value JsWindowStage::SetUIContent(napi_env env, napi_callback_info info)
+{
+    WLOGD("SetUIContent (stub)");
+    /* ArkUI-X stub: the legacy window_stage.js wrapper still forwards
+     * setUIContent/getWindowMode/setShowOnLockScreen/disableWindowDecor to the
+     * native object. Without them a HAP calling any of those throws
+     * "undefined is not callable" and aborts the lifecycle callback. */
+    return CreateUndefined(env);
+}
+
+napi_value JsWindowStage::GetWindowMode(napi_env env, napi_callback_info info)
+{
+    WLOGD("GetWindowMode (stub)");
+    napi_value result = nullptr;
+    auto complete = [](napi_env env, NapiAsyncTask& task, int32_t status) {
+        task.Resolve(env, CreateUndefined(env));
+    };
+    NapiAsyncTask::Schedule("JsWindowStage::GetWindowMode", env,
+        CreateAsyncTaskWithLastParam(env, nullptr, nullptr, std::move(complete), &result));
+    return result;
+}
+
+napi_value JsWindowStage::SetShowOnLockScreen(napi_env env, napi_callback_info info)
+{
+    WLOGD("SetShowOnLockScreen (stub)");
+    return CreateUndefined(env);
+}
+
+napi_value JsWindowStage::DisableWindowDecor(napi_env env, napi_callback_info info)
+{
+    WLOGD("DisableWindowDecor (stub)");
+    return CreateUndefined(env);
+}
+
 napi_value CreateJsWindowStage(napi_env env, std::shared_ptr<Rosen::WindowStage> WindowStage)
 {
     WLOGD("CreateJsWindowStage");
@@ -395,7 +428,11 @@ napi_value CreateJsWindowStage(napi_env env, std::shared_ptr<Rosen::WindowStage>
         DECLARE_NAPI_FUNCTION("getSubWindow", JsWindowStage::GetSubWindow),
         DECLARE_NAPI_FUNCTION("setWindowRectAutoSave", JsWindowStage::SetWindowRectAutoSave),
         DECLARE_NAPI_FUNCTION("on", JsWindowStage::On),
-        DECLARE_NAPI_FUNCTION("off", JsWindowStage::Off)
+        DECLARE_NAPI_FUNCTION("off", JsWindowStage::Off),
+        DECLARE_NAPI_FUNCTION("setUIContent", JsWindowStage::SetUIContent),
+        DECLARE_NAPI_FUNCTION("getWindowMode", JsWindowStage::GetWindowMode),
+        DECLARE_NAPI_FUNCTION("setShowOnLockScreen", JsWindowStage::SetShowOnLockScreen),
+        DECLARE_NAPI_FUNCTION("disableWindowDecor", JsWindowStage::DisableWindowDecor)
     };
     std::unique_ptr<JsWindowStage> jsWindowStage = std::make_unique<JsWindowStage>(WindowStage);
     napi_value object = CreateObject(env, "JsWindowStage", props, sizeof(props) / sizeof(props[0]));

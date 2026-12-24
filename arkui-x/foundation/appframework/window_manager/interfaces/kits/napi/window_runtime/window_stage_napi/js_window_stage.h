@@ -36,6 +36,10 @@ public:
     static napi_value CreateSubWindow(napi_env env, napi_callback_info info);
     static napi_value GetSubWindow(napi_env env, napi_callback_info info);
     static napi_value SetWindowRectAutoSave(napi_env env, napi_callback_info info);
+    static napi_value SetUIContent(napi_env env, napi_callback_info info);
+    static napi_value GetWindowMode(napi_env env, napi_callback_info info);
+    static napi_value SetShowOnLockScreen(napi_env env, napi_callback_info info);
+    static napi_value DisableWindowDecor(napi_env env, napi_callback_info info);
     static void Finalizer(napi_env env, void* data, void* hint);
 
 private:
