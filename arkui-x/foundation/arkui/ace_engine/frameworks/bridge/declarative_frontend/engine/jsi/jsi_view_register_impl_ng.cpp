@@ -581,6 +581,8 @@ void JsBindWorkerViews(BindingTarget globalObj, void* nativeEngine)
     JSEnvironment::JSBind(globalObj);
     JSCustomDialogController::JSBind(globalObj);
     JSViewStackProcessor::JSBind(globalObj);
+    JSViewFullUpdate::JSBind(globalObj);
+    JSViewPartialUpdate::JSBind(globalObj);
 }
 
 } // namespace OHOS::Ace::Framework
