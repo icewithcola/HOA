@@ -1,4 +1,6 @@
-# OpenHarmony API 兼容性分析
+# OpenHarmony API 兼容性分析（历史快照）
+
+> **采样基线**：本文基于 ArkUI-X `weekly_20260518` 与 2026-05-23/06-07 盘点（下文 `@ohos.sensor` 等为后期局部更新）。此后仓库已通过 [`app/CMakeLists.txt`](../app/CMakeLists.txt)（`napi_shims/`、`ohos_compat` 及各类 NDK bridge）补充了大量实现，例如 `bundle.bundleManager`、`net.connection`、`batteryInfo`、`multimodalInput.inputDevice`、`graphics.displaySync`、`multimedia.avsession`/`camera`/`cameraPicker`/`drm`、`resourceschedule.backgroundTaskManager`/`workScheduler`、`fileshare`、`file.fileuri`、`security.asset`、`hidebug`、`identifier.oaid`、`telephony.*`、`app.ability.wantAgent`/`wantConstant`/`appManager`/`sendableContextManager`、`formBindingData`/`formProvider`、`libnative_drawing.so`、`libohaudio.so`、`libohcrypto.so`、`libohsensor.so`、`libohvibrator.z.so`、`libjsvm.so`（见 [`docs/JSVM.md`](../docs/JSVM.md)）等；`@ohos.settings` 也已迁为 Pure-ABC（`arkui-x/plugins/settings/`）。具体覆盖以当前源码为准。
 
 基于 ArkUI-X weekly_20260518 构建的运行时，对照 OpenHarmony SDK API 声明文件，分析已支持和缺失的 API。
 

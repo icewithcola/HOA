@@ -8,7 +8,7 @@ description: >-
   Kotlin/Native `kfun:*` function in a HAP's .so without rebuilding or
   modifying the HAP, when a HAP native crash or bad-value bug (e.g. a negative
   Dp passed into a Kuikly composable) has to be traced to the exact call site,
-  or when working with `scripts/hook_ctl.py`.
+  or when working with `.agents/skills/hoa-native-hook/scripts/hook_ctl.py`.
 ---
 
 # HOA Native Inline Hook
@@ -17,7 +17,9 @@ HOA can patch a HAP `.so` **in memory** right after it is `dlopen()`ed.  The
 engine ([`hoa_hook.c`](../../../app/src/main/cpp/hoa_hook.c)) runs from
 `libb.so` inside the HAP process and is invoked from the existing `patchGot`
 JNI hook ([`elf_patch_jni.c`](../../../app/src/main/cpp/elf_patch_jni.c) calls
-`hoa_hook_apply_for(basename)`).
+`hoa_hook_apply_for(basename)` for each loaded HAP `.so`, and also attempts
+`hoa_hook_apply_for("libarkui_android.so")` once per process so exported NAPI
+entry points like `napi_throw_error` can be hooked too).
 
 What it does per hooked function:
 
@@ -68,13 +70,13 @@ in doubt use the CLI in section 2, which always works):
 adb shell run-as app.hackeris.hoa sh -c 'cat > files/hoa_hooks.txt' < hoa_hooks.txt
 ```
 
-The CLI (`$PY scripts/hook_ctl.py set ...`) is the reliable path: it pushes a
+The CLI (`$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set ...`) is the reliable path: it pushes a
 host temp file to `/data/local/tmp/hoa_hooks.txt` and copies it into place with
 `run-as cp`, because piping content through
 `adb shell run-as app.hackeris.hoa sh -c 'cat > files/hoa_hooks.txt'` may be
 truncated to 0 bytes on newer adb releases.
 
-## 2. CLI: `scripts/hook_ctl.py`
+## 2. CLI: `.agents/skills/hoa-native-hook/scripts/hook_ctl.py`
 
 Pure-stdlib helper driving `adb` (no other repo modules).  It needs **Python
 >= 3.10** (the repo scripts use PEP 604 `X | None` annotations); 3.12 is
@@ -82,8 +84,10 @@ recommended.
 
 macOS's built-in `/usr/bin/python3` is **3.9** (shipped with the Xcode command
 line tools) and dies at import time with
-`TypeError: unsupported operand type(s) for |` on `scripts/hap_ctl.py`,
-`scripts/deviceinfo_ctl.py` and `scripts/hook_ctl.py`.  Do **not** hardcode an
+`TypeError: unsupported operand type(s) for |` on
+`.agents/skills/hoa-hap-control/scripts/hap_ctl.py`,
+`.agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py` and
+`.agents/skills/hoa-native-hook/scripts/hook_ctl.py`.  Do **not** hardcode an
 absolute interpreter path — discover one at runtime instead:
 
 ```bash
@@ -102,25 +106,25 @@ If that loop prints nothing, install a modern interpreter once — e.g.
 
 ```bash
 # Show the current hooks file
-$PY scripts/hook_ctl.py get
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py get
 
 # Replace it with one hook (or several lines as separate args)
-$PY scripts/hook_ctl.py set "libexample.so kfun:com.example.app.compose.home.view#homeChannelBarIndicator\$default(...){}..."
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set "libexample.so kfun:com.example.app.compose.home.view#homeChannelBarIndicator\$default(...){}..."
 
 # Replace it from a local file / heredoc via stdin
-$PY scripts/hook_ctl.py set - < hoa_hooks.txt
-cat hoa_hooks.txt | $PY scripts/hook_ctl.py set -
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set - < hoa_hooks.txt
+cat hoa_hooks.txt | $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set -
 
 # Empty the list
-$PY scripts/hook_ctl.py clear
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py clear
 
 # Dump HOA-HOOK lines from logcat (optionally since a timestamp)
-$PY scripts/hook_ctl.py logs
-$PY scripts/hook_ctl.py logs --since "12-17 16:16:00.000"
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py logs
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py logs --since "12-17 16:16:00.000"
 
 # Pull the installed HAP's .so to a temp file and grep kfun: symbols with llvm-nm
-$PY scripts/hook_ctl.py resolve libexample.so 'homeChannelBarIndicator$default'
-$PY scripts/hook_ctl.py resolve libexample.so --bundle com.example.app --module entry --pattern homeChannelBar
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py resolve libexample.so 'homeChannelBarIndicator$default'
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py resolve libexample.so --bundle com.example.app --module entry --pattern homeChannelBar
 ```
 
 - `set` accepts arguments, `-`, or piped stdin; blank lines and `#` comments are
@@ -147,7 +151,7 @@ adb shell am start-foreground-service \
   -n app.hackeris.hoa/.control.HoaControlService --ei port 8711
 adb forward tcp:8711 tcp:8711
 
-$PY scripts/hap_ctl.py slots          # see running HAP slots (see section 2 for $PY)
+$PY .agents/skills/hoa-hap-control/scripts/hap_ctl.py slots          # see running HAP slots (see section 2 for $PY)
 ```
 
 Always use the discovered `$PY` (>= 3.10) from section 2 instead of letting a
@@ -156,11 +160,11 @@ bare `python3` resolve to macOS's system 3.9.
 ### 3.2 Hook loop
 
 1. **Find the symbol** in the device `.so` (section 5) and write it to the hooks
-   file: `$PY scripts/hook_ctl.py set "<so> <symbol>"`.
+   file: `$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set "<so> <symbol>"`.
 2. **Restart the HAP** so the `.so` is loaded again (the hook is installed during
    `patchGot` at dlopen time):
    ```bash
-   $PY scripts/hap_ctl.py launch <bundleName> --restart
+   $PY .agents/skills/hoa-hap-control/scripts/hap_ctl.py launch <bundleName> --restart
    # or with the console: .agents/skills/hoa-hap-control/SKILL.md
    ```
 3. **Drive the page** so the target function runs (tap, scroll, open the screen).
@@ -169,14 +173,16 @@ bare `python3` resolve to macOS's system 3.9.
    adb logcat -d -v threadtime > /tmp/x.log
    rg "HOA-HOOK" /tmp/x.log
    # or
-   $PY scripts/hook_ctl.py logs --since "12-17 16:16:00.000"
+   $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py logs --since "12-17 16:16:00.000"
    ```
 5. **Change the hook list**, restart the HAP again — no reinstall, no rebuild.
 
 If you changed `libb.so` itself (e.g. a new `hoa_hook.c` feature), fast-validate
-with `scripts/quick_libb.sh` (swaps a locally built `libb.so` +
-`libohos_compat.so` into the installed APK, re-signs and reinstalls) instead of
-a full Gradle build.
+with `scripts/quick_libb.sh` (swaps a locally built `libb.so`, plus
+`libohos_compat.so` / `libnative_drawing.so` / `libnative_window.so` /
+`libnative_media_codecbase.so` / `libohaudio.so` / `libavplayer.so` when
+present in CMake output, into the installed APK, re-signs and reinstalls)
+instead of a full Gradle build.
 
 ### 3.3 Log output
 
@@ -192,6 +198,9 @@ On a matched call:
 HOA-HOOK: HOOK <so> <sym> x0=0x... x1=0x... ... x7=0x...
           | s0=24.0000(0x41c00000) s1=0.0000(0x00000000)
             s2=0.0000(0x00000000) s3=0.0000(0x00000000)
+HOA-HOOK:   x0 obj=0x...: ... | ...
+HOA-HOOK:   x0 str(len=...)=...          # when x0/x1/x2 points to a Kotlin String
+HOA-HOOK:   fp=0x... lr=0x... sp=0x...
 ```
 
 `x0-x7` are the AArch64 argument registers on entry, `s0-s3` the first four
@@ -279,7 +288,7 @@ $NDK/llvm-nm -n /tmp/dev.so | grep ' t kfun:' | head
 $NDK/llvm-nm -n /tmp/dev.so | grep 'kfun:com.example.app.compose.home.view#homeChannelBarIndicator'
 
 # or let the CLI do the pull + search
-$PY scripts/hook_ctl.py resolve libexample.so 'homeChannelBarIndicator$default' --limit 5   # $PY: see section 2
+$PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py resolve libexample.so 'homeChannelBarIndicator$default' --limit 5   # $PY: see section 2
 ```
 
 Copy the **whole** symbol name (`kfun:...#name(<full params>){}<full return>`)
@@ -310,6 +319,6 @@ only the text from `kfun:` onward is the symbol.
   (`Java_app_hackeris_hoa_hap_ElfPatcher_patchGot` → `hoa_hook_apply_for`)
 - Control-file writer / loader: `hoa_hook_apply_for`, `hook_file_path` in
   `hoa_hook.c`
-- CLI tool source: [`scripts/hook_ctl.py`](../../../scripts/hook_ctl.py)
+- CLI tool source: [`hook_ctl.py`](./scripts/hook_ctl.py)
 - HAP launch/slot control: [`.agents/skills/hoa-hap-control/SKILL.md`](../hoa-hap-control/SKILL.md)
 - ArkUI tree + screenshots: [`.agents/skills/hoa-debug-control/SKILL.md`](../hoa-debug-control/SKILL.md)

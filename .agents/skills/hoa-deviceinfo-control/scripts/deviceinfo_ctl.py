@@ -8,16 +8,16 @@ fields across running HAP processes (:hap0-:hap9).
 
 Usage examples:
   adb forward tcp:8711 tcp:8711
-  python3 scripts/deviceinfo_ctl.py ping
-  python3 scripts/deviceinfo_ctl.py status
-  python3 scripts/deviceinfo_ctl.py get brand
-  python3 scripts/deviceinfo_ctl.py set brand HUAWEI
-  python3 scripts/deviceinfo_ctl.py set sdkApiVersion 14
-  python3 scripts/deviceinfo_ctl.py override brand=HUAWEI marketName="HUAWEI Mate 60 Pro" sdkApiVersion=14
-  python3 scripts/deviceinfo_ctl.py override --json '{"brand":"HUAWEI","productModel":"ALN-AL00"}'
-  python3 scripts/deviceinfo_ctl.py reset brand
-  python3 scripts/deviceinfo_ctl.py reset all
-  python3 scripts/deviceinfo_ctl.py fields
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py ping
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py status
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py get brand
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py set brand HUAWEI
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py set sdkApiVersion 14
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py override brand=HUAWEI marketName="HUAWEI Mate 60 Pro" sdkApiVersion=14
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py override --json '{"brand":"HUAWEI","productModel":"ALN-AL00"}'
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py reset brand
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py reset all
+  python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py fields
 """
 
 import argparse

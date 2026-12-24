@@ -1,6 +1,6 @@
 # libarkui_android.so 构建内容分析
 
-> 早期构建快照。依赖树描述引擎内部组成，APK 的实际库和资源由[同步脚本](../scripts/sync_arkui_x.sh)及 [CMake](../app/CMakeLists.txt) 决定。确认外部调用能否解析某个符号时，检查实际产物的动态符号表，参见[符号可见性](symbol-visibility-control.md)。
+> 早期构建快照（当时 `libarkui_android.so` 约 95MB，当前仓库约 80MB）。依赖树描述引擎内部组成，APK 的实际库和资源由[同步脚本](../scripts/sync_arkui_x.sh)及 [CMake](../app/CMakeLists.txt) 决定。确认外部调用能否解析某个符号时，检查实际产物的动态符号表，参见[符号可见性](symbol-visibility-control.md)。
 
 ## 构建入口
 

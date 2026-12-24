@@ -4,15 +4,15 @@
 
 ```bash
 adb forward tcp:8711 tcp:8711
-python3 scripts/debug_ctl.py slots
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py slots
 ```
 
 确认目标槽位的 `agentAvailable` 为 `true`。将下方的 `0` 换成实际槽位号，检查组件树能否解析、截图能否打开。
 
 ```bash
 SLOT=0
-python3 scripts/debug_ctl.py tree --slot "$SLOT"
-python3 scripts/debug_ctl.py screenshot --slot "$SLOT" --out /tmp/shot.png
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --slot "$SLOT"
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py screenshot --slot "$SLOT" --out /tmp/shot.png
 ```
 
 ## 文本渲染

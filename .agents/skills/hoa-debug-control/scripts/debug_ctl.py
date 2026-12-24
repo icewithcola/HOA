@@ -8,13 +8,13 @@ page surface — a HOA-native alternative to `uiautomator dump` / `screencap`.
 
 Usage examples:
   adb forward tcp:8711 tcp:8711
-  python3 scripts/debug_ctl.py ping
-  python3 scripts/debug_ctl.py slots
-  python3 scripts/debug_ctl.py tree
-  python3 scripts/debug_ctl.py tree --slot 0 --depth 12 --attrs
-  python3 scripts/debug_ctl.py tree --out tree.json
-  python3 scripts/debug_ctl.py screenshot --out page.png
-  python3 scripts/debug_ctl.py screenshot --slot 1 --out page1.png
+  python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py ping
+  python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py slots
+  python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree
+  python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --slot 0 --depth 12 --attrs
+  python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --out tree.json
+  python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py screenshot --out page.png
+  python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py screenshot --slot 1 --out page1.png
 """
 
 import argparse

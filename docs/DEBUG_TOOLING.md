@@ -70,26 +70,25 @@ bash scripts/patch_so.sh libnative_drawing.so
 ```
 
 注意：必须用 `zip -u` 更新 `lib/arm64-v8a/<so>` 路径（`zip -j` 会把文件写到
-zip 根目录而不会替换真正的库，这是本次踩过的坑，脚本已修正）。
+zip 根目录而不会替换真正的库；脚本已使用 `zip -u`）。
 
-## 3. Debug Control 修复（Ktor 默认端口 8711）
+## 3. Debug Control 常见坑（Ktor 默认端口 8711）
 
 - `AndroidDebugControlBackend.sendAgentCommand`：AOSP `LocalSocket.connect(endpoint, timeout)`
   是未实现的重载（直接抛 `UnsupportedOperationException`），且 `soTimeout`
   必须在连接成功后设置（否则 `IOException("socket not created")`，AF_UNIX 上
-  `SO_TIMEOUT` 还可能抛 `UnsupportedOperationException`）。已改为单参 `connect(endpoint)`
-  + 连接后 best-effort 设置超时。
-- `HoaDebugAgent.isAgentSocketReady` 同步改为单参 `connect`。
-- `hoa_debug_bridge.cpp`：空 children 时 `appendChildren` 不写 `[]`，但调用方
-  仍插入 `"children":` 导致返回非法 JSON（`"children":}`）。改为先 appendChildren，
-  仅当写入了非空数组时才插入 key。
+  `SO_TIMEOUT` 还可能抛 `UnsupportedOperationException`）。实现使用单参 `connect(endpoint)`
+  并在连接后 best-effort 设置超时。
+- `HoaDebugAgent.isAgentSocketReady` 同样使用单参 `connect`。
+- `hoa_debug_bridge.cpp`：当 `count == 0` 时 `appendChildren` 直接返回、不写入 `[]`，
+  因此仅在写入非空数组时才插入 `"children":` key，避免产出非法 JSON（`"children":}`）。
 
 验证：
 
 ```bash
-python3 scripts/debug_ctl.py slots        # agentAvailable: true
-python3 scripts/debug_ctl.py tree --slot 0  # ok:true, ~300 nodes
-python3 scripts/debug_ctl.py screenshot --slot 0 --out /tmp/shot.png
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py slots        # agentAvailable: true
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --slot 0
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py screenshot --slot 0 --out /tmp/shot.png
 ```
 
 ## 4. 稳定性诊断

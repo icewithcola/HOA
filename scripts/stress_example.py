@@ -84,7 +84,8 @@ def main():
 
     py = sh("bash", "-lc", "command -v python3.12 || command -v python3").stdout.strip().splitlines()[0]
     print(f"[*] launching {args.bundle} via hap_ctl")
-    subprocess.run([py, os.path.join(HERE, "hap_ctl.py"), "launch", args.bundle, "--restart"],
+    hap_ctl = os.path.join(REPO, ".agents", "skills", "hoa-hap-control", "scripts", "hap_ctl.py")
+    subprocess.run([py, hap_ctl, "launch", args.bundle, "--restart"],
                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
     time.sleep(12)
 

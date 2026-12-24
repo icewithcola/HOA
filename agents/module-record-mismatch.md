@@ -1,5 +1,7 @@
 # OHOS HAP 与 ArkUI-X: 模块记录名不匹配问题
 
+> 早期根因分析（文末 `Plan A` 为被否决的免改源码方案）；当前已落地补丁见 [`docs/ARKUI-X_PATCHES.md`](../docs/ARKUI-X_PATCHES.md)。
+
 ## 核心问题
 
 OHOS HAP 和 ArkUI-X 的 ABC 文件内部使用**不同的 record 命名格式**，这是导致无法直接复用执行路径的根本原因。

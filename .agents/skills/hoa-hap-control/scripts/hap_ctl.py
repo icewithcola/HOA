@@ -8,18 +8,18 @@ inspect installed HAPs and process slots, stop running HAPs, or uninstall them.
 
 Usage examples:
   adb forward tcp:8711 tcp:8711
-  python3 scripts/hap_ctl.py ping
-  python3 scripts/hap_ctl.py deploy ./entry-default-signed.hap
-  python3 scripts/hap_ctl.py install ./entry-default-signed.hap --launch
-  python3 scripts/hap_ctl.py install-path /data/local/tmp/app.hap --launch
-  python3 scripts/hap_ctl.py list
-  python3 scripts/hap_ctl.py info com.example.app
-  python3 scripts/hap_ctl.py slots
-  python3 scripts/hap_ctl.py launch com.example.app --restart
-  python3 scripts/hap_ctl.py stop com.example.app
-  python3 scripts/hap_ctl.py stop --slot 0
-  python3 scripts/hap_ctl.py stop --all
-  python3 scripts/hap_ctl.py uninstall com.example.app
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py ping
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py deploy ./entry-default-signed.hap
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py install ./entry-default-signed.hap --launch
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py install-path /data/local/tmp/app.hap --launch
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py list
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py info com.example.app
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py slots
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py launch com.example.app --restart
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py stop com.example.app
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py stop --slot 0
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py stop --all
+  python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py uninstall com.example.app
 """
 
 import argparse

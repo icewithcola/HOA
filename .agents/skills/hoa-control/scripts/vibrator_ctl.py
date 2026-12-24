@@ -5,14 +5,14 @@ HOA Vibrator Control CLI.
 Connects to HOA's control server (default 127.0.0.1:8711) to inspect recorded
 HAP vibration events and toggle the vibrator passthrough switch. Sensor and
 HiLog private-visibility controls live in their own scripts
-(scripts/sensor_ctl.py, scripts/log_ctl.py) — same port, same protocol.
+(.agents/skills/hoa-control/scripts/sensor_ctl.py, .agents/skills/hoa-control/scripts/log_ctl.py) — same port, same protocol.
 
 Usage examples:
   adb forward tcp:8711 tcp:8711
-  python3 scripts/vibrator_ctl.py status
-  python3 scripts/vibrator_ctl.py events --since-seq 0
-  python3 scripts/vibrator_ctl.py clear
-  python3 scripts/vibrator_ctl.py setting off
+  python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py status
+  python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py events --since-seq 0
+  python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py clear
+  python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py setting off
 """
 
 import argparse

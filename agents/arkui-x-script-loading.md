@@ -5,7 +5,7 @@
 ## 概述
 
 ArkUI-X 是 OpenHarmony 的跨平台移植版本，其 Android APK 包含完整的 NAPI/EcmaVM 运行时，
-打包为单个巨型共享库 `libarkui_android.so`（~95MB arm64-v8a）。
+打包为单个巨型共享库 `libarkui_android.so`（早期调研约 95MB，当前仓库 arm64-v8a 约 80MB）。
 
 源码位置: ArkUI-X 源码
 

@@ -9,7 +9,7 @@
 ### 镜像与 Dockerfile
 
 - **Docker 镜像**: `hoa-builder:ubuntu22`（基于 `ubuntu:22.04`，Dockerfile 位于[仓库根目录](../Dockerfile)）
-- **内置工具**: `openjdk-17-jdk`、`ninja-build`、`python3`、`build-essential`、`ccache`、`git`、`git-lfs`、`rsync` 等
+- **内置工具**: `openjdk-17-jdk-headless`、`cmake`、`ninja-build`、`python3`、`build-essential`、`ccache`、`git`、`git-lfs`、`rsync` 等
 
 ### 宿主机目录挂载
 

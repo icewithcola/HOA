@@ -24,7 +24,7 @@ Stopping or rebinding the service affects every client. Use HTTP REST on a trust
 adb forward tcp:8711 tcp:8711
 
 # Verify connectivity
-python3 scripts/deviceinfo_ctl.py ping
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py ping
 ```
 
 > **Note**: If the device and host are on the same network, target the device IP directly with `--host <device-ip>` instead of `adb forward`.
@@ -46,7 +46,7 @@ python3 scripts/deviceinfo_ctl.py ping
 | `bundleFingerprint` | `@ohos:bundle.bundleManager` → `signatureInfo.fingerprint` / `appInfo.fingerprint` | Signature fingerprint |
 | `bundleAppIdentifier` | `@ohos:bundle.bundleManager` → `BundleInfo.appIdentifier` | App identifier |
 | `oaid` | `@ohos:identifier.oaid` → `getOAID()` | OAID (supersedes `HOA_OAID` env) |
-| `aaid` | anonymous analytics AAID | Reserved |
+| `aaid` | `@hms:core.AAID` → `getAAID()` | AAID (overrides synthetic default) |
 | `netHasDefault` | `@ohos:net.connection` → `hasDefaultNetSync()` (0/1) | Network availability |
 | `netType` | `@ohos:net.connection` → `getNetCapabilitiesSync()` bearer (`wifi` \| `4g` \| `5g` \| `ethernet` \| `none`) | Network type |
 | `netMetered` | `@ohos:net.connection` → `isDefaultNetMeteredSync()` (0/1) | Metered flag |
@@ -64,37 +64,40 @@ Unset extension fields fall back to the live OS state (module.json, `/proc/net/r
 
 ## 3. Controlling DeviceInfo Overrides
 
-### Option A: Python CLI (`scripts/deviceinfo_ctl.py`)
+### Option A: Python CLI (`.agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py`)
+
+Requires Python >= 3.10 (uses PEP 604 `X | None` annotations; on macOS avoid system `/usr/bin/python3` 3.9).
 
 ```bash
-# Check connectivity and inspect all fields
-python3 scripts/deviceinfo_ctl.py ping
-python3 scripts/deviceinfo_ctl.py status
-python3 scripts/deviceinfo_ctl.py get brand
+# Check connectivity, inspect all fields, or list canonical field names
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py ping
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py status
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py fields
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py get brand
 
 # Override a single field (string or integer)
-python3 scripts/deviceinfo_ctl.py set brand HUAWEI
-python3 scripts/deviceinfo_ctl.py set sdkApiVersion 14
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py set brand HUAWEI
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py set sdkApiVersion 14
 
 # Clear a single field override by passing 'null' or using reset
-python3 scripts/deviceinfo_ctl.py set brand null
-python3 scripts/deviceinfo_ctl.py reset brand
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py set brand null
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py reset brand
 
 # Override multiple fields at once (KEY=VALUE pairs or JSON)
-python3 scripts/deviceinfo_ctl.py override \
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py override \
   brand=HUAWEI \
   marketName="HUAWEI Mate 60 Pro" \
   productModel=ALN-AL00 \
   sdkApiVersion=14
 
-python3 scripts/deviceinfo_ctl.py override --json '{"deviceType":"tablet","sdkApiVersion":14}'
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py override --json '{"deviceType":"tablet","sdkApiVersion":14}'
 
 # Apply a built-in device profile preset (huawei-phone | tablet | wearable)
-python3 scripts/deviceinfo_ctl.py preset huawei-phone
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py preset huawei-phone
 
 # Reset specific fields or all overrides back to system defaults
-python3 scripts/deviceinfo_ctl.py reset brand productModel
-python3 scripts/deviceinfo_ctl.py reset all
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py reset brand productModel
+python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py reset all
 ```
 
 ### Option B: HTTP REST (`curl`)
@@ -132,9 +135,9 @@ curl -s -X DELETE http://127.0.0.1:8711/deviceinfo/brand
 1. **Verify override**: Every `set`, `override`, or `reset` response returns JSON with `"ok": true`. Confirm `"overridden": true`, the expected `"value"`, and an incremented `"globalSeq"` / `"updateCount"` in `GET /status` or `GET /deviceinfo/<field>`.
 2. **Cleanup after testing**: Reset all overrides so subsequent tests see the default Android-backed device properties:
    ```bash
-   python3 scripts/deviceinfo_ctl.py reset all
+   python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py reset all
    ```
 
 ## Further Reference
 
-- CLI tool source: [deviceinfo_ctl.py](../../../scripts/deviceinfo_ctl.py)
+- CLI tool source: [deviceinfo_ctl.py](./scripts/deviceinfo_ctl.py)

@@ -112,7 +112,7 @@ musl `struct sigaction` 为 40 字节（sa_handler@0），kernel 期望 32 字�
 
 ## 源码修改汇总
 
-**musl 源码**（`third_party/musl/`，3 文件）：
+**musl 源码**（`arkui-x/third_party/musl/`，早期 3 文件改动）：
 
 | 文件 | 修改 |
 |------|------|
@@ -120,7 +120,7 @@ musl `struct sigaction` 为 40 字节（sa_handler@0），kernel 期望 32 字�
 | `src/thread/pthread_create.c` | `start()` / `start_c11()` 开头加 `__musl_bridge_register(self)` |
 | `src/thread/pthread_key_create.c` | 移除 `__builtin_trap()`，改为安全 early return |
 
-**HOA 源码**（`app/src/main/cpp/`，9 文件）：
+**HOA 源码**（`app/src/main/cpp/`，早期核心文件；后续已新增 `abort_bridge.c`、`got_patch.c`、`dns_bridge.c`、`netconn_bridge.c`、`popen_bridge.c`、`sysconf_bridge.c`、`musl_stubs.c` 等）：
 
 | 文件 | 职责 |
 |------|------|
@@ -150,11 +150,11 @@ musl `struct sigaction` 为 40 字节（sa_handler@0），kernel 期望 32 字�
 
 ## 构建
 
-libb.so 使用 NDK 28+ 独立构建（与 APK 的 NDK 21 分离）：
+libb.so 使用 NDK 28+ 独立构建（与 APK CMake 工具链分离：`app/build.gradle.kts` 未硬编码 `ndkVersion`，AGP `8.2.2` 默认使用 NDK `25.1.8937393`，`21.3.6528147` 仅见于早期基线文档）：
 
 ```bash
 cd app/src/main/cpp
-MUSL=$ARKUI_X_SRC/third_party/musl bash build_musl_bridge.sh
+MUSL="$PWD/../../../../arkui-x/third_party/musl" bash build_musl_bridge.sh
 ```
 
 **关键：include path 顺序**。musl 源文件 include `<pthread.h>` 时期望 musl 的类型定义。bridge 文件需要 NDK headers。两类文件用不同的 include flags：

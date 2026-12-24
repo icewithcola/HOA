@@ -1,5 +1,7 @@
 # 符号可见性控制方式
 
+> **早期调研说明**：文中的 `Plan A`（通过 `dlsym` 调用 `libarkui_android.so` 内部函数）与 `libohos_android.so` 为早期方案探索名称。当前实现直接在 `arkui-x/` 中打补丁并编译 `libarkui_android.so`（见 [`docs/ARKUI-X_PATCHES.md`](../docs/ARKUI-X_PATCHES.md)），本文的 version script（`.map`）分析结论仍适用于 `libark_jsruntime.map` 与 `libb.map`。
+
 ## 关键发现
 
 ArkUI-X 使用 **linker version script**（`.map` 文件）控制符号导出，而非 `-fvisibility=hidden`。

@@ -1,4 +1,6 @@
-# sample_in_harmonyos 分析与 HOA 支持建议
+# sample_in_harmonyos 分析与 HOA 支持建议（2026-06-11 快照）
+
+> **快照说明**：本文采样于 2026-06-11。此后列表中的 `displaySync`、`camera`/`cameraPicker`、`formBindingData`/`formProvider`、`updateManager`、`AICaptionComponent`（`ai.aiCaption`）等已有对应 shim/stub 实现，见 [`app/CMakeLists.txt`](../app/CMakeLists.txt) 与 `arkui-x/plugins/hms/hds/`。
 
 华为官方「HarmonyOS代码工坊」开源 App 的 API 覆盖分析。
 

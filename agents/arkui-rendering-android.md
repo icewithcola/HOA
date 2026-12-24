@@ -117,7 +117,7 @@ SurfaceView.surfaceDestroyed (Java)
 
 ### Skia
 
-- Skia 静态链接到 `libarkui_android.so` (~95MB 的一部分)
+- Skia 静态链接到 `libarkui_android.so`（早期调研约 95MB，当前约 80MB）
 - 使用 `SkFontMgr` 管理字体 (app_main.cpp 引用)
 - 字体从 `assets/arkui-x/systemres/fonts/` (9.7MB) 加载
 

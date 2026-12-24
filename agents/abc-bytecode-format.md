@@ -1,6 +1,6 @@
 # ABC 字节码格式与 VM 执行原理
 
-**参考**: 项目内 `ark_bytecode_analysis.md`
+> 早期研究笔记，分析 Panda `.abc` 文件结构与执行条件。
 
 ## 1. 文件格式
 

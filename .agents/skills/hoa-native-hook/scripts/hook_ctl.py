@@ -20,13 +20,13 @@ time, so pick an interpreter at runtime instead of hardcoding a path:
        done)
 
 Usage examples (`--bundle` defaults to `com.example.app`):
-  $PY scripts/hook_ctl.py get
-  $PY scripts/hook_ctl.py set libexample.so kfun:foo\(\)\{\}
-  $PY scripts/hook_ctl.py set < hooks.txt
-  cat hooks.txt | $PY scripts/hook_ctl.py set -
-  $PY scripts/hook_ctl.py clear
-  $PY scripts/hook_ctl.py logs --since '12-17 16:16:00.000'
-  $PY scripts/hook_ctl.py resolve libexample.so homeChannelBarIndicator --bundle com.example.app
+  $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py get
+  $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set libexample.so kfun:foo\(\)\{\}
+  $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set < hooks.txt
+  cat hooks.txt | $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py set -
+  $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py clear
+  $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py logs --since '12-17 16:16:00.000'
+  $PY .agents/skills/hoa-native-hook/scripts/hook_ctl.py resolve libexample.so homeChannelBarIndicator --bundle com.example.app
 """
 
 import argparse

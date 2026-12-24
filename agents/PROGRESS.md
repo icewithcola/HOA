@@ -1,6 +1,6 @@
 # HOA 早期里程碑与排障记录（2026 年 5–6 月）
 
-> 本文记录当时的仓库组织、测试样本与排障结论。当前构建步骤见[构建指南](../docs/BUILD.md)，按专题查阅[技术索引](SUMMARY.md)。
+> 本文为早期归档记录（当时的仓库组织、测试样本与排障结论）。与当前基线的主要差异：`arkui-x/` 已合并为 Monorepo（取代原 13 仓 `hoa.xml` manifest）、`ProcessSlotManager.MAX_SLOTS` 已从 5 扩至 10、APK CMake 使用 `c++_static`（非早期的 `c++_shared`）、`libb.so` 因包含调试符号及更多桥接文件现约 1.3 MB（非早期的 ~195 KB）。当前构建步骤见[构建指南](../docs/BUILD.md)，按专题查阅[技术索引](SUMMARY.md)。
 
 ## 截至 2026-06-13 的状态
 
@@ -480,7 +480,7 @@ import fileio from '@ohos.fileio'
 
 **`FAIL: {}` 诊断经验**：`JSON.stringify(Error)` 返回 `{}` 因为 Error 属性不可枚举。实际错误是 `TypeError: fileio.statSync is not a function`，根因是 default export 为 undefined。
 
-详细文档见 `agents/pure-abc-module-integration.md`。
+详细文档见 [`pure-abc-module-build.md`](pure-abc-module-build.md)。
 
 **仓库改动**：
 
