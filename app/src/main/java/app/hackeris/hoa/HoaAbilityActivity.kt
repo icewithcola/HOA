@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import app.hackeris.hoa.debug.HoaDebugAgent
 import app.hackeris.hoa.hap.ElfPatchCache
+import app.hackeris.hoa.hap.ElfPatcher
 import app.hackeris.hoa.logging.BootProfiler
 import app.hackeris.hoa.logging.LogWriter
 import ohos.stage.ability.adapter.StageActivity
