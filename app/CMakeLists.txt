@@ -563,6 +563,12 @@ add_ohos_compat_stub(native_drm          "native_drm"          "libnative_drm.so
 add_ohos_compat_stub(ohcommonevent       "ohcommonevent"       "libohcommonevent.so"       "ohcommonevent_stub.c")
 add_ohos_compat_stub(image_packer        "image_packer"        "libimage_packer.so"        "image_packer_stub.c")
 add_ohos_compat_stub(native_media_adec   "native_media_adec"   "libnative_media_adec.so"   "native_media_adec_stub.c")
+add_ohos_compat_stub(native_effect        "native_effect"        "libnative_effect.so"        "native_effect_stub.c")
+add_ohos_compat_stub(native_media_avcencinfo "native_media_avcencinfo" "libnative_media_avcencinfo.so" "native_media_avcencinfo_stub.c")
+add_ohos_compat_stub(native_media_avdemuxer  "native_media_avdemuxer"  "libnative_media_avdemuxer.so"  "native_media_avdemuxer_stub.c")
+add_ohos_compat_stub(native_media_avsource   "native_media_avsource"   "libnative_media_avsource.so"   "native_media_avsource_stub.c")
+add_ohos_compat_stub(ohpreferences       "ohpreferences"       "libohpreferences.so"       "ohpreferences_stub.c")
+add_ohos_compat_stub(udmf                "udmf"                "libudmf.so"                "udmf_stub.c")
 
 # @ohos / @hms NAPI shims. Each library registers its module name from a
 # constructor so NativeModuleManager can dlopen it by the conventional
