@@ -1,7 +1,7 @@
 # Native .so 兼容方案 — musl/bionic 源码交叉验证
 
 > **设计文档**: `agents/native-so-compat.md`（方案概述、架构图、构建说明）
-> **当前实现**: `CLAUDE.md` libb.so 章节 + `app/src/main/cpp/` 源码
+> **当前实现**: `AGENTS.md` libb.so 章节 + `app/src/main/cpp/` 源码
 
 对照 bionic 和 OHOS musl 源码，验证方案关键假设。bionic 源码位于本机 `bionic/` 目录，musl 源码位于 `third_party/musl/`。
 
@@ -279,7 +279,7 @@ malloc/free 入口
 - 主线程的 bionic_tp 在 constructor 中捕获（`mrs tpidr_el0`），用于 bootstrap 新 TLS block 分配
 - `real_malloc`/`real_free` 通过 `dlsym(RTLD_NEXT, ...)` 解析，避免 PLT 递归
 
-> **原始分析（已修正）**：早期方案计划"musl 线程的 malloc/free 走 musl 自己的 mallocng，禁止 musl 自建线程"。实际实现完全解决了此问题，musl 线程的 malloc/new/delete 均通过 TLS-swap 正常工作。详见 `CLAUDE.md` 的 malloc_bridge.c 章节。
+> **原始分析（已修正）**：早期方案计划"musl 线程的 malloc/free 走 musl 自己的 mallocng，禁止 musl 自建线程"。实际实现完全解决了此问题，musl 线程的 malloc/new/delete 均通过 TLS-swap 正常工作。详见 `AGENTS.md` 的 malloc_bridge.c 章节。
 
 ### 3.5 musl `__thread` / `_Thread_local` 变量
 
@@ -335,7 +335,7 @@ malloc/free 入口
 
 ### 3.7 信号 ABI 桥接（已实现：signal_bridge.c）
 
-> **当前实现**: `signal_bridge.c` 完整解决了 musl/bionic sigaction ABI 不兼容问题，见 `CLAUDE.md`。
+> **当前实现**: `signal_bridge.c` 完整解决了 musl/bionic sigaction ABI 不兼容问题，见 `AGENTS.md`。
 
 musl 使用信号 33（`SIGCANCEL = SIGRTMIN+1`，内核编号）做线程取消。bionic 的内核信号布局：
 

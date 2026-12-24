@@ -1,6 +1,6 @@
 # HOA 开发任务指南
 
-从下面的场景定位实现和验证步骤。按技术主题查阅[文档索引](SUMMARY.md)，开发约束见 [AGENTS.md](../AGENTS.md)，运行时架构见 [CLAUDE.md](../CLAUDE.md)。
+从下面的场景定位实现和验证步骤。按技术主题查阅[文档索引](SUMMARY.md)，开发约束见 [AGENTS.md](../AGENTS.md)，架构见 [运行时架构](../AGENTS.md#architecture)。
 
 ## 一、源码入口
 
