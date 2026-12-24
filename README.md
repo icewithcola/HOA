@@ -87,9 +87,11 @@ docker build -t hoa-builder:ubuntu22 - < Dockerfile
 ./scripts/release.sh --dry-run
 ```
 
-脚本优先使用 `hoa-build/arkui-x-hoa/out/arkui-x`，其次使用 `arkui-x/out/arkui-x`。找到 `build.ninja` 后执行 Ninja 并同步引擎产物，再编译 `libb.so` 和 APK。签名后的 Debug、Release APK 位于 `build/release/`。
+脚本默认只使用仓库内的 `arkui-x/`。它在 `arkui-x/out/arkui-x` 执行 Ninja 并同步引擎产物，再使用 `arkui-x/third_party/musl` 编译 `libb.so`，最后打包 APK。签名后的 Debug、Release APK 位于 `build/release/`。
 
-如果日志显示「跳过 ArkUI-X 编译」，本次也不会同步引擎产物。首次构建请先完成下面的初始化。仅修改 APK 层且已有引擎和桥接库产物时，可运行 `./scripts/release.sh --dry-run --skip-arkui --skip-libb`。
+缺少 `build.ninja` 时脚本会报错退出，请先完成[首次初始化](#首次初始化)。旧构建机无需移动或删除 `hoa-build/arkui-x-hoa`，但请清除环境变量或 `.env` 中指向旧树的 `ARKUI_OUT_DIR`、`ARKUI_BUILD_DIR` 和 `MUSL_DIR`。如需显式使用外部构建树，参见 [.env.example](.env.example)。
+
+仅修改 APK 层且已有引擎和桥接库产物时，可运行 `./scripts/release.sh --dry-run --skip-arkui --skip-libb`。
 
 ### 首次初始化
 

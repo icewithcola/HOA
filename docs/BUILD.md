@@ -61,7 +61,7 @@ sdk.dir=/path/to/Android/Sdk
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 ```
 
-已有 ArkUI-X Ninja 构建树时，可在配置好 SDK、NDK、JDK、Git、curl、jq 和 Python 3 的宿主机上执行 `BUILD_MODE=local ./scripts/release.sh --dry-run`。缺少 `build.ninja` 时脚本会跳过引擎编译和同步，首次构建请按下文分步执行。
+已有 ArkUI-X Ninja 构建树时，可在配置好 SDK、NDK、JDK、Git、curl、jq 和 Python 3 的宿主机上执行 `BUILD_MODE=local ./scripts/release.sh --dry-run`。缺少 `build.ninja` 时脚本默认报错退出，首次构建请按下文分步执行。
 
 ---
 
