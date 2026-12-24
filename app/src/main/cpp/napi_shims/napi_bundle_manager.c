@@ -100,6 +100,84 @@ static char *hoa_load_module_json(void)
     return buf;
 }
 
+/* Fill BundleInfo.routerMap from the HAP's
+ * resources/base/profile/hm_router_map.json.  Router frameworks read the page
+ * table from BundleInfo.routerMap; an empty array makes every route
+ * unresolvable, so no page content is ever built. */
+static void hoa_fill_router_map(napi_env env, napi_value info)
+{
+    napi_value rm = 0;
+    napi_create_array(env, &rm);
+    napi_set_named_property(env, info, "routerMap", rm);
+
+    char module_json[512] = "";
+    if (!hoa_find_module_json(module_json, sizeof(module_json))) return;
+    /* .../<module>/module.json -> .../<module>/resources/base/profile/hm_router_map.json */
+    char *slash = strrchr(module_json, '/');
+    if (!slash) return;
+    *slash = '\0';
+    char map_path[600];
+    snprintf(map_path, sizeof(map_path),
+             "%s/resources/base/profile/hm_router_map.json", module_json);
+    FILE *fp = fopen(map_path, "rb");
+    if (!fp) return;
+    fseek(fp, 0, SEEK_END);
+    long sz = ftell(fp);
+    if (sz <= 0 || sz > 4 * 1024 * 1024) {
+        fclose(fp);
+        return;
+    }
+    rewind(fp);
+    char *json = (char *)malloc((size_t)sz + 1);
+    if (!json) {
+        fclose(fp);
+        return;
+    }
+    size_t n = fread(json, 1, (size_t)sz, fp);
+    fclose(fp);
+    json[n] = '\0';
+
+    HoaJsonVal *root = hoa_json_parse(json);
+    free(json);
+    if (!root) return;
+    const HoaJsonVal *arr = hoa_json_get(root, "routerMap");
+    size_t count = arr ? hoa_json_len(arr) : 0;
+    for (size_t i = 0; i < count; i++) {
+        const HoaJsonVal *e = hoa_json_at(arr, i);
+        if (!e) continue;
+        napi_value obj = 0;
+        napi_create_object(env, &obj);
+        hoa_napi_set_str(env, obj, "buildFunction",
+                         hoa_json_str(hoa_json_get(e, "buildFunction"), ""));
+        hoa_napi_set_str(env, obj, "name",
+                         hoa_json_str(hoa_json_get(e, "name"), ""));
+        hoa_napi_set_str(env, obj, "moduleName",
+                         hoa_json_str(hoa_json_get(e, "moduleName"), ""));
+        hoa_napi_set_str(env, obj, "bundleName",
+                         hoa_json_str(hoa_json_get(e, "bundleName"), ""));
+        hoa_napi_set_str(env, obj, "pageSourceFile",
+                         hoa_json_str(hoa_json_get(e, "pageSourceFile"), ""));
+        hoa_napi_set_str(env, obj, "ohmurl",
+                         hoa_json_str(hoa_json_get(e, "ohmurl"), ""));
+        const HoaJsonVal *custom = hoa_json_get(e, "customData");
+        if (custom) {
+            napi_value cd = 0;
+            napi_create_object(env, &cd);
+            hoa_napi_set_str(env, cd, "name",
+                             hoa_json_str(hoa_json_get(custom, "name"), ""));
+            hoa_napi_set_str(env, cd, "pageUrl",
+                             hoa_json_str(hoa_json_get(custom, "pageUrl"), ""));
+            hoa_napi_set_str(env, cd, "animator",
+                             hoa_json_str(hoa_json_get(custom, "animator"), ""));
+            hoa_napi_set_str(env, cd, "templatePath",
+                             hoa_json_str(hoa_json_get(custom, "templatePath"), ""));
+            napi_set_named_property(env, obj, "customData", cd);
+        }
+        napi_set_element(env, rm, (uint32_t)i, obj);
+    }
+    hoa_json_free(root);
+}
+
 /* Fill hapModulesInfo / reqPermissionDetails / permissionGrantStates from the
  * current module.json.  HAP SDKs (Qimei, TPNS, Bugly) assume these arrays are
  * populated when the corresponding BundleFlag is requested and index [0]
@@ -284,7 +362,7 @@ static napi_value hoa_make_bundle_info(napi_env env, int32_t flags)
     hoa_napi_set_int(env, info, "firstInstallTime", 0);
     hoa_napi_set_int(env, info, "appIndex", 0);
     hoa_napi_set_str(env, info, "buildVersion", "0");
-    { napi_value rm = 0; napi_create_array(env, &rm); napi_set_named_property(env, info, "routerMap", rm); }
+    hoa_fill_router_map(env, info);
 
     {
         napi_value app = 0;
