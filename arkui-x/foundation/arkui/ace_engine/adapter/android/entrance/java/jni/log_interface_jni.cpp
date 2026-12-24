@@ -111,8 +111,9 @@ void LogInterfaceJni::PassLogMessage(const int32_t level, const std::string& dom
     CHECK_NULL_VOID(env);
     std::shared_lock<std::shared_mutex> lock(g_logInterfaceJniLock);
     CHECK_NULL_VOID(logInterface_.logger);
-    jstring jDomain = NewSafeStringUTF(env, domain);
-    jstring jNewFmt = NewSafeStringUTF(env, newFmt);
+    JNIEnv* rawEnv = env.get();
+    jstring jDomain = NewSafeStringUTF(rawEnv, domain);
+    jstring jNewFmt = NewSafeStringUTF(rawEnv, newFmt);
     if (jDomain == nullptr || jNewFmt == nullptr) {
         if (jDomain != nullptr) {
             env->DeleteLocalRef(jDomain);
