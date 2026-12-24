@@ -399,6 +399,47 @@ static napi_value GetBuildRootHash(napi_env env, napi_callback_info info)
     return napiValue;
 }
 
+static napi_value MakeConstString(napi_env env, const char *value)
+{
+    napi_value out = nullptr;
+    NAPI_CALL(env, napi_create_string_utf8(env, value, NAPI_AUTO_LENGTH, &out));
+    return out;
+}
+
+static napi_value MakeConstNumber(napi_env env, int32_t value)
+{
+    napi_value out = nullptr;
+    NAPI_CALL(env, napi_create_int32(env, value, &out));
+    return out;
+}
+
+/*
+ * The ArkUI-X deviceInfo module only exposes the subset of properties its
+ * JNI bridge can read from the Android side.  The remaining SDK constants
+ * (udid, serial, ODID, distributionOS*, diskSN, deviceColor, performanceClass
+ * and the minor/patch API levels) were missing entirely, so JavaScript code that
+ * reads them got `undefined` and passed it into non-null Kotlin/String
+ * parameters, aborting with a NullPointerException during startup.  Expose
+ * stable synthetic values for them here instead of leaving the keys absent.
+ */
+static void AddExtraDeviceInfoConstants(napi_env env, napi_value exports)
+{
+    /* Filled in as plain data properties so reads are always defined. */
+    napi_set_named_property(env, exports, "udid", MakeConstString(env, "00000000000000000000000000000000"));
+    napi_set_named_property(env, exports, "serial", MakeConstString(env, "HOA0000000000001"));
+    napi_set_named_property(env, exports, "ODID", MakeConstString(env, "00000000000000000000000000000000"));
+    napi_set_named_property(env, exports, "diskSN", MakeConstString(env, "HOA0000000000001"));
+    napi_set_named_property(env, exports, "distributionOSName", MakeConstString(env, "OpenHarmony"));
+    napi_set_named_property(env, exports, "distributionOSVersion", MakeConstString(env, "5.0.0"));
+    napi_set_named_property(env, exports, "distributionOSApiVersion", MakeConstNumber(env, 12));
+    napi_set_named_property(env, exports, "distributionOSApiName", MakeConstString(env, "12"));
+    napi_set_named_property(env, exports, "distributionOSReleaseType", MakeConstString(env, "Release"));
+    napi_set_named_property(env, exports, "performanceClass", MakeConstNumber(env, 1 /* CLASS_LEVEL_MEDIUM */));
+    napi_set_named_property(env, exports, "deviceColor", MakeConstString(env, ""));
+    napi_set_named_property(env, exports, "sdkMinorApiVersion", MakeConstNumber(env, 0));
+    napi_set_named_property(env, exports, "sdkPatchApiVersion", MakeConstNumber(env, 0));
+}
+
 EXTERN_C_START
 /*
  * Module init
@@ -440,6 +481,7 @@ static napi_value Init(napi_env env, napi_value exports)
         {"buildRootHash", nullptr, nullptr, GetBuildRootHash, nullptr, nullptr, napi_default, nullptr},
     };
     NAPI_CALL(env, napi_define_properties(env, exports, sizeof(desc) / sizeof(napi_property_descriptor), desc));
+    AddExtraDeviceInfoConstants(env, exports);
     CreateDeviceTypes(env, exports);
     LOGI("RegisterModule deviceinfo Init.");
     return exports;
