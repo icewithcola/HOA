@@ -131,17 +131,23 @@ void WebStorageJni::OnReceiveGetOriginsValue(JNIEnv* env, jobject jobj, jobject 
     if (jsonObjectGetMethod == NULL) {
         return;
     }
+
+    jclass stringClass = env->FindClass("java/lang/String");
+    if (stringClass == NULL) {
+        return;
+    }
     std::vector<WebStorageStruct> getOriginsVector;
     jint size = env->CallIntMethod(jResult, sizeMethod);
     for (jint i = 0; i < size; i++) {
         jobject element = env->CallObjectMethod(jResult, getMethod, i);
 
-        if (env->IsInstanceOf(element, jsonObjectClass)) {
+        // In JNI, IsInstanceOf(NULL, cls) returns JNI_TRUE, so null-check first.
+        if (element != nullptr && env->IsInstanceOf(element, jsonObjectClass)) {
             WebStorageStruct originParams;
             jstring key = env->NewStringUTF("origin");
             jobject originValue = env->CallObjectMethod(element, jsonObjectGetMethod, key);
             env->DeleteLocalRef(key);
-            if (env->IsInstanceOf(originValue, env->FindClass("java/lang/String"))) {
+            if (originValue != nullptr && env->IsInstanceOf(originValue, stringClass)) {
                 jstring jstr = (jstring) originValue;
                 const char *str = env->GetStringUTFChars(jstr, nullptr);
                 if (str != NULL) {
@@ -153,7 +159,7 @@ void WebStorageJni::OnReceiveGetOriginsValue(JNIEnv* env, jobject jobj, jobject 
             key = env->NewStringUTF("usage");
             jobject usageValue = env->CallObjectMethod(element, jsonObjectGetMethod, key);
             env->DeleteLocalRef(key);
-            if (env->IsInstanceOf(usageValue, env->FindClass("java/lang/String"))) {
+            if (usageValue != nullptr && env->IsInstanceOf(usageValue, stringClass)) {
                 jstring jstr = (jstring) usageValue;
                 const char *str = env->GetStringUTFChars(jstr, nullptr);
                 if (str != NULL) {
@@ -165,7 +171,7 @@ void WebStorageJni::OnReceiveGetOriginsValue(JNIEnv* env, jobject jobj, jobject 
             key = env->NewStringUTF("quota");
             jobject quotaValue = env->CallObjectMethod(element, jsonObjectGetMethod, key);
             env->DeleteLocalRef(key);
-            if (env->IsInstanceOf(quotaValue, env->FindClass("java/lang/String"))) {
+            if (quotaValue != nullptr && env->IsInstanceOf(quotaValue, stringClass)) {
                 jstring jstr = (jstring) quotaValue;
                 const char *str = env->GetStringUTFChars(jstr, nullptr);
                 if (str != NULL) {
@@ -177,6 +183,7 @@ void WebStorageJni::OnReceiveGetOriginsValue(JNIEnv* env, jobject jobj, jobject 
             getOriginsVector.push_back(originParams);
         }
     }
+    env->DeleteLocalRef(stringClass);
     auto nativeId = static_cast<int32_t>(jId);
     WebStorage::OnGetOriginsReceiveValue(getOriginsVector, nativeId);
 }
