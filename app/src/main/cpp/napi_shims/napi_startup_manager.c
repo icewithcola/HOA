@@ -82,11 +82,27 @@ static void try_mmkv_init(napi_env env)
                 LOGW("%s: no callable initialize", kCandidates[i]);
                 continue;
             }
-            napi_value dir = NULL;
-            napi_create_string_utf8(env, "/data/user/0/app.hackeris.hoa/files/mmkv",
-                                    HOA_NAPI_AUTO_LENGTH, &dir);
+            /* The JS wrapper takes a context-like object and derives its
+             * store directory from `filesDir` (a plain string arg would
+             * produce "undefined/mmkv"). */
+            napi_value ctx = NULL;
+            napi_create_object(env, &ctx);
+            napi_value v = NULL;
+            static const char *kFields[][2] = {
+                { "filesDir", "/data/user/0/app.hackeris.hoa/files" },
+                { "cacheDir", "/data/user/0/app.hackeris.hoa/cache" },
+                { "tempDir", "/data/user/0/app.hackeris.hoa/cache" },
+                { "databaseDir", "/data/user/0/app.hackeris.hoa/database" },
+                { "preferencesDir", "/data/user/0/app.hackeris.hoa/preference" },
+                { "bundleCodeDir", "/data/user/0/app.hackeris.hoa/files" },
+            };
+            for (size_t f = 0; f < sizeof(kFields) / sizeof(kFields[0]); f++) {
+                if (napi_create_string_utf8(env, kFields[f][1], HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
+                    napi_set_named_property(env, ctx, kFields[f][0], v);
+                }
+            }
             napi_value res = NULL;
-            napi_status cst = napi_call_function(env, receiver, initialize, 1, &dir, &res);
+            napi_status cst = napi_call_function(env, receiver, initialize, 1, &ctx, &res);
             LOGI("call initialize -> st=%d", (int)cst);
             if (cst == napi_ok) return;
         }
