@@ -427,6 +427,10 @@ if [ "$SKIP_BUILD" != "true" ]; then
         fi
         run_in_builder "$(declare -f preserve_arkui_ccache)
             set -euo pipefail
+            ARKUI_PYTHON_BIN=$(printf '%q' "$ARKUI_ROOT_DIR/prebuilts/python/linux-x86/current/bin")
+            if [ -d \"\$ARKUI_PYTHON_BIN\" ]; then
+                export PATH=\"\$ARKUI_PYTHON_BIN:\$PATH\"
+            fi
             preserve_arkui_ccache $(printf '%q %q' "$ARKUI_ROOT_DIR" "$ARKUI_OUT_DIR")
             $NINJA_CMD" 2>&1 | tee "$ARKUI_BUILD_LOG"
         ARKUI_BUILD="$ARKUI_BUILD_DIR" bash "$SCRIPT_DIR/sync_arkui_x.sh"
@@ -454,7 +458,6 @@ if [ "$SKIP_BUILD" != "true" ]; then
         assembleRelease
         --no-daemon
         --build-cache
-        --console=plain
         "-PhoaVersionCode=$VERSION_CODE"
         "-PhoaVersionName=$VERSION_NAME"
     )

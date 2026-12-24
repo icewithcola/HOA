@@ -33,7 +33,7 @@ sudo dnf install -y \
     java-17-openjdk-devel python3 python3-pip ruby \
     bison gcc gcc-c++ make ccache cmake flex gperf m4 ninja-build \
     ncurses-devel zlib-devel mesa-libGL-devel libX11-devel \
-    libxml2 libxslt glibc-devel libstdc++-devel
+    libxml2 libxslt glibc-devel libstdc++-devel libstdc++-static
 ```
 
 ---
