@@ -288,7 +288,9 @@ static napi_value MakeSendableCtx(napi_env env)
         return undefined;
     }
     napi_value inst = NULL;
-    if (napi_new_instance(env, cons, 0, NULL, &inst) != napi_ok || !inst) {
+    napi_status st = napi_new_instance(env, cons, 0, NULL, &inst);
+    LOGI("MakeSendableCtx new_instance st=%d inst=%p", (int)st, (void*)inst);
+    if (st != napi_ok || !inst) {
         napi_value undefined = NULL;
         napi_get_undefined(env, &undefined);
         return undefined;
@@ -331,6 +333,8 @@ static napi_value SendableContextInit(napi_env env, napi_value exports)
     hoa_napi_set_fn(env, exports, "convertToApplicationContext", ConvertIdentity);
     hoa_napi_set_fn(env, exports, "convertToAbilityStageContext", ConvertIdentity);
     hoa_napi_set_fn(env, exports, "setEventHubMultithreadingEnabled", SendableCtxNoop);
+    napi_set_named_property(env, exports, "sendableContextManager", exports);
+    napi_set_named_property(env, exports, "default", exports);
     return exports;
 }
 

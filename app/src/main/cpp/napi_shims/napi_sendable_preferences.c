@@ -328,8 +328,11 @@ static napi_value SendablePrefInit(napi_env env, napi_value exports)
     hoa_napi_set_fn(env, exports, "deletePreferences", PrefNoop);
     hoa_napi_set_fn(env, exports, "removePreferencesFromCacheSync", PrefNoop);
     hoa_napi_set_fn(env, exports, "removePreferencesFromCache", PrefNoop);
-    /* Consumers may import the module namespace by its own name. */
+    /* Consumers may import the module namespace by its own name or as the
+     * default export; NAPI exports object has no "default" property by
+     * default, so `import x from ...` would yield undefined. */
     napi_set_named_property(env, exports, "sendablePreferences", exports);
+    napi_set_named_property(env, exports, "default", exports);
     return exports;
 }
 
