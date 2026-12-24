@@ -25,6 +25,7 @@
 #include "native_api_internal.h"
 #include "native_engine/impl/ark/ark_native_reference.h"
 #include "native_engine/impl/ark/ark_sendable_native_reference.h"
+#include "native_engine/impl/ark/ark_native_engine.h"
 #include "native_engine/native_create_env.h"
 #include "native_engine/native_utils.h"
 #include "native_engine/worker_manager.h"
@@ -4591,11 +4592,13 @@ NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
     }
     if (NativeCreateEnv::g_createNapiEnvCallback == nullptr) {
         /* No library registered a factory (the ArkUI-X build does not ship the
-         * OHOS worker-manager plugin that normally does).  Fall back to the
-         * engine's own worker-runtime factory so HAP native libraries can
-         * create worker runtimes (bugly, media, storage, ...). */
+         * OHOS worker-manager plugin that normally does).  Create a standalone
+         * VM + engine instead: sharing the host VM (host->CreateRuntime())
+         * registers the new runtime in the host's worker list and deadlocks the
+         * main thread on the host VM mutex. */
         NativeEngine* host = NativeEngine::GetMainThreadEngine();
-        if (host == nullptr || host->GetEcmaVm() == nullptr) {
+        const EcmaVM* hostVm = host != nullptr ? host->GetEcmaVm() : nullptr;
+        if (hostVm == nullptr) {
             HILOG_ERROR("invalid create callback and no host engine");
             return napi_status::napi_invalid_arg;
         }
@@ -4604,17 +4607,38 @@ NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
             HILOG_ERROR("reach max ARKRuntime count limit");
             return napi_status::napi_create_ark_runtime_too_many_envs;
         }
-        NativeEngine* workerEngine = reinterpret_cast<NativeEngine*>(
-            host->CreateRuntime(false));
-        if (workerEngine == nullptr) {
+        panda::RuntimeOption option;
+        option.SetGcType(panda::RuntimeOption::GC_TYPE::GEN_GC);
+        option.SetGcPoolSize(0x1000000);
+        option.SetLogLevel(panda::RuntimeOption::LOG_LEVEL::ERROR);
+        option.SetDebuggerLibraryPath("");
+        option.SetEnableAsmInterpreter(panda::JSNApi::GetEnableAsmInterpreter(hostVm));
+        option.SetStubFile(panda::JSNApi::GetStubFile(hostVm));
+        option.SetIsWorker();
+        EcmaVM* vm = panda::JSNApi::CreateJSVM(option);
+        if (vm == nullptr) {
             WorkerManager::DecrementArkRuntimeCount();
-            HILOG_ERROR("failed to create worker runtime");
+            HILOG_ERROR("failed to create worker vm");
             return napi_status::napi_generic_failure;
         }
+        panda::JSNApi::SetBundleName(vm, panda::JSNApi::GetBundleName(const_cast<EcmaVM*>(hostVm)));
+        panda::JSNApi::SetOhosHapMode(vm, panda::JSNApi::IsOhosHapMode(const_cast<EcmaVM*>(hostVm)));
+        auto* workerEngine = new (std::nothrow) ArkNativeEngine(vm, nullptr);
+        if (workerEngine == nullptr) {
+            panda::JSNApi::DestroyJSVM(vm);
+            WorkerManager::DecrementArkRuntimeCount();
+            HILOG_ERROR("failed to create worker engine");
+            return napi_status::napi_generic_failure;
+        }
+        workerEngine->SetCleanEnv([vm]() {
+            if (vm != nullptr) {
+                panda::JSNApi::DestroyJSVM(vm);
+            }
+        });
         *env = reinterpret_cast<napi_env>(workerEngine);
-        auto vm = workerEngine->GetEcmaVm();
         panda::JSNApi::SetExecuteBufferMode(vm);
         InstallMinimalConsole(*env);
+        HILOG_INFO("created standalone worker runtime %{public}p", (void*)workerEngine);
         return napi_status::napi_ok;
     }
 
