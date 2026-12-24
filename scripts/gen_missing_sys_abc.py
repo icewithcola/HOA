@@ -70,6 +70,20 @@ def dts_to_abc_path(api_dir: str, module_name: str) -> str:
     return ''
 
 
+# Hand-maintained export names for modules whose .d.ts is unavailable in the
+# ArkUI-X SDK (HMS-only modules).  Add names here when the runtime reports
+# "does not provide an export name X".
+MANUAL_EXPORTS = {
+    "@hms:ai.aiCaption": ["WindowManager", "AICaption", "aiCaption"],
+    "@hms:core.account.LoginComponent": ["LoginComponent"],
+    "@hms:core.appgalleryservice.productViewManager": ["ProductViewManager"],
+    "@hms:collaboration.rcp": ["rcp"],
+    "@hms:networkboost.netquality": ["netQuality"],
+    "@ohos:data.sendablePreferences": ["sendablePreferences"],
+    "@ohos:file.PhotoPickerComponent": ["PhotoPickerComponent"],
+}
+
+
 def collect_export_names(dts_path: str) -> list:
     names = set()
     text = open(dts_path, encoding='utf-8', errors='ignore').read()
@@ -151,6 +165,8 @@ def main() -> int:
             dts = dts_to_abc_path(args.api_dir, mod)
             if dts:
                 exports = collect_export_names(dts)
+            if mod in MANUAL_EXPORTS:
+                exports = sorted(set(exports) | set(MANUAL_EXPORTS[mod]))
         source = build_source(exports)
         if not compile_abc(base, source, args.es2abc, args.out):
             failures += 1
