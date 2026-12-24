@@ -237,10 +237,7 @@ class HoaApplication : StageApplication() {
                 // appStartup shim: runs the configured startup tasks and the
                 // MMKV initialize that a HAP startup task would otherwise
                 // perform.
-                "app_appstartup_startupmanager",
-                // The StartupTask base class must be a genuine sendable class;
-                // HAP tasks declare `@Sendable class X extends StartupTask`.
-                "app_appstartup_startuptask"
+                "app_appstartup_startupmanager"
             )
             for (lib in hmsAndArkuiNapiLibs) {
                 loadLibraryTracked(lib)

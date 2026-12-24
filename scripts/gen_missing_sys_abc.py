@@ -62,6 +62,21 @@ function __stub() {{}}
 # Modules whose stub must be a real @Sendable class (ARKTS shared memory type
 # checking rejects Proxy values assigned to sendable class fields).
 SPECIAL_TS_SOURCES = {
+    # HAP startup tasks declare `@Sendable class X extends StartupTask`, so the
+    # base class must be a genuine shared (sendable) class. The @Sendable
+    # decorator is not defined at runtime here; the "use sendable" directive in
+    # the constructor makes es2abc emit a real sendable class.
+    "startuptask": """\
+class StartupTask {
+    constructor() {
+        "use sendable";
+    }
+    init(context: Object): Promise<Object | void> { return Promise.resolve(); }
+    onDependencyCompleted(dependency: string, result: Object): void {}
+}
+
+export default StartupTask;
+""",
     "sendablepreferences": """\
 @Sendable class PrefStub {
     getSync(key: string, defValue: string): string { return defValue; }
@@ -190,7 +205,8 @@ def compile_abc(name: str, source: str, es2abc: str, out_dir: str,
         f.write(source)
     cmd = [es2abc, '--module', '--output', abc_path]
     if is_ts:
-        cmd += ['--extension', 'ts']
+        # "use sendable" directives are only honoured when targeting API >= 11
+        cmd += ['--extension', 'ts', '--target-api-version', '12']
     cmd.append(js_path)
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
