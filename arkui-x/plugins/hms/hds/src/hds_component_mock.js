@@ -1295,8 +1295,23 @@ export function HdsVisualComponentInstance() { }
 // =========================================================================
 // AI Caption stubs (redirected from com.huawei.hmsapp.hiai.hsp/aiCaptionHsp)
 // =========================================================================
+function __hoaPermissiveStub() {
+    const fn = function () { return undefined; };
+    return new Proxy(fn, {
+        get(target, prop) {
+            if (prop === 'then') { return undefined; }
+            if (typeof prop === 'symbol') { return undefined; }
+            return __hoaPermissiveStub();
+        },
+        apply() { return undefined; },
+        construct() { return __hoaPermissiveStub(); }
+    });
+}
+
 export class WindowManager {
-    constructor() { }
+    constructor() {
+        return __hoaPermissiveStub();
+    }
     static getInstance() { return new WindowManager(); }
     setWindowCaptionEnabled() { }
     isWindowCaptionEnabled() { return false; }

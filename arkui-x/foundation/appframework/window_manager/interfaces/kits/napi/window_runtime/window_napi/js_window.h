@@ -60,7 +60,10 @@ public:
     static napi_value SetImmersiveModeEnabledState(napi_env env, napi_callback_info info);
     static napi_value SetWindowDecorVisible(napi_env env, napi_callback_info info);
     static napi_value SetWindowDecorHeight(napi_env env, napi_callback_info info);
-    static napi_value GenericStub(napi_env env, napi_callback_info info);
+    static napi_value PromiseStub(napi_env env, napi_callback_info info);
+    static napi_value BoolStub(napi_env env, napi_callback_info info);
+    static napi_value ObjectStub(napi_env env, napi_callback_info info);
+    static napi_value NoopStub(napi_env env, napi_callback_info info);
 
 private:
     napi_value OnShowWindow(napi_env env, napi_callback_info info);
