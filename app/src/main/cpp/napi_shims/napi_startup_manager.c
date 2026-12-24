@@ -31,10 +31,10 @@ static void try_mmkv_init(napi_env env)
 
     /* HAP module descriptor ("bundleName/moduleName") used by the module
      * resolver to locate the HAP's own panda file. */
+    /* MUST contain a '/': GetModuleNameWithPath() takes the segment after the
+     * first slash, and an empty module name aborts the runtime. */
     static const char *kModuleInfo[] = {
-        "com.tencent.hm.news.phone",
         "com.tencent.hm.news/phone",
-        "phone",
     };
     static const char *kCandidates[] = {
         "@normalized:N&&&@tencent/mmkv/Index&2.2.4",
