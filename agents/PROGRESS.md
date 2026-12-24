@@ -43,7 +43,7 @@ HDC daemon 支持 DevEco Studio 直接识别为 OpenHarmony 设备，并通过�
 | sigaction ABI 桥接 | ✅ | musl→kernel 布局转换 + `-Wl,-Bsymbolic` + 运行时 GOT 补丁，TestRaise/TestSigprocmask 通过 |
 | ELF NEEDED 原地 patch | ✅ | `.dynstr` 中 `libc.so` → `libb.so` 原地字符串替换，HapInstaller 安装时自动执行 |
 | errno 委托 bionic | ✅ | `__errno_location()` 通过 dlsym(RTLD_NEXT) 委托 bionic，解决 musl/bionic errno TLS 不一致 |
-| 一键构建 (build_all.sh) | ✅ | ArkUI-X → libb.so → sync → APK，4 个步骤，支持 --skip-arkui/--skip-musl |
+| 增量构建 (release.sh --dry-run) | ✅ | ArkUI-X → sync → libb.so → APK，支持 --skip-arkui/--skip-libb |
 | NAPI 模块导出 | ✅ | `libentry.so` add(2,3)=5 + 34 项 musl 函数测试全部通过 |
 | hilog 日志系统 | ✅ | `libhilog_ndk.z.so` stub + strip_privacy + 转发 Android logcat |
 | native-example 测试 | ✅ | 49 项：pthread/stdio/dirent/mmap/sem/网络/时间/select/stdlib/mprotect/dup3/loopback/signal/__thread |
@@ -627,13 +627,9 @@ RDB 的 `IsEncrypt()` 检查顺序为 `encryptAlgo != PLAIN_TEXT` → `isEncrypt
 ## 构建与工具链
 
 ```bash
-# 一键构建（推荐）
+# Docker 增量构建（首次初始化见 README）
 cd <hoa-project>
-export ARKUI_X_SRC=<path-to-arkui-x>
-export ARKUI_BUILD=$ARKUI_X_SRC/out/arkui-x/aosp_clang_arm64_release
-export ANDROID_NDK_HOME=<path-to-ndk-28>
-export MUSL=$ARKUI_X_SRC/third_party/musl
-./scripts/build_all.sh
+./scripts/release.sh --dry-run
 
 # 分步构建：ArkUI-X 原生构建
 cd <arkui-x-source>

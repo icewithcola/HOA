@@ -8,8 +8,8 @@
 
 ### 镜像与 Dockerfile
 
-- **Docker 镜像**: `hoa-builder:ubuntu22`（基于 `ubuntu:22.04`，Dockerfile 位于 `hoa-build/Dockerfile`）
-- **内置工具**: `openjdk-17-jdk`、`ninja-build`、`python3`、`build-essential`、`ccache`、`git`、`git-lfs`、`repo` 等
+- **Docker 镜像**: `hoa-builder:ubuntu22`（基于 `ubuntu:22.04`，Dockerfile 位于[仓库根目录](../Dockerfile)）
+- **内置工具**: `openjdk-17-jdk`、`ninja-build`、`python3`、`build-essential`、`ccache`、`git`、`git-lfs`、`rsync` 等
 
 ### 宿主机目录挂载
 
@@ -28,7 +28,7 @@
 | `arkui-x-hoa/` | 已配置并编译完成的 ArkUI-X 构建树（产物在 `out/arkui-x/aosp_clang_arm64_release/`） |
 | `home/` | 容器内 `HOME`（含 `.ccache`、`.npm`、`.gitconfig` 等） |
 
-HOA 仓库根目录 `local.properties` 已配置：
+如使用仓库根目录的 `local.properties`，请配置：
 
 ```properties
 sdk.dir=hoa-build/android-sdk
@@ -55,7 +55,7 @@ docker run --rm \
 如需重建镜像：
 
 ```bash
-docker build -t hoa-builder:ubuntu22 hoa-build
+docker build -t hoa-builder:ubuntu22 - < Dockerfile
 ```
 
 ---
@@ -117,18 +117,17 @@ docker run --rm \
 
 因此 `./gradlew assembleDebug` 和 `./gradlew assembleRelease` 都会自动使用 `app/hoa.jks` 完成签名，无需额外手动签名。
 
-### 构建 Debug APK
+### 日常编译
 
-在仓库根目录直接运行：
+首次初始化见 [README](../README.md#docker-编译)。已有 Ninja 构建树时，以下命令会增量编译并同步 ArkUI-X、构建 libb.so、打包 Debug 和 Release APK，不发布到 GitHub。
 
 ```bash
-./build.sh
+./scripts/release.sh --dry-run
 ```
 
-默认使用现有 Docker 环境增量打包 Debug APK。也可使用 `./build.sh assembleRelease` 构建 Release APK，
-或在已配置本地 JDK/SDK 的环境中使用 `BUILD_MODE=local ./build.sh`。
+### 仅构建 Debug APK
 
-等效的 Docker 命令：
+以下 Gradle 命令复用已有的引擎和 libb.so 产物。
 
 ```bash
 docker run --rm \
