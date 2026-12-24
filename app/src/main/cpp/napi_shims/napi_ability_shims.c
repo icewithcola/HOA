@@ -271,6 +271,7 @@ static napi_value SendableCtxCtor(napi_env env, napi_callback_info info)
 static napi_value SendableCtxNoop(napi_env env, napi_callback_info info)
 {
     (void)info;
+    LOGI("SendableCtxNoop called");
     napi_value undefined = NULL;
     napi_get_undefined(env, &undefined);
     return undefined;
