@@ -14,6 +14,8 @@
  */
 
 #include "native_engine/native_engine.h"
+#include "napi/native_api.h"
+#include "napi/native_node_api.h"
 
 extern const char _binary_application_state_change_callback_js_start[];
 extern const char _binary_application_state_change_callback_js_end[];
@@ -25,16 +27,24 @@ extern const char* _binary_application_state_change_callback_abc_start;
 extern const char* _binary_application_state_change_callback_abc_end;
 #endif
 
-static napi_module _module = {
+extern "C" __attribute__((visibility("default")))
+void NAPI_app_ability_ApplicationStateChangeCallback_GetJSCode(const char** buf, int* bufLen);
+
+extern "C" __attribute__((visibility("default")))
+void NAPI_app_ability_ApplicationStateChangeCallback_GetABCCode(const char** buf, int* buflen);
+
+static napi_module_with_js _module = {
     .nm_version = 0,
     .nm_filename = "app/ability/libapplicationstatechangecallback.so/application_state_change_callback.js",
     .nm_modname = "app.ability.ApplicationStateChangeCallback",
+    .nm_get_js_code = (GetJSCodeCallback)NAPI_app_ability_ApplicationStateChangeCallback_GetJSCode,
+    .nm_get_abc_code = (GetJSCodeCallback)NAPI_app_ability_ApplicationStateChangeCallback_GetABCCode,
 };
 
 extern "C" __attribute__((constructor))
 void NAPI_app_ability_ApplicationStateChangeCallback_AutoRegister()
 {
-    napi_module_register(&_module);
+    napi_module_with_js_register(&_module);
 }
 
 extern "C" __attribute__((visibility("default")))
