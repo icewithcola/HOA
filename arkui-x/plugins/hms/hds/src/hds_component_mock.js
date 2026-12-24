@@ -1308,14 +1308,22 @@ function __hoaPermissiveStub() {
     });
 }
 
-export class WindowManager {
-    constructor() {
-        return __hoaPermissiveStub();
-    }
-    static getInstance() { return new WindowManager(); }
-    setWindowCaptionEnabled() { }
-    isWindowCaptionEnabled() { return false; }
-}
+/* Caption-related window manager surface imported by HAPs by name.
+ * Receivers may call static methods, read static constants, construct new
+ * instances and chain instance methods; every unknown member has to stay
+ * defined and callable, otherwise the ability lifecycle aborts with
+ * "undefined is not callable". */
+const __hoaWmStatic = new Proxy(function () {}, {
+    get(target, prop) {
+        if (prop === 'prototype') { return target.prototype; }
+        if (prop === 'then') { return undefined; }
+        if (typeof prop === 'symbol') { return undefined; }
+        return __hoaWmStatic;
+    },
+    apply() { return __hoaWmStatic; },
+    construct() { return __hoaWmStatic; }
+});
+export const WindowManager = __hoaWmStatic;
 
 export class AICaptionController {
     constructor() {
