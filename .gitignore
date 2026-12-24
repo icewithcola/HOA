@@ -48,3 +48,11 @@ arkui-x/developtools/packing_tool/jar/packing_temp_*
 arkui-x/**/__pycache__/
 arkui-x/**/*.pyc
 hoa-build/
+
+
+# OpenHarmony prebuilts 压缩包缓存
+openharmony_prebuilts/
+
+# Python 字节码（放宽为全仓库生效，替代原本仅针对 arkui-x/ 的两行）
+__pycache__/
+*.py[cod]
