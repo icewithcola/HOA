@@ -5,6 +5,7 @@
 adapter/*
 !adapter/ohos/
 !adapter/preview/
+!adapter/android/
 cmake-build-debug/
 lite/appfwk/
 lite/base/
