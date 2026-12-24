@@ -32,8 +32,11 @@ static int is_callable(napi_env env, napi_value v)
     return t == napi_function;
 }
 
-static napi_value pick_initialize(napi_env env, napi_value ns)
+/* Returns the callable initialize and sets *receiver to the object it must be
+ * called on (static class methods read their state from `this`). */
+static napi_value pick_initialize(napi_env env, napi_value ns, napi_value *receiver)
 {
+    if (receiver) *receiver = ns;
     if (!ns) return NULL;
     napi_value v = NULL;
     if (napi_get_named_property(env, ns, "initialize", &v) == napi_ok && is_callable(env, v)) {
@@ -43,15 +46,8 @@ static napi_value pick_initialize(napi_env env, napi_value ns)
     for (size_t i = 0; i < sizeof(kHolders) / sizeof(kHolders[0]); i++) {
         napi_value holder = NULL;
         if (napi_get_named_property(env, ns, kHolders[i], &holder) != napi_ok || !holder) continue;
-        if (is_callable(env, holder)) {
-            /* holder itself is the class; get its static initialize */
-            if (napi_get_named_property(env, holder, "initialize", &v) == napi_ok &&
-                is_callable(env, v)) {
-                return v;
-            }
-            continue;
-        }
         if (napi_get_named_property(env, holder, "initialize", &v) == napi_ok && is_callable(env, v)) {
+            if (receiver) *receiver = holder;
             return v;
         }
     }
@@ -80,7 +76,8 @@ static void try_mmkv_init(napi_env env)
             LOGI("load %s -> st=%d ns=%p", kCandidates[i], (int)st, (void *)ns);
             if (st != napi_ok || !ns) continue;
 
-            napi_value initialize = pick_initialize(env, ns);
+            napi_value receiver = ns;
+            napi_value initialize = pick_initialize(env, ns, &receiver);
             if (!initialize) {
                 LOGW("%s: no callable initialize", kCandidates[i]);
                 continue;
@@ -89,7 +86,7 @@ static void try_mmkv_init(napi_env env)
             napi_create_string_utf8(env, "/data/user/0/app.hackeris.hoa/files/mmkv",
                                     HOA_NAPI_AUTO_LENGTH, &dir);
             napi_value res = NULL;
-            napi_status cst = napi_call_function(env, ns, initialize, 1, &dir, &res);
+            napi_status cst = napi_call_function(env, receiver, initialize, 1, &dir, &res);
             LOGI("call initialize -> st=%d", (int)cst);
             if (cst == napi_ok) return;
         }
