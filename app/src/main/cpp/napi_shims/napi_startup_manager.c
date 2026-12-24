@@ -24,13 +24,45 @@ extern napi_status napi_load_module_with_info(
 
 static int g_mmkv_tried = 0;
 
+static int is_callable(napi_env env, napi_value v)
+{
+    if (!v) return 0;
+    napi_valuetype t = napi_undefined;
+    if (napi_typeof(env, v, &t) != napi_ok) return 0;
+    return t == napi_function;
+}
+
+static napi_value pick_initialize(napi_env env, napi_value ns)
+{
+    if (!ns) return NULL;
+    napi_value v = NULL;
+    if (napi_get_named_property(env, ns, "initialize", &v) == napi_ok && is_callable(env, v)) {
+        return v;
+    }
+    static const char *kHolders[] = { "MMKV", "default" };
+    for (size_t i = 0; i < sizeof(kHolders) / sizeof(kHolders[0]); i++) {
+        napi_value holder = NULL;
+        if (napi_get_named_property(env, ns, kHolders[i], &holder) != napi_ok || !holder) continue;
+        if (is_callable(env, holder)) {
+            /* holder itself is the class; get its static initialize */
+            if (napi_get_named_property(env, holder, "initialize", &v) == napi_ok &&
+                is_callable(env, v)) {
+                return v;
+            }
+            continue;
+        }
+        if (napi_get_named_property(env, holder, "initialize", &v) == napi_ok && is_callable(env, v)) {
+            return v;
+        }
+    }
+    return NULL;
+}
+
 static void try_mmkv_init(napi_env env)
 {
     if (g_mmkv_tried) return;
     g_mmkv_tried = 1;
 
-    /* HAP module descriptor ("bundleName/moduleName") used by the module
-     * resolver to locate the HAP's own panda file. */
     /* MUST contain a '/': GetModuleNameWithPath() takes the segment after the
      * first slash, and an empty module name aborts the runtime. */
     static const char *kModuleInfo[] = {
@@ -41,34 +73,26 @@ static void try_mmkv_init(napi_env env)
         "@normalized:N&&&@tencent/mmkv/src/main/ets/utils/MMKV&2.2.4",
     };
     for (size_t m = 0; m < sizeof(kModuleInfo) / sizeof(kModuleInfo[0]); m++) {
-    const char *module_info = kModuleInfo[m];
-    for (size_t i = 0; i < sizeof(kCandidates) / sizeof(kCandidates[0]); i++) {
-        napi_value ns = NULL;
-        napi_status st = napi_load_module_with_info(env, kCandidates[i], module_info, &ns);
-        LOGI("load %s -> st=%d ns=%p", kCandidates[i], (int)st, (void *)ns);
-        if (st != napi_ok || !ns) continue;
+        const char *module_info = kModuleInfo[m];
+        for (size_t i = 0; i < sizeof(kCandidates) / sizeof(kCandidates[0]); i++) {
+            napi_value ns = NULL;
+            napi_status st = napi_load_module_with_info(env, kCandidates[i], module_info, &ns);
+            LOGI("load %s -> st=%d ns=%p", kCandidates[i], (int)st, (void *)ns);
+            if (st != napi_ok || !ns) continue;
 
-        napi_value target = ns;
-        napi_value initialize = NULL;
-        if (napi_get_named_property(env, ns, "initialize", &initialize) != napi_ok || !initialize) {
-            napi_value def = NULL;
-            if (napi_get_named_property(env, ns, "default", &def) == napi_ok && def) {
-                target = def;
-                napi_get_named_property(env, def, "initialize", &initialize);
+            napi_value initialize = pick_initialize(env, ns);
+            if (!initialize) {
+                LOGW("%s: no callable initialize", kCandidates[i]);
+                continue;
             }
+            napi_value dir = NULL;
+            napi_create_string_utf8(env, "/data/user/0/app.hackeris.hoa/files/mmkv",
+                                    HOA_NAPI_AUTO_LENGTH, &dir);
+            napi_value res = NULL;
+            napi_status cst = napi_call_function(env, ns, initialize, 1, &dir, &res);
+            LOGI("call initialize -> st=%d", (int)cst);
+            if (cst == napi_ok) return;
         }
-        if (!initialize) {
-            LOGW("%s: no initialize", kCandidates[i]);
-            continue;
-        }
-        napi_value dir = NULL;
-        napi_create_string_utf8(env, "/data/user/0/app.hackeris.hoa/files/mmkv",
-                                HOA_NAPI_AUTO_LENGTH, &dir);
-        napi_value res = NULL;
-        napi_status cst = napi_call_function(env, target, initialize, 1, &dir, &res);
-        LOGI("call initialize -> st=%d", (int)cst);
-        if (cst == napi_ok) return;
-    }
     }
 }
 
