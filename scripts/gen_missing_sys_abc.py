@@ -62,6 +62,18 @@ function __stub() {{}}
 # Modules whose stub must be a real @Sendable class (ARKTS shared memory type
 # checking rejects Proxy values assigned to sendable class fields).
 SPECIAL_TS_SOURCES = {
+    # HAP startup tasks declare `@Sendable class X extends StartupTask`; the
+    # base must therefore be a genuine sendable class (ArkTS rejects deriving
+    # a @Sendable class from a non-sendable value with "Class not derived from
+    # a sendable object").
+    "startuptask": """\
+@Sendable class StartupTask {
+    init(context: Object): Promise<Object | void> { return Promise.resolve(); }
+    onDependencyCompleted(dependency: string, result: Object): void {}
+}
+
+export default StartupTask;
+""",
     "sendablepreferences": """\
 @Sendable class PrefStub {
     getSync(key: string, defValue: string): string { return defValue; }

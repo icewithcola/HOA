@@ -264,6 +264,39 @@ static TaskEntry *find_task(const char *name)
     return NULL;
 }
 
+/* Resolve the task class from a module namespace: prefer `default`, then any
+ * callable own property (HAP modules export either `export default class X`
+ * or a named class). */
+static napi_value pick_task_ctor(napi_env env, napi_value ns)
+{
+    if (!ns) return NULL;
+    napi_value ctor = NULL;
+    if (napi_get_named_property(env, ns, "default", &ctor) == napi_ok && ctor) {
+        if (is_callable(env, ctor)) return ctor;
+        /* `default` may itself be an object wrapping the class. */
+        napi_value inner = NULL;
+        if (napi_get_named_property(env, ctor, "default", &inner) == napi_ok && is_callable(env, inner)) {
+            return inner;
+        }
+    }
+    napi_value names = NULL;
+    if (napi_get_property_names(env, ns, &names) == napi_ok && names) {
+        uint32_t len = 0;
+        napi_get_array_length(env, names, &len);
+        for (uint32_t i = 0; i < len; i++) {
+            napi_value key = NULL;
+            char buf[128] = { 0 };
+            if (napi_get_element(env, names, i, &key) != napi_ok || !key) continue;
+            if (!hoa_napi_get_str(env, key, buf, sizeof(buf), NULL)) continue;
+            if (strcmp(buf, "default") == 0 || strcmp(buf, "__esModule") == 0) continue;
+            napi_value v = NULL;
+            if (napi_get_named_property(env, ns, buf, &v) != napi_ok || !v) continue;
+            if (is_callable(env, v)) return v;
+        }
+    }
+    return NULL;
+}
+
 /* Construct a task instance from its module and call init(context).  Returns
  * the module namespace value (for result propagation) in *out_result. */
 static void run_task(napi_env env, const char *module_info, const char *name,
@@ -279,9 +312,9 @@ static void run_task(napi_env env, const char *module_info, const char *name,
         clear_pending_exception(env, "load startup task");
         return;
     }
-    napi_value ctor = NULL;
-    if (napi_get_named_property(env, ns, "default", &ctor) != napi_ok || !ctor) {
-        LOGW("task %s: module has no default export", name);
+    napi_value ctor = pick_task_ctor(env, ns);
+    if (!ctor) {
+        LOGW("task %s: module exports no task class", name);
         return;
     }
     napi_value inst = NULL;
@@ -319,8 +352,8 @@ static void notify_dependency(napi_env env, const char *module_info, TaskEntry *
         clear_pending_exception(env, "reload startup task");
         return;
     }
-    napi_value ctor = NULL;
-    if (napi_get_named_property(env, ns, "default", &ctor) != napi_ok || !ctor) return;
+    napi_value ctor = pick_task_ctor(env, ns);
+    if (!ctor) return;
     napi_value inst = NULL;
     if (is_callable(env, ctor)) {
         if (napi_new_instance(env, ctor, 0, NULL, &inst) != napi_ok || !inst) {
