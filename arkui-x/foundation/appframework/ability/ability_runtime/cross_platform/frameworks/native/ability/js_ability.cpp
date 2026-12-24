@@ -428,7 +428,7 @@ void JsAbility::OnWindowStageCreated()
                     dump += ",";
                 }
             }
-            HILOG_INFO("WindowStage props(%{public}u): %{public}s", len, dump.c_str());
+            HILOG_ERROR("WindowStage props(%{public}u): %{public}s", len, dump.c_str());
         }
     }
     napi_value argv[] = { stageValue };
