@@ -581,6 +581,9 @@ void JsBindWorkerViews(BindingTarget globalObj, void* nativeEngine)
     JSEnvironment::JSBind(globalObj);
     JSCustomDialogController::JSBind(globalObj);
     JSViewStackProcessor::JSBind(globalObj);
+    /* InheritAndBind<JSViewAbstract> walks the prototype of JSViewAbstract, so
+     * it must be bound before the derived view classes. */
+    JSViewAbstract::JSBind(globalObj);
     JSViewFullUpdate::JSBind(globalObj);
     JSViewPartialUpdate::JSBind(globalObj);
 }
