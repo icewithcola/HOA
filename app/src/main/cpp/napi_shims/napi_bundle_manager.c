@@ -137,9 +137,13 @@ static napi_value hoa_build_router_map(napi_env env)
 
     HoaJsonVal *root = hoa_json_parse(json);
     free(json);
-    if (!root) return rm;
+    if (!root) {
+        LOGI("routerMap: parse failed for %s", map_path);
+        return rm;
+    }
     const HoaJsonVal *arr = hoa_json_get(root, "routerMap");
     size_t count = arr ? hoa_json_len(arr) : 0;
+    LOGI("routerMap: loaded %zu entries from %s", count, map_path);
     for (size_t i = 0; i < count; i++) {
         const HoaJsonVal *e = hoa_json_at(arr, i);
         if (!e) continue;
@@ -226,6 +230,7 @@ static void hoa_fill_module_arrays(napi_env env, napi_value info, const char *js
             }
         }
     }
+    LOGI("hapModulesInfo[0].name = %s (bundle=%s)", name, bundle ? bundle : "?");
     hoa_napi_set_str(env, mod, "name", name);
     hoa_napi_set_str(env, mod, "moduleName", name);
     hoa_napi_set_str(env, mod, "bundleName", bundle);
