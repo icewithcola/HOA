@@ -1716,6 +1716,11 @@ void JsiDeclarativeEngine::RegisterInitWorkerFunc()
             return;
         }
         EvaluateAbcFile(arkRuntime, NG::GetSystemPath("jsEnumStyle.abc"));
+        /* Worker runtimes load HAP modules that reference ArkUI state-management
+         * globals (@Trace, AppStorageV2, InteropConfigureStateMgmt, ...).  Those
+         * are installed by PreloadStateManagement on the main runtime; without
+         * them module evaluation on a worker aborts with ReferenceError. */
+        PreloadStateManagement(arkRuntime);
     };
     nativeEngine_->SetInitWorkerFunc(initWorkerFunc);
 }
