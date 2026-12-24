@@ -407,6 +407,30 @@ void JsAbility::OnWindowStageCreated()
             napi_set_named_property(env, contextObj, "windowStage", stageValue);
         }
     }
+    /* TEMP DIAGNOSTIC: dump the windowStage property names visible to JS so a
+     * missing method can be identified from the device log. */
+    {
+        HandleScope handleScope(jsRuntime_);
+        auto env = jsRuntime_.GetNapiEnv();
+        napi_value names = nullptr;
+        if (napi_get_property_names(env, stageValue, &names) == napi_ok && names != nullptr) {
+            uint32_t len = 0;
+            napi_get_array_length(env, names, &len);
+            std::string dump;
+            for (uint32_t i = 0; i < len; i++) {
+                napi_value nameVal = nullptr;
+                napi_get_element(env, names, i, &nameVal);
+                char buf[128] = {0};
+                size_t copied = 0;
+                if (napi_get_value_string_utf8(env, nameVal, buf, sizeof(buf) - 1, &copied) == napi_ok &&
+                    copied > 0) {
+                    dump.append(buf, copied);
+                    dump += ",";
+                }
+            }
+            HILOG_INFO("WindowStage props(%{public}u): %{public}s", len, dump.c_str());
+        }
+    }
     napi_value argv[] = { stageValue };
     CallObjectMethod("onWindowStageCreate", argv, ArraySize(argv));
 
