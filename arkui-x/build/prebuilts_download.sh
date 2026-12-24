@@ -123,6 +123,8 @@ fi
 
 if [ ! -z "$TOOL_REPO" ];then
     tool_repo="--tool-repo $TOOL_REPO"
+elif [ "$BUILD_ARKUIX" = "YES" ]; then
+    tool_repo="--tool-repo https://mirrors.huaweicloud.com"
 else
     tool_repo=''
 fi
