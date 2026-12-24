@@ -16,6 +16,23 @@
 class WindowStage {
     constructor(obj) {
       this.__windowStage__ = obj;
+      const self = this;
+      return new Proxy(this, {
+        get(target, prop, receiver) {
+          if (prop in target) {
+            return Reflect.get(target, prop, receiver);
+          }
+          console.error('HOA-WS-DIAG missing WindowStage prop: ' + String(prop));
+          const native = target.__windowStage__;
+          if (native && prop in native) {
+            return native[prop].bind(native);
+          }
+          return function() {
+            console.error('HOA-WS-DIAG called missing WindowStage prop: ' + String(prop));
+            return Promise.resolve();
+          };
+        }
+      });
     }
   
     setUIContent(context, url, storage) {
