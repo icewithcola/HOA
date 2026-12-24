@@ -1,6 +1,6 @@
 # HAP Native .so 兼容方案 — 设计文档
 
-> **当前实现**: 见 `app/src/main/cpp/` 下的 `libb.so` 源码及 `CLAUDE.md` 的 libb.so 章节。
+> **当前实现**: 见 `app/src/main/cpp/` 下的 `libb.so` 源码及 `AGENTS.md` 的 libb.so 章节。
 > **交叉验证**: `agents/native-so-compat-analysis.md`（bionic/musl 源码对照，发现并修正了 3 个设计缺陷）
 > **项目进展**: `agents/PROGRESS.md`
 
@@ -44,7 +44,7 @@ HAP .so 编译时按 musl 头文件 bake 了类型大小：
 
 ## 实际架构（libb.so）
 
-> 以下为实际实现的简化描述，详细代码见 `CLAUDE.md` 和 `app/src/main/cpp/`。
+> 以下为实际实现的简化描述，详细代码见 `AGENTS.md` 和 `app/src/main/cpp/`。
 
 ```
 Android App 进程
@@ -188,5 +188,5 @@ CFLAGS_bridge = -isystem $(NDK_SYSROOT)/usr/include
 | 文件 | 说明 |
 |------|------|
 | `agents/native-so-compat-analysis.md` | bionic/musl 源码交叉验证，struct pthread 字段偏移出处 |
-| `CLAUDE.md` | libb.so 当前实现架构、malloc_bridge TLS-swap 详解 |
+| `AGENTS.md` | libb.so 当前实现架构、malloc_bridge TLS-swap 详解 |
 | `agents/PROGRESS.md` | 项目进展，已验证能力列表 |
