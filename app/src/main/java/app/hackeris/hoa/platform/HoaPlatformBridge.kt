@@ -30,6 +30,7 @@ object HoaPlatformBridge {
         HoaFaultLogger.init(ctx)
         HoaFormProvider.init(ctx)
         HoaUiMaterialProbe.init(ctx)
+        HoaMainThread.install()
         try {
             nativeInit()
             nativeReady = true

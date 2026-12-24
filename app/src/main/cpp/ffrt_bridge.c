@@ -18,6 +18,7 @@
 #include <unistd.h>
 
 #define LOG_TAG "HOA-FFRT"
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
 
 void ffrt_main_queue_run_ptr(void *ptr);
@@ -71,6 +72,28 @@ static JNIEnv *ffrt_jni_env(void)
     return env;
 }
 
+JNIEXPORT void JNICALL
+Java_app_hackeris_hoa_platform_HoaMainThread_nativeBind(JNIEnv *env, jclass clazz, jclass main_clazz)
+{
+    (void)clazz;
+    if (env == NULL || main_clazz == NULL) return;
+    pthread_mutex_lock(&g_jni_mu);
+    if (g_main_cls == NULL) {
+        g_main_cls = (jclass)(*env)->NewGlobalRef(env, main_clazz);
+        g_runnable_ctor = (*env)->GetMethodID(env, main_clazz, "<init>", "(J)V");
+        g_post_static_mid = (*env)->GetStaticMethodID(env, main_clazz, "post",
+                                                      "(Ljava/lang/Runnable;)V");
+        if (g_runnable_ctor == NULL || g_post_static_mid == NULL) {
+            if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+            (*env)->DeleteGlobalRef(env, g_main_cls);
+            g_main_cls = NULL;
+        }
+    }
+    int bound = g_main_cls != NULL;
+    pthread_mutex_unlock(&g_jni_mu);
+    LOGD("nativeBind main-thread bridge bound=%d", bound);
+}
+
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
 {
     (void)reserved;
@@ -78,57 +101,20 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
     return JNI_VERSION_1_6;
 }
 
-/* Called from Kotlin (HoaMainThread.post -> NativeRunnable.run). */
-JNIEXPORT void JNICALL
-Java_app_hackeris_hoa_platform_HoaMainThread_nativeRun(JNIEnv *env, jclass clazz, jlong ptr)
-{
-    (void)env;
-    (void)clazz;
-    (void)ptr;
-    ffrt_main_queue_run_ptr((void *)(intptr_t)ptr);
-}
-
-/* Lazily bind the Kotlin dispatcher (called on first main-queue submit). */
+/* Bindings are installed from Kotlin via HoaMainThread.install(). */
 static int ffrt_ensure_main_bridge(void)
 {
     pthread_mutex_lock(&g_jni_mu);
-    if (g_main_cls != NULL) {
-        pthread_mutex_unlock(&g_jni_mu);
-        return 1;
-    }
-    JNIEnv *env = ffrt_jni_env();
-    if (env == NULL) {
-        pthread_mutex_unlock(&g_jni_mu);
-        return 0;
-    }
-    jclass local = (*env)->FindClass(env, "app/hackeris/hoa/platform/HoaMainThread");
-    if (local == NULL) {
-        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-        pthread_mutex_unlock(&g_jni_mu);
-        return 0;
-    }
-    jmethodID ctor = (*env)->GetMethodID(env, local, "<init>", "(J)V");
-    jmethodID post = (*env)->GetStaticMethodID(env, local, "post",
-                                               "(Ljava/lang/Runnable;)V");
-    if (ctor == NULL || post == NULL) {
-        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-        (*env)->DeleteLocalRef(env, local);
-        pthread_mutex_unlock(&g_jni_mu);
-        return 0;
-    }
-    g_main_cls = (jclass)(*env)->NewGlobalRef(env, local);
-    g_runnable_ctor = ctor;
-    g_post_static_mid = post;
-    (*env)->DeleteLocalRef(env, local);
+    int ok = g_main_cls != NULL && g_post_static_mid != NULL;
     pthread_mutex_unlock(&g_jni_mu);
-    return g_main_cls != NULL;
+    return ok;
 }
 
 /* Post one already-queued main-queue task to the Android main thread. */
 static void ffrt_post_main_thread(void *task_ptr)
 {
     if (!ffrt_ensure_main_bridge()) {
-        /* No JNI bridge (host/test build): run inline so work is not lost. */
+        LOGE("main queue: JNI bridge unavailable, running task on caller thread");
         ffrt_main_queue_run_ptr(task_ptr);
         return;
     }
