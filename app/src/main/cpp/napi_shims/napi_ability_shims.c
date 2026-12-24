@@ -256,10 +256,30 @@ extern napi_status napi_define_sendable_class(
     napi_env env, const char *utf8name, size_t length, napi_callback constructor,
     void *data, size_t property_count, const napi_property_descriptor *properties,
     napi_value parent, napi_value *result);
+extern napi_status napi_wrap_sendable(napi_env env, napi_value js_object,
+    void *native_object, napi_finalize finalize_cb, void *finalize_hint);
+extern napi_status napi_unwrap_sendable(napi_env env, napi_value js_object, void **result);
 
-/* Converted contexts must be real sendable objects: ARKTS shared-memory type
- * checking rejects plain objects assigned to sendable class fields. */
+/* Converted contexts must be real sendable objects (ARKTS shared-memory type
+ * checking rejects plain objects), but the original Context carries the real
+ * methods consumers call right after convertTo*. So keep a reference to the
+ * source context on the sendable wrapper via napi_wrap_sendable and hand the
+ * original object back when converting the other way. */
 static napi_ref g_sendable_ctx_ctor = NULL;
+
+typedef struct {
+    napi_ref src_ref;
+} SendableCtxData;
+
+static void SendableCtxFinalize(napi_env env, void *data, void *hint)
+{
+    (void)hint;
+    SendableCtxData *d = (SendableCtxData *)data;
+    if (d) {
+        if (d->src_ref) napi_delete_reference(env, d->src_ref);
+        free(d);
+    }
+}
 
 static napi_value SendableCtxCtor(napi_env env, napi_callback_info info)
 {
@@ -271,15 +291,13 @@ static napi_value SendableCtxCtor(napi_env env, napi_callback_info info)
 static napi_value SendableCtxNoop(napi_env env, napi_callback_info info)
 {
     (void)info;
-    LOGI("SendableCtxNoop called");
     napi_value undefined = NULL;
     napi_get_undefined(env, &undefined);
     return undefined;
 }
 
-static napi_value MakeSendableCtx(napi_env env)
+static napi_value MakeSendableCtx(napi_env env, napi_value source)
 {
-    LOGI("MakeSendableCtx ctor_ref=%p", (void*)g_sendable_ctx_ctor);
     napi_value cons = NULL;
     if (!g_sendable_ctx_ctor ||
         napi_get_reference_value(env, g_sendable_ctx_ctor, &cons) != napi_ok || !cons) {
@@ -288,28 +306,52 @@ static napi_value MakeSendableCtx(napi_env env)
         return undefined;
     }
     napi_value inst = NULL;
-    napi_status st = napi_new_instance(env, cons, 0, NULL, &inst);
-    LOGI("MakeSendableCtx new_instance st=%d inst=%p", (int)st, (void*)inst);
-    if (st != napi_ok || !inst) {
+    if (napi_new_instance(env, cons, 0, NULL, &inst) != napi_ok || !inst) {
         napi_value undefined = NULL;
         napi_get_undefined(env, &undefined);
         return undefined;
     }
+    SendableCtxData *data = (SendableCtxData *)calloc(1, sizeof(*data));
+    if (data && source) {
+        napi_create_reference(env, source, 1, &data->src_ref);
+    }
+    if (data) {
+        napi_wrap_sendable(env, inst, data, SendableCtxFinalize, NULL);
+    }
     return inst;
 }
 
+/* @ohos:app.ability.sendableContextManager.convertFromContext */
 static napi_value ConvertFromContext(napi_env env, napi_callback_info info)
 {
-    (void)info;
-    LOGI("ConvertFromContext called");
-    return MakeSendableCtx(env);
+    size_t argc = 1;
+    napi_value argv[1] = { NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    return MakeSendableCtx(env, argc >= 1 ? argv[0] : NULL);
 }
 
-static napi_value ConvertIdentity(napi_env env, napi_callback_info info)
+/* convertToContext / convertTo*: recover the original Context object. */
+static napi_value ConvertBack(napi_env env, napi_callback_info info)
 {
-    (void)info;
-    LOGI("ConvertIdentity called");
-    return MakeSendableCtx(env);
+    size_t argc = 1;
+    napi_value argv[1] = { NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    if (argc >= 1 && argv[0]) {
+        void *data = NULL;
+        if (napi_unwrap_sendable(env, argv[0], &data) == napi_ok && data) {
+            SendableCtxData *d = (SendableCtxData *)data;
+            napi_value src = NULL;
+            if (d->src_ref &&
+                napi_get_reference_value(env, d->src_ref, &src) == napi_ok && src) {
+                return src;
+            }
+        }
+        /* Not a wrapper we created: pass through so callers still get a value. */
+        return argv[0];
+    }
+    napi_value undefined = NULL;
+    napi_get_undefined(env, &undefined);
+    return undefined;
 }
 
 static napi_value SendableContextInit(napi_env env, napi_value exports)
@@ -319,19 +361,17 @@ static napi_value SendableContextInit(napi_env env, napi_value exports)
         { "off", NULL, SendableCtxNoop, NULL, NULL, NULL, napi_default_method, NULL },
     };
     napi_value ctor = NULL;
-    LOGI("SendableContextInit defining class");
     if (napi_define_sendable_class(env, "SendableContext", HOA_NAPI_AUTO_LENGTH, SendableCtxCtor,
             NULL, sizeof(methods) / sizeof(methods[0]), methods, NULL, &ctor) == napi_ok
             && ctor != NULL) {
         napi_create_reference(env, ctor, 1, &g_sendable_ctx_ctor);
     }
-    LOGI("SendableContextInit ctor=%p ref=%p", (void*)ctor, (void*)g_sendable_ctx_ctor);
 
     hoa_napi_set_fn(env, exports, "convertFromContext", ConvertFromContext);
-    hoa_napi_set_fn(env, exports, "convertToContext", ConvertIdentity);
-    hoa_napi_set_fn(env, exports, "convertToUIAbilityContext", ConvertIdentity);
-    hoa_napi_set_fn(env, exports, "convertToApplicationContext", ConvertIdentity);
-    hoa_napi_set_fn(env, exports, "convertToAbilityStageContext", ConvertIdentity);
+    hoa_napi_set_fn(env, exports, "convertToContext", ConvertBack);
+    hoa_napi_set_fn(env, exports, "convertToUIAbilityContext", ConvertBack);
+    hoa_napi_set_fn(env, exports, "convertToApplicationContext", ConvertBack);
+    hoa_napi_set_fn(env, exports, "convertToAbilityStageContext", ConvertBack);
     hoa_napi_set_fn(env, exports, "setEventHubMultithreadingEnabled", SendableCtxNoop);
     napi_set_named_property(env, exports, "sendableContextManager", exports);
     napi_set_named_property(env, exports, "default", exports);
