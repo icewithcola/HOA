@@ -29,6 +29,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <android/log.h>
+#define LOG_TAG "HOA-BM"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
 #define HOA_BUNDLE_FLAG_WITH_APPLICATION 0x00000001u
 #define HOA_BUNDLE_FLAG_WITH_SIGNATURE_INFO 0x00000020u
@@ -262,6 +264,7 @@ static napi_value hoa_make_bundle_info(napi_env env, int32_t flags)
         hoa_json_find_string(json, "versionCode", version_code, sizeof(version_code));
         free(json);
     }
+    LOGI("bundleInfo flags=0x%x bundle=%s versionName=%s versionCode=%s", flags, bundle, version_name, version_code);
     hoa_napi_set_str(env, info, "name", bundle);
     hoa_napi_set_str(env, info, "vendor", vendor);
     hoa_napi_set_int(env, info, "versionCode", version_code[0] ? atoi(version_code) : 0);
