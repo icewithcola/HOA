@@ -230,7 +230,10 @@ class HoaApplication : StageApplication() {
                 "bundle_bundlemanager",
                 // Real sendable Preferences implementation (ARKTS shared-memory
                 // type checking rejects plain objects for sendable fields).
-                "data_sendablepreferences"
+                "data_sendablepreferences",
+                // Sendable context manager: convertFromContext must return a
+                // real sendable object, plain passthrough fails type checking.
+                "app_ability_sendablecontextmanager"
             )
             for (lib in hmsAndArkuiNapiLibs) {
                 loadLibraryTracked(lib)
