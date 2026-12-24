@@ -537,10 +537,15 @@ ArkNativeEngine::ArkNativeEngine(EcmaVM* vm, void* jsEngine, bool isLimitedWorke
     JSNApi::SetNativeReferenceDataGetter(vm, reinterpret_cast<void*>(ArkNativeEngine::GetNativeReferenceData));
     // need to call init of base class.
     NativeModuleManager* moduleManager = NativeModuleManager::GetInstance();
-    std::function<bool(const std::string&)> func = [moduleManager](const std::string& moduleKey) -> bool {
-        return moduleManager->UnloadNativeModule(moduleKey);
-    };
-    JSNApi::SetUnloadNativeModuleCallback(vm, func);
+    if (!isStandaloneWorker_) {
+        /* Shared native modules are loaded once per process.  Letting a worker
+         * runtime unload them dlcloses libraries the primary runtime still uses
+         * (their static objects/mutexes get destroyed under it). */
+        std::function<bool(const std::string&)> func = [moduleManager](const std::string& moduleKey) -> bool {
+            return moduleManager->UnloadNativeModule(moduleKey);
+        };
+        JSNApi::SetUnloadNativeModuleCallback(vm, func);
+    }
     Init();
     JSNApi::SetLoop(vm, loop_);
     DFXJSNApi::RegisterAsyncDetectCallBack(vm);
