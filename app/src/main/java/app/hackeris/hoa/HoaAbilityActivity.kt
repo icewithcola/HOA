@@ -340,6 +340,14 @@ open class HoaAbilityActivity : StageActivity() {
             }
         }
 
+        // HAP startup tasks (appStartup) never run under ArkUI-X, so the
+        // bundled MMKV store is never initialized and its first use aborts
+        // the entry ability. Initialize it ourselves when the HAP ships it.
+        val mmkvDir = File(filesDir, "mmkv").apply { mkdirs() }
+        if (ElfPatcher.initMmkv(mmkvDir.absolutePath)) {
+            LogWriter.d(TAG, "preloadNativeDeps: mmkv initialized at ${mmkvDir.absolutePath}")
+        }
+
         for (failed in report.failed) {
             BootProfiler.recordNativeLib(
                 name = failed.name,

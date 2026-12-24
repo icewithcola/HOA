@@ -153,6 +153,15 @@ object ElfPatcher {
      */
     @JvmStatic
     external fun loadGlobal(name: String): Boolean
+
+    /**
+     * Call `mmkvInitialize(rootDir, logLevel)` from an already-loaded HAP
+     * libmmkv.so. HAP startup tasks normally do this via appStartup, which
+     * ArkUI-X does not implement, so the first mmkvWithID() call would
+     * otherwise abort with "You should Call MMKV.initialize() first.".
+     */
+    @JvmStatic
+    external fun initMmkv(rootDir: String): Boolean
 }
 
 /**

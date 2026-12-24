@@ -301,3 +301,44 @@ Java_app_hackeris_hoa_hap_ElfPatcher_loadGlobal(JNIEnv *env, jclass cls, jstring
     (*env)->ReleaseStringUTFChars(env, name, cname);
     return (h != NULL) ? JNI_TRUE : JNI_FALSE;
 }
+
+/*
+ * Initialize the HAP's bundled MMKV library.
+ *
+ * ArkUI-X has no appStartup runtime, so HAP startup tasks that would call
+ * MMKV.initialize(rootDir) never run, and the first mmkvWithID() call aborts
+ * with "You should Call MMKV.initialize() first.".
+ *
+ * libmmkv.so exports `mmkvInitialize(const char *rootDir, int logLevel)`;
+ * resolve it from the already-loaded HAP library and call it with a writable
+ * directory.
+ */
+JNIEXPORT jboolean JNICALL
+Java_app_hackeris_hoa_hap_ElfPatcher_initMmkv(JNIEnv *env, jclass cls, jstring rootDir)
+{
+    (void)cls;
+    if (rootDir == NULL) return JNI_FALSE;
+    const char *dir = (*env)->GetStringUTFChars(env, rootDir, NULL);
+    if (dir == NULL) return JNI_FALSE;
+
+    typedef void (*mmkv_init_fn)(const char *, int);
+    mmkv_init_fn init_fn = (mmkv_init_fn)dlsym(RTLD_DEFAULT, "mmkvInitialize");
+    if (init_fn == NULL) {
+        void *h = dlopen("libmmkv.so", RTLD_NOW | RTLD_NOLOAD);
+        if (h == NULL) h = dlopen("libmmkv.so", RTLD_NOW | RTLD_GLOBAL);
+        if (h != NULL) init_fn = (mmkv_init_fn)dlsym(h, "mmkvInitialize");
+    }
+    jboolean ok = JNI_FALSE;
+    if (init_fn != NULL) {
+        /* logLevel 0 = MMKVLogDebug; only matters when a log handler is set. */
+        init_fn(dir, 0);
+        ok = JNI_TRUE;
+        __android_log_print(ANDROID_LOG_INFO, "BRIDGE-LOAD",
+                            "mmkvInitialize(%s) called", dir);
+    } else {
+        __android_log_print(ANDROID_LOG_WARN, "BRIDGE-LOAD",
+                            "mmkvInitialize not found in loaded libraries");
+    }
+    (*env)->ReleaseStringUTFChars(env, rootDir, dir);
+    return ok;
+}
