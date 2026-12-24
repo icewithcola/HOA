@@ -67,7 +67,10 @@ SPECIAL_TS_SOURCES = {
     # a @Sendable class from a non-sendable value with "Class not derived from
     # a sendable object").
     "startuptask": """\
-@Sendable class StartupTask {
+/* HAP startup tasks declare `@Sendable class X extends StartupTask`.  Using
+ * the decorator form here fails at runtime ("Sendable is not defined"), so
+ * emit a plain class carrying the same two overridable methods. */
+class StartupTask {
     init(context: Object): Promise<Object | void> { return Promise.resolve(); }
     onDependencyCompleted(dependency: string, result: Object): void {}
 }
