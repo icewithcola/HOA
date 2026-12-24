@@ -13,10 +13,34 @@
  * limitations under the License.
  */
 
+function __hoaWrapDiag(target, tag) {
+  if (target == null || typeof target !== 'object') {
+    return target;
+  }
+  return new Proxy(target, {
+    get(t, prop, receiver) {
+      if (typeof prop === 'symbol' || prop === 'toJSON' || prop === 'constructor') {
+        return Reflect.get(t, prop, receiver);
+      }
+      if (prop in t) {
+        const v = Reflect.get(t, prop, receiver);
+        if (typeof v === 'function') {
+          return function() {
+            console.error('HOA-WS-DIAG call ' + tag + '.' + String(prop));
+            return v.apply(t, arguments);
+          };
+        }
+        return v;
+      }
+      console.error('HOA-WS-DIAG MISSING ' + tag + '.' + String(prop));
+      return undefined;
+    }
+  });
+}
+
 class WindowStage {
     constructor(obj) {
       this.__windowStage__ = obj;
-    }
   
     setUIContent(context, url, storage) {
       return this.__windowStage__.setUIContent(context, url, storage);
@@ -39,7 +63,7 @@ class WindowStage {
     }
   
     getMainWindowSync() {
-      return this.__windowStage__.getMainWindowSync();
+      return __hoaWrapDiag(this.__windowStage__.getMainWindowSync(), 'Window');
     }
   
     createSubWindow(windowName, asyncCallback) {
