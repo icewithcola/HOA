@@ -8,7 +8,7 @@
 | --- | --- |
 | [构建指南](BUILD.md) | 宿主机工具链（Java、Android SDK/NDK）、分步编译与常见增量工作流 |
 | [Docker 构建](docker-build.md) | `hoa-builder:ubuntu22` 容器内增量编译、签名校验、单测与安装 |
-| [ArkUI-X 补丁记录](ARKUI-X_PATCHES.md) | 历史 `weekly_20260518` 移植补丁说明（现已合入 `arkui-x/`） |
+| [ArkUI-X Diff 目录](ARKUI-X_PATCHES.md) | `arkui-x/` 相对上游的修改清单与目的（按子系统整理） |
 | [JSVM 兼容层](JSVM.md) | QuickJS 适配层调用路径、主机/ARM64 回归测试与缺口清单 |
 
 ## 实机操作与接口

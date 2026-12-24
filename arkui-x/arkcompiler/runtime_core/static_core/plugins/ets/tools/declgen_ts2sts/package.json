@@ -12,7 +12,7 @@
     "tsc": "tsc",
     "install_tsc": "./script/install_tsc.sh",
     "webpack": "webpack -t node --config webpack.config.js",
-    "clean": "rimraf build dist bundle",
+    "clean": "rm -rf build dist bundle",
     "compile": "npm run tsc",
     "build": "npm run clean && npm run compile",
     "pack:declgen": "rimraf bundle && mkdir bundle && npm pack --pack-destination bundle",

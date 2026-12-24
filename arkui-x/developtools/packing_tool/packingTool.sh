@@ -83,7 +83,7 @@ eval ${detach_fastjson2_jar_command}
 eval ${detach_fastjson_jar_command}
 eval ${detach_io_jar_command}
 eval ${detach_compress_jar_command}
-cp "$root_path/jar/NOTICE" "META-INF/NOTICE.txt"
+if [ -f "$root_path/jar/NOTICE" ]; then cp "$root_path/jar/NOTICE" "META-INF/NOTICE.txt"; fi
 rm ${pack_jar_file}
 rm ${fastjson_jar_file}
 rm ${fastjson2_jar_file}

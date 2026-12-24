@@ -37,7 +37,7 @@ HOA 是一个实验性项目，目标是在 Android 手机上直接安装并运�
 仓库根目录自带 `Dockerfile`（注意大小写，文件名是 `Dockerfile`）：
 
 ```bash
-git clone <仓库地址> HOA
+git clone https://github.com/icewithcola/HOA.git HOA
 cd HOA
 docker build -t hoa-builder:ubuntu22 - < Dockerfile
 ```
@@ -49,7 +49,7 @@ docker build -t hoa-builder:ubuntu22 - < Dockerfile
 >   | docker build -t hoa-builder:ubuntu22 -
 > ```
 
-镜像包含编译所需的 JDK 17、CMake、Ninja、Python、ccache、rsync 等工具，不包含 Android SDK。
+镜像包含编译所需的 JDK 17、CMake、Ninja、Python、Ruby、ccache、rsync 等工具，不包含 Android SDK。
 
 ### 3. 准备 Android SDK 和 NDK
 
@@ -71,10 +71,12 @@ docker run --rm -v "$PWD:$PWD" -w "$PWD" \
     hoa-build/android-sdk/cmdline-tools/latest/bin/sdkmanager \
       --sdk_root="$PWD/hoa-build/android-sdk" \
       "platform-tools" \
+      "platforms;android-26" \
       "platforms;android-34" \
       "build-tools;28.0.3" \
       "build-tools;34.0.0" \
       "cmake;3.22.1" \
+      "ndk;21.3.6528147" \
       "ndk;25.1.8937393" \
       "ndk;28.2.13676358"
   '

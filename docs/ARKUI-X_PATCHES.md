@@ -1,382 +1,129 @@
-# ArkUI-X weekly_20260518 移植 Patch 记录
+# ArkUI-X Diff 目录
 
-> 源码根目录: `arkui-x/`（Monorepo 内嵌裁剪版 ArkUI-X 源码树；本文记录历史 `weekly_20260518` 移植补丁，现已合入仓库内 `arkui-x/`，下表保留当时与上游仓库的映射）
+> 源码目录：[`arkui-x/`](../arkui-x/)（Monorepo 内嵌的裁剪版 ArkUI-X，早期基于上游 `weekly_20260518` 移植，现直接在当前仓库演进）。
 >
-> 目标: 使 ArkUI-X 的 Android 运行时能够加载并执行 OHOS 原生格式的 HAP
+> 本文档只回答两个问题：**我们改了上游 ArkUI-X 的哪些部分，以及每一处修改的目的是什么。** 具体逐行 diff 可通过 `git log -- arkui-x/` 查看。
 
-## 涉及仓库总览
+## 总览
 
-| 仓库 | 上游 | 已提交 (cherry-pick) | 新增 (hoa-weekly) |
-|------|------|---------------------|-------------------|
-| `arkcompiler/ets_runtime` | `openharmony/arkcompiler_ets_runtime` | 2 | 1 |
-| `foundation/appframework` | `arkui-x/app_framework` | 2 | 4 |
-| `foundation/arkui/ace_engine/adapter/android` | `arkui-x/arkui_for_android` | 3 | 7 |
-| `foundation/arkui/napi` | `openharmony/arkui_napi` | 2 | 0 |
-| `build` | `openharmony/build` | 1 | 0 |
-| `plugins` | `arkui-x/plugins` | 0 | 3 |
-| `build_plugins` | `arkui-x/build_plugins` | 0 | 1 |
-
----
-
-## 1. arkcompiler/ets_runtime（ETS 运行时 VM）
-
-### 已提交 (cherry-pick from hoa)
-
-#### 1.1 `f91786229` — Read OHOS_HAP_MODE env var to set VM flag
-
-OHOS 和 ArkUI-X 编译出的 ABC 文件 record 名格式不同，需要注入 VM 标志位以区分。
-
-- `ecma_vm.h` — 新增标志位 `isOhosHapMode_` 及访问方法
-- `jsnapi_expo.cpp/.h` — 新增 `SetOhosHapMode` / `IsOhosHapMode` 全局 API
-- `module.cpp` — `GetOutEntryPoint` 在 OHOS 模式下插入 `src/main/` 并用 `&` 包裹输出
-- `module_path_helper.cpp` — `ParseAbcPathAndOhmUrl` / `ParseUrl` 新增 OHOS 分支
-- `js_pandafile_executor.cpp` — 跳过 `AdaptOldIsaRecord`
-
-#### 1.2 `b70448e99` — fix(ets_runtime): 通过 ABC record 名检测区分 OHOS SDK 5.0/6.0 格式
-
-SDK 5.0 和 6.0 的 ABC record 名格式不同。SDK 6.0 使用 `bundleName/entry/ets/...`（无 `&` 分隔符，无 `src/main/` 段），但 `IsNormalizedOhmUrlPack()` 对两者都返回 true，导致 SDK 6.0 HAP 被错误地按 SDK 5.0 格式处理。
-
-**策略**: 首次加载 ABC 时检测 record 名实际格式（SDK 5.0 以 `&` 开头），设置 `isOhosSdk6Format_` 标志位，之后所有路径据此选择正确路径。
-
-- `ecma_vm.h` — 新增 `isOhosSdk6Format_` 标志位
-- `js_pandafile.h` — 新增 `HasOhmUrlRecordFormat()` 检测方法
-- `module.cpp` — `GetOutEntryPoint` 条件收窄为 `IsNormalizedOhmUrlPack() && !IsOhosSdk6Format()`
-- `module_path_helper.cpp` — `ParseAbcPathAndOhmUrl` 同理收窄
-- `js_pandafile_executor.cpp` — `ExecuteModuleBuffer` 格式检测 + 一次性 bootstrap retry
-
-### 新增 (hoa-weekly)
-
-#### 1.3 `16a93345c` — fix(ets_runtime): 将 HDS HSP record 引用重定向到 NAPI stub 模块
-
-HAP 字节码包含形如 `com.huawei.hmos.hdscomponent/HdsComponent/ets/pages/HdsActionBar` 的直接 record 引用。Android 端无真实 HDS HSP，在 `ReplaceModuleThroughFeature` 中将此类引用统一路由到 `@hms:hds.hdsBaseComponent`，由 HDS 桩插件提供替代实现。
-
-- `module_resolver.cpp` — `ReplaceModuleThroughFeature()` 末尾新增 `com.huawei.hmos.hdscomponent` 前缀匹配，重定向到 `@hms:hds.hdsBaseComponent`
+| 子系统（`arkui-x/` 下） | 上游来源 | 主要目的 |
+|---|---|---|
+| `arkcompiler/ets_runtime` | `openharmony/arkcompiler_ets_runtime` | 区分 OHOS HAP / SDK 5.0 / SDK 6.0 ABC 格式，重定向 HDS HSP 引用，消除启动高频日志 |
+| `foundation/appframework` | `arkui-x/app_framework` | 适配 HAP 解压路径与多实例渲染，补齐 `UIAbility.callee` 与扩展 Ability 基类，保留共享 EGL/GPU 上下文并优化 GL 热路径 |
+| `foundation/arkui/ace_engine` | `arkui-x/arkui_for_android` | 接入 `OHOS_HAP_MODE`、修复白屏与 WebView 资源加载、导出 ArkUI C API、修复 XComponent 合成与 Canvas `std::regex` 崩溃 |
+| `foundation/arkui/napi` | `openharmony/arkui_napi` | 适配 Android 端 NAPI 模块 `.abc` 路径（`/files/sys`），默认关闭高频 debug 日志 |
+| `base/hiviewdfx/hilog` | `openharmony/hiviewdfx_hilog` | 增加隐私参数运行时开关（带 200 ms 缓存）并恢复 `LogIsLoggable` 过滤 |
+| `plugins` | `arkui-x/plugins` | 提供 HMS/HDS mock 与 `settings` observer，补齐 WebView rawfile/空指针修复、AVPlayer `OH_NativeImage`、`MediaSource`、HTTP 拦截器与相册变更请求 |
+| `build` / `build_plugins` | `openharmony/build`、`arkui-x/build_plugins` | 跑通 `is_arkui_x=true` Android 交叉编译，切换工具链镜像源并移除失效 API 8 npm 配置，注册 `libhms_hds.so` |
+| `third_party/musl` | `openharmony/third_party_musl` | 将 musl 线程创建/退出委托给 bionic `pthread_create`（配合 `libb.so`） |
 
 ---
 
-## 2. foundation/appframework（应用框架）
+## 核心跨模块机制
 
-### 已提交 (cherry-pick from hoa)
+### `OHOS_HAP_MODE` 标志传递链
 
-#### 2.1 `670f516` — Read OHOS_HAP_MODE env var to set VM flag
+为了让 ArkUI-X 的 Android 运行时在不破坏原有行为的前提下兼容 OHOS 原生 HAP，由 Java 层注入运行时标志：
 
-- `js_runtime.cpp` — `ArkJsRuntime::Initialize` 中读取 `OHOS_HAP_MODE` 环境变量，调用 `SetOhosHapMode(vm_, true)`
-
-#### 2.2 `bcc6b5b` — 将 abilityInfo->hapPath 前缀从 arkui-x 改为 hap
-
-- `ability_stage.cpp` — `abilityInfo->hapPath = "hap/" + abilityInfo->moduleName + "/";`
-- `app_main.cpp` — 配套将路径前缀改为 `hap/`
-
-### 新增 (hoa-weekly)
-
-#### 2.3 `app_main.cpp` — 动态模块路径使用 GetSplicingModuleName
-
-HOA 将 HAP 解压到 `filesDir/hap/<bundleName>.<moduleName>/`，原代码直接用未拼接的 `moduleName`（如 `entry`）构造路径，导致 `module.json` 找不到。
-
-```cpp
-// 原: auto jsonFile = GetAppDataModuleDir() + '/' + moduleName + "/module.json";
-// 改:
-std::string fullModuleName = GetSplicingModuleName(moduleName);
-auto jsonFile = GetAppDataModuleDir() + '/' + fullModuleName + "/module.json";
+```text
+HoaApplication.kt（仅 :hap* 进程，super.onCreate() 之后）
+  → StageApplication.setOhosHapMode(true)         [ace_engine/adapter/android]
+    → JNI nativeSetOhosHapMode                    [ace_engine/adapter/android]
+      → setenv("OHOS_HAP_MODE", "1")              [ace_engine/adapter/android]
+        → js_runtime.cpp 读取环境变量             [appframework]
+          → JSNApi::SetOhosHapMode(vm_, true)     [ets_runtime]
+            → 各模块通过 IsOhosHapMode() 切换分支
 ```
 
-#### 2.4 `bundle_constants.h` — MAX_MODULE_NAME 31 → 255
-
-HOA 中 `SplicingModuleName()` 将 `entry` 拼接为 `app.hackeris.harmonyexample.entry`（33 字符），超过旧上限 31。
-255 是 `uint8_t` 最大值，可容纳任意合法 bundleName。
-
-#### 2.5 `module_profile.cpp` — 校验日志 + TransformTo 拼接行为恢复
-
-1. `CheckBundleNameIsValid()` / `CheckModuleNameIsValid()` — 每个失败分支增加 HOA-DEBUG 日志
-2. `ToInnerBundleInfo()` — 增加校验前的 bundleName/moduleName 日志
-3. `TransformTo()` — 恢复原始拼接行为：`SplicingModuleName` 成功后 `module.name = fullModuleName`、`module.packageName = fullModuleName`
-
-#### 2.6 `rs_system_properties.cpp` — GetRSClientMultiInstanceEnabled() → true
-
-开启 RS 客户端多实例模式，使每个 HAP 窗口拥有独立的渲染上下文。不开启则渲染管线无法正常工作。
-
----
-
-## 3. foundation/arkui/ace_engine/adapter/android（Android 适配器）
-
-### 已提交 (cherry-pick from hoa)
-
-#### 3.1 `6087ae2` — Add SetOhosHapMode JNI bridge and Java API
-
-- `stage_application_delegate_jni.cpp/.h` — JNI 实现 `SetOhosHapMode`，通过 `setenv` 设置 `OHOS_HAP_MODE` 环境变量
-- `StageApplication.java` — 公开静态方法 `setOhosHapMode(boolean)`
-- `StageApplicationDelegate.java` — `nativeSetOhosHapMode` native 声明
-
-#### 3.2 `6025238` — stage_asset_provider: 修复 OHOS HAP 模式下 resources.index 路径不匹配
-
-- `stage_asset_provider.cpp` — `GetResIndexPath()` 使用 `GetSplicingModuleName()` 构造 resources.index 路径
-
-#### 3.3 `a407655` — 将系统资源目录名从 arkui-x 重命名为 sys
-
-系统资源 assets 目录从 `arkui-x/` 改为 `sys/`，与 HOA 项目中的 assets 结构一致。
-
-### 新增 (hoa-weekly)
-
-#### 3.4 `virtual_rs_window.cpp` — 创建 RSUIDirector 并使用 RSUIContext（白屏修复，核心）
-
-原代码直接 `RSSurfaceNode::Create(config)` 创建 surface node，没有 RSUIContext，渲染管线无法工作。
-ArkUI-X 原生流程中 RSUIDirector 由外部创建注入；HOA 的 HAP 宿主流程中没有这个注入点。
-
-```cpp
-// CreateSurfaceNode() 中:
-rsUIDirector_ = Rosen::RSUIDirector::Create();       // 6.1 无参构造
-if (!rsUIDirector_) { LOGE(...); return; }
-surfaceNode_ = RSSurfaceNode::Create(config, true,
-    rsUIDirector_->GetRSUIContext());
-
-// 新增 GetRSUIContext() 实现:
-auto rsUIContext = rsUIDirector_ ? rsUIDirector_->GetRSUIContext() : nullptr;
-return rsUIContext;
-```
-
-新增 `#include` for `rs_ui_context.h` 和 `rs_ui_director.h`。
-
-**6.1 适配点**: `RSUIDirector::Create()` 在 6.1 中为无参函数（旧版传入 `nullptr`）。
-
-#### 3.5 `virtual_rs_window.h` — GetRSUIDirector/GetRSUIContext 返回实际对象
-
-- `GetRSUIDirector()` 返回 `rsUIDirector_`（原返回 `nullptr`）
-- `GetRSUIContext()` 改为声明（原返回 `nullptr`），实现在 .cpp 中
-- 新增成员 `std::shared_ptr<RSUIDirector> rsUIDirector_ = nullptr`
-- `surfaceNode_`、`context_`、`notifyNativefunc_` 显式初始化为 `nullptr`
-
-#### 3.6 `osal/system_properties.cpp` — GetMultiInstanceEnabled() → true
-
-`SystemProperties::GetMultiInstanceEnabled()` 返回 `true`（原返回 `false`）。
-
-配合 2.6 的 `GetRSClientMultiInstanceEnabled()` → `true`，共同开启 RS 多实例渲染模式。
-
-#### 3.7 `StageActivity.java` — setInstanceName 拼接
-
-HOA 解压 HAP 到 `filesDir/hap/<bundleName>.<moduleName>/`，InstanceName 格式为 `bundleName:moduleName:abilityName:instanceId`。需要将 moduleName 从 `entry` 拼接为 `app.hackeris.harmonyexample.entry`，与 C++ 侧 key 一致。
-
-```java
-String fullModuleName = bundleName + "." + moduleName;
-String modulePath = ARKUI_X_DIR + "/" + fullModuleName;
-if (isExistDir(modulePath) && nameArray.length >= 4) {
-    moduleName = fullModuleName;
-    instanceName = nameArray[0] + ":" + fullModuleName + ":" + nameArray[2] + ":" + nameArray[3];
-}
-```
-
-#### 3.8 `StageApplicationDelegate.java` — STUB_COPY_BUFFER_SIZE 常量
-
-新增 `private static final int STUB_COPY_BUFFER_SIZE = 8192;`。
-
-#### 3.9 `AceWeb.java` — WebView 加载 HAP 资源 ERR_ACCESS_DENIED 修复（2026-05-22）
-
-Chrome WebView 118+ 在导航层直接拦截 `file://` URL，不调用 `shouldInterceptRequest`，`setAllowFileAccess(true)` 无效。ArkUI-X 的 `GetRawFileUrl()` 返回裸路径 `/data/user/0/.../rawfile/xxx.html`，Android WebView 内部自动补 `file://` 前缀后被拦截。
-
-**修复策略**: 将 `file://` 和裸 `/data/` 路径改写为 `http://hoa.internal/` 虚拟主机 URL，在 `shouldInterceptRequest` 中拦截并提供文件内容。
-
-- `rewriteFileUrl()` — 三个 `loadUrl` 入口处转换 URL scheme
-- `handleFileRequest()` — 识别 `hoa.internal` 主机，通过 `FileInputStream` 返回 `WebResourceResponse`
-- `guessMimeType()` — 根据扩展名判断 MIME 类型
-- 恢复 `setAllowFileAccess(true)` / `setAllowContentAccess(true)`（对子资源加载仍有帮助）
-
-#### 3.10 `AceWebPluginAosp.java` — Web 组件 `src` 属性 `resource://rawfile/` URL 解析（2026-05-23）
-
-Web 组件的 `src` 属性设置声明式路径（`Web({ src: "resource://rawfile/..." })`）与程序化 `controller.loadUrl()` 走两套独立的代码路径。`loadUrl()` 路径在 `js_web_webview.cpp` 的 NAPI 层处理 rawfile 转换，但声明式路径经过 appframework 跨平台 resource register → Java `AceWebPluginAosp.create()` → `toAndroidAssetUrl()`，后者无法识别 `resource://rawfile/` scheme，导致 Android WebView 报 `ERR_UNKNOWN_URL_SCHEME`。
-
-**修复策略**: 在 `toAndroidAssetUrl()` 中新增 `resource://rawfile/` 前缀检测，扫描 `files/hap/` 下各 HAP 的 `resources/rawfile/` 子目录定位实际文件，转换为 `file://` URL 后交给 `rewriteFileUrl()` / `handleFileRequest()` 处理。
-
-- `toAndroidAssetUrl()` — 新增 `resource://rawfile/` → `file://` 转换分支
-- `resolveRawfileUrl()` — 新增方法，在 `files/hap/*/resources/rawfile/` 下扫描匹配文件
-- 新增 `import java.io.File`，新增常量 `RESOURCE_RAWFILE_PREFIX`
-
-已修复 HAP: Legado（`com.legadoTeam.app`）
-
----
-
-## 4. foundation/arkui/napi（NAPI 模块加载）
-
-### 已提交 (cherry-pick from hoa)
-
-#### 4.1 `81238fd7` — fix(arkui_napi): 修复 Android 平台 NAPI 模块 .abc 路径加载失败
-
-修复 NAPI 模块在 Android 平台上加载 `.abc` 文件时的路径构造逻辑。
-
-#### 4.2 `942fa0f1` — 将 ABC 路径标记从 /files/arkui-x 改为 /files/sys
-
-配合 3.3，将 native NAPI 模块的 ABC 路径从 `/files/arkui-x` 改为 `/files/sys`。
-
----
-
-## 5. build（GN 构建系统）
-
-### 已提交 (cherry-pick from hoa)
-
-#### 5.1 `3ec47ab1` — 支持在 is_arkui_x=true 条件下能正常跑通 Android 交叉编译
-
-`templates/cxx/cxx.gni`：
-1. 当 `is_arkui_x=true` 时清空 `external_deps`（ArkUI-X 不走 OHOS bundles 依赖系统）
-2. 移除 `arm64e` 双架构编译、PAC 分支保护（Android NDK clang 无对应插件）
-3. 移除 test/notice 构建流程（Android 构建不需要）
-
----
-
-## 6. plugins（ArkUI-X 插件库）
-
-### 新增 (hoa-weekly)
-
-#### 6.1 HMS HDS Base Component Stub（`plugins/hms/hds/`）— 2026-05-25 更新
-
-hw_base_calendar HAP (`com.hw.base_calendar`) 导入 `@hms:hds.hdsBaseComponent`，ArkUI-X 不支持 HMS 模块解析链路，导致 `SyntaxError` → 白屏。
-
-HDS（Huawei Design System）是 HMS SDK 的 UI 组件库（`@kit.UIDesignKit`, API 18/5.1.0），提供 `HdsNavigation`、`HdsNavDestination`、`HdsActionBar` 等对标准 ArkUI 组件的设计规范包装。ArkUI-X 没有 HMS `system_kits_config.json` 配置、没有 `SetHmsModuleList` 注册、没有 HDS ABC 实现——整条链路不存在。
-
-**策略**: 嵌入式 ABC mock（ABC-only 模式，参考 popup 插件）+ module_resolver 重定向，覆盖 ES import 和 HSP record 双路径。
-
-**实现方式**:
-- JS mock 源码 (`src/hds_component_mock.js`) 提供 ViewV2 组合实现的 HdsActionBar（Row + Button + Image）、ActionBarButton/ActionBarStyle 数据类、组件委托（Navigation/NavDestination/Tabs/ListItem）、枚举、stub 函数
-- 三步 ABC 构建流水线：`es2abc --module` → `llvm-objcopy` 嵌入 → `ohos_source_set` 链接进 `libhms_hds.so`
-- C++ stub 简化为 ABC-only 模式（`nm_register_func = nullptr`），通过 `napi_module_with_js_register` 同时注册 `hds.hdsBaseComponent` 和 `UIDesignKit` 两个模块名
-- 配合 `arkcompiler/ets_runtime` 中 `ReplaceModuleThroughFeature` 的 HDS HSP record 重定向（commit `16a93345c`）
-
-**组件委托状态**:
-
-| 导出 | 委托至 | 状态 |
-|------|--------|------|
-| `HdsActionBar` | `ViewV2` 组合（Row + Button + Image） | 已实现（二级：组合实现） |
-| `ActionBarButton` | JS class（`@ObservedV2` / `@Trace` 属性容器） | 已实现 |
-| `ActionBarStyle` | JS class（`@ObservedV2` / `@Trace` 属性容器） | 已实现 |
-| `HdsNavigation` | global `Navigation` | 已实现（一级：委托） |
-| `HdsNavDestination` | global `NavDestination` | 已实现 |
-| `HdsTabs` | global `Tabs` | 已实现 |
-| `HdsListItemCard` | global `ListItem` | 已实现 |
-| `HdsListItem` | global `ListItem` | 已实现 |
-| `PrefixImage` | global `Image` | 已实现 |
-| `SuffixButton` | global `Button` | 已实现 |
-| `SuffixArrowIconText` | global `Row` | 已实现 |
-| `ScrollEffectType` | 枚举 `{ COMMON_BLUR: 0 }` | 已实现 |
-| `HdsNavigationTitleMode` | 枚举 `{ FREE: 0, FULL: 1, MINI: 2 }` | 已实现 |
-| `DividerMode` | 枚举 `{ AUTO: 0, ALWAYS: 1, NONE: 2 }` | 已实现 |
-| `HdsNavDestinationTitleMode` | 枚举 `{ FREE: 0, FULL: 1, MINI: 2 }` | 已实现 |
-| Instance/Attribute 类 (8个) | `undefined` 桩函数 | 已实现 |
-| `HdsTabsController` | `undefined` 桩函数 | 已实现 |
-
-**关键技术点**: `export default { ... }` 是 ABC-only 模式的必需——缺失导致 `GetExportObjectFromBuffer("default")` 查找失败，所有 named export 不可见。
-
-**调用方 (HOA 项目)**: 在 `HoaApplication.kt` 的 `initArkUIX()`（仅 `:hap*` 进程执行）中，于 `super.onCreate()` 之前预加载：
-
-```kotlin
-// load_hms_stubs 阶段按序加载
-loadLibraryTracked("hms_hds")
-```
-
-#### 6.2 `js_web_webview.cpp` — `LoadUrl()` 新增 `resource://rawfile/` 转换（2026-05-23）
-
-`NapiWebviewController::LoadUrl()`（程序化 `controller.loadUrl()` 路径）参照已有的 `PostUrl()` 逻辑，新增 `resource://rawfile/` 前缀检测，调用 `GetRawFileUrl()` 将 URL 转换为 `file://` 路径。
-
-此修复覆盖 ETS 代码中显式调用 `controller.loadUrl("resource://rawfile/...")` 的场景（声明式 `src` 属性路径的对应修复见 3.10）。
-
-#### 6.3 `js_web_webview.cpp` — `InitAppModule` 设置 HAP 路径
-
-通过 JNI 接收 Java `StageApplication` 传入的 HAP 模块路径，存储为静态变量 `appHapPath_`，供 `GetRawFileUrl()` 使用。
-
----
-
-## 7. build_plugins（SDK 构建描述）
-
-### 新增 (hoa-weekly)
-
-#### 7.1 `arkui_cross_sdk_description_std.json` — 新增 libhms_hds.so
-
-在 SDK 描述文件中新增 `libhms_hds.so` 插件条目，使构建系统在打包时将 HDS stub 库包含到产物中。
-
----
-
-## 标志传递链
-
-```
-HoaApplication.kt
-  → StageApplication.setOhosHapMode(true)       [仓库 3, 已提交 3.1]
-    → JNI nativeSetOhosHapMode                  [仓库 3, 已提交 3.1]
-      → setenv("OHOS_HAP_MODE", "1")            [仓库 3, 已提交 3.1]
-        → js_runtime.cpp 读取环境变量           [仓库 2, 已提交 2.1]
-          → JSNApi::SetOhosHapMode(vm_, true)   [仓库 1, 已提交 1.1]
-            → 各模块通过 IsOhosHapMode() 判断   [仓库 1]
-```
-
----
-
-## 调用方 (HOA 项目)
-
-在 `HoaApplication.kt` 的 `initArkUIX()`（仅 `:hap*` 进程执行）中，由于 `nativeSetOhosHapMode` 在 `super.onCreate()` 内的 JNI 注册完成后才可用，在其后调用：
-
-```kotlin
-// super.onCreate() 之后
-StageApplication.setOhosHapMode(true)   // 激活 OHOS 模式标志链
-```
-
-测试入口已独立到 `DevTestActivity`，与生产主流程 `MainActivity` 分离。
-
----
-
-## 新增变更明细
-
-以下变更已提交到 hoa-weekly（非 cherry-pick，直接创建的新 patch）：
-
-### arkcompiler/ets_runtime
-| 文件 | 变更 |
-|------|------|
-| `ecmascript/module/module_resolver.cpp` | ReplaceModuleThroughFeature 新增 HDS HSP record 重定向 |
-
-### foundation/appframework
-| 文件 | 变更 |
-|------|------|
-| `app_main.cpp` | GetSplicingModuleName 动态模块路径 |
-| `bundle_constants.h` | MAX_MODULE_NAME 31 → 255 |
-| `module_profile.cpp` | TransformTo 拼接行为恢复 |
-| `rs_system_properties.cpp` | GetRSClientMultiInstanceEnabled() → true |
-
-### foundation/arkui/ace_engine/adapter/android
-| 文件 | 变更 |
-|------|------|
-| `virtual_rs_window.cpp` | RSUIDirector + GetRSUIContext 实现（白屏修复核心） |
-| `virtual_rs_window.h` | GetRSUIDirector/GetRSUIContext 返回实际对象 |
-| `osal/system_properties.cpp` | GetMultiInstanceEnabled() → true |
-| `StageActivity.java` | setInstanceName 拼接逻辑 |
-| `StageApplicationDelegate.java` | STUB_COPY_BUFFER_SIZE 常量 |
-| `AceWeb.java` | WebView HAP 资源加载 shouldInterceptRequest 拦截 |
-| `AceWebPluginAosp.java` | Web 组件 src 属性 resource://rawfile/ URL 解析 |
-
-### plugins
-| 文件 | 变更 |
-|------|------|
-| `hms/hds/BUILD.gn` | HDS stub 三步 ABC 构建流水线（es2abc + gen_js_obj + source_set） |
-| `hms/hds/hds_base_component_stub.cpp` | ABC-only 模式注册（nm_register_func = nullptr），双模块名 |
-| `hms/hds/src/hds_component_mock.js` | `ViewV2` 组合 `HdsActionBar` + 所有 HDS 导出 |
-| `plugin_lib.gni` | common_plugin_libs 新增 `"hms/hds"` |
-| `web/webview/js_web_webview.cpp` | LoadUrl() 新增 resource://rawfile 转换 |
-
-### build_plugins
-| 文件 | 变更 |
-|------|------|
-| `sdk/arkui_cross_sdk_description_std.json` | 新增 libhms_hds.so 描述 |
-
----
-
-## SDK 6.0 Record 名格式兼容
-
-### 背景
-
-OHOS SDK 5.0 和 6.0 的 ABC record 名格式不同：
+### OHOS SDK 5.0 vs 6.0 ABC Record 名格式
 
 | 维度 | SDK 5.0 | SDK 6.0 |
-|------|---------|---------|
-| bundleName 前缀 | 无 | 有 (`liubai.yuedu.hos/entry/ets/...`) |
-| src/main/ 路径段 | 有 (`entry/src/main/ets/...`) | 无 (`entry/ets/...`) |
-| 归一化 URL 分隔符 | `&` 包裹 (`&...&`) | 无 |
+|---|---|---|
+| `bundleName` 前缀 | 无 | 有（如 `liubai.yuedu.hos/entry/ets/...`） |
+| `src/main/` 路径段 | 有（`entry/src/main/ets/...`） | 无（`entry/ets/...`） |
+| 归一化 URL 分隔符 | `&` 包裹（`&...&`） | 无 |
 | 模块引用前缀 | `@normalized:` | `@bundle:` |
 
-SDK 6.0 格式和 ArkUI-X 原生格式一致——唯一的区别是 `IsNormalizedOhmUrlPack()` 返回 true，错误地将控制流导向了 SDK 5.0 的 `&` 包裹路径。
+首次加载 ABC 时通过实际 record 名（SDK 5.0 以 `&` 开头）设置 `isOhosSdk6Format_`，后续路径据此选择正确格式。
 
-**策略**: 首次加载 ABC 时检测 record 名实际格式（SDK 5.0 以 `&` 开头，SDK 6.0 以 bundleName 开头），设置 `isOhosSdk6Format_` 标志位。之后所有路径据此选择正确格式，无需多重 fallback。
+---
 
-已修复 HAP: 留白阅读（`liubai.yuedu.hos`）— ABC 版本 `12.0.6.0`，panda 版本 `0c.00.06.00`，模块引用前缀 `@bundle:`。
+## 分模块修改目录
+
+### 1. `arkcompiler/ets_runtime` — ETS 虚拟机与模块解析
+
+| 区域 / 文件 | 修改内容 | 目的 |
+|---|---|---|
+| `ecma_vm.h`、`jsnapi_expo.cpp/.h`、`js_pandafile_executor.cpp` | 新增 `isOhosHapMode_` 标志与 `SetOhosHapMode` / `IsOhosHapMode`；跳过 `AdaptOldIsaRecord` | 让 VM 识别 OHOS 原生 HAP，走正确字节码执行分支 |
+| `ecma_vm.h`、`js_pandafile.h`、`module.cpp`、`module_path_helper.cpp`、`js_pandafile_executor.cpp` | 新增 `isOhosSdk6Format_` 与 `HasOhmUrlRecordFormat()`；收窄 `IsNormalizedOhmUrlPack()` 分支并加入一次性 bootstrap retry | 解决 `IsNormalizedOhmUrlPack()` 对 SDK 5.0/6.0 都返回 `true` 导致的模块路径错配 |
+| `ecmascript/platform/common/module.cpp`、`ecma_module_test.cpp` | SDK 5.0 `GetOutEntryPoint` 保留请求路径中的模块段，修复 `StringStartWith` 参数类型 | 避免多模块 HAP 入口路由丢失模块名 |
+| `ecmascript/module/module_resolver.cpp` | `ReplaceModuleThroughFeature()` 匹配 `com.huawei.hmos.hdscomponent` 前缀并重定向到 `@hms:hds.hdsBaseComponent` | Android 端无真实 HDS HSP，将直接 record 引用转交 HDS stub 插件 |
+| `ecma_vm.cpp`、`js_pandafile_executor.cpp`、`module_path_helper.cpp`、`module.cpp`、`js_cjs_module.cpp`、`quick_fix_manager.cpp`、`common_components/log/log.h` | 清理 48 条高频 `HOA-DEBUG` 日志并恢复 `ENABLE_ANLOG` 下的 `LogIsLoggable` 过滤 | 消除启动与每帧渲染的日志刷屏及无效字符串拼接开销 |
+
+### 2. `foundation/appframework` — 应用框架与图形后端
+
+| 区域 / 文件 | 修改内容 | 目的 |
+|---|---|---|
+| `js_runtime.cpp` | 在 `ArkJsRuntime::Initialize` 中读取 `OHOS_HAP_MODE` 并调用 `SetOhosHapMode(vm_, true)` | 衔接 Java JNI 与 ETS VM 的 OHOS 模式开关 |
+| `ability_stage.cpp`、`app_main.cpp` | 将 `hapPath` 前缀从 `arkui-x/` 改为 `hap/`，并使用 `GetSplicingModuleName()` 构造动态模块路径（后续补齐带版本号 HAP 库加载） | 匹配 HOA 的解压目录 `filesDir/hap/<bundleName>.<moduleName>/` |
+| `bundle_constants.h` | `MAX_MODULE_NAME` 从 `31` 提高到 `255` | 拼接后的 `bundleName.moduleName` 普遍超过 31 字符 |
+| `module_profile.cpp` | 补充校验失败日志，并在 `TransformTo()` 中恢复 `SplicingModuleName` 拼接行为 | 保证解析出的模块名与磁盘/运行时 key 一致，方便排查配置失败 |
+| `rs_system_properties.cpp` | `GetRSClientMultiInstanceEnabled()` 返回 `true` | 开启 RS 客户端多实例，使每个 HAP 窗口拥有独立渲染上下文 |
+| `ability/ability_runtime/cross_platform/...`（`js_callee.cpp`、`js_ability.cpp`、`form_extension_ability/`、`work_scheduler_extension_ability/` 等） | 实现 `UIAbility.callee`（`JsCallee`），补充 `FormExtensionAbility` 和 `WorkSchedulerExtensionAbility` 基类，以及事件/定时器/JS 运行时小修复 | 补齐应用运行时缺失的 Ability 能力（为 NeriPlayer 等 HAP 提供支持） |
+| `graphic_2d/android/render_context.cpp`、`gl/rs_surface_android_gl.cpp`、`gl/rs_surface_texture_android_gl.cpp` | 优化 GL 热路径；将共享 EGL/Skia GPU 上下文改为随 `RenderContextGL` 生命周期释放，而非最后一个 surface 销毁时释放 | 提升渲染性能；解决从系统选择器/其他 Activity 返回后 GPU 上下文重建失败导致的隔帧闪烁 |
+
+### 3. `foundation/arkui/ace_engine` — ArkUI 引擎与 Android 适配
+
+| 区域 / 文件 | 修改内容 | 目的 |
+|---|---|---|
+| `adapter/android/.../stage_application_delegate_jni.cpp/.h`、`StageApplication.java`、`StageApplicationDelegate.java` | 新增 `setOhosHapMode(boolean)` 与 `nativeSetOhosHapMode`（设置 `OHOS_HAP_MODE`）；补 `STUB_COPY_BUFFER_SIZE` | 提供 Java → Native 的 OHOS 模式入口 |
+| `adapter/android/.../stage_asset_provider.cpp`、系统资源路径 | `GetResIndexPath()` 使用 `GetSplicingModuleName()`；系统资源目录从 `arkui-x/` 改为 `sys/` | 匹配 HOA 的 HAP `resources.index` 和系统 assets 布局 |
+| `adapter/android/.../virtual_rs_window.h/.cpp` | 在 `CreateSurfaceNode()` 中创建 `RSUIDirector`（6.1 无参构造）并传入 `GetRSUIContext()`，对外返回真实对象 | **核心白屏修复**：补齐 HOA 宿主流程中缺失的 `RSUIDirector` / `RSUIContext` 注入 |
+| `adapter/android/.../osal/system_properties.cpp` | `GetMultiInstanceEnabled()` 返回 `true` | 与 `appframework` 配合开启多实例渲染 |
+| `adapter/android/.../StageActivity.java` | `setInstanceName` 将 `moduleName` 拼接为 `bundleName.moduleName` | 与 C++ 侧实例/目录 key 保持一致 |
+| `adapter/android/.../AceWeb.java`、`AceWebPluginAosp.java` | 将 `file://` 与裸 `/data/` 改写为 `http://hoa.internal/` 并在 `shouldInterceptRequest` 读取本地文件；解析声明式 `src: "resource://rawfile/..."` | 修复 Chrome WebView 118+ 拦截 `file://` 报 `ERR_ACCESS_DENIED` 及声明式路径报 `ERR_UNKNOWN_URL_SCHEME`（如 Legado） |
+| `interfaces/native/BUILD.gn`、`node/node_model.cpp`、`android_ndk_stubs.cpp`、`patch_android_capi_map.py` | 将 ArkUI C API 编入 `libarkui_android.so` 并导出 `OH_ArkUI_*` 与 `OH_NativeXComponent_*` 动态符号 | 供 Kuikly 等原生框架与 `app/` 侧 `libohos_compat.so` trampoline 调用真实实现，避免空指针跳飞 |
+| `components_ng/pattern/xcomponent/`、`render/adapter/render_texture_impl.cpp` | 将 Android `XComponent` `SURFACE` 模式经由 `RenderTextureImpl` 合成 | 修复 XComponent 透明通道（alpha）合成问题 |
+| `components_ng/pattern/canvas/custom_paint_paint_method.cpp` | 用手写 ASCII 解析替代 `CheckFilterProperty` 中的 `std::regex` | ArkUI-X 开启 `-fno-exceptions`，`std::regex` 异常路径会直接 `abort()` 崩溃（Weishi 登录后复现） |
+| `frameworks/bridge/.../jsi_syscap_module.cpp`、`state_mgmt/`、`pattern/menu/`、`subwindow_manager.cpp`、`FetchingDriver.ts` | 启用 TextProcessing syscap，修复 `state_mgmt`（YourPipe 页面渲染等）、菜单/子窗口与预取逻辑 | 改善真实 HAP 页面渲染和交互兼容性 |
+
+### 4. `foundation/arkui/napi` — NAPI 模块加载
+
+| 区域 / 文件 | 修改内容 | 目的 |
+|---|---|---|
+| NAPI `.abc` 路径与 `module_manager/native_module_manager.cpp` | 修复 Android 端 NAPI 模块 `.abc` 加载路径并将标记从 `/files/arkui-x` 改为 `/files/sys`；适配模块查找 | 配合系统资源目录调整，兼容更多原生模块 |
+| `utils/log.h`、`utils/log.cpp` | 默认关闭 debug 级日志输出 | 防止 Logcat 高频刷屏 |
+
+### 5. `base/hiviewdfx/hilog` — 日志系统
+
+| 区域 / 文件 | 修改内容 | 目的 |
+|---|---|---|
+| `platform/hoa_log_privacy.h`、`platform/hilog_utils.cpp` | 增加运行时隐私参数开关（控制是否明文显示 `{private}` 参数），并对 `getenv`/`access` 结果缓存 200 ms | 支持 UI 与 AI Skill 动态切换 HiLog 隐私参数，同时避免每条日志产生 syscall 开销 |
+| `platform/hilog_printf.cpp` | 将平台 HiLog 默认最低级别设为 `INFO` | 在格式化前过滤高频 `ROSEN_LOGD` |
+
+### 6. `plugins` — ArkUI-X 跨平台插件
+
+| 插件 | 修改内容 | 目的 |
+|---|---|---|
+| `hms/hds/`（`BUILD.gn`、`hds_base_component_stub.cpp`、`src/hds_component_mock.js`） | 用 ABC-only 模式（含 `export default` + 双模块名 `hds.hdsBaseComponent` / `UIDesignKit`）提供 `HdsActionBar`、`HdsNavigation`、`HdsTabs`、`HdsVisualComponent` 等委托/组合实现 | 解决导入 `@hms:hds.hdsBaseComponent` / `@kit.UIDesignKit` 的 HAP 直接白屏（如 `hw_base_calendar`、NeriPlayer） |
+| `hms/security/hms_security_stub.cpp` | 移除与宿主 NAPI shim 冲突的空壳（`security.asset`/`fileuri`/`form`） | 交由 `app/src/main/cpp/napi_shims/` 提供真实实现 |
+| `settings/settings.js` | 在 pure-ABC stub 中补齐 `registerKeyObserver` / `unregisterKeyObserver` | 修复订阅系统设置的 ArkTS 代码报 `TypeError: undefined is not callable` |
+| `web/webview/js_web_webview.cpp`、`android/java/jni/*.cpp` | 新增 `InitAppModule` 保存 HAP 路径并支持 `LoadUrl("resource://rawfile/...")`；给 `GetStringUTFChars`/`ReleaseStringUTFChars` 和 `web_storage_jni.cpp` 中 `IsInstanceOf` 前置空指针保护 | 修复程序化 `loadUrl` 资源路径；消除页面未就绪或对象释放时因 `NULL jstring` 触发的 `SIGABRT`/UB |
+| `multimedia/media/`（`PlayerPlugin.java`、`player_jni.cpp`、`native_module_ohos_media.cpp` 等） | 向 AVPlayer 暴露 `OH_NativeImage` 的 `Surface`；补齐带 HTTP header 的 `MediaSource` 与 `setMediaSource` | 支持原生渲染表面播放与带鉴权/请求头的流媒体播放 |
+| `net/http/`（`http_exec.cpp`、`http_module.cpp`） | 增加 `HttpInterceptorChain` 与重定向（`REDIRECTION`）处理 | 兼容依赖拦截器和重定向回调的 HAP 网络请求 |
+| `file/photo_access_helper/` | 新增 `MediaAssetChangeRequest` 及 Android 端 `PhotoPlugin` 对应桥接 | 支持媒体库资源修改请求接口 |
+
+### 7. `build` & `build_plugins` — 构建与工具链
+
+| 文件 | 修改内容 | 目的 |
+|---|---|---|
+| `build/templates/cxx/cxx.gni` | `is_arkui_x=true` 时清空 `external_deps`，移除 `arm64e`/PAC 与 test/notice 流程 | 跑通 Android NDK clang 交叉编译 |
+| `build/prebuilts_download.sh` | `BUILD_ARKUIX=YES` 且未指定 `TOOL_REPO` 时默认使用 `https://mirrors.huaweicloud.com` | 改善工具链默认拉取可用性与速度 |
+| `build_plugins/prebuilts_download_config.json` | 移除已失效的 `arkcompiler/ets_frontend/legacy_bin/api8` npm 配置 | 防止 `prebuilts_download.sh` 因失效配置失败 |
+| `build_plugins/sdk/arkui_cross_sdk_description_std.json` | 注册 `libhms_hds.so` | 将 HDS stub 插件纳入 SDK 打包产物 |
+
+### 8. `third_party/musl` — 运行时桥接配合
+
+| 文件 | 修改内容 | 目的 |
+|---|---|---|
+| `src/thread/pthread_create.c` | 将 musl 线程创建与退出委托给 bionic `pthread_create` | 与 `app/src/main/cpp/pthread_bridge.c`、`libb.so` 协作，避免混合线程模型导致 TLS / 分配器崩溃 |
