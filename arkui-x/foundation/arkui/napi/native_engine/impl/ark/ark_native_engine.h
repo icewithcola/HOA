@@ -162,7 +162,7 @@ class NAPI_EXPORT ArkNativeEngine : public NativeEngine {
 friend struct MoudleNameLocker;
 public:
     // ArkNativeEngine constructor
-    ArkNativeEngine(EcmaVM* vm, void* jsEngine, bool isLimitedWorker = false);
+    ArkNativeEngine(EcmaVM* vm, void* jsEngine, bool isLimitedWorker = false, bool isStandaloneWorker = false);
     // ArkNativeEngine destructor
     ~ArkNativeEngine() override;
 
@@ -556,6 +556,10 @@ private:
     NativeTimerCallbackInfo* TimerListHead_ {nullptr};
     bool isMainEnvContext_ = false;
     bool isMultiContextEnabled_ = false;
+    /* Standalone worker runtimes (created by the default ark runtime factory)
+     * do not own a uv loop or the shared idle-GC/timer registries, so their
+     * destructor must only release the JSVM. */
+    bool isStandaloneWorker_ = false;
     ArkNativeEngineState engineState_ { ArkNativeEngineState::RUNNING };
     AppStateNotifier interopAppState_ {};
     NativeReference *globalCheckCallbackRef_ { nullptr };

@@ -495,10 +495,12 @@ void ArkNativeEngine::CopyPropertyApiFilter(const std::unique_ptr<ApiAllowListCh
     }
 }
 
-ArkNativeEngine::ArkNativeEngine(EcmaVM* vm, void* jsEngine, bool isLimitedWorker) : NativeEngine(jsEngine),
-                                                                                     vm_(vm),
-                                                                                     isLimitedWorker_(isLimitedWorker),
-                                                                                     isMainEnvContext_(true)
+ArkNativeEngine::ArkNativeEngine(EcmaVM* vm, void* jsEngine, bool isLimitedWorker, bool isStandaloneWorker)
+    : NativeEngine(jsEngine),
+      vm_(vm),
+      isLimitedWorker_(isLimitedWorker),
+      isMainEnvContext_(true),
+      isStandaloneWorker_(isStandaloneWorker)
 {
     HILOG_INFO("Created, id %{public}" PRIu64, GetId());
 
@@ -564,7 +566,14 @@ ArkNativeEngine::ArkNativeEngine(EcmaVM* vm, void* jsEngine, bool isLimitedWorke
     }
 
     // enable idle gc
-    ArkIdleMonitor::GetInstance()->EnableIdleGC(this);
+    if (isStandaloneWorker_) {
+        /* A standalone worker runtime shares the process-wide idle-GC state and
+         * main-thread VM pointer with the primary runtime.  Enabling idle GC for
+         * it would clobber that shared state (and crash on destruction). */
+        HILOG_INFO("standalone worker runtime: skipping idle GC registration");
+    } else {
+        ArkIdleMonitor::GetInstance()->EnableIdleGC(this);
+    }
 }
 
 /**
@@ -628,13 +637,15 @@ ArkNativeEngine::~ArkNativeEngine()
 
     if (isMainEnvContext_) {
         // unregister worker env for idle GC
-        ArkIdleMonitor::GetInstance()->UnregisterEnv(this);
+        if (!isStandaloneWorker_) {
+            ArkIdleMonitor::GetInstance()->UnregisterEnv(this);
+        }
         JSNApi::SetTimerTaskCallback(vm_, nullptr);
         JSNApi::SetCancelTimerCallback(vm_, nullptr);
         NativeTimerCallbackInfo::ReleaseTimerList(this);
         // destroy looper resource on the ark native engine
         Deinit();
-        if (JSNApi::IsJSMainThreadOfEcmaVM(vm_)) {
+        if (JSNApi::IsJSMainThreadOfEcmaVM(vm_) && !isStandaloneWorker_) {
             ArkIdleMonitor::GetInstance()->SetMainThreadEcmaVM(nullptr);
         }
     } else {

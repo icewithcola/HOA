@@ -4650,7 +4650,7 @@ NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
         }
         panda::JSNApi::SetBundleName(vm, panda::JSNApi::GetBundleName(const_cast<EcmaVM*>(hostVm)));
         panda::JSNApi::SetOhosHapMode(vm, panda::JSNApi::IsOhosHapMode(const_cast<EcmaVM*>(hostVm)));
-        auto* workerEngine = new (std::nothrow) ArkNativeEngine(vm, nullptr);
+        auto* workerEngine = new (std::nothrow) ArkNativeEngine(vm, nullptr, false, true);
         if (workerEngine == nullptr) {
             panda::JSNApi::DestroyJSVM(vm);
             WorkerManager::DecrementArkRuntimeCount();
