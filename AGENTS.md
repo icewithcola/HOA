@@ -5,7 +5,7 @@
 ## 文档导航
 
 - [项目概述与兼容范围](README.md) · [运行时架构](#architecture) · [构建](#build) · [测试](#testing) · [已知问题](#已知问题)
-- **操作指南与协议索引**：[`docs/README.md`](docs/README.md)（[构建指南](docs/BUILD.md)、[Docker 构建](docs/docker-build.md)、[ArkUI-X 补丁](docs/ARKUI-X_PATCHES.md)、[JSVM 与 QuickJS](docs/JSVM.md)、[诊断工具](docs/DEBUG_TOOLING.md)、[运行时复验清单](docs/RUNTIME_CHECKS.md)）
+- **操作指南与协议索引**：[`docs/README.md`](docs/README.md)（[构建指南](docs/BUILD.md)、[Docker 构建](docs/docker-build.md)、[ArkUI-X Diff 目录](docs/ARKUI-X_PATCHES.md)、[JSVM 与 QuickJS](docs/JSVM.md)、[诊断工具](docs/DEBUG_TOOLING.md)、[运行时复验清单](docs/RUNTIME_CHECKS.md)）
 - **AI 开发任务路由与知识库**：[`agents/README.md`](agents/README.md) · 全量目录 [`agents/SUMMARY.md`](agents/SUMMARY.md) · [原生库兼容](agents/native-so-compat.md)
 
 ## 实机操控与验证 Skills（`.agents/skills/`）

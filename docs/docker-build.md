@@ -9,7 +9,7 @@
 ### 镜像与 Dockerfile
 
 - **Docker 镜像**: `hoa-builder:ubuntu22`（基于 `ubuntu:22.04`，Dockerfile 位于[仓库根目录](../Dockerfile)）
-- **内置工具**: `openjdk-17-jdk-headless`、`cmake`、`ninja-build`、`python3`、`build-essential`、`ccache`、`git`、`git-lfs`、`rsync` 等
+- **内置工具**: `openjdk-17-jdk-headless`、`cmake`、`ninja-build`、`python3`、`ruby`、`build-essential`、`ccache`、`git`、`git-lfs`、`rsync` 等
 
 ### 宿主机目录挂载
 
@@ -23,7 +23,7 @@
 
 | 目录 | 说明 |
 |---|---|
-| `android-sdk/` | Android SDK（含 `build-tools/28.0.3`、`34.0.0`，`platforms/android-34`，`platform-tools/adb`，以及 NDK `21.3.6528147`、`25.1.8937393`、`28.2.13676358`） |
+| `android-sdk/` | Android SDK（含 `build-tools/28.0.3`、`34.0.0`，`platforms/android-26`、`34`，`platform-tools/adb`，以及 NDK `21.3.6528147`、`25.1.8937393`、`28.2.13676358`） |
 | `gradle-home/` | Gradle 缓存与 wrapper 分发目录（`GRADLE_USER_HOME`） |
 | `home/` | 容器内 `HOME`（含 `.ccache`、`.npm`、`.gitconfig` 等） |
 

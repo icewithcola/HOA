@@ -5,7 +5,7 @@
 | 任务 | 入口 |
 |---|---|
 | 开始开发 | [项目概述](../README.md) · [开发约束](../AGENTS.md) · [任务指南](README.md) · [运行时架构](../AGENTS.md#architecture) |
-| 构建与同步 | [本地构建](../docs/BUILD.md) · [Docker](../docs/docker-build.md) · [ArkUI-X 补丁](../docs/ARKUI-X_PATCHES.md) |
+| 构建与同步 | [本地构建](../docs/BUILD.md) · [Docker](../docs/docker-build.md) · [ArkUI-X Diff 目录](../docs/ARKUI-X_PATCHES.md) |
 | 原生 JavaScript | [JSVM 与 QuickJS](../docs/JSVM.md) — 接口覆盖、回归测试、开发清单 |
 | 设备控制 | [AI 操控 HOA 实机指南](../docs/AI_CONTROL.md) · [控制协议](../docs/control-protocol.md) · [组件树与截图](../docs/debug-control-protocol.md) |
 

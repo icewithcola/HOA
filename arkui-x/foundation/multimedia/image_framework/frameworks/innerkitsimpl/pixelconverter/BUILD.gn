@@ -205,6 +205,7 @@ ohos_static_library("pixelconvertadapter_static") {
       "../utils:image_utils_static",
       "//foundation/graphic/graphic_2d/utils/color_manager:color_manager",
       "//foundation/multimedia/image_framework/mock/native:log_mock_static",
+      "//third_party/ffmpeg:libohosffmpeg_static",
     ]
     deps += skia_platform
 
