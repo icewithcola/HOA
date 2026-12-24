@@ -124,6 +124,7 @@
         Java_app_hackeris_hoa_hap_ElfPatcher_patchLibcxx;
         Java_app_hackeris_hoa_hap_ElfPatcher_patchSignals;
         Java_app_hackeris_hoa_hap_ElfPatcher_loadGlobal;
+        Java_app_hackeris_hoa_hap_ElfPatcher_initMmkv;
 
         /* signal — must come from musl to chain through pthread_* */
         getitimer;
