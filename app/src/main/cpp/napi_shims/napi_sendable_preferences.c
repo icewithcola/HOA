@@ -154,6 +154,56 @@ static napi_value PrefDeleteSync(napi_env env, napi_callback_info info)
     return undefined;
 }
 
+static napi_value PrefGetStringSync(napi_env env, napi_callback_info info)
+{
+    LOGI("PrefGetStringSync called");
+    size_t argc = 2;
+    napi_value argv[2] = { NULL, NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    char key[256] = { 0 };
+    char def[256] = { 0 };
+    if (argc >= 1) hoa_napi_get_str(env, argv[0], key, sizeof(key), NULL);
+    if (argc >= 2) hoa_napi_get_str(env, argv[1], def, sizeof(def), NULL);
+    const char *v = pref_find(pref_get_or_create(NULL), key);
+    napi_value out = NULL;
+    napi_create_string_utf8(env, v ? v : def, HOA_NAPI_AUTO_LENGTH, &out);
+    return out;
+}
+
+static napi_value PrefGetNumberSync(napi_env env, napi_callback_info info)
+{
+    LOGI("PrefGetNumberSync called");
+    size_t argc = 2;
+    napi_value argv[2] = { NULL, NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    char key[256] = { 0 };
+    if (argc >= 1) hoa_napi_get_str(env, argv[0], key, sizeof(key), NULL);
+    double def = 0;
+    if (argc >= 2) napi_get_value_double(env, argv[1], &def);
+    const char *v = pref_find(pref_get_or_create(NULL), key);
+    double num = v ? strtod(v, NULL) : def;
+    napi_value out = NULL;
+    napi_create_double(env, num, &out);
+    return out;
+}
+
+static napi_value PrefGetBooleanSync(napi_env env, napi_callback_info info)
+{
+    LOGI("PrefGetBooleanSync called");
+    size_t argc = 2;
+    napi_value argv[2] = { NULL, NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    char key[256] = { 0 };
+    if (argc >= 1) hoa_napi_get_str(env, argv[0], key, sizeof(key), NULL);
+    int def = 0;
+    if (argc >= 2) napi_get_value_bool(env, argv[1], &def);
+    const char *v = pref_find(pref_get_or_create(NULL), key);
+    int val = v ? (strcmp(v, "true") == 0 || strcmp(v, "1") == 0) : def;
+    napi_value out = NULL;
+    napi_get_boolean(env, val, &out);
+    return out;
+}
+
 static napi_value PrefNoop(napi_env env, napi_callback_info info)
 {
     (void)info;
@@ -252,6 +302,16 @@ static napi_value SendablePrefInit(napi_env env, napi_value exports)
         { "flushSync", NULL, PrefNoop, NULL, NULL, NULL, napi_default_method, NULL },
         { "on", NULL, PrefNoop, NULL, NULL, NULL, napi_default_method, NULL },
         { "off", NULL, PrefNoop, NULL, NULL, NULL, napi_default_method, NULL },
+        { "onChange", NULL, PrefNoop, NULL, NULL, NULL, napi_default_method, NULL },
+        { "offChange", NULL, PrefNoop, NULL, NULL, NULL, napi_default_method, NULL },
+        { "onDataChange", NULL, PrefNoop, NULL, NULL, NULL, napi_default_method, NULL },
+        { "offDataChange", NULL, PrefNoop, NULL, NULL, NULL, napi_default_method, NULL },
+        { "getStringSync", NULL, PrefGetStringSync, NULL, NULL, NULL, napi_default_method, NULL },
+        { "getNumberSync", NULL, PrefGetNumberSync, NULL, NULL, NULL, napi_default_method, NULL },
+        { "getBooleanSync", NULL, PrefGetBooleanSync, NULL, NULL, NULL, napi_default_method, NULL },
+        { "getString", NULL, PrefGetStringSync, NULL, NULL, NULL, napi_default_method, NULL },
+        { "getNumber", NULL, PrefGetNumberSync, NULL, NULL, NULL, napi_default_method, NULL },
+        { "getBoolean", NULL, PrefGetBooleanSync, NULL, NULL, NULL, napi_default_method, NULL },
     };
 
     napi_value ctor = NULL;
