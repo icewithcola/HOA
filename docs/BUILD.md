@@ -4,7 +4,7 @@ HOA 采用 Monorepo 结构，将定制裁剪后的 ArkUI-X 源码直接集成在
 
 构建流程：
 
-- **Docker 增量构建：** 首次初始化后执行 `./scripts/release.sh --dry-run`，详见 [README](../README.md#docker-编译)。
+- **Docker 增量构建：** 首次初始化后执行 `./scripts/release.sh --dry-run`，详见 [README](../README.md#从头配置编译环境)。
 - **分步构建：** `prebuilts_download.sh` → `arkui-x/build.sh` → `build_musl_bridge.sh` → `sync_arkui_x.sh` → `gradlew assembleDebug`
 
 耗时数小时不等，磁盘需求约 30–50GB（源码 + 预编译工具链 + 产物）。

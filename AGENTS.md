@@ -187,7 +187,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### 首次搭建
 
-按 [README](README.md#首次初始化) 准备镜像、SDK 和 ArkUI-X Ninja 构建树。
+按 [README](README.md#从头配置编译环境) 准备镜像、SDK 和 ArkUI-X Ninja 构建树。
 
 ---
 

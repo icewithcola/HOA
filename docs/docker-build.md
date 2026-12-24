@@ -116,7 +116,7 @@ docker run --rm \
 
 ### 日常编译
 
-首次初始化见 [README](../README.md#docker-编译)。已有 Ninja 构建树时，以下命令会增量编译并同步 ArkUI-X、构建 libb.so、打包 Debug 和 Release APK，不发布到 GitHub。
+首次初始化见 [README](../README.md#从头配置编译环境)。已有 Ninja 构建树时，以下命令会增量编译并同步 ArkUI-X、构建 libb.so、打包 Debug 和 Release APK，不发布到 GitHub。
 
 ```bash
 ./scripts/release.sh --dry-run
