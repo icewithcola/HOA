@@ -157,29 +157,13 @@ for cmd in git curl jq python3; do
     command -v "$cmd" >/dev/null 2>&1 || die "缺少依赖命令: $cmd"
 done
 
-# ── 自动探测 ArkUI-X / MUSL 路径 ───────────────────────────────
-if [ -z "${ARKUI_OUT_DIR:-}" ]; then
-    if [ -f "$PROJECT_ROOT/hoa-build/arkui-x-hoa/out/arkui-x/build.ninja" ] || [ -f "$PROJECT_ROOT/hoa-build/arkui-x-hoa/out/arkui-x/.ninja_log" ]; then
-        ARKUI_OUT_DIR="$PROJECT_ROOT/hoa-build/arkui-x-hoa/out/arkui-x"
-    elif [ -f "$PROJECT_ROOT/arkui-x/out/arkui-x/build.ninja" ] || [ -f "$PROJECT_ROOT/arkui-x/out/arkui-x/.ninja_log" ]; then
-        ARKUI_OUT_DIR="$PROJECT_ROOT/arkui-x/out/arkui-x"
-    else
-        ARKUI_OUT_DIR=""
-    fi
-fi
+# 默认仅使用仓库内的 ArkUI-X，外部构建树需显式指定。
+ARKUI_OUT_DIR="${ARKUI_OUT_DIR:-$PROJECT_ROOT/arkui-x/out/arkui-x}"
+ARKUI_BUILD_DIR="${ARKUI_BUILD_DIR:-$ARKUI_OUT_DIR/aosp_clang_arm64_release}"
+MUSL_DIR="${MUSL_DIR:-$PROJECT_ROOT/arkui-x/third_party/musl}"
 
-if [ -z "${ARKUI_BUILD_DIR:-}" ] && [ -n "$ARKUI_OUT_DIR" ]; then
-    ARKUI_BUILD_DIR="$ARKUI_OUT_DIR/aosp_clang_arm64_release"
-fi
-
-if [ -z "${MUSL_DIR:-}" ]; then
-    if [ -d "$PROJECT_ROOT/hoa-build/arkui-x-hoa/third_party/musl" ]; then
-        MUSL_DIR="$PROJECT_ROOT/hoa-build/arkui-x-hoa/third_party/musl"
-    elif [ -d "$PROJECT_ROOT/arkui-x/third_party/musl" ]; then
-        MUSL_DIR="$PROJECT_ROOT/arkui-x/third_party/musl"
-    else
-        MUSL_DIR=""
-    fi
+if [ "$SKIP_BUILD" != "true" ] && [ "$SKIP_ARKUI_BUILD" != "true" ]; then
+    [ -f "$ARKUI_OUT_DIR/build.ninja" ] || die "找不到 $ARKUI_OUT_DIR/build.ninja，请按 README 首次初始化或用 --skip-arkui 复用已有产物"
 fi
 
 # ── 解析 GitHub 仓库与 Git 状态 ─────────────────────────────────
@@ -430,7 +414,7 @@ preserve_arkui_ccache() {
 
 if [ "$SKIP_BUILD" != "true" ]; then
     # 1. ArkUI-X Ninja + Sync
-    if [ "$SKIP_ARKUI_BUILD" != "true" ] && [ -n "$ARKUI_OUT_DIR" ] && [ -f "$ARKUI_OUT_DIR/build.ninja" ]; then
+    if [ "$SKIP_ARKUI_BUILD" != "true" ]; then
         log "Step 1/4: 编译并同步 ArkUI-X ($ARKUI_OUT_DIR)..."
         ARKUI_ROOT_DIR="$(cd "$ARKUI_OUT_DIR/../.." && pwd)"
         NINJA_BIN="$ARKUI_ROOT_DIR/prebuilts/build-tools/linux-x86/bin/ninja"
@@ -445,16 +429,14 @@ if [ "$SKIP_BUILD" != "true" ]; then
             set -euo pipefail
             preserve_arkui_ccache $(printf '%q %q' "$ARKUI_ROOT_DIR" "$ARKUI_OUT_DIR")
             $NINJA_CMD" 2>&1 | tee "$ARKUI_BUILD_LOG"
-        if [ -d "$ARKUI_BUILD_DIR" ]; then
-            ARKUI_BUILD="$ARKUI_BUILD_DIR" bash "$SCRIPT_DIR/sync_arkui_x.sh"
-        fi
+        ARKUI_BUILD="$ARKUI_BUILD_DIR" bash "$SCRIPT_DIR/sync_arkui_x.sh"
     else
         log "Step 1/4: 跳过 ArkUI-X 编译"
     fi
 
     # 2. libb.so
     if [ "$SKIP_LIBB_BUILD" != "true" ]; then
-        [ -n "$MUSL_DIR" ] || die "找不到 MUSL 目录，请设置 MUSL_DIR 或使用 --skip-libb"
+        [ -d "$MUSL_DIR" ] || die "找不到 MUSL 目录 $MUSL_DIR，请设置 MUSL_DIR 或使用 --skip-libb"
         log "Step 2/4: 编译 libb.so (MUSL=$MUSL_DIR)..."
         run_in_builder "set -euo pipefail
             $NATIVE_CACHE_ENV

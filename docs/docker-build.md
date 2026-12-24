@@ -25,7 +25,6 @@
 |---|---|
 | `android-sdk/` | Android SDK（含 `build-tools/28.0.3`、`34.0.0`，`platforms/android-34`，`platform-tools/adb`，以及 NDK `21.3.6528147`、`25.1.8937393`、`28.2.13676358`） |
 | `gradle-home/` | Gradle 缓存与 wrapper 分发目录（`GRADLE_USER_HOME`） |
-| `arkui-x-hoa/` | 已配置并编译完成的 ArkUI-X 构建树（产物在 `out/arkui-x/aosp_clang_arm64_release/`） |
 | `home/` | 容器内 `HOME`（含 `.ccache`、`.npm`、`.gitconfig` 等） |
 
 如使用仓库根目录的 `local.properties`，请配置：
@@ -62,7 +61,7 @@ docker build -t hoa-builder:ubuntu22 - < Dockerfile
 
 ## 2. ArkUI-X C++ 增量编译与同步
 
-修改 `hoa-build/arkui-x-hoa` 中的 ArkUI-X C++ 代码后，直接用 `ninja` 增量编译并同步 `.so` 到 HOA：
+修改 `arkui-x` 中的 ArkUI-X C++ 代码后，直接用 `ninja` 增量编译并同步 `.so` 到 HOA：
 
 ```bash
 docker run --rm \
@@ -71,8 +70,8 @@ docker run --rm \
   -e HOME="$PWD/hoa-build/home" \
   hoa-builder:ubuntu22 \
   bash -c '
-    ninja -C hoa-build/arkui-x-hoa/out/arkui-x && \
-    ARKUI_BUILD=hoa-build/arkui-x-hoa/out/arkui-x/aosp_clang_arm64_release \
+    ninja -C arkui-x/out/arkui-x && \
+    ARKUI_BUILD=arkui-x/out/arkui-x/aosp_clang_arm64_release \
       ./scripts/sync_arkui_x.sh --so-only
   '
 ```
@@ -90,14 +89,12 @@ docker run --rm \
   -v "$PWD:$PWD" \
   -w "$PWD/app/src/main/cpp" \
   -e ANDROID_NDK_HOME="$PWD/hoa-build/android-sdk/ndk/28.2.13676358" \
-  -e MUSL="$PWD/hoa-build/arkui-x-hoa/third_party/musl" \
+  -e MUSL="$PWD/arkui-x/third_party/musl" \
   hoa-builder:ubuntu22 \
   bash build_musl_bridge.sh
 ```
 
 产物输出到 `app/src/main/jniLibs/arm64-v8a/libb.so`。
-
-> 如需使用仓库内置的 `arkui-x/third_party/musl`，将 `MUSL` 改为 `"$PWD/arkui-x/third_party/musl"` 即可。
 
 ---
 
