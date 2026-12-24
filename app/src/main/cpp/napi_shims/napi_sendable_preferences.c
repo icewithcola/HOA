@@ -10,6 +10,11 @@
 
 #include "hoa_napi_shim.h"
 
+#define LOG_TAG "HOA-SPREF"
+#include <android/log.h>
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -94,6 +99,7 @@ static napi_value PrefCtor(napi_env env, napi_callback_info info)
 
 static napi_value PrefGetSync(napi_env env, napi_callback_info info)
 {
+    LOGI("PrefGetSync called");
     size_t argc = 2;
     napi_value argv[2] = { NULL, NULL };
     napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
@@ -109,6 +115,7 @@ static napi_value PrefGetSync(napi_env env, napi_callback_info info)
 
 static napi_value PrefPutSync(napi_env env, napi_callback_info info)
 {
+    LOGI("PrefPutSync called");
     size_t argc = 2;
     napi_value argv[2] = { NULL, NULL };
     napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
@@ -174,6 +181,7 @@ static napi_value PrefGetAllSync(napi_env env, napi_callback_info info)
 
 static napi_value pref_make_instance(napi_env env)
 {
+    LOGI("pref_make_instance ref=%p", (void*)g_ctor_ref);
     napi_value cons = NULL;
     if (!g_ctor_ref || napi_get_reference_value(env, g_ctor_ref, &cons) != napi_ok || !cons) {
         napi_value undefined = NULL;
@@ -181,7 +189,9 @@ static napi_value pref_make_instance(napi_env env)
         return undefined;
     }
     napi_value inst = NULL;
-    if (napi_new_instance(env, cons, 0, NULL, &inst) != napi_ok || !inst) {
+    napi_status st = napi_new_instance(env, cons, 0, NULL, &inst);
+    LOGI("napi_new_instance st=%d inst=%p", (int)st, (void*)inst);
+    if (st != napi_ok || !inst) {
         napi_value undefined = NULL;
         napi_get_undefined(env, &undefined);
         return undefined;
@@ -191,6 +201,7 @@ static napi_value pref_make_instance(napi_env env)
 
 static napi_value GetPreferencesSync(napi_env env, napi_callback_info info)
 {
+    LOGI("GetPreferencesSync called");
     size_t argc = 2;
     napi_value argv[2] = { NULL, NULL };
     napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
@@ -250,6 +261,7 @@ static napi_value SendablePrefInit(napi_env env, napi_value exports)
         napi_create_reference(env, ctor, 1, &g_ctor_ref);
     }
 
+    LOGI("SendablePrefInit defining class, ctor=%p ref=%p", (void*)ctor, (void*)g_ctor_ref);
     hoa_napi_set_fn(env, exports, "getPreferencesSync", GetPreferencesSync);
     hoa_napi_set_fn(env, exports, "getPreferences", GetPreferencesAsync);
     hoa_napi_set_fn(env, exports, "deletePreferencesSync", PrefNoop);
