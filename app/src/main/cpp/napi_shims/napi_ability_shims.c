@@ -249,26 +249,79 @@ HOA_NAPI_REGISTER_MODULE("app.ability.appManager", AppManagerInit)
 
 #elif defined(HOA_MOD_SENDABLE_CONTEXT)
 
-static napi_value ConvertIdentity(napi_env env, napi_callback_info info)
+extern napi_status napi_define_sendable_class(
+    napi_env env, const char *utf8name, size_t length, napi_callback constructor,
+    void *data, size_t property_count, const napi_property_descriptor *properties,
+    napi_value parent, napi_value *result);
+
+/* Converted contexts must be real sendable objects: ARKTS shared-memory type
+ * checking rejects plain objects assigned to sendable class fields. */
+static napi_ref g_sendable_ctx_ctor = NULL;
+
+static napi_value SendableCtxCtor(napi_env env, napi_callback_info info)
 {
-    size_t argc = 1;
-    napi_value argv[1] = {0};
-    napi_value undefined = 0;
-    napi_get_cb_info(env, info, &argc, argv, 0, 0);
-    if (argc > 0 && argv[0] != 0) {
-        return argv[0];
-    }
+    napi_value js_this = NULL;
+    napi_get_cb_info(env, info, NULL, NULL, &js_this, NULL);
+    return js_this;
+}
+
+static napi_value SendableCtxNoop(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    napi_value undefined = NULL;
     napi_get_undefined(env, &undefined);
     return undefined;
 }
 
+static napi_value MakeSendableCtx(napi_env env)
+{
+    napi_value cons = NULL;
+    if (!g_sendable_ctx_ctor ||
+        napi_get_reference_value(env, g_sendable_ctx_ctor, &cons) != napi_ok || !cons) {
+        napi_value undefined = NULL;
+        napi_get_undefined(env, &undefined);
+        return undefined;
+    }
+    napi_value inst = NULL;
+    if (napi_new_instance(env, cons, 0, NULL, &inst) != napi_ok || !inst) {
+        napi_value undefined = NULL;
+        napi_get_undefined(env, &undefined);
+        return undefined;
+    }
+    return inst;
+}
+
+static napi_value ConvertFromContext(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    return MakeSendableCtx(env);
+}
+
+static napi_value ConvertIdentity(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    return MakeSendableCtx(env);
+}
+
 static napi_value SendableContextInit(napi_env env, napi_value exports)
 {
-    hoa_napi_set_fn(env, exports, "convertFromContext", ConvertIdentity);
+    napi_property_descriptor methods[] = {
+        { "on", NULL, SendableCtxNoop, NULL, NULL, NULL, napi_default_method, NULL },
+        { "off", NULL, SendableCtxNoop, NULL, NULL, NULL, napi_default_method, NULL },
+    };
+    napi_value ctor = NULL;
+    if (napi_define_sendable_class(env, "SendableContext", HOA_NAPI_AUTO_LENGTH, SendableCtxCtor,
+            NULL, sizeof(methods) / sizeof(methods[0]), methods, NULL, &ctor) == napi_ok
+            && ctor != NULL) {
+        napi_create_reference(env, ctor, 1, &g_sendable_ctx_ctor);
+    }
+
+    hoa_napi_set_fn(env, exports, "convertFromContext", ConvertFromContext);
     hoa_napi_set_fn(env, exports, "convertToContext", ConvertIdentity);
     hoa_napi_set_fn(env, exports, "convertToUIAbilityContext", ConvertIdentity);
     hoa_napi_set_fn(env, exports, "convertToApplicationContext", ConvertIdentity);
     hoa_napi_set_fn(env, exports, "convertToAbilityStageContext", ConvertIdentity);
+    hoa_napi_set_fn(env, exports, "setEventHubMultithreadingEnabled", SendableCtxNoop);
     return exports;
 }
 
