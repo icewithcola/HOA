@@ -49,6 +49,15 @@ const __stub = __hoaStub();
 export default __stub;
 """
 
+# Native-module lookup resolves named exports by inspecting the *own*
+# properties of the default export object (a Proxy's get trap is bypassed).
+# Emit a real function carrying every name as an own property so both
+# `import X from` (subclassable) and `import { Y } from` resolve.
+NAMED_HELPER_TEMPLATE = """\
+function __stub() {{}}
+"""
+
+
 # Extract top-level exported identifiers from a .d.ts file.
 DECL_RE = re.compile(
     r'^[ \t]*(?:export[ \t]+)?(?:declare[ \t]+)?'
@@ -105,9 +114,37 @@ def collect_export_names(dts_path: str) -> list:
 
 
 def build_source(export_names: list) -> str:
-    lines = [PROXY_HELPER]
+    """Emit a stub module.
+
+    The module's default export is a real function (so `class X extends mod`
+    works) with every imported name attached as an *own* property.  Named
+    imports are resolved by inspecting own properties of the default export,
+    so a Proxy alone is not enough.
+    """
+    if not export_names:
+        return PROXY_HELPER
+    lines = ['function __stub() {}']
+    lines.append('function __mk() {')
+    lines.append('    return new Proxy(__stub, {')
+    lines.append('        get(target, prop) {')
+    lines.append("            if (prop === 'then') return undefined;")
+    lines.append("            if (prop === 'prototype' || prop === 'name' || prop === 'length' ||")
+    lines.append("                prop === 'call' || prop === 'apply' || prop === 'bind') {")
+    lines.append('                return target[prop];')
+    lines.append('            }')
+    lines.append("            if (typeof prop === 'symbol') return target;")
+    lines.append('            return target;')
+    lines.append('        },')
+    lines.append('        apply() { return undefined; },')
+    lines.append('        construct() { return {}; }')
+    lines.append('    });')
+    lines.append('}')
+    lines.append('const __proxy = __mk();')
     for n in export_names:
-        lines.append(f'export let {n} = __stub;')
+        lines.append(f'__stub.{n} = __stub;')
+    lines.append('__stub.default = __proxy;')
+    lines.append('__stub.__esModule = true;')
+    lines.append('export default __stub;')
     return '\n'.join(lines) + '\n'
 
 
@@ -123,7 +160,8 @@ def compile_abc(name: str, source: str, es2abc: str, out_dir: str) -> bool:
     if proc.returncode != 0:
         print(f'[FAIL] {name}: {proc.stderr.strip()[:200]}', file=sys.stderr)
         return False
-    print(f'[ OK ] {name}.abc ({os.path.getsize(abc_path)} bytes, {source.count("export let")} named exports)')
+    n_named = source.count('__stub.') - 4  # discount helper assigns
+    print(f'[ OK ] {name}.abc ({os.path.getsize(abc_path)} bytes, ~{max(n_named, 0)} named exports)')
     return True
 
 
