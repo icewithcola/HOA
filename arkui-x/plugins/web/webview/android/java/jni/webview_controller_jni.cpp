@@ -1049,8 +1049,8 @@ void WebviewControllerJni::CreateWebMessagePorts(int id, std::vector<std::string
             continue;
         }
         str = env->GetStringUTFChars(jstr, JNI_FALSE);
-        ports.push_back(std::string(str));
         if (str != nullptr) {
+            ports.push_back(std::string(str));
             env->ReleaseStringUTFChars(jstr, str);
         }
         if (jstr != nullptr) {
