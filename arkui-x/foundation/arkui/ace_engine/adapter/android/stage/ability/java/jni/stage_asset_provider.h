@@ -71,7 +71,10 @@ private:
     std::unique_ptr<Ace::PackAssetProvider> assetProvider_;
 };
 
-constexpr int64_t FOO_MAX_LEN = 20 * 1024 * 1024;
+// Upper bound for a single file read into memory (module scripts / ABC / resources).
+// Merged module bytecode easily exceeds 20MB for real-world apps (e.g. 70MB+),
+// so keep a generous ceiling instead of the old 20MB guard.
+constexpr int64_t FOO_MAX_LEN = 512 * 1024 * 1024;
 class FileAssetMapping : public Ace::AssetMapping {
 public:
     FileAssetMapping(std::unique_ptr<uint8_t[]> data, size_t size) : data_(std::move(data)), size_(size) {}
