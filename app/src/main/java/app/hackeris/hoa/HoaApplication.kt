@@ -234,9 +234,13 @@ class HoaApplication : StageApplication() {
                 // Sendable context manager: convertFromContext must return a
                 // real sendable object, plain passthrough fails type checking.
                 "app_ability_sendablecontextmanager",
-                // appStartup shim: runs the MMKV initialize that a HAP startup
-                // task would otherwise perform.
-                "app_appstartup_startupmanager"
+                // appStartup shim: runs the configured startup tasks and the
+                // MMKV initialize that a HAP startup task would otherwise
+                // perform.
+                "app_appstartup_startupmanager",
+                // The StartupTask base class must be a genuine sendable class;
+                // HAP tasks declare `@Sendable class X extends StartupTask`.
+                "app_appstartup_startuptask"
             )
             for (lib in hmsAndArkuiNapiLibs) {
                 loadLibraryTracked(lib)
