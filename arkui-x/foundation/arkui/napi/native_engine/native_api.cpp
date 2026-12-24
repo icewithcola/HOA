@@ -4526,6 +4526,63 @@ NAPI_EXTERN napi_status napi_stop_event_loop(napi_env env)
     return napi_clear_last_error(env);
 }
 
+static napi_value WorkerConsoleLog(napi_env env, napi_callback_info info)
+{
+    size_t argc = 4;
+    napi_value argv[4] = {nullptr};
+    if (napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr) != napi_ok) {
+        return nullptr;
+    }
+    std::string content;
+    for (size_t i = 0; i < argc; i++) {
+        napi_value str = nullptr;
+        if (napi_coerce_to_string(env, argv[i], &str) != napi_ok || str == nullptr) {
+            continue;
+        }
+        size_t len = 0;
+        if (napi_get_value_string_utf8(env, str, nullptr, 0, &len) != napi_ok || len == 0) {
+            continue;
+        }
+        if (len > 512) {
+            len = 512;
+        }
+        std::string part(len, '\0');
+        size_t written = 0;
+        napi_get_value_string_utf8(env, str, &part[0], len + 1, &written);
+        part.resize(written);
+        if (!content.empty()) {
+            content.append(" ");
+        }
+        content.append(part);
+    }
+    HILOG_INFO("%{public}s", content.c_str());
+    return nullptr;
+}
+
+/* Install a minimal console on a freshly created worker runtime: modules
+ * loaded on worker threads call console.log() and would otherwise throw
+ * ReferenceError: console is not defined. */
+static void InstallMinimalConsole(napi_env env)
+{
+    napi_value global = nullptr;
+    if (napi_get_global(env, &global) != napi_ok || global == nullptr) {
+        return;
+    }
+    napi_value consoleObj = nullptr;
+    if (napi_create_object(env, &consoleObj) != napi_ok || consoleObj == nullptr) {
+        return;
+    }
+    const char* names[] = {"log", "debug", "info", "warn", "error"};
+    for (const char* name : names) {
+        napi_value fn = nullptr;
+        if (napi_create_function(env, name, NAPI_AUTO_LENGTH, WorkerConsoleLog, nullptr, &fn) == napi_ok &&
+            fn != nullptr) {
+            napi_set_named_property(env, consoleObj, name, fn);
+        }
+    }
+    napi_set_named_property(env, global, "console", consoleObj);
+}
+
 NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
 {
     if (env == nullptr) {
@@ -4557,6 +4614,7 @@ NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
         *env = reinterpret_cast<napi_env>(workerEngine);
         auto vm = workerEngine->GetEcmaVm();
         panda::JSNApi::SetExecuteBufferMode(vm);
+        InstallMinimalConsole(*env);
         return napi_status::napi_ok;
     }
 
