@@ -118,6 +118,7 @@ object HapExtractor {
             }
 
             linkResfileIntoRawfile(stagingDir)
+            normalizeRouterMap(stagingDir)
 
             atomicSwapDirectory(stagingDir, targetDir)
             HapBundleLoader.invalidateModuleCache(targetDir)
@@ -153,6 +154,46 @@ object HapExtractor {
                 )
             } catch (e: Exception) {
                 safeLogE("linkResfileIntoRawfile failed for ${child.name}: ${e.message}", e)
+            }
+        }
+    }
+
+    /**
+     * Router route tables may list entries that carry `data` instead of
+     * `customData`. The router runtime parses `customData` as a JSON string and
+     * immediately reads `.name` off the result, so an entry without it aborts
+     * route-table initialization. Fill in a serialized object for such entries
+     * (on the installed copy only -- the HAP archive is never modified).
+     */
+    internal fun normalizeRouterMap(moduleDir: File) {
+        val candidates = listOf(
+            File(moduleDir, "resources/rawfile/hm_router_map.json"),
+            File(moduleDir, "resources/base/profile/hm_router_map.json")
+        ).filter { it.isFile }
+        for (file in candidates) {
+            try {
+                val root = JSONObject(file.readText())
+                val array = root.optJSONArray("routerMap") ?: continue
+                var patched = 0
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    if (item.has("customData") && !item.isNull("customData")) continue
+                    val custom = item.optJSONObject("data")?.let { JSONObject(it.toString()) } ?: JSONObject()
+                    if (custom.optString("name", "").isEmpty()) {
+                        custom.put("name", item.optString("name", ""))
+                    }
+                    if (custom.optString("pageUrl", "").isEmpty()) {
+                        custom.put("pageUrl", item.optString("name", ""))
+                    }
+                    item.put("customData", custom)
+                    patched++
+                }
+                if (patched > 0) {
+                    file.writeText(root.toString())
+                    safeLogI("normalizeRouterMap: filled customData for $patched entries in ${file.name}")
+                }
+            } catch (e: Exception) {
+                safeLogE("normalizeRouterMap failed for ${file.name}: ${e.message}", e)
             }
         }
     }

@@ -227,6 +227,7 @@ class HapInstaller internal constructor(
             // paths that ArkUI-X resolves against rawfile also find assets
             // shipped in the HarmonyOS-era resfile layout.
             HapExtractor.linkResfileIntoRawfile(stagingDir)
+            HapExtractor.normalizeRouterMap(stagingDir)
 
             // Atomically swap staging directory into target directory with rollback protection
             HapExtractor.atomicSwapDirectory(stagingDir, targetDir)

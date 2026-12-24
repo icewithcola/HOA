@@ -628,6 +628,47 @@ class HapResourceAndInstallTest {
         return out.toByteArray()
     }
 
+    @Test
+    fun normalizeRouterMap_fillsCustomDataForEntriesThatOnlyCarryData() {
+        val moduleDir = tempFolder.newFolder("routefix")
+        val rawfile = File(moduleDir, "resources/rawfile").apply { mkdirs() }
+        val profile = File(moduleDir, "resources/base/profile").apply { mkdirs() }
+        val original = """{"routerMap":[
+            {"name":"app://with_custom","ohmurl":"@normalized:N&&&m/a&",
+             "customData":{"name":"A","pageUrl":"app://with_custom"}},
+            {"name":"app://with_data","ohmurl":"@normalized:N&&&m/b&",
+             "data":{"description":"d"}},
+            {"name":"app://bare","ohmurl":"@normalized:N&&&m/c&"}
+        ]}"""
+        listOf(File(rawfile, "hm_router_map.json"), File(profile, "hm_router_map.json"))
+            .forEach { it.writeText(original) }
+
+        HapExtractor.normalizeRouterMap(moduleDir)
+
+        for (file in listOf(File(rawfile, "hm_router_map.json"), File(profile, "hm_router_map.json"))) {
+            val root = org.json.JSONObject(file.readText())
+            val array = root.getJSONArray("routerMap")
+            // Existing customData must be left untouched
+            val first = array.getJSONObject(0)
+            assertEquals("A", first.getJSONObject("customData").getString("name"))
+            assertFalse(first.getJSONObject("customData").has("pageUrl") &&
+                first.getJSONObject("customData").getString("pageUrl").isEmpty())
+            // Entries without customData get a serialized object backfilled
+            for (i in 1 until array.length()) {
+                val item = array.getJSONObject(i)
+                assertTrue(item.has("customData"))
+                val custom = item.getJSONObject("customData")
+                assertEquals(item.getString("name"), custom.getString("name"))
+                assertEquals(item.getString("name"), custom.getString("pageUrl"))
+            }
+        }
+        // data.description from the second entry is carried over
+        val second = org.json.JSONObject(
+            File(rawfile, "hm_router_map.json").readText()
+        ).getJSONArray("routerMap").getJSONObject(1)
+        assertEquals("d", second.getJSONObject("customData").getString("description"))
+    }
+
     private fun writeInt32LE(out: ByteArrayOutputStream, v: Int) {
         out.write(v and 0xFF)
         out.write((v ushr 8) and 0xFF)
