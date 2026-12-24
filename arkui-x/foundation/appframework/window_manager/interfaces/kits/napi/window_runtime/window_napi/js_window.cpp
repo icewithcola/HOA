@@ -1798,6 +1798,27 @@ napi_value CreateJsWindowObject(napi_env env, std::shared_ptr<Rosen::Window>& wi
         return nullptr;
     }
     napi_wrap(env, object, jsWindow.release(), JsWindow::Finalizer, nullptr, nullptr);
+    {
+        /* TEMP DIAG: dump the JS property names on the window object */
+        napi_value names = nullptr;
+        if (napi_get_property_names(env, object, &names) == napi_ok && names != nullptr) {
+            uint32_t len = 0;
+            napi_get_array_length(env, names, &len);
+            std::string dump;
+            for (uint32_t i = 0; i < len; i++) {
+                napi_value nv = nullptr;
+                napi_get_element(env, names, i, &nv);
+                char buf[128] = {0};
+                size_t copied = 0;
+                if (napi_get_value_string_utf8(env, nv, buf, sizeof(buf) - 1, &copied) == napi_ok &&
+                    copied > 0) {
+                    dump.append(buf, copied);
+                    dump += ",";
+                }
+            }
+            WLOGE("HOA-WIN DIAG window props(%{public}u): %{public}s", len, dump.c_str());
+        }
+    }
     NotifyNativeWinDestroyFunc func = [env](std::string windowName) {
         WLOGI("Destroy window %{public}s in js window", windowName.c_str());
         RemoveJsWindowObject(env, windowName);
