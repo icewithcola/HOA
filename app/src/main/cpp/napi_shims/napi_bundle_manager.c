@@ -283,7 +283,7 @@ static napi_value hoa_make_bundle_info(napi_env env, int32_t flags)
     hoa_napi_set_str(env, info, "buildVersion", "0");
     { napi_value rm = 0; napi_create_array(env, &rm); napi_set_named_property(env, info, "routerMap", rm); }
 
-    if (flags & HOA_BUNDLE_FLAG_WITH_APPLICATION) {
+    {
         napi_value app = 0;
         napi_create_object(env, &app);
         hoa_napi_set_str(env, app, "name", bundle);
@@ -330,19 +330,14 @@ static napi_value hoa_make_bundle_info(napi_env env, int32_t flags)
             hoa_napi_set_str(env, app, "appIdentifier", str);
         }
         napi_set_named_property(env, info, "appInfo", app);
-    } else {
-        napi_value nullv = 0;
-        napi_get_null(env, &nullv);
-        napi_set_named_property(env, info, "appInfo", nullv);
     }
 
-    if (flags & HOA_BUNDLE_FLAG_WITH_SIGNATURE_INFO) {
-        napi_set_named_property(env, info, "signatureInfo", hoa_make_signature_info(env));
-    } else {
-        napi_value nullv = 0;
-        napi_get_null(env, &nullv);
-        napi_set_named_property(env, info, "signatureInfo", nullv);
-    }
+    /* Kotlin/Native HAP layers read bundleInfo.appInfo / signatureInfo
+     * unconditionally (passing them into non-null Kotlin params), so always
+     * populate both objects instead of nulling them out when the caller did
+     * not set the corresponding flag. */
+    (void)flags;
+    napi_set_named_property(env, info, "signatureInfo", hoa_make_signature_info(env));
 
     {
         char *mj = hoa_load_module_json();
