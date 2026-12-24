@@ -4373,3 +4373,574 @@ EXPORT int32_t HMS_DSM_GetDeviceSecurityMode(void)
     /* DSM_NORMAL_MODE = 0 */
     return 0;
 }
+
+/* ── 14. Assorted OHOS NDK compat (resource values, prefs, udmf, common event,
+ *        AV source/demuxer/cenc, DRM, effect filter, system mem, cache dir) ── */
+
+/* 14.1 libohresmgr value APIs ------------------------------------------------ */
+
+typedef struct { int dummy; } ResourceManager_Configuration_Stub;
+
+EXPORT int32_t OH_ResourceManager_GetColor(const void *mgr, uint32_t resId, uint32_t *resultValue)
+{
+    (void)mgr; (void)resId;
+    if (resultValue) *resultValue = 0;
+    return 9001002; /* ERROR_CODE_RES_NOT_FOUND_BY_ID */
+}
+
+EXPORT int32_t OH_ResourceManager_GetInt(const void *mgr, uint32_t resId, int *resultValue)
+{
+    (void)mgr; (void)resId;
+    if (resultValue) *resultValue = 0;
+    return 9001002;
+}
+
+EXPORT int32_t OH_ResourceManager_GetFloat(const void *mgr, uint32_t resId, float *resultValue)
+{
+    (void)mgr; (void)resId;
+    if (resultValue) *resultValue = 0.0f;
+    return 9001002;
+}
+
+EXPORT int32_t OH_ResourceManager_GetString(const void *mgr, uint32_t resId, char **resultValue, ...)
+{
+    (void)mgr; (void)resId;
+    if (resultValue) *resultValue = NULL;
+    return 9001002;
+}
+
+EXPORT int32_t OH_ResourceManager_GetStringByName(const void *mgr, const char *resName, char **resultValue, ...)
+{
+    (void)mgr; (void)resName;
+    if (resultValue) *resultValue = NULL;
+    return 9001004; /* ERROR_CODE_RES_NOT_FOUND_BY_NAME */
+}
+
+EXPORT int32_t OH_ResourceManager_GetMedia(const void *mgr, uint32_t resId,
+    uint8_t **resultValue, uint64_t *resultLen, uint32_t density)
+{
+    (void)mgr; (void)resId; (void)density;
+    if (resultValue) *resultValue = NULL;
+    if (resultLen) *resultLen = 0;
+    return 9001002;
+}
+
+EXPORT int32_t OH_ResourceManager_GetMediaByName(const void *mgr, const char *resName,
+    uint8_t **resultValue, uint64_t *resultLen, uint32_t density)
+{
+    (void)mgr; (void)resName; (void)density;
+    if (resultValue) *resultValue = NULL;
+    if (resultLen) *resultLen = 0;
+    return 9001004;
+}
+
+EXPORT int32_t OH_ResourceManager_GetConfiguration(const void *mgr, void *configuration)
+{
+    (void)mgr;
+    if (!configuration) return 401;
+    memset(configuration, 0, sizeof(ResourceManager_Configuration_Stub) > 0 ? 256 : 256);
+    return 0;
+}
+
+EXPORT int32_t OH_ResourceManager_ReleaseConfiguration(void *configuration)
+{
+    (void)configuration;
+    return 0;
+}
+
+/* 14.2 libohpreferences ------------------------------------------------------ */
+
+typedef struct PrefNode {
+    char *key;
+    char *value;
+    struct PrefNode *next;
+} PrefNode;
+
+typedef struct OH_Preferences {
+    char name[256];
+    PrefNode *head;
+    struct OH_Preferences *next;
+} OH_Preferences;
+
+typedef struct {
+    char fileName[128];
+    char bundleName[128];
+    char dataGroupId[128];
+} OH_PreferencesOption;
+
+static OH_Preferences *g_prefs_list = NULL;
+static OH_PreferencesOption g_pref_opt_tmpl;
+static pthread_mutex_t g_prefs_mu = PTHREAD_MUTEX_INITIALIZER;
+
+EXPORT OH_PreferencesOption *OH_PreferencesOption_Create(void)
+{
+    OH_PreferencesOption *opt = (OH_PreferencesOption *)calloc(1, sizeof(*opt));
+    if (opt) *opt = g_pref_opt_tmpl;
+    return opt;
+}
+
+EXPORT int OH_PreferencesOption_Destroy(OH_PreferencesOption *option)
+{
+    free(option);
+    return 0;
+}
+
+EXPORT int OH_PreferencesOption_SetFileName(OH_PreferencesOption *option, const char *fileName)
+{
+    if (!option) return 401;
+    if (fileName) snprintf(option->fileName, sizeof(option->fileName), "%s", fileName);
+    return 0;
+}
+
+EXPORT int OH_PreferencesOption_SetBundleName(OH_PreferencesOption *option, const char *bundleName)
+{
+    if (!option) return 401;
+    if (bundleName) snprintf(option->bundleName, sizeof(option->bundleName), "%s", bundleName);
+    return 0;
+}
+
+EXPORT int OH_PreferencesOption_SetDataGroupId(OH_PreferencesOption *option, const char *dataGroupId)
+{
+    if (!option) return 401;
+    if (dataGroupId) snprintf(option->dataGroupId, sizeof(option->dataGroupId), "%s", dataGroupId);
+    return 0;
+}
+
+EXPORT OH_Preferences *OH_Preferences_Open(OH_PreferencesOption *option, int *errCode)
+{
+    if (errCode) *errCode = 0;
+    if (!option) {
+        if (errCode) *errCode = 401;
+        return NULL;
+    }
+    pthread_mutex_lock(&g_prefs_mu);
+    OH_Preferences *p = g_prefs_list;
+    while (p) {
+        if (strcmp(p->name, option->fileName) == 0) break;
+        p = p->next;
+    }
+    if (!p) {
+        p = (OH_Preferences *)calloc(1, sizeof(*p));
+        if (p) {
+            snprintf(p->name, sizeof(p->name), "%s", option->fileName);
+            p->next = g_prefs_list;
+            g_prefs_list = p;
+        }
+    }
+    pthread_mutex_unlock(&g_prefs_mu);
+    if (!p && errCode) *errCode = 15500012;
+    return p;
+}
+
+EXPORT int OH_Preferences_Close(OH_Preferences *preference)
+{
+    (void)preference;
+    return 0;
+}
+
+EXPORT void OH_Preferences_FreeString(char *string)
+{
+    free(string);
+}
+
+EXPORT int OH_Preferences_GetString(OH_Preferences *preference, const char *key,
+    char **value, uint32_t *valueLen)
+{
+    if (value) *value = NULL;
+    if (valueLen) *valueLen = 0;
+    if (!preference || !key || !value) return 401;
+    pthread_mutex_lock(&g_prefs_mu);
+    PrefNode *n = preference->head;
+    while (n && strcmp(n->key, key) != 0) n = n->next;
+    int ret = 15500013; /* KEY_NOT_FOUND */
+    if (n) {
+        size_t len = strlen(n->value);
+        char *copy = (char *)malloc(len + 1);
+        if (copy) {
+            memcpy(copy, n->value, len + 1);
+            *value = copy;
+            if (valueLen) *valueLen = (uint32_t)len;
+            ret = 0;
+        } else {
+            ret = 15500012;
+        }
+    }
+    pthread_mutex_unlock(&g_prefs_mu);
+    return ret;
+}
+
+EXPORT int OH_Preferences_SetString(OH_Preferences *preference, const char *key, const char *value)
+{
+    if (!preference || !key || !value) return 401;
+    pthread_mutex_lock(&g_prefs_mu);
+    PrefNode *n = preference->head;
+    while (n && strcmp(n->key, key) != 0) n = n->next;
+    if (!n) {
+        n = (PrefNode *)calloc(1, sizeof(*n));
+        if (!n) { pthread_mutex_unlock(&g_prefs_mu); return 15500012; }
+        n->key = strdup(key);
+        n->next = preference->head;
+        preference->head = n;
+    } else {
+        free(n->value);
+    }
+    n->value = strdup(value);
+    pthread_mutex_unlock(&g_prefs_mu);
+    return 0;
+}
+
+EXPORT int OH_Preferences_Delete(OH_Preferences *preference, const char *key)
+{
+    if (!preference || !key) return 401;
+    pthread_mutex_lock(&g_prefs_mu);
+    PrefNode **pp = &preference->head;
+    while (*pp && strcmp((*pp)->key, key) != 0) pp = &(*pp)->next;
+    if (*pp) {
+        PrefNode *dead = *pp;
+        *pp = dead->next;
+        free(dead->key);
+        free(dead->value);
+        free(dead);
+    }
+    pthread_mutex_unlock(&g_prefs_mu);
+    return 0;
+}
+
+/* 14.3 libudmf --------------------------------------------------------------- */
+
+EXPORT void *OH_UdmfData_Create(void)
+{
+    return calloc(1, 8);
+}
+
+EXPORT void OH_UdmfData_Destroy(void *pThis)
+{
+    free(pThis);
+}
+
+EXPORT int OH_UdmfData_AddRecord(void *pThis, void *record)
+{
+    (void)pThis; (void)record;
+    return 0;
+}
+
+EXPORT void *OH_UdmfRecord_Create(void)
+{
+    return calloc(1, 8);
+}
+
+EXPORT void OH_UdmfRecord_Destroy(void *pThis)
+{
+    free(pThis);
+}
+
+/* 14.4 libohcommonevent ------------------------------------------------------ */
+
+EXPORT void *OH_CommonEvent_CreateSubscribeInfo(void *events, int32_t num)
+{
+    (void)events; (void)num;
+    return calloc(1, 16);
+}
+
+EXPORT void OH_CommonEvent_DestroySubscribeInfo(void *info)
+{
+    free(info);
+}
+
+EXPORT void *OH_CommonEvent_CreateSubscriber(void *info, void *callback)
+{
+    (void)info; (void)callback;
+    return calloc(1, 16);
+}
+
+EXPORT void OH_CommonEvent_DestroySubscriber(void *subscriber)
+{
+    free(subscriber);
+}
+
+EXPORT int32_t OH_CommonEvent_Subscribe(void *subscriber)
+{
+    (void)subscriber;
+    return 0;
+}
+
+EXPORT int32_t OH_CommonEvent_UnSubscribe(void *subscriber)
+{
+    (void)subscriber;
+    return 0;
+}
+
+EXPORT int32_t OH_CommonEvent_GetEventFromRcvData(void *rcvData, void **event)
+{
+    (void)rcvData;
+    if (event) *event = NULL;
+    return 0;
+}
+
+/* 14.5 libnative_media_avsource / avdemuxer / avcencinfo --------------------- */
+
+EXPORT void *OH_AVSource_CreateWithFD(int32_t fd, int64_t offset, int64_t size)
+{
+    (void)fd; (void)offset; (void)size;
+    return NULL;
+}
+
+EXPORT int32_t OH_AVSource_Destroy(void *source)
+{
+    (void)source;
+    return 0;
+}
+
+EXPORT void *OH_AVSource_GetSourceFormat(void *source)
+{
+    (void)source;
+    return NULL;
+}
+
+EXPORT void *OH_AVSource_GetTrackFormat(void *source, uint32_t trackIndex)
+{
+    (void)source; (void)trackIndex;
+    return NULL;
+}
+
+EXPORT void *OH_AVDemuxer_CreateWithSource(void *source)
+{
+    (void)source;
+    return NULL;
+}
+
+EXPORT int32_t OH_AVDemuxer_Destroy(void *demuxer)
+{
+    (void)demuxer;
+    return 0;
+}
+
+EXPORT int32_t OH_AVDemuxer_SelectTrackByID(void *demuxer, uint32_t trackIndex)
+{
+    (void)demuxer; (void)trackIndex;
+    return 3; /* AV_ERR_INVALID_VAL */
+}
+
+EXPORT int32_t OH_AVDemuxer_ReadSampleBuffer(void *demuxer, uint32_t trackIndex, void *sample)
+{
+    (void)demuxer; (void)trackIndex; (void)sample;
+    return 6; /* AV_ERR_UNKNOWN */
+}
+
+EXPORT void *OH_AVCencInfo_Create(void)
+{
+    return calloc(1, 8);
+}
+
+EXPORT int32_t OH_AVCencInfo_Destroy(void *cencInfo)
+{
+    free(cencInfo);
+    return 0;
+}
+
+EXPORT int32_t OH_AVCencInfo_SetAlgorithm(void *cencInfo, int32_t algo)
+{
+    (void)cencInfo; (void)algo;
+    return 0;
+}
+
+EXPORT int32_t OH_AVCencInfo_SetKeyIdAndIv(void *cencInfo, uint8_t *keyId, uint32_t keyIdLen,
+    uint8_t *iv, uint32_t ivLen)
+{
+    (void)cencInfo; (void)keyId; (void)keyIdLen; (void)iv; (void)ivLen;
+    return 0;
+}
+
+EXPORT int32_t OH_AVCencInfo_SetSubsampleInfo(void *cencInfo, uint32_t encryptedBlockCount,
+    uint32_t skippedBlockCount, uint32_t firstEncryptedOffset, uint32_t subsampleCount,
+    void *subsamples)
+{
+    (void)cencInfo; (void)encryptedBlockCount; (void)skippedBlockCount;
+    (void)firstEncryptedOffset; (void)subsampleCount; (void)subsamples;
+    return 0;
+}
+
+EXPORT int32_t OH_AVCencInfo_SetMode(void *cencInfo, int32_t mode)
+{
+    (void)cencInfo; (void)mode;
+    return 0;
+}
+
+EXPORT int32_t OH_AVCencInfo_SetAVBuffer(void *cencInfo, void *buffer)
+{
+    (void)cencInfo; (void)buffer;
+    return 0;
+}
+
+/* 14.6 DRM (libnative_drm) --------------------------------------------------- */
+
+EXPORT bool OH_MediaKeySystem_IsSupported(const char *name)
+{
+    (void)name;
+    return false;
+}
+
+EXPORT int32_t OH_MediaKeySystem_Create(const char *name, void **mediaKeySystem)
+{
+    (void)name;
+    if (mediaKeySystem) *mediaKeySystem = NULL;
+    return 24700500 + 9; /* DRM_ERR_UNSUPPORTED */
+}
+
+EXPORT int32_t OH_MediaKeySystem_SetConfigurationString(void *mediaKeySystem, const char *key, const char *value)
+{
+    (void)mediaKeySystem; (void)key; (void)value;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySystem_GetConfigurationString(void *mediaKeySystem, const char *key, char *value, int32_t valueLen)
+{
+    (void)mediaKeySystem; (void)key; (void)value; (void)valueLen;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySystem_GetMaxContentProtectionLevel(void *mediaKeySystem, uint32_t *level)
+{
+    (void)mediaKeySystem;
+    if (level) *level = 0;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySystem_CreateMediaKeySession(void *mediaKeySystem, void *request, void **session)
+{
+    (void)mediaKeySystem; (void)request;
+    if (session) *session = NULL;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySystem_GenerateKeySystemRequest(void *mediaKeySystem, uint8_t *request,
+    int32_t requestLen, int32_t *requestClientId)
+{
+    (void)mediaKeySystem; (void)request; (void)requestLen; (void)requestClientId;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySystem_ProcessKeySystemResponse(void *mediaKeySystem,
+    const uint8_t *response, int32_t responseLen)
+{
+    (void)mediaKeySystem; (void)response; (void)responseLen;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySystem_Destroy(void *mediaKeySystem)
+{
+    (void)mediaKeySystem;
+    return 0;
+}
+
+EXPORT int32_t OH_MediaKeySession_GenerateMediaKeyRequest(void *mediaKeySession, void *request,
+    int32_t *requestLen)
+{
+    (void)mediaKeySession; (void)request;
+    if (requestLen) *requestLen = 0;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySession_ProcessMediaKeyResponse(void *mediaKeySession,
+    const uint8_t *response, int32_t responseLen, uint8_t *offlineId, int32_t *offlineIdLen)
+{
+    (void)mediaKeySession; (void)response; (void)responseLen;
+    (void)offlineId; (void)offlineIdLen;
+    return 24700500 + 9;
+}
+
+EXPORT int32_t OH_MediaKeySession_RequireSecureDecoderModule(void *mediaKeySession,
+    const char *mimeType, bool *status)
+{
+    (void)mediaKeySession; (void)mimeType;
+    if (status) *status = false;
+    return 0;
+}
+
+EXPORT int32_t OH_MediaKeySession_Destroy(void *mediaKeySession)
+{
+    (void)mediaKeySession;
+    return 0;
+}
+
+/* 14.7 libnative_effect (OH_Filter_*) ---------------------------------------- */
+
+EXPORT int32_t OH_Filter_CreateEffect(void *pixelmap, void **filter)
+{
+    (void)pixelmap;
+    if (filter) *filter = calloc(1, 16);
+    return (filter && *filter) ? 0 : 7600901;
+}
+
+EXPORT int32_t OH_Filter_Release(void *filter)
+{
+    free(filter);
+    return 0;
+}
+
+EXPORT int32_t OH_Filter_Blur(void *filter, float radius)
+{
+    (void)filter; (void)radius;
+    return 0;
+}
+
+EXPORT int32_t OH_Filter_GetEffectPixelMap(void *filter, void **pixelmap)
+{
+    (void)filter;
+    if (pixelmap) *pixelmap = NULL;
+    return 7600201; /* EFFECT_UNSUPPORTED_OPERATION */
+}
+
+/* 14.8 libohhidebug system memory info --------------------------------------- */
+
+typedef struct {
+    uint32_t totalMem;
+    uint32_t freeMem;
+    uint32_t availableMem;
+    uint32_t totalSwap;
+    uint32_t freeSwap;
+} HiDebug_SystemMemInfo;
+
+EXPORT int32_t OH_HiDebug_GetSystemMemInfo(HiDebug_SystemMemInfo *memoryInfo)
+{
+    if (!memoryInfo) return -1;
+    memset(memoryInfo, 0, sizeof(*memoryInfo));
+    FILE *f = fopen("/proc/meminfo", "r");
+    if (f) {
+        char buf[256];
+        while (fgets(buf, sizeof(buf), f)) {
+            if (strncmp(buf, "MemTotal:", 9) == 0) memoryInfo->totalMem = parse_kb_line(buf);
+            else if (strncmp(buf, "MemFree:", 8) == 0) memoryInfo->freeMem = parse_kb_line(buf);
+            else if (strncmp(buf, "MemAvailable:", 13) == 0) memoryInfo->availableMem = parse_kb_line(buf);
+            else if (strncmp(buf, "SwapTotal:", 10) == 0) memoryInfo->totalSwap = parse_kb_line(buf);
+            else if (strncmp(buf, "SwapFree:", 9) == 0) memoryInfo->freeSwap = parse_kb_line(buf);
+        }
+        fclose(f);
+    }
+    return 0;
+}
+
+/* 14.9 libability_runtime cache dir ------------------------------------------ */
+
+EXPORT int32_t OH_AbilityRuntime_ApplicationContextGetCacheDir(char *buffer, int32_t bufferSize,
+    int32_t *writeLength)
+{
+    if (!buffer || !writeLength || bufferSize <= 0) return 401;
+    const char *cacheDir = getenv("HOA_CACHE_DIR");
+    if (!cacheDir || !cacheDir[0]) cacheDir = "/data/user/0/app.hackeris.hoa/cache";
+    int32_t len = (int32_t)strlen(cacheDir);
+    if (bufferSize <= len) return 401;
+    memcpy(buffer, cacheDir, (size_t)len + 1);
+    *writeLength = len;
+    return 0;
+}
+
+/* 14.10 libnet_connection OH_NetConn_GetAddrInfo ----------------------------- */
+
+EXPORT int32_t OH_NetConn_GetAddrInfo(char *host, char *serv, struct addrinfo *hint,
+    struct addrinfo **res, int32_t netId)
+{
+    (void)netId;
+    if (!host || !res) return 401;
+    return getaddrinfo(host, serv, hint, res);
+}
