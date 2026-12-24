@@ -575,7 +575,9 @@ add_ohos_compat_stub(udmf                "udmf"                "libudmf.so"     
 # lib<flattened-module>.so path.
 function(add_hoa_napi_shim target_name output_name src_file mod_define)
     add_library(${target_name} SHARED ${src_file})
-    target_compile_definitions(${target_name} PRIVATE ${mod_define}=1)
+    if(NOT "${mod_define}" STREQUAL "")
+        target_compile_definitions(${target_name} PRIVATE ${mod_define}=1)
+    endif()
     set_target_properties(${target_name} PROPERTIES
         OUTPUT_NAME "${output_name}"
         LINK_FLAGS "-Wl,-soname,lib${output_name}.so"
