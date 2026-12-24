@@ -111,6 +111,15 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
     return JNI_VERSION_1_6;
 }
 
+/* Called on the Android main thread from HoaMainThread.NativeRunnable.run(). */
+JNIEXPORT void JNICALL
+Java_app_hackeris_hoa_platform_HoaMainThread_nativeRun(JNIEnv *env, jclass clazz, jlong ptr)
+{
+    (void)env;
+    (void)clazz;
+    ffrt_main_queue_run_ptr((void *)(intptr_t)ptr);
+}
+
 /* Bindings are installed from Kotlin via HoaMainThread.install(). */
 static int ffrt_ensure_main_bridge(void)
 {
