@@ -328,6 +328,25 @@ static napi_value SendablePrefInit(napi_env env, napi_value exports)
     hoa_napi_set_fn(env, exports, "deletePreferences", PrefNoop);
     hoa_napi_set_fn(env, exports, "removePreferencesFromCacheSync", PrefNoop);
     hoa_napi_set_fn(env, exports, "removePreferencesFromCache", PrefNoop);
+    /* Module-level helpers some consumers call directly. */
+    hoa_napi_set_fn(env, exports, "getStringSync", PrefGetStringSync);
+    hoa_napi_set_fn(env, exports, "getNumberSync", PrefGetNumberSync);
+    hoa_napi_set_fn(env, exports, "getBooleanSync", PrefGetBooleanSync);
+    hoa_napi_set_fn(env, exports, "getString", PrefGetStringSync);
+    hoa_napi_set_fn(env, exports, "getNumber", PrefGetNumberSync);
+    hoa_napi_set_fn(env, exports, "getBoolean", PrefGetBooleanSync);
+    hoa_napi_set_fn(env, exports, "hasSync", PrefHasSync);
+    hoa_napi_set_fn(env, exports, "putSync", PrefPutSync);
+    hoa_napi_set_fn(env, exports, "put", PrefPutSync);
+    hoa_napi_set_fn(env, exports, "deleteSync", PrefDeleteSync);
+    hoa_napi_set_fn(env, exports, "delete", PrefDeleteSync);
+    hoa_napi_set_fn(env, exports, "getAllSync", PrefGetAllSync);
+    hoa_napi_set_fn(env, exports, "clearSync", PrefNoop);
+    hoa_napi_set_fn(env, exports, "flushSync", PrefNoop);
+    hoa_napi_set_fn(env, exports, "onChange", PrefNoop);
+    hoa_napi_set_fn(env, exports, "offChange", PrefNoop);
+    hoa_napi_set_fn(env, exports, "onDataChange", PrefNoop);
+    hoa_napi_set_fn(env, exports, "offDataChange", PrefNoop);
     /* Consumers may import the module namespace by its own name or as the
      * default export; NAPI exports object has no "default" property by
      * default, so `import x from ...` would yield undefined. */
