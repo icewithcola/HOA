@@ -4560,9 +4560,17 @@ static napi_value WorkerConsoleLog(napi_env env, napi_callback_info info)
     return nullptr;
 }
 
-/* Install a minimal console on a freshly created worker runtime: modules
- * loaded on worker threads call console.log() and would otherwise throw
- * ReferenceError: console is not defined. */
+static napi_value WorkerNoopDecorator(napi_env env, napi_callback_info info)
+{
+    napi_value undef = nullptr;
+    napi_get_undefined(env, &undef);
+    return undef;
+}
+
+/* Install a minimal console plus no-op ArkUI decorator shims on a freshly
+ * created worker runtime: modules loaded on worker threads call console.log()
+ * and reference @Trace / @ObservedV2 / @Monitor decorators, which are otherwise
+ * only installed on the main runtime by the declarative engine. */
 static void InstallMinimalConsole(napi_env env)
 {
     napi_value global = nullptr;
@@ -4570,18 +4578,37 @@ static void InstallMinimalConsole(napi_env env)
         return;
     }
     napi_value consoleObj = nullptr;
-    if (napi_create_object(env, &consoleObj) != napi_ok || consoleObj == nullptr) {
-        return;
+    if (napi_create_object(env, &consoleObj) == napi_ok && consoleObj != nullptr) {
+        const char* names[] = {"log", "debug", "info", "warn", "error"};
+        for (const char* name : names) {
+            napi_value fn = nullptr;
+            if (napi_create_function(env, name, NAPI_AUTO_LENGTH, WorkerConsoleLog, nullptr, &fn) == napi_ok &&
+                fn != nullptr) {
+                napi_set_named_property(env, consoleObj, name, fn);
+            }
+        }
+        napi_set_named_property(env, global, "console", consoleObj);
     }
-    const char* names[] = {"log", "debug", "info", "warn", "error"};
-    for (const char* name : names) {
+
+    const char* decorators[] = {
+        "Trace", "ObservedV2", "Observed", "Track", "Monitor", "Computed",
+        "Local", "Param", "Once", "Event", "Provider", "Consumer",
+        "Type", "ReusableV2", "CustomEnv"
+    };
+    for (const char* name : decorators) {
+        napi_value existing = nullptr;
+        if (napi_get_named_property(env, global, name, &existing) == napi_ok && existing != nullptr) {
+            napi_valuetype type = napi_undefined;
+            if (napi_typeof(env, existing, &type) == napi_ok && type != napi_undefined) {
+                continue;
+            }
+        }
         napi_value fn = nullptr;
-        if (napi_create_function(env, name, NAPI_AUTO_LENGTH, WorkerConsoleLog, nullptr, &fn) == napi_ok &&
+        if (napi_create_function(env, name, NAPI_AUTO_LENGTH, WorkerNoopDecorator, nullptr, &fn) == napi_ok &&
             fn != nullptr) {
-            napi_set_named_property(env, consoleObj, name, fn);
+            napi_set_named_property(env, global, name, fn);
         }
     }
-    napi_set_named_property(env, global, "console", consoleObj);
 }
 
 NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
