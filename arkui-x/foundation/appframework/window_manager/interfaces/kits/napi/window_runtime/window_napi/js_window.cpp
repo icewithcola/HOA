@@ -16,6 +16,7 @@
 #include "js_window.h"
 
 #include <memory>
+#include <set>
 #include <string>
 #include "color_parser.h"
 #include "foundation/appframework/arkui/uicontent/ui_content.h"
@@ -1373,6 +1374,84 @@ napi_value JsWindow::OnSetWindowSystemBarProperties(napi_env env, napi_callback_
     return result;
 }
 
+
+static const std::set<std::string> g_promiseStubNames = {
+    "attachLayoutToParentWindow",
+    "detachLayoutToParentWindow",
+    "getWindowStateSnapshot",
+    "isMainWindowFullScreenAcrossDisplays",
+    "moveTo",
+    "moveWindowToAsync",
+    "moveWindowToGlobal",
+    "moveWindowToGlobalDisplay",
+    "resetSize",
+    "resizeAsync",
+    "setFloatNavigationAvoidAreaEnabled",
+    "setFollowParentWindowLayoutEnabled",
+    "setGestureBackEnabled",
+    "setPreferredOrientationWithResult",
+    "setRelativePositionToParentWindowEnabled",
+    "setStatusBarColor",
+    "setSystemAvoidAreaEnabled",
+    "setWindowMode",
+    "setWindowType",
+};
+static const std::set<std::string> g_boolStubNames = {
+    "isFloatNavigationAvoidAreaEnabled",
+    "isFocusable",
+    "isFocused",
+    "isFullScreen",
+    "isGestureBackEnabled",
+    "isKeepScreenOn",
+    "isLayoutFullScreen",
+    "isMainWindowFullScreenAcrossDisplays",
+    "isPrivacyMode",
+    "isSystemAvoidAreaEnabled",
+    "isTouchable",
+    "isTransparent",
+    "isWindowShowing",
+    "isWindowSupportWideGamut",
+};
+static const std::set<std::string> g_objectStubNames = {
+};
+
+/* Compatibility stubs for the remaining @ohos.window Window methods.
+ *
+ * The ArkUI-X Window surface only implements the subset the engine needs, but
+ * HAP UI-utility layers (orientation, gesture-back, system-bar, density, ...)
+ * call the full SDK surface and expect every method name to exist.  Missing
+ * names previously surfaced as "undefined is not callable" and aborted the
+ * ability lifecycle, so resolve them to safe no-op / resolved-Promise stubs. */
+napi_value JsWindow::GenericStub(napi_env env, napi_callback_info info)
+{
+    void* data = nullptr;
+    size_t argc = 4;
+    napi_value argv[4] = { nullptr };
+    napi_get_cb_info(env, info, &argc, argv, nullptr, &data);
+    const char* name = (data != nullptr) ? static_cast<const char*>(data) : "unknown";
+    WLOGD("JsWindow::GenericStub(%{public}s)", name);
+    if (g_promiseStubNames.count(name) != 0) {
+        napi_value result = nullptr;
+        auto complete = [](napi_env env, NapiAsyncTask& task, int32_t status) {
+            task.Resolve(env, CreateUndefined(env));
+        };
+        NapiAsyncTask::Schedule("JsWindow::GenericStub", env,
+            CreateAsyncTaskWithLastParam(env, nullptr, nullptr, std::move(complete), &result));
+        return result;
+    }
+    if (g_boolStubNames.count(name) != 0) {
+        napi_value result = nullptr;
+        napi_get_boolean(env, false, &result);
+        return result;
+    }
+    if (g_objectStubNames.count(name) != 0) {
+        napi_value result = nullptr;
+        napi_create_object(env, &result);
+        return result;
+    }
+    return CreateUndefined(env);
+}
+
 static const napi_property_descriptor g_props[] = {
     DECLARE_NAPI_FUNCTION("showWindow", JsWindow::ShowWindow),
     DECLARE_NAPI_FUNCTION("destroyWindow", JsWindow::DestroyWindow),
@@ -1402,6 +1481,106 @@ static const napi_property_descriptor g_props[] = {
     DECLARE_NAPI_FUNCTION("setImmersiveModeEnabledState", JsWindow::SetImmersiveModeEnabledState),
     DECLARE_NAPI_FUNCTION("setWindowDecorVisible", JsWindow::SetWindowDecorVisible),
     DECLARE_NAPI_FUNCTION("setWindowDecorHeight", JsWindow::SetWindowDecorHeight),
+
+        DECLARE_NAPI_FUNCTION_WITH_DATA("attachLayoutToParentWindow", JsWindow::GenericStub, (void *)"attachLayoutToParentWindow"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("destroy", JsWindow::GenericStub, (void *)"destroy"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("detachLayoutToParentWindow", JsWindow::GenericStub, (void *)"detachLayoutToParentWindow"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getAvoidArea", JsWindow::GenericStub, (void *)"getAvoidArea"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getBrightness", JsWindow::GenericStub, (void *)"getBrightness"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getGlobalRect", JsWindow::GenericStub, (void *)"getGlobalRect"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getImmersiveModeEnabledState", JsWindow::GenericStub, (void *)"getImmersiveModeEnabledState"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getPreferredOrientation", JsWindow::GenericStub, (void *)"getPreferredOrientation"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getProperties", JsWindow::GenericStub, (void *)"getProperties"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getStatusBarProperty", JsWindow::GenericStub, (void *)"getStatusBarProperty"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getWindowAvoidAreaIgnoringVisibility", JsWindow::GenericStub, (void *)"getWindowAvoidAreaIgnoringVisibility"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getWindowDensityInfo", JsWindow::GenericStub, (void *)"getWindowDensityInfo"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getWindowStateSnapshot", JsWindow::GenericStub, (void *)"getWindowStateSnapshot"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getWindowStatus", JsWindow::GenericStub, (void *)"getWindowStatus"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getWindowSystemBarProperties", JsWindow::GenericStub, (void *)"getWindowSystemBarProperties"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("getWindowType", JsWindow::GenericStub, (void *)"getWindowType"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("hide", JsWindow::GenericStub, (void *)"hide"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("hideWithAnimation", JsWindow::GenericStub, (void *)"hideWithAnimation"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isFloatNavigationAvoidAreaEnabled", JsWindow::GenericStub, (void *)"isFloatNavigationAvoidAreaEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isFocusable", JsWindow::GenericStub, (void *)"isFocusable"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isFocused", JsWindow::GenericStub, (void *)"isFocused"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isGestureBackEnabled", JsWindow::GenericStub, (void *)"isGestureBackEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isKeepScreenOn", JsWindow::GenericStub, (void *)"isKeepScreenOn"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isLayoutFullScreen", JsWindow::GenericStub, (void *)"isLayoutFullScreen"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isMainWindowFullScreenAcrossDisplays", JsWindow::GenericStub, (void *)"isMainWindowFullScreenAcrossDisplays"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isPrivacyMode", JsWindow::GenericStub, (void *)"isPrivacyMode"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isShowing", JsWindow::GenericStub, (void *)"isShowing"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isSystemAvoidAreaEnabled", JsWindow::GenericStub, (void *)"isSystemAvoidAreaEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isTouchable", JsWindow::GenericStub, (void *)"isTouchable"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isTransparent", JsWindow::GenericStub, (void *)"isTransparent"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("isWindowSupportWideGamut", JsWindow::GenericStub, (void *)"isWindowSupportWideGamut"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("moveTo", JsWindow::GenericStub, (void *)"moveTo"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("moveWindowToAsync", JsWindow::GenericStub, (void *)"moveWindowToAsync"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("moveWindowToGlobal", JsWindow::GenericStub, (void *)"moveWindowToGlobal"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("moveWindowToGlobalDisplay", JsWindow::GenericStub, (void *)"moveWindowToGlobalDisplay"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offAvoidAreaChange", JsWindow::GenericStub, (void *)"offAvoidAreaChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offDialogTargetTouch", JsWindow::GenericStub, (void *)"offDialogTargetTouch"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offDisplayIdChange", JsWindow::GenericStub, (void *)"offDisplayIdChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offFrameMetricsMeasured", JsWindow::GenericStub, (void *)"offFrameMetricsMeasured"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offKeyboardDidHide", JsWindow::GenericStub, (void *)"offKeyboardDidHide"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offKeyboardDidShow", JsWindow::GenericStub, (void *)"offKeyboardDidShow"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offKeyboardHeightChange", JsWindow::GenericStub, (void *)"offKeyboardHeightChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offKeyboardWillHide", JsWindow::GenericStub, (void *)"offKeyboardWillHide"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offKeyboardWillShow", JsWindow::GenericStub, (void *)"offKeyboardWillShow"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offMainWindowFullScreenAcrossDisplaysChanged", JsWindow::GenericStub, (void *)"offMainWindowFullScreenAcrossDisplaysChanged"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offNoInteractionDetected", JsWindow::GenericStub, (void *)"offNoInteractionDetected"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offOcclusionStateChanged", JsWindow::GenericStub, (void *)"offOcclusionStateChanged"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offScreenshot", JsWindow::GenericStub, (void *)"offScreenshot"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offScreenshotAppEvent", JsWindow::GenericStub, (void *)"offScreenshotAppEvent"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offSystemDensityChange", JsWindow::GenericStub, (void *)"offSystemDensityChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offTouchOutside", JsWindow::GenericStub, (void *)"offTouchOutside"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offWindowEvent", JsWindow::GenericStub, (void *)"offWindowEvent"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offWindowSizeChange", JsWindow::GenericStub, (void *)"offWindowSizeChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offWindowStatusChange", JsWindow::GenericStub, (void *)"offWindowStatusChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offWindowStatusDidChange", JsWindow::GenericStub, (void *)"offWindowStatusDidChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("offWindowVisibilityChange", JsWindow::GenericStub, (void *)"offWindowVisibilityChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onAvoidAreaChange", JsWindow::GenericStub, (void *)"onAvoidAreaChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onDialogTargetTouch", JsWindow::GenericStub, (void *)"onDialogTargetTouch"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onDisplayIdChange", JsWindow::GenericStub, (void *)"onDisplayIdChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onFrameMetricsMeasured", JsWindow::GenericStub, (void *)"onFrameMetricsMeasured"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onKeyboardDidHide", JsWindow::GenericStub, (void *)"onKeyboardDidHide"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onKeyboardDidShow", JsWindow::GenericStub, (void *)"onKeyboardDidShow"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onKeyboardHeightChange", JsWindow::GenericStub, (void *)"onKeyboardHeightChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onKeyboardWillHide", JsWindow::GenericStub, (void *)"onKeyboardWillHide"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onKeyboardWillShow", JsWindow::GenericStub, (void *)"onKeyboardWillShow"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onMainWindowFullScreenAcrossDisplaysChanged", JsWindow::GenericStub, (void *)"onMainWindowFullScreenAcrossDisplaysChanged"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onNoInteractionDetected", JsWindow::GenericStub, (void *)"onNoInteractionDetected"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onOcclusionStateChanged", JsWindow::GenericStub, (void *)"onOcclusionStateChanged"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onScreenshot", JsWindow::GenericStub, (void *)"onScreenshot"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onScreenshotAppEvent", JsWindow::GenericStub, (void *)"onScreenshotAppEvent"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onSubWindowClose", JsWindow::GenericStub, (void *)"onSubWindowClose"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onSystemDensityChange", JsWindow::GenericStub, (void *)"onSystemDensityChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onTouchOutside", JsWindow::GenericStub, (void *)"onTouchOutside"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onWindowSizeChange", JsWindow::GenericStub, (void *)"onWindowSizeChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onWindowStatusChange", JsWindow::GenericStub, (void *)"onWindowStatusChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onWindowStatusDidChange", JsWindow::GenericStub, (void *)"onWindowStatusDidChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("onWindowVisibilityChange", JsWindow::GenericStub, (void *)"onWindowVisibilityChange"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("resetSize", JsWindow::GenericStub, (void *)"resetSize"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("resizeAsync", JsWindow::GenericStub, (void *)"resizeAsync"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setDefaultDensityEnabled", JsWindow::GenericStub, (void *)"setDefaultDensityEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setDialogBackGestureEnabled", JsWindow::GenericStub, (void *)"setDialogBackGestureEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setFloatNavigationAvoidAreaEnabled", JsWindow::GenericStub, (void *)"setFloatNavigationAvoidAreaEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setFollowParentWindowLayoutEnabled", JsWindow::GenericStub, (void *)"setFollowParentWindowLayoutEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setFullScreen", JsWindow::GenericStub, (void *)"setFullScreen"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setGestureBackEnabled", JsWindow::GenericStub, (void *)"setGestureBackEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setLayoutFullScreen", JsWindow::GenericStub, (void *)"setLayoutFullScreen"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setPreferredOrientationWithResult", JsWindow::GenericStub, (void *)"setPreferredOrientationWithResult"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setRelativePositionToParentWindowEnabled", JsWindow::GenericStub, (void *)"setRelativePositionToParentWindowEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setStatusBarColor", JsWindow::GenericStub, (void *)"setStatusBarColor"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setSystemAvoidAreaEnabled", JsWindow::GenericStub, (void *)"setSystemAvoidAreaEnabled"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setSystemBarEnable", JsWindow::GenericStub, (void *)"setSystemBarEnable"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setSystemBarProperties", JsWindow::GenericStub, (void *)"setSystemBarProperties"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setWindowContainerModalColor", JsWindow::GenericStub, (void *)"setWindowContainerModalColor"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setWindowGrayScale", JsWindow::GenericStub, (void *)"setWindowGrayScale"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setWindowMode", JsWindow::GenericStub, (void *)"setWindowMode"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("setWindowType", JsWindow::GenericStub, (void *)"setWindowType"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("shiftAppWindowFocus", JsWindow::GenericStub, (void *)"shiftAppWindowFocus"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("show", JsWindow::GenericStub, (void *)"show"),
+        DECLARE_NAPI_FUNCTION_WITH_DATA("showWithAnimation", JsWindow::GenericStub, (void *)"showWithAnimation"),
 };
 
 napi_value CreateJsWindowObject(napi_env env, std::shared_ptr<Rosen::Window>& window)
