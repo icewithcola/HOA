@@ -58,6 +58,37 @@ function __stub() {{}}
 """
 
 
+
+# Modules whose stub must be a real @Sendable class (ARKTS shared memory type
+# checking rejects Proxy values assigned to sendable class fields).
+SPECIAL_TS_SOURCES = {
+    "sendablepreferences": """\
+@Sendable class PrefStub {
+    getSync(key: string, defValue: string): string { return defValue; }
+    putSync(key: string, value: string): void {}
+    hasSync(key: string): boolean { return false; }
+    deleteSync(key: string): void {}
+    flushSync(): void {}
+    clearSync(): void {}
+    getAllSync(): Record<string, string> { return {}; }
+    get(key: string, defValue: string): Promise<string> { return Promise.resolve(defValue); }
+    put(key: string, value: string): Promise<void> { return Promise.resolve(); }
+    has(key: string): Promise<boolean> { return Promise.resolve(false); }
+    delete(key: string): Promise<void> { return Promise.resolve(); }
+    flush(): Promise<void> { return Promise.resolve(); }
+    clear(): Promise<void> { return Promise.resolve(); }
+}
+
+const sendablePreferences = {
+    getPreferencesSync(context: Object, options: Object): PrefStub { return new PrefStub(); },
+    getPreferences(context: Object, options: Object): Promise<PrefStub> { return Promise.resolve(new PrefStub()); },
+};
+
+export default sendablePreferences;
+""",
+}
+
+
 # Extract top-level exported identifiers from a .d.ts file.
 DECL_RE = re.compile(
     r'^[ \t]*(?:export[ \t]+)?(?:declare[ \t]+)?'
@@ -148,15 +179,20 @@ def build_source(export_names: list) -> str:
     return '\n'.join(lines) + '\n'
 
 
-def compile_abc(name: str, source: str, es2abc: str, out_dir: str) -> bool:
+def compile_abc(name: str, source: str, es2abc: str, out_dir: str,
+                is_ts: bool = False) -> bool:
     src_dir = os.path.join(out_dir, '_src')
     os.makedirs(src_dir, exist_ok=True)
-    js_path = os.path.join(src_dir, name + '.js')
+    ext = '.ts' if is_ts else '.js'
+    js_path = os.path.join(src_dir, name + ext)
     abc_path = os.path.join(out_dir, name + '.abc')
     with open(js_path, 'w', encoding='utf-8') as f:
         f.write(source)
-    proc = subprocess.run([es2abc, '--module', '--output', abc_path, js_path],
-                          capture_output=True, text=True)
+    cmd = [es2abc, '--module', '--output', abc_path]
+    if is_ts:
+        cmd += ['--extension', 'ts']
+    cmd.append(js_path)
+    proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         print(f'[FAIL] {name}: {proc.stderr.strip()[:200]}', file=sys.stderr)
         return False
@@ -198,6 +234,11 @@ def main() -> int:
 
     failures = 0
     for base, mod in targets:
+        if base in SPECIAL_TS_SOURCES:
+            if not compile_abc(base, SPECIAL_TS_SOURCES[base], args.es2abc,
+                               args.out, is_ts=True):
+                failures += 1
+            continue
         exports = []
         if mod:
             dts = dts_to_abc_path(args.api_dir, mod)
