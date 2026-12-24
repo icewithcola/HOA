@@ -374,23 +374,13 @@ void RenderContextGL::DestroySharedSource()
         return;
     }
 
-    if (drGPUContext_) {
-        ROSEN_LOGE("DestroySharedSource: Cleaning GPUContext resources");
-        drGPUContext_->PurgeUnlockedResources(false);
-        drGPUContext_->FreeGpuResources();
-        drGPUContext_->PerformDeferredCleanup(std::chrono::milliseconds(0));
-        drGPUContext_ = nullptr;
-    }
-
-    if (eglContext_ != EGL_NO_CONTEXT) {
-        ROSEN_LOGE("DestroySharedSource: eglContext_ is not null");
-        if (!eglMakeCurrent(eglDisplay_, EGL_NO_SURFACE, EGL_NO_SURFACE, eglContext_)) {
-            ROSEN_LOGE("DestroySharedSource: eglMakeCurrent failed");
-        }
-        glFinish();
-        eglMakeCurrent(eglDisplay_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    }
-
+    /* Keep the process-wide EGL context and Skia GPU context alive across
+     * transient surface teardown (e.g. an Activity being paused while the
+     * system file picker is in front).  Only the per-window EGL surface belongs
+     * to RSSurfaceAndroidGL and is already destroyed by its destructor.  The
+     * shared context is released by ~RenderContextGL when the render context
+     * itself goes away, so the next window can reuse it directly instead of
+     * rebuilding it on the first frame after resume. */
     InvalidateCachedSurface(this);
     surface_ = nullptr;
 }
