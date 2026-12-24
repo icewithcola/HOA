@@ -299,6 +299,12 @@ std::string StageActivityDelegateJni::OnFoldStatusChange()
         env->ExceptionDescribe();
         env->ExceptionClear();
     }
+    /* Platforms without the androidx.window library return null from
+     * onFoldStatusChange(). Passing that null jstring to GetStringUTFChars
+     * aborts ART with "GetStringUTFChars received NULL jstring". */
+    if (instanceName == nullptr) {
+        return "";
+    }
     const char *instance = env->GetStringUTFChars(instanceName, nullptr);
     if (instance == nullptr) {
         return "";
