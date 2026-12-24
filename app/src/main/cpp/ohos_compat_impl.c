@@ -4944,3 +4944,19 @@ EXPORT int32_t OH_NetConn_GetAddrInfo(char *host, char *serv, struct addrinfo *h
     if (!host || !res) return 401;
     return getaddrinfo(host, serv, hint, res);
 }
+
+/* ── 15. libffrt + musl helpers ------------------------------------------------ */
+
+EXPORT void *ffrt_get_main_queue(void)
+{
+    /* Returning a non-NULL opaque token keeps callers that only compare for
+     * identity from taking the slow path; no real FFRT queue is created. */
+    static int main_queue_token = 1;
+    return &main_queue_token;
+}
+
+EXPORT int issetugid(void)
+{
+    /* Process is never running setuid/setgid on Android. */
+    return 0;
+}
