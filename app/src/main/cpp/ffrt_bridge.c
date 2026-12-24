@@ -34,6 +34,7 @@ void ffrt_main_queue_run_ptr(void *ptr);
  * Runnable whose native run() re-enters ffrt_main_queue_drain_one(). */
 static JavaVM *g_jvm = NULL;
 static jclass g_main_cls = NULL;
+static jclass g_runnable_cls = NULL;
 static jmethodID g_post_mid = NULL;
 static jmethodID g_runnable_ctor = NULL;
 static jmethodID g_post_static_mid = NULL;
@@ -94,6 +95,7 @@ Java_app_hackeris_hoa_platform_HoaMainThread_nativeBind(JNIEnv *env, jclass claz
             return;
         }
         g_main_cls = (jclass)(*env)->NewGlobalRef(env, main_clazz);
+        g_runnable_cls = (jclass)(*env)->NewGlobalRef(env, runnable_clazz);
         g_runnable_ctor = ctor;
         g_post_static_mid = post;
     }
@@ -132,7 +134,7 @@ static void ffrt_post_main_thread(void *task_ptr)
         return;
     }
     jlong ptr = (jlong)(intptr_t)task_ptr;
-    jobject runnable = (*env)->NewObject(env, g_main_cls, g_runnable_ctor, ptr);
+    jobject runnable = (*env)->NewObject(env, g_runnable_cls, g_runnable_ctor, ptr);
     if (runnable == NULL) {
         if ((*env)->ExceptionCheck(env)) (*env)->ExceptionDescribe(env), (*env)->ExceptionClear(env);
         ffrt_main_queue_run_ptr(task_ptr);
