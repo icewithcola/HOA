@@ -40,6 +40,31 @@ static const char START_E_PARAM[] = "(Ljava/lang/String;Ljava/lang/String;)V";
 static const char START_F[] = "f";
 static const char START_F_PARAM[] = "(Ljava/lang/String;Ljava/lang/String;)V";
 
+/* NewStringUTF returns nullptr (with a pending exception) when the buffer is
+ * not valid modified-UTF-8 — e.g. a multi-byte sequence truncated by the
+ * 4000-byte log buffer. Passing that nullptr on to Java later aborts ART in
+ * GetStringUTFChars.  Fall back to a sanitized (ASCII-safe) copy instead. */
+jstring NewSafeStringUTF(JNIEnv* env, const std::string& value)
+{
+    jstring result = env->NewStringUTF(value.c_str());
+    if (result != nullptr) {
+        return result;
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+    std::string ascii;
+    ascii.reserve(value.size());
+    for (unsigned char c : value) {
+        ascii.push_back(c < 0x80 ? static_cast<char>(c) : '?');
+    }
+    result = env->NewStringUTF(ascii.c_str());
+    if (result == nullptr && env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+    return result;
+}
+
 } // namespace
 std::shared_mutex g_logInterfaceJniLock;
 LogInterface LogInterfaceJni::logInterface_;
@@ -86,8 +111,17 @@ void LogInterfaceJni::PassLogMessage(const int32_t level, const std::string& dom
     CHECK_NULL_VOID(env);
     std::shared_lock<std::shared_mutex> lock(g_logInterfaceJniLock);
     CHECK_NULL_VOID(logInterface_.logger);
-    jstring jDomain = env->NewStringUTF(domain.c_str());
-    jstring jNewFmt = env->NewStringUTF(newFmt.c_str());
+    jstring jDomain = NewSafeStringUTF(env, domain);
+    jstring jNewFmt = NewSafeStringUTF(env, newFmt);
+    if (jDomain == nullptr || jNewFmt == nullptr) {
+        if (jDomain != nullptr) {
+            env->DeleteLocalRef(jDomain);
+        }
+        if (jNewFmt != nullptr) {
+            env->DeleteLocalRef(jNewFmt);
+        }
+        return;
+    }
     switch (level) {
         case DEBUG:
             CHECK_NULL_VOID(logInterface_.d);
