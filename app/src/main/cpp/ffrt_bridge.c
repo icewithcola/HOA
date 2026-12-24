@@ -73,21 +73,29 @@ static JNIEnv *ffrt_jni_env(void)
 }
 
 JNIEXPORT void JNICALL
-Java_app_hackeris_hoa_platform_HoaMainThread_nativeBind(JNIEnv *env, jclass clazz, jclass main_clazz)
+Java_app_hackeris_hoa_platform_HoaMainThread_nativeBind(JNIEnv *env, jclass clazz,
+                                                        jclass main_clazz, jclass runnable_clazz)
 {
     (void)clazz;
-    if (env == NULL || main_clazz == NULL) return;
+    if (env == NULL || main_clazz == NULL || runnable_clazz == NULL) return;
     pthread_mutex_lock(&g_jni_mu);
     if (g_main_cls == NULL) {
-        g_main_cls = (jclass)(*env)->NewGlobalRef(env, main_clazz);
-        g_runnable_ctor = (*env)->GetMethodID(env, main_clazz, "<init>", "(J)V");
-        g_post_static_mid = (*env)->GetStaticMethodID(env, main_clazz, "post",
-                                                      "(Ljava/lang/Runnable;)V");
-        if (g_runnable_ctor == NULL || g_post_static_mid == NULL) {
+        jmethodID ctor = (*env)->GetMethodID(env, runnable_clazz, "<init>", "(J)V");
+        if (ctor == NULL) {
             if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-            (*env)->DeleteGlobalRef(env, g_main_cls);
-            g_main_cls = NULL;
+            pthread_mutex_unlock(&g_jni_mu);
+            return;
         }
+        jmethodID post = (*env)->GetStaticMethodID(env, main_clazz, "post",
+                                                   "(Ljava/lang/Runnable;)V");
+        if (post == NULL) {
+            if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+            pthread_mutex_unlock(&g_jni_mu);
+            return;
+        }
+        g_main_cls = (jclass)(*env)->NewGlobalRef(env, main_clazz);
+        g_runnable_ctor = ctor;
+        g_post_static_mid = post;
     }
     int bound = g_main_cls != NULL;
     pthread_mutex_unlock(&g_jni_mu);

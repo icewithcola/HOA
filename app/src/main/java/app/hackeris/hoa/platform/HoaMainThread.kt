@@ -23,11 +23,11 @@ object HoaMainThread {
     /** Binds this class to the native side using the app class loader. */
     @JvmStatic
     fun install() {
-        nativeBind(HoaMainThread::class.java)
+        nativeBind(HoaMainThread::class.java, NativeRunnable::class.java)
     }
 
     @JvmStatic
-    private external fun nativeBind(clazz: Class<*>)
+    private external fun nativeBind(mainClazz: Class<*>, runnableClass: Class<*>)
 
     @JvmStatic
     external fun nativeRun(ptr: Long)
