@@ -57,6 +57,15 @@ docker run --rm \
 docker build -t hoa-builder:ubuntu22 - < Dockerfile
 ```
 
+如果在中国大陆且 `apt-get` 拉取过慢，用 `sed` 临时替换镜像源（教育网联合镜像站，保持 `http://`；若命中强制 HTTPS 的下游节点可改为 `mirrors.aliyun.com` / `mirrors.ustc.edu.cn` / `repo.huaweicloud.com`）后直接构建：
+
+```bash
+sed 's|^RUN apt-get update|RUN sed -i -e "s/archive.ubuntu.com/mirrors.cernet.edu.cn/g" -e "s/security.ubuntu.com/mirrors.cernet.edu.cn/g" /etc/apt/sources.list \&\& apt-get update|' Dockerfile \
+  | docker build -t hoa-builder:ubuntu22 -
+```
+
+> **Podman / DinD 提示**：如果宿主机是 Podman 且报找不到 `pasta`，可安装 `passt` 或给 `docker run` 加 `--network=host`；如果本身处于非特权容器（DinD，报 `mount proc: Operation not permitted`），请改用 [本机直接构建指南](BUILD.md) 中的 `BUILD_MODE=local` 流程。
+
 ---
 
 ## 2. ArkUI-X C++ 增量编译与同步
