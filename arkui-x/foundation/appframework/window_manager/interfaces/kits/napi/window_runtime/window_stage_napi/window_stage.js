@@ -19,7 +19,6 @@ function __hoaWrapWindow(win) {
   }
   return new Proxy(win, {
     get(target, prop, receiver) {
-      console.error('HOA-WS-DIAG access Window prop: ' + String(prop));
       if (prop in target) {
         const v = Reflect.get(target, prop, receiver);
         if (typeof v === 'function') {
@@ -45,7 +44,6 @@ class WindowStage {
       const self = this;
       return new Proxy(this, {
         get(target, prop, receiver) {
-          console.error('HOA-WS-DIAG access WindowStage prop: ' + String(prop));
           if (prop in target) {
             return Reflect.get(target, prop, receiver);
           }
