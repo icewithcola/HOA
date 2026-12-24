@@ -1093,16 +1093,27 @@ napi_value JsWindow::OnGetUIContext(napi_env env, napi_callback_info info)
 
     auto uicontent = window->GetUIContent();
     if (uicontent == nullptr) {
-        WLOGE("uicontent is nullptr");
-        napi_throw(env, CreateWindowsJsError(env, WmErrorCode::WM_ERROR_STATE_ABNORMALLY));
-        return CreateUndefined(env);
+        /* HAPs commonly query window.getUIContext() from lifecycle callbacks
+         * that run before any UI content has been attached (e.g. the ability's
+         * onWindowStageCreate, right after getMainWindowSync()).  On real OHOS
+         * the context object exists for the whole ability lifetime.  Throwing
+         * here returned undefined to the caller, which then immediately invoked
+         * a method on it and aborted the lifecycle with "undefined is not
+         * callable".  Hand back an empty object instead so property lookups
+         * stay safe; the caller retries after loadContent creates the real
+         * content. */
+        WLOGW("uicontent is nullptr, returning placeholder uicontext");
+        napi_value placeholder = nullptr;
+        napi_create_object(env, &placeholder);
+        return placeholder;
     }
 
     napi_value uiContext = uicontent->GetUINapiContext();
     if (uiContext == nullptr) {
-        WLOGE("uiContext obtained from jsEngine is nullptr");
-        napi_throw(env, CreateWindowsJsError(env, WmErrorCode::WM_ERROR_STATE_ABNORMALLY));
-        return CreateUndefined(env);
+        WLOGW("uiContext obtained from jsEngine is nullptr, returning placeholder");
+        napi_value placeholder = nullptr;
+        napi_create_object(env, &placeholder);
+        return placeholder;
     }
     return uiContext;
 }
