@@ -517,10 +517,15 @@ bool ShowToast(napi_env env, NG::ToastInfo& toastInfo, std::function<void(int32_
     auto instanceId = Container::CurrentIdSafely();
     auto delegate = EngineHelper::GetCurrentDelegateSafely();
     if (!delegate) {
-        std::string errorMessage =
-            "UI execution context not found." + AceEngine::GetEnhancedContextBNotFoundMessage(reason, instanceId);
-        NapiThrow(env, errorMessage, ERROR_CODE_INTERNAL_ERROR);
-        return false;
+        /* HAPs legitimately show toasts from lifecycle callbacks that run
+         * before any UI content is attached (e.g. Ability.onCreate). On real
+         * OHOS the toast is dispatched through the ability's window and never
+         * throws. Throwing here aborts the whole lifecycle callback and
+         * prevents the page from ever loading, so degrade to a no-op. */
+        TAG_LOGW(AceLogTag::ACE_DIALOG,
+                 "ShowToast without UI context (reason=%{public}u, instanceId=%{public}d), skipped",
+                 static_cast<uint32_t>(reason), instanceId);
+        return true;
     }
     if (toastInfo.showMode == NG::ToastShowMode::DEFAULT) {
         TAG_LOGD(AceLogTag::ACE_DIALOG, "before delegate show toast");
@@ -633,9 +638,10 @@ void CloseToast(napi_env env, int32_t toastId, NG::ToastShowMode showMode)
     auto instanceId = Container::CurrentIdSafely();
     auto delegate = EngineHelper::GetCurrentDelegateSafely();
     if (!delegate) {
-        std::string errorMessage =
-            "UI execution context not found." + AceEngine::GetEnhancedContextBNotFoundMessage(reason, instanceId);
-        NapiThrow(env, errorMessage, ERROR_CODE_INTERNAL_ERROR);
+        TAG_LOGW(AceLogTag::ACE_DIALOG,
+                 "CloseToast without UI context (reason=%{public}u, instanceId=%{public}d), skipped",
+                 static_cast<uint32_t>(reason), instanceId);
+        return;
     }
     if (showMode == NG::ToastShowMode::DEFAULT) {
         delegate->CloseToast(toastId, std::move(toastCloseCallback));
