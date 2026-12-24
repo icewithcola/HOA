@@ -4,6 +4,9 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "hoa_napi_shim.h"
+#define LOG_TAG "HOA-SCTX"
+#include <android/log.h>
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
 #include <dirent.h>
 #include <stdio.h>
@@ -275,6 +278,7 @@ static napi_value SendableCtxNoop(napi_env env, napi_callback_info info)
 
 static napi_value MakeSendableCtx(napi_env env)
 {
+    LOGI("MakeSendableCtx ctor_ref=%p", (void*)g_sendable_ctx_ctor);
     napi_value cons = NULL;
     if (!g_sendable_ctx_ctor ||
         napi_get_reference_value(env, g_sendable_ctx_ctor, &cons) != napi_ok || !cons) {
@@ -294,12 +298,14 @@ static napi_value MakeSendableCtx(napi_env env)
 static napi_value ConvertFromContext(napi_env env, napi_callback_info info)
 {
     (void)info;
+    LOGI("ConvertFromContext called");
     return MakeSendableCtx(env);
 }
 
 static napi_value ConvertIdentity(napi_env env, napi_callback_info info)
 {
     (void)info;
+    LOGI("ConvertIdentity called");
     return MakeSendableCtx(env);
 }
 
@@ -310,11 +316,13 @@ static napi_value SendableContextInit(napi_env env, napi_value exports)
         { "off", NULL, SendableCtxNoop, NULL, NULL, NULL, napi_default_method, NULL },
     };
     napi_value ctor = NULL;
+    LOGI("SendableContextInit defining class");
     if (napi_define_sendable_class(env, "SendableContext", HOA_NAPI_AUTO_LENGTH, SendableCtxCtor,
             NULL, sizeof(methods) / sizeof(methods[0]), methods, NULL, &ctor) == napi_ok
             && ctor != NULL) {
         napi_create_reference(env, ctor, 1, &g_sendable_ctx_ctor);
     }
+    LOGI("SendableContextInit ctor=%p ref=%p", (void*)ctor, (void*)g_sendable_ctx_ctor);
 
     hoa_napi_set_fn(env, exports, "convertFromContext", ConvertFromContext);
     hoa_napi_set_fn(env, exports, "convertToContext", ConvertIdentity);
