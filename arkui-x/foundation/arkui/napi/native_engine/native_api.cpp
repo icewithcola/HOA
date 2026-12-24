@@ -4528,9 +4528,36 @@ NAPI_EXTERN napi_status napi_stop_event_loop(napi_env env)
 
 NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
 {
-    if (NativeCreateEnv::g_createNapiEnvCallback == nullptr) {
-        HILOG_ERROR("invalid create callback");
+    if (env == nullptr) {
+        HILOG_ERROR("env is nullptr");
         return napi_status::napi_invalid_arg;
+    }
+    if (NativeCreateEnv::g_createNapiEnvCallback == nullptr) {
+        /* No library registered a factory (the ArkUI-X build does not ship the
+         * OHOS worker-manager plugin that normally does).  Fall back to the
+         * engine's own worker-runtime factory so HAP native libraries can
+         * create worker runtimes (bugly, media, storage, ...). */
+        NativeEngine* host = NativeEngine::GetMainThreadEngine();
+        if (host == nullptr || host->GetEcmaVm() == nullptr) {
+            HILOG_ERROR("invalid create callback and no host engine");
+            return napi_status::napi_invalid_arg;
+        }
+        bool ok = WorkerManager::IncrementArkRuntimeCount();
+        if (!ok) {
+            HILOG_ERROR("reach max ARKRuntime count limit");
+            return napi_status::napi_create_ark_runtime_too_many_envs;
+        }
+        NativeEngine* workerEngine = reinterpret_cast<NativeEngine*>(
+            host->CreateRuntime(false));
+        if (workerEngine == nullptr) {
+            WorkerManager::DecrementArkRuntimeCount();
+            HILOG_ERROR("failed to create worker runtime");
+            return napi_status::napi_generic_failure;
+        }
+        *env = reinterpret_cast<napi_env>(workerEngine);
+        auto vm = workerEngine->GetEcmaVm();
+        panda::JSNApi::SetExecuteBufferMode(vm);
+        return napi_status::napi_ok;
     }
 
     bool success = WorkerManager::IncrementArkRuntimeCount();
@@ -4551,9 +4578,16 @@ NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
 
 NAPI_EXTERN napi_status napi_destroy_ark_runtime(napi_env* env)
 {
-    if (NativeCreateEnv::g_destroyNapiEnvCallback == nullptr) {
-        HILOG_ERROR("invalid destroy callback");
+    if (env == nullptr) {
+        HILOG_ERROR("env is nullptr");
         return napi_status::napi_invalid_arg;
+    }
+    if (NativeCreateEnv::g_destroyNapiEnvCallback == nullptr) {
+        NativeEngine* engine = reinterpret_cast<NativeEngine*>(*env);
+        delete engine;
+        *env = nullptr;
+        WorkerManager::DecrementArkRuntimeCount();
+        return napi_status::napi_ok;
     }
 
     napi_status result = NativeCreateEnv::g_destroyNapiEnvCallback(env);
