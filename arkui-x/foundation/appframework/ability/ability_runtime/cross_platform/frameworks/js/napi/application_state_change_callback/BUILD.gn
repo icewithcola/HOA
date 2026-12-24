@@ -40,9 +40,9 @@ gen_obj("application_state_change_callback_abc") {
                          "target_out_dir") +
           "/application_state_change_callback.abc"
   if (target_os == "ios") {
-    output = target_out_dir + "/application_state_change_callback.c"
+    output = target_out_dir + "/application_state_change_callback_abc.c"
   } else {
-    output = target_out_dir + "/application_state_change_callback.o"
+    output = target_out_dir + "/application_state_change_callback_abc.o"
   }
   snapshot_dep = [ ":gen_application_state_change_callback_abc" ]
 }
