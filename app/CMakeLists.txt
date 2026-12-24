@@ -599,6 +599,7 @@ add_hoa_napi_shim(app_ability_wantconstant app_ability_wantconstant src/main/cpp
 add_hoa_napi_shim(app_ability_appmanager app_ability_appmanager src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_APPMANAGER)
 add_hoa_napi_shim(app_ability_sendablecontextmanager app_ability_sendablecontextmanager src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_SENDABLE_CONTEXT)
 add_hoa_napi_shim(app_ability_wantagent app_ability_wantagent src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_WANTAGENT)
+add_hoa_napi_shim(app_ability_abilitylifecyclecallback app_ability_abilitylifecyclecallback src/main/cpp/napi_shims/napi_ability_lifecycle_callback.c "")
 add_hoa_napi_shim(hidebug hidebug src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HIDEBUG)
 add_hoa_napi_shim(identifier_oaid identifier_oaid src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_OAID)
 add_hoa_napi_shim(request_cachedownload request_cachedownload src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_CACHE_DOWNLOAD)
