@@ -4665,6 +4665,13 @@ NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
         *env = reinterpret_cast<napi_env>(workerEngine);
         panda::JSNApi::SetExecuteBufferMode(vm);
         InstallMinimalConsole(*env);
+        /* Run the host engine's worker initializer (console module + the whole
+         * declarative framework preload: state management, js views, enums).
+         * Without it, modules loaded on this runtime fail on ArkUI globals
+         * such as @Trace / AppStorageV2 / InteropConfigureStateMgmt. */
+        if (!host->CallInitWorkerFunc(workerEngine)) {
+            HILOG_WARN("no worker init func registered on host engine");
+        }
         HILOG_INFO("created standalone worker runtime %{public}p", (void*)workerEngine);
         return napi_status::napi_ok;
     }
