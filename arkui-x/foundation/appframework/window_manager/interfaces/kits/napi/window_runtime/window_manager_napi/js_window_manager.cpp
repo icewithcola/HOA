@@ -276,6 +276,24 @@ napi_value JsWindowManager::OnGetLastWindow(napi_env env, napi_callback_info inf
     return result;
 }
 
+napi_value JsWindowManager::PromiseStub(napi_env env, napi_callback_info info)
+{
+    napi_value result = nullptr;
+    auto complete = [](napi_env env, NapiAsyncTask& task, int32_t status) {
+        task.Resolve(env, nullptr);
+    };
+    NapiAsyncTask::Schedule("JsWindowManager::PromiseStub", env,
+        CreateAsyncTaskWithLastParam(env, nullptr, nullptr, std::move(complete), &result));
+    return result;
+}
+
+napi_value JsWindowManager::NoopStub(napi_env env, napi_callback_info info)
+{
+    napi_value undef = nullptr;
+    napi_get_undefined(env, &undef);
+    return undef;
+}
+
 napi_value JsWindowManagerInit(napi_env env, napi_value exportObj)
 {
     WLOGD("JsWindowManagerInit");
@@ -301,6 +319,42 @@ napi_value JsWindowManagerInit(napi_env env, napi_value exportObj)
         DECLARE_NAPI_FUNCTION("findWindow", JsWindowManager::FindWindowSync),
         DECLARE_NAPI_FUNCTION("getLastWindow", JsWindowManager::GetLastWindow),
         DECLARE_NAPI_PROPERTY("AvoidAreaType", AvoidAreaTypeInit(env)),
+        DECLARE_NAPI_FUNCTION("create", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("createSubWindowAndBindParent", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("find", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getAllMainWindowInfo", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getAllWindowLayoutInfo", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getGlobalWindowMode", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getMainWindowSnapshot", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getSnapshot", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getTopNavDestinationName", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getTopWindow", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getVisibleWindowInfo", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("getWindowsByCoordinate", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("minimizeAll", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("minimizeAllWithExclusion", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("moveMainWindowToTargetDisplay", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("notifyScreenshotEvent", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("off", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("offApplicationFocusStateChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("offGestureNavigationEnabledChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("offSystemBarTintChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("offWaterMarkFlagChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("on", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("onApplicationFocusStateChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("onGestureNavigationEnabledChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("onSystemBarTintChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("onWaterMarkFlagChange", JsWindowManager::NoopStub),
+        DECLARE_NAPI_FUNCTION("setGestureNavigationEnabled", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("setSpecificSystemWindowZIndex", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("setStartWindowBackgroundColor", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("setWaterMarkImage", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("setWatermarkImageForAppWindows", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("setWindowLayoutMode", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("shiftAppWindowFocus", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("shiftAppWindowPointerEvent", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("shiftAppWindowTouchEvent", JsWindowManager::PromiseStub),
+        DECLARE_NAPI_FUNCTION("toggleShownStateForAllAppWindows", JsWindowManager::PromiseStub),
     };
     SetWindowObjectProperties(env, exportObj, "JsWindowManager", props, sizeof(props) / sizeof((props)[0]));
     return CreateUndefined(env);

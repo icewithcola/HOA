@@ -31,6 +31,8 @@ public:
     static napi_value CreateWindow(napi_env env, napi_callback_info info);
     static napi_value FindWindowSync(napi_env env, napi_callback_info info);
     static napi_value GetLastWindow(napi_env env, napi_callback_info info);
+    static napi_value PromiseStub(napi_env env, napi_callback_info info);
+    static napi_value NoopStub(napi_env env, napi_callback_info info);
 private:
     static napi_value OnCreateWindow(napi_env env, napi_callback_info info);
     static napi_value OnFindWindowSync(napi_env env, napi_callback_info info);
