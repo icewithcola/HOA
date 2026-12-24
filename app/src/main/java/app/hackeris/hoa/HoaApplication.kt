@@ -227,7 +227,10 @@ class HoaApplication : StageApplication() {
                 // Loaded after libarkui_android.so so our napi_module_register
                 // lands on the module list head and overrides the statically
                 // registered bundle.bundleManager (whose signatureInfo is empty).
-                "bundle_bundlemanager"
+                "bundle_bundlemanager",
+                // Real sendable Preferences implementation (ARKTS shared-memory
+                // type checking rejects plain objects for sendable fields).
+                "data_sendablepreferences"
             )
             for (lib in hmsAndArkuiNapiLibs) {
                 loadLibraryTracked(lib)
