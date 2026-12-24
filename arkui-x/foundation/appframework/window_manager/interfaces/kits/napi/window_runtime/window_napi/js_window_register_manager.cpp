@@ -156,8 +156,15 @@ WmErrorCode JsWindowRegisterManager::RegisterListener(napi_env env, std::shared_
         return WmErrorCode::WM_OK;
     }
     if (listenerProcess_[caseType].count(type) == 0) {
-        WLOGE("JsWindowRegisterManager::RegisterListener : Type %{public}s is not supported", type.c_str());
-        return WmErrorCode::WM_ERROR_STATE_ABNORMALLY;
+        /* ArkUI-X only wires a small set of window event types.  HAP UI
+         * helpers (window size / keyboard height / display change / ...)
+         * subscribe to the full SDK event list; rejecting an unknown type
+         * throws from window.on() and aborts the caller (e.g. the ability's
+         * window-stage setup).  Accept the subscription as a no-op so the
+         * caller can proceed; no events will be delivered for it. */
+        WLOGW("JsWindowRegisterManager::RegisterListener : Type %{public}s is not "
+              "supported on this platform, ignoring", type.c_str());
+        return WmErrorCode::WM_OK;
     }
     napi_ref callbackRef;
     napi_status status = napi_create_reference(env, value, 1, &callbackRef);
@@ -189,12 +196,14 @@ WmErrorCode JsWindowRegisterManager::UnregisterListener(napi_env env, std::share
     WLOGE("JsWindowRegisterManager UnregisterListener%p", this);
     std::lock_guard<std::mutex> lock(mtx_);
     if (jsCbMap_.empty() || jsCbMap_.find(type) == jsCbMap_.end()) {
-        WLOGE("JsWindowRegisterManager::RegisterListener : Type %{public}s was not registerted", type.c_str());
-        return WmErrorCode::WM_ERROR_STATE_ABNORMALLY;
+        WLOGW("JsWindowRegisterManager::UnregisterListener : Type %{public}s was not registered",
+              type.c_str());
+        return WmErrorCode::WM_OK;
     }
     if (listenerProcess_[caseType].count(type) == 0) {
-        WLOGE("JsWindowRegisterManager::RegisterListener : Type %{public}s is not supported", type.c_str());
-        return WmErrorCode::WM_ERROR_STATE_ABNORMALLY;
+        WLOGW("JsWindowRegisterManager::UnregisterListener : Type %{public}s is not supported, ignoring",
+              type.c_str());
+        return WmErrorCode::WM_OK;
     }
     if (value == nullptr) {
         for (auto it = jsCbMap_[type].begin(); it != jsCbMap_[type].end();) {
