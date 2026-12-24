@@ -8,16 +8,18 @@ adb forward tcp:8711 tcp:8711
 curl http://127.0.0.1:8711/ping
 ```
 
-The service uses the saved sensor port (default 8711, range 1024–65535). It listens on all interfaces without authentication. Use a trusted network. The separate HDC device bridge retains its own protocol on 8710. Raw command lines and JSON lines are no longer accepted.
+The service uses the saved sensor port (default 8711, range 1024–65535). It listens on all interfaces without authentication. Use a trusted network. The separate HDC device bridge retains its own protocol on 8710. The HTTP server does not accept raw command lines or JSON lines (legacy `handleLine` helpers remain on handler classes for unit tests only).
 
 | Client | Main HTTP routes |
 | --- | --- |
-| [HAP](../.agents/skills/hoa-hap-control/references/protocol.md) | `GET /haps`, `GET /slots`, `POST /install`, `POST /launch`, `POST /stop`, `DELETE /hap/{bundle}` |
-| [Debug](debug-control-protocol.md) | `GET /debug/slots`, `GET /tree`, `GET /screenshot` |
-| [DeviceInfo](../.agents/skills/hoa-deviceinfo-control/SKILL.md) | `GET /status`, `POST /override`, `GET/PUT/DELETE /deviceinfo/{field}`, `POST /deviceinfo/reset` |
-| Sensors | `GET/PUT /sensors`, `POST /reset` |
-| Vibration | `GET /vibrator`, `GET/DELETE /vibrator/events`, `GET/PUT /vibrator/setting` |
-| HiLog | `GET/PUT /settings` |
+| [HAP](../.agents/skills/hoa-hap-control/references/protocol.md) | `GET /haps`, `GET /hap/{bundle}`, `GET /slots`, `POST /install`, `POST /launch`, `POST /stop`, `DELETE /hap/{bundle}`, `POST /uninstall`, `GET /diagnostics`, `GET /boot-timings`, `GET /native-libs`, `GET /logs`, `POST /elf-cache/clear` |
+| [Debug](debug-control-protocol.md) | `GET /debug/ping`, `GET /debug/slots`, `GET /tree`, `GET /tree/raw`, `GET /screenshot`, `GET /screenshot/meta`, `GET /screenshot/b64` |
+| [DeviceInfo](../.agents/skills/hoa-deviceinfo-control/SKILL.md) | `GET /status` (or `/deviceinfo`), `GET /deviceinfo/ping`, `POST/PUT /override` (or `/set`), `GET/POST/PUT/DELETE /deviceinfo/{field}`, `POST /deviceinfo/reset`, `POST /reset/{field}` |
+| Sensors ([hoa-control](../.agents/skills/hoa-control/SKILL.md)) | `GET/POST/PUT /sensors`, `GET/POST/PUT/DELETE /sensor/{idOrName}`, `POST /mode/{idOrName\|all}`, `POST /reset` |
+| Vibration ([hoa-control](../.agents/skills/hoa-control/SKILL.md)) | `GET /vibrator`, `GET/DELETE /vibrator/events`, `POST /vibrator/clear`, `GET/POST/PUT /vibrator/setting` |
+| HiLog ([hoa-control](../.agents/skills/hoa-control/SKILL.md)) | `GET/POST/PUT /settings` |
+
+Note that `GET /slots` returns the HAP slot table, whereas `GET /debug/slots` adds `agentAvailable` and `foreground` from each process debug agent.
 
 All scripts accept `--host` and `--port` before the subcommand. Use HTTP keep-alive for repeated sensor updates. JSON bodies are limited to 1 MiB. For binary uploads up to 512 MiB, omit `Expect: 100-continue` (curl `-H 'Expect:'`). CIO 2.3 sends only the interim status line, which can stall clients waiting for a blank line.
 

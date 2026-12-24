@@ -3,7 +3,7 @@
 > **设计文档**: `agents/native-so-compat.md`（方案概述、架构图、构建说明）
 > **当前实现**: `AGENTS.md` libb.so 章节 + `app/src/main/cpp/` 源码
 
-对照 bionic 和 OHOS musl 源码，验证方案关键假设。bionic 源码位于本机 `bionic/` 目录，musl 源码位于 `third_party/musl/`。
+对照 bionic 和 OHOS musl 源码，验证方案关键假设。文中的 `bionic/` 为分析时参考的外部 AOSP bionic 源码，`third_party/musl/` 现位于 monorepo 的 `arkui-x/third_party/musl/`。
 
 ---
 

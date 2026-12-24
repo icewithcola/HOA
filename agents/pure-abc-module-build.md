@@ -114,33 +114,53 @@ ace_engine deps 改为跨目录引用：
 
 `sync_arkui_x.sh` 新增 B1.1 段从 `plugins/settings/` 和 `plugins/file/` 复制。
 
+### 阶段 3：统一由 `plugins/plugin_lib.gni` 管理
+
+当前仓库已引入 `common_abc_plugins` 列表（`arkui-x/plugins/plugin_lib.gni`），由 `declarative_js_engine` 自动引用，无需再直接修改 `ace_engine` 的 `BUILD.gn`：
+
+```gn
+# arkui-x/plugins/plugin_lib.gni
+common_abc_plugins = [
+  "//plugins/settings:settings",
+  "//plugins/file/fileio:fileio",
+  "//plugins/file/environment:environment",
+  "//plugins/form/formInfo:formInfo",
+]
+```
+
+同时在 `arkui-x/plugins/BUILD.gn` 的 `group("all_plugins")` 中登记（当前已含 `fileio`、`environment`、`settings`）。
+
 ## 当前架构
 
 ```
-plugins/                              ace_engine/
+arkui-x/plugins/                      arkui-x/foundation/arkui/ace_engine/
 ├── settings/                         └── declarative_frontend/
 │   ├── BUILD.gn   ohos_abc              └── BUILD.gn
 │   └── settings.js                          ohos_abc("statemanagement")  ← 框架内部
 ├── file/                                     ohos_abc("withenv")          ← 框架内部
-│   ├── fileio/                               deps += [
-│   │   ├── BUILD.gn   ohos_abc                 "//plugins/settings:settings",     ← 跨目录
-│   │   └── fileio.js                           "//plugins/file/fileio:fileio",
-│   ├── environment/                            "//plugins/file/environment:environment",
-│   │   ├── BUILD.gn   ohos_abc               ]
+│   ├── fileio/                               通过 plugin_lib.gni 的
+│   │   ├── BUILD.gn   ohos_abc               common_abc_plugins 引入
+│   │   └── fileio.js
+│   ├── environment/
+│   │   ├── BUILD.gn   ohos_abc
 │   │   └── environment.js
 │   └── fs/              ← 原生 .so (plugin_lib)
-└── ... 70+ 其他插件
+├── form/
+│   └── formInfo/        ← common_abc_plugins 中已登记
+├── BUILD.gn             ← group("all_plugins")
+├── plugin_lib.gni       ← common_abc_plugins 集中登记
+└── ... 其他插件
 ```
 
-- **ace_engine** 的 `ohos_abc` 目标：框架内部模块（由上游 ArkUI-X 定义，HOA 仅添加 `withenv`）
+- **ace_engine** 的 `ohos_abc` 目标：框架内部模块（由上游 ArkUI-X 定义，HOA 添加 `withenv` 等）
 - **plugins** 的 Pure-ABC 目标：`@ohos.*` 应用层 API（由 HOA 添加）
-- `plugins/plugin_lib.gni` 仍假设产物为 `.so`，Pure-ABC 模块使用独立的 `ohos_abc.gni`
+- `plugins/plugin_lib.gni` 的 `plugin_lib` 模板仍假设产物为 `.so`；Pure-ABC 模块使用 `ohos_abc.gni` 并在 `common_abc_plugins` 中登记
 
 ## 新增 Pure-ABC 模块流程
 
-1. 在 `plugins/<category>/<name>/` 下创建 `name.js` 和 `BUILD.gn`
-2. `BUILD.gn` 导入 `ohos_abc.gni`，定义 `ohos_abc` 目标
-3. 在 `ace_engine/.../BUILD.gn` 的两处 deps 中添加 `//plugins/<category>/<name>:<name>`
-4. 在 `sync_arkui_x.sh` B1.1 的 `PLUGIN_ABC_DIRS` 中添加输出路径
+1. 在 `arkui-x/plugins/<category>/<name>/` 下创建 `name.js` 和 `BUILD.gn`
+2. `BUILD.gn` 导入 `//build/templates/abc/ohos_abc.gni`，定义 `ohos_abc` 目标
+3. 在 `arkui-x/plugins/plugin_lib.gni` 的 `common_abc_plugins` 中添加 `//plugins/<category>/<name>:<name>`（必要时同步加入 `arkui-x/plugins/BUILD.gn` 的 `all_plugins`）
+4. 在 `scripts/sync_arkui_x.sh` B1.1 的 `PLUGIN_ABC_DIRS` 中添加输出路径
 5. 构建验证：`build.sh` → `sync_arkui_x.sh` → `gradlew assembleDebug`
 6. 验证加载链：`adb logcat | grep "FindNativeModuleByDisk.*<name>"`

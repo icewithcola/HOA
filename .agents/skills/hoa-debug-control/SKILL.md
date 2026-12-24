@@ -47,20 +47,20 @@ adb shell am start-foreground-service \
 adb forward tcp:8711 tcp:8711
 
 # Verify connectivity
-python3 scripts/debug_ctl.py ping
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py ping
 ```
 
 > **Note**: If device and host share a network, pass `--host <device-ip>`
 > instead of using `adb forward`.
 
-A HAP must be running (`python3 scripts/hap_ctl.py slots`) for `tree` and
+A HAP must be running (`python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py slots`) for `tree` and
 `screenshot`. If no `--slot` is given, the most recently started running slot is
 used.
 
 ## 2. Inspect Running Slots
 
 ```bash
-python3 scripts/debug_ctl.py slots
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py slots
 ```
 
 Lists every HAP slot with `bundleName`, `moduleName`, `pid`, `state`,
@@ -71,18 +71,18 @@ Lists every HAP slot with `bundleName`, `moduleName`, `pid`, `state`,
 
 ```bash
 # Dump the active slot's current page
-python3 scripts/debug_ctl.py tree
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree
 
 # Target a specific slot, deepen the walk, and include full attributes
-python3 scripts/debug_ctl.py tree --slot 0 --depth 16 --attrs
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --slot 0 --depth 16 --attrs
 
 # Include invisible/detached nodes, or skip per-node attribute inspection
-python3 scripts/debug_ctl.py tree --all
-python3 scripts/debug_ctl.py tree --fast
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --all
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --fast
 
 # Print only the raw tree JSON (no envelope), or save to a file
-python3 scripts/debug_ctl.py tree --raw
-python3 scripts/debug_ctl.py tree --out /tmp/tree.json
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --raw
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py tree --out /tmp/tree.json
 ```
 
 Each node has the shape:
@@ -123,10 +123,10 @@ attribute inspection — fastest).
 
 ```bash
 # Capture the active slot to hoa-screenshot.png
-python3 scripts/debug_ctl.py screenshot
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py screenshot
 
 # Specific slot and output path
-python3 scripts/debug_ctl.py screenshot --slot 1 --out /tmp/page1.png
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py screenshot --slot 1 --out /tmp/page1.png
 ```
 
 Output is a real PNG of the HAP page surface. The CLI validates the PNG magic
@@ -152,13 +152,13 @@ curl -s "http://127.0.0.1:8711/screenshot/b64?slot=0"
 
 ## 6. Verification & Troubleshooting
 
-1. **Verify connectivity**: `python3 scripts/debug_ctl.py ping` → `"ok": true`,
+1. **Verify connectivity**: `python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py ping` → `"ok": true`,
    `data.service == "hoa-debug-control"`.
-2. **Verify agent**: `python3 scripts/debug_ctl.py slots` → the running slot shows
+2. **Verify agent**: `python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py slots` → the running slot shows
    `"agentAvailable": true`.
 3. **Common issues**:
    - **503 `No running HAP process slots`** — launch a HAP first
-     (`python3 scripts/hap_ctl.py deploy <hap>`), then retry.
+     (`python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py deploy <hap>`), then retry.
    - **503 `Slot N debug agent unreachable`** — the HAP process started before
      `Debug Control` was enabled or the agent failed to start; restart the HAP.
    - **500 `ArkUI debug bridge unavailable`** — `libhoa_debug.so` is missing or
@@ -172,7 +172,7 @@ curl -s "http://127.0.0.1:8711/screenshot/b64?slot=0"
 
 ## Further Reference
 
-- CLI source: [`scripts/debug_ctl.py`](../../../scripts/debug_ctl.py)
+- CLI source: [`debug_ctl.py`](./scripts/debug_ctl.py)
 - Shared server in `app/src/main/java/app/hackeris/hoa/control/` (`HoaControlServer.kt`, `HoaControlService.kt`, `DebugCommandHandler.kt`)
 - Debug implementation in `app/src/main/java/app/hackeris/hoa/debug/` (`AndroidDebugControlBackend.kt`, `HoaDebugAgent.kt`)
 - Native bridge: `app/src/main/cpp/hoa_debug_bridge.cpp`

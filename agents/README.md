@@ -2,6 +2,8 @@
 
 从下面的场景定位实现和验证步骤。按技术主题查阅[文档索引](SUMMARY.md)，开发约束见 [AGENTS.md](../AGENTS.md)，架构见 [运行时架构](../AGENTS.md#architecture)。
 
+> **目录分工**：`agents/` 存放深入原理分析、适配专题与历史快照；[`docs/`](../docs/README.md) 存放构建流程、补丁记录与控制协议等操作文档；[`.agents/skills/`](../.agents/skills/) 存放可独立运行的实机操控 Skill 与 `*_ctl.py` 脚本。
+
 ## 一、源码入口
 
 | 方向 | 先看这里 |
@@ -15,11 +17,11 @@
 
 1. **三套编译链严格隔离，禁止混用**
    - `libb.so`（musl ABI bridge）：[`app/src/main/cpp/Makefile.musl_bridge`](../app/src/main/cpp/Makefile.musl_bridge)，使用 **NDK 28+**（`$ANDROID_NDK_HOME`），`-nostdlib`，musl 源文件编译时 musl 头文件必须在 NDK sysroot 之前，bridge 源文件禁止引入 musl 内部头文件。
-   - APK 原生库（`ohos_compat` / NAPI shims / NDK bridges）：[`app/CMakeLists.txt`](../app/CMakeLists.txt)，由 Gradle 使用 **NDK 21.3.6528147** + `c++_static` 构建。
+   - APK 原生库（`ohos_compat` / NAPI shims / NDK bridges）：[`app/CMakeLists.txt`](../app/CMakeLists.txt)，`app/build.gradle.kts` 未硬编码 `ndkVersion`（AGP `8.2.2` 默认使用 **NDK `25.1.8937393`** + `c++_static`，已由 `app/.cxx` 验证；`21.3.6528147` 仅见于早期基线文档），详见 [`docs/BUILD.md`](../docs/BUILD.md)。
    - `arkui-x/` 引擎与插件：GN + Ninja（`arkui-x/build.sh`），产物经 [`scripts/sync_arkui_x.sh`](../scripts/sync_arkui_x.sh) 同步到 `app/src/main/jniLibs/arm64-v8a/`、`app/libs/`、`app/src/main/assets/sys/`。
 2. **动态库加载顺序与 `RTLD_GLOBAL`**
    - [`HoaApplication.kt`](../app/src/main/java/app/hackeris/hoa/HoaApplication.kt) 的 `:hap*` 进程启动时：**必须先加载 `libb.so`**，再加载 `libarkui_android.so`，随后按序加载 HMS/ArkUI stub 与 NDK bridge；需要向后续 `dlopen` 的 HAP 闭源 `.so` 暴露符号的库，必须通过 `loadLibraryGlobalFirst` 或 `globalLibs` 以 `RTLD_GLOBAL` 提升到 linker namespace（bionic 对首次 `RTLD_LOCAL` 打开的库不会二次提升为 `RTLD_GLOBAL`）。
-   - 主进程不做 ArkUI-X 初始化（节省 ~79MB `libarkui_android.so` 内存），仅在后台预热 `libb.so` 与 `DeviceInfoControlServer`。
+   - 主进程不做 ArkUI-X 初始化（节省 ~80MB `libarkui_android.so` 内存），仅在后台预热 `libb.so` 与 `DeviceInfoControlServer`。
 3. **OHOS HAP 路径与 Record 名不变量**
    - HAP 解压目录为 `filesDir/hap/<bundleName>.<moduleName>/`，规范模块键由 `SplicingModuleName` 生成（`MAX_MODULE_NAME` 已从 31 扩至 255）。
    - `setOhosHapMode(true)` 激活 ETS VM 的 OHOS 兼容路由；SDK 5.0（`&.../src/main/ets/...`）与 SDK 6.0（`bundleName/entry/ets/...`）双格式通过 `isOhosSdk6Format_` 自动区分并回退，不要破坏其中任一条路径。
@@ -27,7 +29,7 @@
    - Pure-ABC 必须使用**扁平化 `export default { ... }`**，禁止只用 named `export function/class`（`GetExportObjectFromBuffer("default")` 会拿到 `undefined`，表现为静默 `FAIL: {}`）。
    - 组件基类必须严格匹配 SDK 声明：`@Component` → `extends ViewPU`，`@ComponentV2` → `extends ViewV2`（参见 [`hms-hds-stub.md`](hms-hds-stub.md) 与 [`ets-to-js.md`](ets-to-js.md)）。
    - `ViewV2` 的 `observeComponentCreation2` 回调内必须直接读取 `this.xxx`，不可用外部局部变量闭包捕获。
-   - 新增 GN `ohos_abc` 目标必须加入 `deps` 链（`declarative_js_engine` / `declarative_js_engine_ng`），否则 Ninja 不会构建。
+   - 新增 GN `ohos_abc` 目标需登记到 `arkui-x/plugins/plugin_lib.gni` 的 `common_abc_plugins`（必要时同步加入 `arkui-x/plugins/BUILD.gn` 的 `all_plugins`），否则 Ninja 不会构建。
 5. **点号分隔模块名的路径规则**
    - NAPI 模块名 `@ohos.file.fs` 在磁盘路径映射中点号转下划线（`file_fs`），缓存 key 保留点号（`file.fs`）。
 
@@ -43,7 +45,7 @@
 |---------|---------|---------------|---------|
 | **1. 纯 C NAPI Shim**（最快，无需重编 ArkUI-X） | 返回常量/简单同步或异步值、需拦截但无需 Android 系统交互 | `app/src/main/cpp/napi_shims/`，在 [`app/CMakeLists.txt`](../app/CMakeLists.txt) 用 `add_hoa_napi_shim` 注册（产物 `lib<扁平模块名>.so`） | [`napi-module-registration.md`](napi-module-registration.md)、[`napi-module-resolution.md`](napi-module-resolution.md) |
 | **2. Kotlin JSON-RPC NAPI Shim** | 需要调用 Android Java/Kotlin API（权限、多媒体、WorkManager、FileProvider、AssetStore 等） | C 侧放 `app/src/main/cpp/napi_shims/` 用 `add_hoa_bridge_napi_shim`，调用 `hoa_bridge_call()`；Kotlin 侧在 `app/src/main/java/app/hackeris/hoa/platform/` 接入 `HoaPlatformBridge`；并在 `HoaApplication.kt` 注册加载 | [`app/src/main/cpp/napi_shims/hoa_platform_bridge.h`](../app/src/main/cpp/napi_shims/hoa_platform_bridge.h)、[`app/src/test/cpp/napi_shims_host_test.c`](../app/src/test/cpp/napi_shims_host_test.c) |
-| **3. Pure-ABC 模块** | 纯 JS 实现的 `@ohos.*` 模块（无 native 依赖），由 `systemres/abc/` 回退链加载 | `arkui-x/plugins/<category>/<name>/`，定义 `ohos_abc` 并加入 `ace_engine` 两处 `deps`，更新 `sync_arkui_x.sh` | [`pure-abc-module-build.md`](pure-abc-module-build.md) |
+| **3. Pure-ABC 模块** | 纯 JS 实现的 `@ohos.*` 模块（无 native 依赖），由 `systemres/abc/` 回退链加载 | `arkui-x/plugins/<category>/<name>/`，定义 `ohos_abc` 并登记到 `plugin_lib.gni` 的 `common_abc_plugins`，更新 `scripts/sync_arkui_x.sh` | [`pure-abc-module-build.md`](pure-abc-module-build.md) |
 | **4. 嵌入式 ABC NAPI (`napi_module_with_js`)** | 复杂 ArkTS/ViewPU/ViewV2 UI 组件，或多个模块名共享同一份 ABC | `arkui-x/plugins/...`，`es2abc` + `llvm-objcopy` 嵌入 `.o` | [`hms-hds-stub.md`](hms-hds-stub.md)、[`ets-to-js.md`](ets-to-js.md) |
 | **5. ArkUI-X 原生 Plugin C++/Java** | 跨平台完整能力移植 | `arkui-x/plugins/`（需跑 `arkui-x/build.sh` + `sync_arkui_x.sh`） | [`arkui-x-build-system.md`](arkui-x-build-system.md)、[`api-coverage.md`](api-coverage.md) |
 
@@ -53,7 +55,7 @@
 
 ### 场景 B：缺失 `@hms:*` / HDS 专有组件适配
 
-1. **查覆盖现状**：先看 [`hms-api-coverage.md`](hms-api-coverage.md)（174 个 HMS SDK 声明中哪些已 stub、哪些建议忽略、哪些可做组件 mock）。
+1. **查覆盖现状**：先看 [`hms-api-coverage.md`](hms-api-coverage.md)（2026-06-10 快照；当前 `arkui-x/plugins/hms/` 已有 6 个目录，其中 `hds` 注册 10 个模块含 `hds.HdsVisualComponent`、`ai.aiCaption`）。
 2. **查双路径机制**：阅读 [`hms-hds-stub.md`](hms-hds-stub.md)——HDS 在字节码中同时存在 `@hms:*` ES import 与 `com.huawei.hmos.hdscomponent/...` HSP record 引用，后者依赖 `ets_runtime` 中 `ReplaceModuleThroughFeature` 重定向。
 3. **写 JS Mock**：
    - 若 SDK 为 `@ComponentV2`，必须参考 [`hms-hds-stub.md`](hms-hds-stub.md) 的 `ViewV2` 骨架（`initParam`/`updateParam`/`resetParam`/`ObserveV2`）。
@@ -101,7 +103,7 @@
 - **多进程槽位调度**：`ProcessSlotManager.kt`（10 槽位 `:hap0`–`:hap9`，`HoaAbilityActivity0`–`9`）
 - **HDC Daemon (`8710`)**：`hdc/`（支持 DevEco Studio 直接识别与 `bm install`/`shell`/`file send`）
 - **运行时控制与调试服务 (Ktor REST，默认 `8711`)**：
-  - `8711`: `control/` + `sensor/` + `vibrator/` + `logging/` → 协议见 [`docs/control-protocol.md`](../docs/control-protocol.md)
+  - `8711`: `control/` + `sensor/` + `vibrator/` + `logging/` → 协议见 [`docs/control-protocol.md`](../docs/control-protocol.md)，Skill 见 [`.agents/skills/hoa-control/SKILL.md`](../.agents/skills/hoa-control/SKILL.md)
   - `8711`: `control/`（HAP 安装/启停/槽位管理）→ 协议见 [`.agents/skills/hoa-hap-control/references/protocol.md`](../.agents/skills/hoa-hap-control/references/protocol.md)
   - `8711`: `deviceinfo/`（SHM 动态覆写 DeviceInfo）→ 见 [`.agents/skills/hoa-deviceinfo-control/SKILL.md`](../.agents/skills/hoa-deviceinfo-control/SKILL.md)
   - `8711`: `debug/` + `hoa_debug_bridge.cpp`（ArkUI `FrameNode` 树与 `PixelCopy` 截图）→ 协议见 [`docs/debug-control-protocol.md`](../docs/debug-control-protocol.md)

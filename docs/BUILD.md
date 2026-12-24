@@ -36,10 +36,10 @@ export PATH=${JAVA_HOME}/bin:${PATH}
 
 ### Android SDK
 
-需要 NDK 21.3.6528147、SDK Platform 34、Build Tools 28.0.3+。
+需要 SDK Platform 34、Build Tools 28.0.3+ 和 NDK：`app/build.gradle.kts` 未硬编码 `ndkVersion`，AGP `8.2.2` 默认使用 NDK `25.1.8937393`（早期基线文档曾记录 `21.3.6528147`；`compileSdk = 34`、`minSdk = 30`、`targetSdk = 33`、CMake `3.22.1`）。
 
 ```bash
-./sdkmanager --install "ndk;21.3.6528147" --sdk_root=/path/to/Android/Sdk
+./sdkmanager --install "ndk;25.1.8937393" --sdk_root=/path/to/Android/Sdk
 ./sdkmanager --install "platforms;android-34" --sdk_root=/path/to/Android/Sdk
 ./sdkmanager --install "build-tools;28.0.3" --sdk_root=/path/to/Android/Sdk
 
@@ -116,7 +116,7 @@ bash app/src/main/cpp/build_musl_bridge.sh
 
 产物：`app/src/main/jniLibs/arm64-v8a/libb.so`
 
-> libb.so 需要 NDK 28+ 的 aarch64 clang，与 APK 的 NDK 21 是两套独立工具链。
+> `libb.so` 需要 NDK 28+ 的 aarch64 clang，与 APK CMake 工具链（AGP `8.2.2` 默认 NDK `25.1.8937393`；早期基线文档曾记录 `21.3.6528147`）相互独立。
 > `build_musl_bridge.sh` 会检查 `ANDROID_NDK_HOME` 和 `MUSL`（默认 `<repo>/arkui-x/third_party/musl`，可通过环境变量覆盖）。
 
 ---
@@ -145,7 +145,7 @@ bash app/src/main/cpp/build_musl_bridge.sh
 ./gradlew assembleDebug
 ```
 
-产物: `app/build/outputs/apk/debug/app-debug.apk` (~85MB)
+产物: `app/build/outputs/apk/debug/app-debug.apk`（约 108MB，随同步库变化）
 
 ---
 
@@ -196,5 +196,6 @@ bash app/src/main/cpp/build_musl_bridge.sh
 |---|---|
 | `app/` | Android 宿主应用源码、JNI 桥接（`app/src/main/cpp/`）与同步产物目录 |
 | `arkui-x/` | 内嵌裁剪版 ArkUI-X 源码树（含 HOA 定制适配与 `third_party/musl`） |
-| `scripts/` | 构建与发布（`release.sh`）与产物同步（`sync_arkui_x.sh`）脚本 |
-| `docs/` | 构建文档（`BUILD.md`、`docker-build.md`）与补丁说明（`ARKUI-X_PATCHES.md`） |
+| `scripts/` | 构建发布（`release.sh`、`release_stats.py`）、产物同步（`sync_arkui_x.sh`）、兼容层生成（`gen_ohos_compat.py`）与 `.so` 热替换（`patch_so.sh`、`quick_libb.sh`）脚本 |
+| `.agents/skills/*/scripts/` | 实机操控与调试 CLI 脚本（`hap_ctl.py`、`debug_ctl.py`、`deviceinfo_ctl.py`、`sensor_ctl.py`、`vibrator_ctl.py`、`log_ctl.py`、`hook_ctl.py`） |
+| `docs/` | 构建、补丁、JSVM、实机指南、协议参考与诊断文档（总览见 [`docs/README.md`](README.md)） |

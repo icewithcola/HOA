@@ -1,4 +1,6 @@
-# HMS API 覆盖分析
+# HMS API 覆盖分析（2026-06-10 快照）
+
+> **快照说明**：本文采样于 2026-06-10。此后 `arkui-x/plugins/hms/` 已新增 `share/`（共 6 个目录），`hms/hds` 注册模块扩至 10 个（新增 `hds.HdsVisualComponent` 与 `ai.aiCaption`），[`app/CMakeLists.txt`](../app/CMakeLists.txt) 的 NAPI shim 也覆盖了 `core.AAID`、`networkboost.handover`、`core.appgalleryservice.updatemanager`、`ai.nlp.textprocessing` 等模块。最新状态请以源码为准。
 
 HMS (Huawei Mobile Services) API 在 HarmonyOS SDK 中的声明情况，与 HOA 已有的 stub 覆盖对比。
 

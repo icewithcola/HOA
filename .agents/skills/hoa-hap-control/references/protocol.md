@@ -12,6 +12,11 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with `
 | `GET /haps` | List all installed HAPs | — |
 | `GET /hap/{bundleName}` | Get info for one bundle (all modules or filtered) | Optional query `?moduleName=...` (alias `module`) |
 | `GET /slots` | Inspect all 10 process slots (`:hap0`–`:hap9`) | — |
+| `GET /diagnostics` | Host/runtime diagnostics snapshot | — |
+| `GET /boot-timings` | HAP boot timing breakdown | Optional query `?bundleName=...` (alias `bundle`) |
+| `GET /native-libs` | Native library inventory / status | — |
+| `GET /logs` | Read recent logcat lines | Optional query `?level=V\|D\|I\|W\|E&tag=...&lines=200` (`lines` clamped `1..2000`) |
+| `POST /elf-cache/clear` | Clear cached ELF-patched `.so` artifacts | Optional JSON/query `bundleName`, `moduleName` |
 | `POST` or `PUT /install` (binary) | Stream `.hap` or single-HAP `.app` to device and install | Raw binary body (`Content-Type` not `application/json`, e.g. `application/octet-stream`); supports `Content-Length`, `Transfer-Encoding: chunked` (omit `Expect: 100-continue`) (max 512 MB). Query: `?launch=true&moduleName=...&abilityName=...&forceStop=true` |
 | `POST` or `PUT /install` (JSON) or `POST /install/path` | Install a `.hap` or `.app` already on the device | JSON `{"path":"/data/local/tmp/app.hap","launch":true,"moduleName":"...","abilityName":"...","forceStop":true}` or query params (`restart` alias for `forceStop`) |
 | `POST /launch` or `POST /launch/{bundleName}` | Launch an installed HAP ability | JSON `{"bundleName":"...","moduleName":"...","abilityName":"...","forceStop":false}` or query params (`bundle`, `module`, `ability`, `restart` aliases) |
@@ -34,7 +39,7 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with `
 
 ---
 
-## 4. Response Schema
+## 2. Response Schema
 
 ### Install + Launch (`deploy` / `install --launch`)
 
@@ -113,10 +118,10 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with `
 
 ---
 
-## 5. Architecture
+## 3. Architecture
 
 ```text
-Agent / CLI (scripts/hap_ctl.py / curl )
+Agent / CLI (.agents/skills/hoa-hap-control/scripts/hap_ctl.py / curl )
   │  port 8711 (HTTP binary stream or JSON)
   ▼
 Main Process: HoaControlService -> HoaControlServer -> HapCommandHandler

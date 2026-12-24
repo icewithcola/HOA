@@ -1,6 +1,6 @@
 # ArkUI-X weekly_20260518 移植 Patch 记录
 
-> 源码根目录: `arkui-x/`（Monorepo 内嵌裁剪版 ArkUI-X 源码树；下表保留历史移植时的上游仓库与 `hoa-weekly` 分支映射）
+> 源码根目录: `arkui-x/`（Monorepo 内嵌裁剪版 ArkUI-X 源码树；本文记录历史 `weekly_20260518` 移植补丁，现已合入仓库内 `arkui-x/`，下表保留当时与上游仓库的映射）
 >
 > 目标: 使 ArkUI-X 的 Android 运行时能够加载并执行 OHOS 原生格式的 HAP
 
@@ -13,8 +13,8 @@
 | `foundation/arkui/ace_engine/adapter/android` | `arkui-x/arkui_for_android` | 3 | 7 |
 | `foundation/arkui/napi` | `openharmony/arkui_napi` | 2 | 0 |
 | `build` | `openharmony/build` | 1 | 0 |
-| `plugins` | `arkui-x/plugins` | 0 | 4 |
-| `build_plugins` | `arkui-x/build_plugins` | 0 | 0 |
+| `plugins` | `arkui-x/plugins` | 0 | 3 |
+| `build_plugins` | `arkui-x/build_plugins` | 0 | 1 |
 
 ---
 
@@ -242,9 +242,9 @@ HDS（Huawei Design System）是 HMS SDK 的 UI 组件库（`@kit.UIDesignKit`, 
 
 | 导出 | 委托至 | 状态 |
 |------|--------|------|
-| `HdsActionBar` | ViewPU 组合（Row + Button + Image） | 已实现（二级：组合实现） |
-| `ActionBarButton` | JS class（属性容器） | 已实现 |
-| `ActionBarStyle` | JS class（属性容器） | 已实现 |
+| `HdsActionBar` | `ViewV2` 组合（Row + Button + Image） | 已实现（二级：组合实现） |
+| `ActionBarButton` | JS class（`@ObservedV2` / `@Trace` 属性容器） | 已实现 |
+| `ActionBarStyle` | JS class（`@ObservedV2` / `@Trace` 属性容器） | 已实现 |
 | `HdsNavigation` | global `Navigation` | 已实现（一级：委托） |
 | `HdsNavDestination` | global `NavDestination` | 已实现 |
 | `HdsTabs` | global `Tabs` | 已实现 |
@@ -262,12 +262,11 @@ HDS（Huawei Design System）是 HMS SDK 的 UI 组件库（`@kit.UIDesignKit`, 
 
 **关键技术点**: `export default { ... }` 是 ABC-only 模式的必需——缺失导致 `GetExportObjectFromBuffer("default")` 查找失败，所有 named export 不可见。
 
-**调用方 (HOA 项目)**: 在 `HoaApplication.kt` 的 `initArkUIX()` 中：
+**调用方 (HOA 项目)**: 在 `HoaApplication.kt` 的 `initArkUIX()`（仅 `:hap*` 进程执行）中，于 `super.onCreate()` 之前预加载：
 
 ```kotlin
-if (isHapProcess) {
-    System.loadLibrary("hms_hds")
-}
+// load_hms_stubs 阶段按序加载
+loadLibraryTracked("hms_hds")
 ```
 
 #### 6.2 `js_web_webview.cpp` — `LoadUrl()` 新增 `resource://rawfile/` 转换（2026-05-23）
@@ -308,13 +307,11 @@ HoaApplication.kt
 
 ## 调用方 (HOA 项目)
 
-在 `HoaApplication.kt` 中：
+在 `HoaApplication.kt` 的 `initArkUIX()`（仅 `:hap*` 进程执行）中，由于 `nativeSetOhosHapMode` 在 `super.onCreate()` 内的 JNI 注册完成后才可用，在其后调用：
 
 ```kotlin
-override fun onCreate() {
-    super.onCreate()       // StageApplication.onCreate → 加载 native 库
-    setOhosHapMode(true)   // 激活 OHOS 模式标志链
-}
+// super.onCreate() 之后
+StageApplication.setOhosHapMode(true)   // 激活 OHOS 模式标志链
 ```
 
 测试入口已独立到 `DevTestActivity`，与生产主流程 `MainActivity` 分离。
@@ -354,7 +351,7 @@ override fun onCreate() {
 |------|------|
 | `hms/hds/BUILD.gn` | HDS stub 三步 ABC 构建流水线（es2abc + gen_js_obj + source_set） |
 | `hms/hds/hds_base_component_stub.cpp` | ABC-only 模式注册（nm_register_func = nullptr），双模块名 |
-| `hms/hds/src/hds_component_mock.js` | ViewPU 组合 HdsActionBar + 所有 HDS 导出 |
+| `hms/hds/src/hds_component_mock.js` | `ViewV2` 组合 `HdsActionBar` + 所有 HDS 导出 |
 | `plugin_lib.gni` | common_plugin_libs 新增 `"hms/hds"` |
 | `web/webview/js_web_webview.cpp` | LoadUrl() 新增 resource://rawfile 转换 |
 

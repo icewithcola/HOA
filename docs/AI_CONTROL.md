@@ -13,7 +13,7 @@
 > $PY -V   # 需 >= 3.10；为空表示环境里没有，先 uv python install 3.12 或 brew install python@3.12
 > ```
 >
-> 后文所有 `python3 scripts/...` 都可以替换成 `"$PY" scripts/...`。
+> 后文所有 `python3 .agents/skills/...` 都可以替换成 `"$PY" .agents/skills/...`。
 
 ## 给 AI 的任务示例
 
@@ -27,11 +27,11 @@ Agent 按任务先读对应 Skill。跨领域任务可组合使用，例如部�
 
 | 任务 | Skill | 主机工具 |
 |---|---|---|
-| 安装、启动、重启、停止、查询包 | [hoa-hap-control](../.agents/skills/hoa-hap-control/SKILL.md) | [hap_ctl.py](../scripts/hap_ctl.py) |
-| 查前台槽位、组件树、页面截图 | [hoa-debug-control](../.agents/skills/hoa-debug-control/SKILL.md) | [debug_ctl.py](../scripts/debug_ctl.py) |
-| 机型、API 级别与网络字段 | [hoa-deviceinfo-control](../.agents/skills/hoa-deviceinfo-control/SKILL.md) | [deviceinfo_ctl.py](../scripts/deviceinfo_ctl.py) |
-| 模拟传感器、查振动、控制 HiLog 隐私显示 | [hoa-control](../.agents/skills/hoa-control/SKILL.md) | [sensor_ctl.py](../scripts/sensor_ctl.py) · [vibrator_ctl.py](../scripts/vibrator_ctl.py) · [log_ctl.py](../scripts/log_ctl.py) |
-| 调试自有 HAP 的原生函数参数 | [hoa-native-hook](../.agents/skills/hoa-native-hook/SKILL.md) | [hook_ctl.py](../scripts/hook_ctl.py) 通过 adb 和 logcat 工作 |
+| 安装、启动、重启、停止、查询包 | [hoa-hap-control](../.agents/skills/hoa-hap-control/SKILL.md) | [hap_ctl.py](../.agents/skills/hoa-hap-control/scripts/hap_ctl.py) |
+| 查前台槽位、组件树、页面截图 | [hoa-debug-control](../.agents/skills/hoa-debug-control/SKILL.md) | [debug_ctl.py](../.agents/skills/hoa-debug-control/scripts/debug_ctl.py) |
+| 机型、API 级别与网络字段 | [hoa-deviceinfo-control](../.agents/skills/hoa-deviceinfo-control/SKILL.md) | [deviceinfo_ctl.py](../.agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py) |
+| 模拟传感器、查振动、控制 HiLog 隐私显示 | [hoa-control](../.agents/skills/hoa-control/SKILL.md) | [sensor_ctl.py](../.agents/skills/hoa-control/scripts/sensor_ctl.py) · [vibrator_ctl.py](../.agents/skills/hoa-control/scripts/vibrator_ctl.py) · [log_ctl.py](../.agents/skills/hoa-control/scripts/log_ctl.py) |
+| 调试自有 HAP 的原生函数参数 | [hoa-native-hook](../.agents/skills/hoa-native-hook/SKILL.md) | [hook_ctl.py](../.agents/skills/hoa-native-hook/scripts/hook_ctl.py) 通过 adb 和 logcat 工作 |
 
 ## 1. 连接设备并识别目标
 
@@ -48,8 +48,8 @@ echo "$PORT"
 确认输出为本机分配的端口号。每次单独执行命令的 Agent 需要在后续调用中保留序列号和端口。所有 HTTP 脚本的 `--port` 和 `--host` 都放在子命令之前。
 
 ```bash
-python3 scripts/hap_ctl.py --port "$PORT" ping
-python3 scripts/debug_ctl.py --port "$PORT" slots
+python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py --port "$PORT" ping
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py --port "$PORT" slots
 ```
 
 若服务未启动，在 HOA 设置中开启「HOA 控制」，或执行下列命令再重试。省略 `--ei port` 可沿用已保存的端口。
@@ -65,17 +65,17 @@ adb shell am start-foreground-service -n app.hackeris.hoa/.control.HoaControlSer
 先用以下命令确认包名和入口。示例包名、文件名和后文的槽号均需按实际结果替换。
 
 ```bash
-python3 scripts/hap_ctl.py --port "$PORT" list
-python3 scripts/hap_ctl.py --port "$PORT" info com.example.app
+python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py --port "$PORT" list
+python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py --port "$PORT" info com.example.app
 ```
 
 按目标选择一项操作。当前页面已就绪时直接进入第 3 节。
 
 | 目标 | 命令 | 检查结果 |
 |---|---|---|
-| 启动已安装的包 | `python3 scripts/hap_ctl.py --port "$PORT" launch com.example.app` | `data.slot` 和 `data.abilityName` |
-| 重启同一包 | `python3 scripts/hap_ctl.py --port "$PORT" launch com.example.app --restart` | 重新查询槽号与 PID |
-| 上传主机文件并启动 | `python3 scripts/hap_ctl.py --port "$PORT" deploy ./entry.hap` | `data.hap.bundleName`、`data.launched` 和 `data.launch.slot` |
+| 启动已安装的包 | `python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py --port "$PORT" launch com.example.app` | `data.slot` 和 `data.abilityName` |
+| 重启同一包 | `python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py --port "$PORT" launch com.example.app --restart` | 重新查询槽号与 PID |
+| 上传主机文件并启动 | `python3 .agents/skills/hoa-hap-control/scripts/hap_ctl.py --port "$PORT" deploy ./entry.hap` | `data.hap.bundleName`、`data.launched` 和 `data.launch.slot` |
 
 部署默认会停止同包实例并覆盖安装文件。指定入口时按包信息追加 `--module entry --ability EntryAbility`。若命令超时，先查包和槽位，避免重复部署。
 
@@ -89,8 +89,8 @@ python3 scripts/hap_ctl.py --port "$PORT" info com.example.app
 SLOT=2
 OUT=$(mktemp -d)
 echo "$OUT"
-python3 scripts/debug_ctl.py --port "$PORT" tree --slot "$SLOT" --raw --out "$OUT/before.json"
-python3 scripts/debug_ctl.py --port "$PORT" screenshot --slot "$SLOT" --out "$OUT/before.png"
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py --port "$PORT" tree --slot "$SLOT" --raw --out "$OUT/before.json"
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py --port "$PORT" screenshot --slot "$SLOT" --out "$OUT/before.png"
 ```
 
 1. 在组件树中按 `id`、`text`、`type` 定位目标。文字可能在按钮的子节点上，向上找可点击的容器。核对可见性、禁用状态和截图。缺少属性时用 `--attrs`，排查隐藏节点时用 `--all`。`--fast` 会跳过属性检查，可能缺少文字。
@@ -99,9 +99,9 @@ python3 scripts/debug_ctl.py --port "$PORT" screenshot --slot "$SLOT" --out "$OU
 4. 等待预期页面出现，再抓同一目标的证据。若切换了 Ability 或进程，重新查槽位。结果不明时先读状态，避免重复点击提交类按钮。
 
 ```bash
-python3 scripts/debug_ctl.py --port "$PORT" slots
-python3 scripts/debug_ctl.py --port "$PORT" tree --slot "$SLOT" --raw --out "$OUT/after.json"
-python3 scripts/debug_ctl.py --port "$PORT" screenshot --slot "$SLOT" --out "$OUT/after.png"
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py --port "$PORT" slots
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py --port "$PORT" tree --slot "$SLOT" --raw --out "$OUT/after.json"
+python3 .agents/skills/hoa-debug-control/scripts/debug_ctl.py --port "$PORT" screenshot --slot "$SLOT" --out "$OUT/after.png"
 ```
 
 以任务中的可观察结果判定通过。例如点击“开始”后，树中出现可见的“欢迎”，截图中也能读到该文字。若只有截图可用，说明采用了视觉验证。命令成功但页面未变化时，报告未通过或证据不足。
@@ -112,10 +112,10 @@ python3 scripts/debug_ctl.py --port "$PORT" screenshot --slot "$SLOT" --out "$OU
 
 | 测试 | 读取基线 | 操作与恢复 |
 |---|---|---|
-| 手机直立 | `python3 scripts/sensor_ctl.py --port "$PORT" get orientation` | 用 `python3 scripts/sensor_ctl.py --port "$PORT" set orientation 0 90 0` 注入。原为硬件模式时用 `python3 scripts/sensor_ctl.py --port "$PORT" mode orientation hardware` 恢复，原为模拟模式时写回原三轴值与精度 |
-| 机型兼容 | `python3 scripts/deviceinfo_ctl.py --port "$PORT" get brand` | 用 `python3 scripts/deviceinfo_ctl.py --port "$PORT" set brand HUAWEI` 测试。原来没有覆盖时用 `python3 scripts/deviceinfo_ctl.py --port "$PORT" reset brand`，否则写回原覆盖值 |
-| 振动反馈 | `python3 scripts/vibrator_ctl.py --port "$PORT" status` | 操作前后比较计数与事件，保留已有历史。记录到事件无法证明硬件实际振动 |
-| HiLog | `python3 scripts/log_ctl.py --port "$PORT" private-logs` | 仅在任务需要时追加 `on` 显示新日志中的隐私参数，之后恢复原开关。报告中脱敏 |
+| 手机直立 | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py --port "$PORT" get orientation` | 用 `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py --port "$PORT" set orientation 0 90 0` 注入。原为硬件模式时用 `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py --port "$PORT" mode orientation hardware` 恢复，原为模拟模式时写回原三轴值与精度 |
+| 机型兼容 | `python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py --port "$PORT" get brand` | 用 `python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py --port "$PORT" set brand HUAWEI` 测试。原来没有覆盖时用 `python3 .agents/skills/hoa-deviceinfo-control/scripts/deviceinfo_ctl.py --port "$PORT" reset brand`，否则写回原覆盖值 |
+| 振动反馈 | `python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py --port "$PORT" status` | 操作前后比较计数与事件，保留已有历史。记录到事件无法证明硬件实际振动 |
+| HiLog | `python3 .agents/skills/hoa-control/scripts/log_ctl.py --port "$PORT" private-logs` | 仅在任务需要时追加 `on` 显示新日志中的隐私参数，之后恢复原开关。报告中脱敏 |
 
 ## 5. 排错、清理与交付
 

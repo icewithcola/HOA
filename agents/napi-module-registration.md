@@ -1,5 +1,7 @@
 # NAPI 模块注册与注入机制
 
+> **早期调研说明**：本文基于 ArkUI-X 初始源码分析，解释 `NativeModuleManager` 的注册/查找机制与三种注入思路。文中的“缺失模块”清单仅反映早期样本状态；当前实际新增的 NAPI shim 均集中在 [`app/src/main/cpp/napi_shims/`](../app/src/main/cpp/napi_shims/)（由 [`app/CMakeLists.txt`](../app/CMakeLists.txt) 构建），完整选型流程见 [`agents/README.md`](README.md#场景-a缺失-ohos--kit-arkts-api-适配)。
+
 ## 概述
 
 OHOS HAP 使用 `@ohos:`, `@app:`, `@native:` 三种命名空间导入外部模块。这些模块在运行时由 `NativeModuleManager` 解析和加载。Android 上这些模块的来源和加载方式与 OHOS 不同。

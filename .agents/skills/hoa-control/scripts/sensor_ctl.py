@@ -5,19 +5,19 @@ HOA Sensor Control CLI.
 Connects to HOA's control server (default 127.0.0.1:8711) to read or inject
 Accelerometer, Gyroscope, and Orientation values over HTTP/JSON. Vibrator and
 HiLog private-visibility controls live in their own scripts
-(scripts/vibrator_ctl.py, scripts/log_ctl.py) — same port, same protocol.
+(.agents/skills/hoa-control/scripts/vibrator_ctl.py, .agents/skills/hoa-control/scripts/log_ctl.py) — same port, same protocol.
 
 Usage examples:
   adb forward tcp:8711 tcp:8711
-  python3 scripts/sensor_ctl.py ping
-  python3 scripts/sensor_ctl.py list
-  python3 scripts/sensor_ctl.py set accel 0.0 0.0 9.81
-  python3 scripts/sensor_ctl.py set gyro 0.1 -0.2 0.3
-  python3 scripts/sensor_ctl.py set orientation 90.0 15.0 -10.0
-  python3 scripts/sensor_ctl.py get orientation
-  python3 scripts/sensor_ctl.py mode all hardware
-  python3 scripts/sensor_ctl.py reset all
-  python3 scripts/sensor_ctl.py demo --hz 20 --duration 5
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py ping
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py list
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel 0.0 0.0 9.81
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set gyro 0.1 -0.2 0.3
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set orientation 90.0 15.0 -10.0
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py get orientation
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py mode all hardware
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py reset all
+  python3 .agents/skills/hoa-control/scripts/sensor_ctl.py demo --hz 20 --duration 5
 """
 
 import argparse

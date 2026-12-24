@@ -2,23 +2,23 @@
 
 在 Android 设备上运行 OpenHarmony / HarmonyOS HAP 应用。
 
-**HOA 是一个正在开发中的实验性项目**，目标是让 HarmonyOS 的 HAP 应用包无需修改即可在 Android 设备上运行。目前已完成核心运行时搭建，ArkTS 页面渲染和原生 .so 加载均已验证通过，但大量系统 API 尚未实现，兼容性有限。
+**HOA 是一个正在开发中的实验性项目**，目标是让 HarmonyOS 的 HAP 应用包无需修改即可在 Android 设备上运行。目前已完成核心运行时搭建，ArkTS 页面渲染和原生 `.so` 加载均已验证通过，但大量系统 API 尚未实现，兼容性有限。
 
 ## 支持到什么程度
 
 | 能力 | 状态 | 说明 |
 |------|------|------|
 | ArkTS 页面渲染 | 支持 | SurfaceView + Skia，SDK 5.0/6.0 ABC 格式兼容 |
-| HAP 安装与启动 | 支持 | ZIP 解析、流式解压、多进程槽位管理（10 槽） |
-| resources.index 解析 | 支持 | V1（OHOS 5.0）和 V2（SDK 6.0）双版本 |
-| 原生 .so 加载 | 支持 | 无 RUNPATH 的闭源 .so 拓扑依赖加载 + musl ABI bridge（libb.so） |
+| HAP / APP 安装与启动 | 支持 | ZIP 解析、流式解压、多进程槽位管理（10 槽，支持含 HSP 的 `.app` 包） |
+| `resources.index` 解析 | 支持 | V1（OHOS 5.0）和 V2（SDK 6.0）双版本 |
+| 原生 `.so` 加载 | 支持 | 无 RUNPATH 的闭源 `.so` 拓扑依赖加载 + musl ABI bridge（`libb.so`） |
 | 原生 JSVM | 部分 | [QuickJS 兼容层](docs/JSVM.md) 支持动态脚本、回调和 Promise，WebAssembly、快照和调试器待实现 |
-| C++ STL（libc++_shared） | 支持 | std::string/vector/map/thread/exception/RTTI 等全部通过 |
-| HDC 协议 | 支持 | TCP 8710，支持 install/uninstall/shell/file send，DevEco Studio 可识别为设备 |
-| 权限映射 | 部分 | 普通权限自动映射（INTERNET 等），危险权限需手动处理 |
-| 生命周期 | 部分 | onCreate/onResume/onPause/onDestroy 已对接，部分中间状态未实现 |
+| C++ STL（`libc++_shared`） | 支持 | `std::string`/`vector`/`map`/`thread`/exception/RTTI 等全部通过 |
+| HDC 协议 | 支持 | TCP `8710`，支持 install/uninstall/shell/file send，DevEco Studio 可识别为设备 |
+| 权限映射 | 部分 | 普通权限自动映射（`INTERNET` 等），危险权限需手动处理 |
+| 生命周期 | 部分 | `onCreate`/`onResume`/`onPause`/`onDestroy` 已对接，部分中间状态未实现 |
 | HDS 组件 | 部分 | 70+ 导出 mock，功能正确但视觉与原版差异较大 |
-| 完整 Bundle Manager | 不支持 | 未实现，`bundleInfo_ is nullptr` 日志警告 |
+| Bundle Manager | 部分 | 已通过 `libbundle_bundlemanager.so` shim 基于 `module.json` 与 SHM 签名覆写提供部分查询；完整系统 Bundle Manager 服务未实现（部分路径仍会有 `bundleInfo_ is nullptr` 警告） |
 | 后台能力 / Service | 不支持 | 未实现 |
 | 分布式 / 多设备 | 不支持 | 未实现 |
 
@@ -30,14 +30,14 @@ HOA 仍在早期开发阶段，以下为已知限制：
 - **性能**：ArkUI-X 渲染管线未经优化，复杂页面可能卡顿。
 - **内存**：每个 HAP 启动一个独立进程，多 HAP 同时运行内存压力较大。
 - **稳定性**：长时间运行可能出现资源泄漏，建议测试后重启 app。
-- **安全性**：HDC daemon 无认证机制（默认 8710 端口），仅适合开发调试，不要在生产环境使用。
+- **安全性**：HDC daemon（默认 `8710` 端口）与 HOA 控制服务（默认 `8711` 端口）均无认证机制，仅适合开发调试和可信网络使用，不要在生产环境启用。
 
 ## 原理
 
 HOA 基于 ArkUI-X 的 Android 构建体系，将裁剪后的 ArkUI-X 源码直接集成在 `arkui-x/` 目录中（Monorepo，无需 `repo` 工具），通过定向适配使运行时能够加载并执行 OHOS 原生格式的 HAP：
 
-- **ArkTS 渲染**：ETS VM 执行 modules.abc 字节码，ACE 引擎将 UI 树渲染到 Android SurfaceView
-- **原生 .so 支持**：通过 `libb.so`（musl ABI bridge）在 Android bionic 上运行 OHOS 闭源 .so；ELF patch 将 DT_NEEDED `libc.so` 替换为 `libb.so`；`elf_load_with_deps` 对无 RUNPATH 的 .so 做拓扑依赖加载
+- **ArkTS 渲染**：ETS VM 执行 `modules.abc` 字节码，ACE 引擎将 UI 树渲染到 Android `SurfaceView`
+- **原生 `.so` 支持**：通过 `libb.so`（musl ABI bridge）在 Android bionic 上运行 OHOS 闭源 `.so`；ELF patch 将 `DT_NEEDED libc.so` 替换为 `libb.so`；`elf_load_with_deps` 对无 `RUNPATH` 的 `.so` 做拓扑依赖加载
 - **HDC 协议**：实现 OHOS HDC daemon，支持 DevEco Studio 设备识别与一键部署
 
 ```
@@ -67,7 +67,7 @@ HOA 基于 ArkUI-X 的 Android 构建体系，将裁剪后的 ArkUI-X 源码直�
 └─────────────────────────────────┘
 ```
 
-关键机制：Java 层通过 `setOhosHapMode(true)` 设置环境变量，经 JNI 传入 ETS VM，在模块路由时激活 OHOS 兼容路径（自动适配 SDK 5.0/6.0 ABC record 名格式差异），使 ArkUI-X 能正确加载 OHOS 编译的 ABC 文件。
+关键机制：Java 层在 `StageApplication.onCreate()` 之后调用 `setOhosHapMode(true)` 设置环境变量，经 JNI 传入 ETS VM，在模块路由时激活 OHOS 兼容路径（自动适配 SDK 5.0/6.0 ABC record 名格式差异），使 ArkUI-X 能正确加载 OHOS 编译的 ABC 文件。
 
 ## Docker 编译
 
@@ -104,6 +104,8 @@ sdkmanager --sdk_root="$PWD/hoa-build/android-sdk" \
   "cmake;3.22.1" "ndk;21.3.6528147" "ndk;25.1.8937393" "ndk;28.2.13676358"
 ```
 
+其中 `ndk;28.2.13676358` 用于编译 `libb.so`，`ndk;25.1.8937393` 为 AGP `8.2.2` 默认 NDK（及 [JSVM 独立构建](docs/JSVM.md) 实测版本），`ndk;21.3.6528147` 仅用于兼容早期构建基线（`app/build.gradle.kts` 未硬编码 `ndkVersion`）。
+
 2. 若已有 `local.properties`，确保 `sdk.dir` 指向 `hoa-build/android-sdk`。在容器中下载工具链并首次编译仓库内的 ArkUI-X，保持宿主机和容器的源码绝对路径一致。
 
 ```bash
@@ -128,7 +130,7 @@ docker run --rm -v "$PWD:$PWD" -w "$PWD/arkui-x" \
 - **生产模式**：MainActivity → Install HAP（选择文件）→ 点击启动
 - **开发测试**：`adb shell am start -n app.hackeris.hoa/.DevTestActivity --ez autoLaunch true`
 
-要求：Android 11+，arm64-v8a 设备。
+要求：Android 11+（`minSdk = 30`），`arm64-v8a` 设备。
 
 ### 用 AI 操控 HOA
 
@@ -136,7 +138,7 @@ docker run --rm -v "$PWD:$PWD" -w "$PWD/arkui-x" \
 
 > 按 [AI 操控 HOA 实机指南](docs/AI_CONTROL.md) 检查当前前台 HAP，保存组件树和截图，指出“设置”按钮的位置。保持页面不变。
 
-指南还涵盖部署 HAP、点击验证、模拟传感器与恢复测试环境。控制服务无需认证，请在可信网络使用。
+指南还涵盖部署 HAP、点击验证、模拟传感器与恢复测试环境。各 Skill 的完整 CLI 文档与脚本位于 [`.agents/skills/`](.agents/skills/)。控制服务无需认证，请在可信网络使用。
 
 ### HiLog 隐私内容
 
@@ -145,9 +147,9 @@ docker run --rm -v "$PWD:$PWD" -w "$PWD/arkui-x" \
 按[实机指南](docs/AI_CONTROL.md)建立转发后，可查询开关。临时修改时记录并恢复原值。
 
 ```bash
-python3 scripts/log_ctl.py --port "$PORT" private-logs
-python3 scripts/log_ctl.py --port "$PORT" private-logs on
-python3 scripts/log_ctl.py --port "$PORT" private-logs off
+python3 .agents/skills/hoa-control/scripts/log_ctl.py --port "$PORT" private-logs
+python3 .agents/skills/hoa-control/scripts/log_ctl.py --port "$PORT" private-logs on
+python3 .agents/skills/hoa-control/scripts/log_ctl.py --port "$PORT" private-logs off
 ```
 
 HTTP 客户端可用 `GET /settings` 读取 `data.showPrivateLogs`，并用 `POST /settings` 提交 `{"showPrivateLogs":true}` 或 `{"showPrivateLogs":false}`。
@@ -158,7 +160,7 @@ HTTP 客户端可用 `GET /settings` 读取 `data.showPrivateLogs`，并用 `POS
 
 ## [相关文档](docs/README.md)
 
-- [构建指南](docs/BUILD.md) · [Docker 构建](docs/docker-build.md)
+- [构建指南](docs/BUILD.md) · [Docker 构建](docs/docker-build.md) · [AI 实机操控](docs/AI_CONTROL.md)
 - [JSVM 与 QuickJS](docs/JSVM.md) — 调用路径、测试命令、兼容范围与开发清单
 - [ArkUI-X 补丁](docs/ARKUI-X_PATCHES.md) — ArkTS 加载与平台适配
-- [技术文档索引](agents/SUMMARY.md) · [开发任务指南](agents/README.md)
+- [技术文档索引](agents/SUMMARY.md) · [开发任务指南](agents/README.md) · [AI 开发入口](AGENTS.md)

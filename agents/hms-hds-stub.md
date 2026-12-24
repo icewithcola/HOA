@@ -35,20 +35,22 @@ hds_component_mock.js  →  es2abc --module  →  hds_mock.abc  →  llvm-objcop
 2. `gen_js_obj("hds_abc")` — ABC → .o（Android，`llvm-objcopy -I binary`）
 3. `ohos_source_set("hms_hds_static")` — 链接 C++ stub + .o → .so
 
-C++ 注册（`hds_base_component_stub.cpp`）使用 `napi_module_with_js` 结构的 ABC-only 模式（`nm_register_func = nullptr`），通过 `nm_get_abc_code` 回调提供嵌入式 ABC。注册 8 个模块名：
+C++ 注册（`arkui-x/plugins/hms/hds/hds_base_component_stub.cpp`）使用 `napi_module_with_js` 结构的 ABC-only 模式（`nm_register_func = nullptr`），通过 `nm_get_abc_code` 回调提供嵌入式 ABC。当前注册 10 个模块名：
 
 | 模块名 | HAP import 来源 | 说明 |
 |--------|---------------|------|
 | `hds.hdsBaseComponent` | `@hms:hds.hdsBaseComponent` | 主 mock，提供所有导出 |
 | `UIDesignKit` | `@kit.UIDesignKit` | 与 hdsBaseComponent 相同 ABC |
 | `hds.hdsMaterial` | `@hms:hds.hdsMaterial` | MaterialType/MaterialLevel 枚举 + getSystemMaterialTypes() |
+| `hds.HdsVisualComponent` | `@hms:hds.HdsVisualComponent` | HdsVisualComponent 等视觉组件导出 |
 | `hds.hds.HdsSnackBar` | `@hms.hds.HdsSnackBar` | HdsSnackBar 类 + 枚举 |
 | `hds.hds.HdsActionBar` | `@hms.hds.HdsActionBar` | HdsActionBar + ActionBarButton + ActionBarStyle |
 | `hds.hds.HdsSideBar` | `@hms.hds.HdsSideBar` | HdsSideBar 结构体 |
 | `hds.hds.symbolRegister` | `@hms.hds.symbolRegister` | registerSymbol() 函数 |
 | `hds.hds.HdsStyle` | `@hms.hds.HdsStyle` | HdsListItem + 枚举 + bleedIconStyle |
+| `ai.aiCaption` | `@hms:ai.aiCaption` | AI 字幕组件 mock |
 
-新增子模块使用 `HDS_SUB_MODULE` 宏批量注册，一行定义一个模块，复用同一 ABC：
+新增子模块使用 `HDS_SUB_MODULE` 宏批量注册，一行定义一个模块，复用同一 ABC。此外，`arkui-x/plugins/hms/` 当前共包含 6 个目录：`account`、`hds`、`iap`、`push`、`security`、`share`。
 
 ---
 
@@ -284,7 +286,7 @@ stub 为来源 B 提供了 1:1 委托（`HdsTabs` → `Tabs`、`HdsListItemCard`
 | 文件 | 作用 |
 |------|------|
 | `plugins/hms/hds/src/hds_component_mock.js` | JS mock 源码（ViewV2 + 所有导出） |
-| `plugins/hms/hds/hds_base_component_stub.cpp` | C++ 注册（ABC-only，8 模块） |
+| `arkui-x/plugins/hms/hds/hds_base_component_stub.cpp` | C++ 注册（ABC-only，10 模块） |
 | `plugins/hms/hds/BUILD.gn` | 三步构建流水线 |
 | `advanced_ui_component/arcbutton/interfaces/arcbutton.js` | **ViewV2 手写 JS 参考**（最重要的参考代码） |
 | `agents/ets-to-js.md` | ETS → JS transpiler 模式参考 |

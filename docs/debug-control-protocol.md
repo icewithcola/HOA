@@ -1,6 +1,6 @@
 # HOA Debug Control Port 8711 — Wire Protocol & Architecture Reference
 
-This API shares the Ktor HTTP listener on port 8711. Configure **HOA Control** in Settings.
+This API shares the Ktor HTTP/1.1 listener on port 8711 (see [control-protocol.md](control-protocol.md)). Configure **HOA Control** in Settings. For CLI usage, see [hoa-debug-control](../.agents/skills/hoa-debug-control/SKILL.md).
 
 ## 1. Architecture
 
@@ -15,7 +15,7 @@ External client (debug_ctl.py / curl)
         └─ screenshot → SurfaceView + PixelCopy → PNG
 ```
 
-- **Slot selection**: `--slot N` / `slot=N` targets a specific slot (must be
+- **Slot selection**: `slot=N` (alias `processSlot=N`) targets a specific slot (must be
   running). Without a slot, the most recently started running slot is used.
 - **Threading**: the agent marshals both tree traversal and `PixelCopy` onto the
   HAP Activity main (ArkUI UI) thread; the socket handler itself runs on a
@@ -39,13 +39,13 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with
 | :--- | :--- | :--- |
 | `GET /debug/ping` | Health check | — |
 | `GET /debug/slots` | List slots with agent reachability | — |
-| `GET /tree` | Component tree (enveloped JSON) | `slot`, `maxDepth`/`depth` (1–256, default 64), `includeInvisible`/`all`, `includeAttrs`/`attrs`, `fast` |
-| `GET /tree/raw` | Raw native tree JSON (`root` object) | same as `/tree` |
+| `GET /tree` (alias `/dump`) | Component tree (enveloped JSON) | `slot`, `maxDepth`/`depth` (1–256, default 64), `includeInvisible`/`all`, `includeAttrs`/`attrs`, `fast` |
+| `GET /tree/raw` (alias `/dump/raw`) | Raw native tree JSON (`root` object) | same as `/tree` |
 | `GET /slot/{N}/tree` | Component tree for a specific slot | same as `/tree` |
-| `GET /screenshot` | Raw PNG bytes (`image/png`) | `slot` |
+| `GET /screenshot` (aliases `/shot`, `/screencap`) | Raw PNG bytes (`image/png`) | `slot` |
 | `GET /slot/{N}/screenshot` | Raw PNG bytes for a specific slot | — |
-| `GET /screenshot/meta` | Screenshot metadata JSON (no pixels) | `slot` |
-| `GET /screenshot/b64` | Screenshot metadata + `base64` PNG | `slot` |
+| `GET /screenshot/meta` (alias `/shot/meta`) | Screenshot metadata JSON (no pixels) | `slot` |
+| `GET /screenshot/b64` (alias `/shot/b64`) | Screenshot metadata + `base64` PNG | `slot` |
 | `OPTIONS *` | CORS preflight | Returns `204 No Content` |
 
 ### HTTP Status Codes
@@ -63,7 +63,7 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with
 
 ## 3. Response Schemas
 
-### Tree (`tree` / `GET /tree`)
+### Tree (`GET /tree`)
 
 ```json
 {
@@ -95,7 +95,7 @@ All JSON endpoints return `Content-Type: application/json; charset=utf-8` with
 }
 ```
 
-`GET /tree/raw` and `--raw` return the native document directly:
+`GET /tree/raw` returns the native document directly:
 `{"ok":true,"apiVersion":143,"instanceId":0,"nodeCount":42,"root":{...}}`.
 
 Node fields: `type`, `uid`, `id`, `rect`, `visible`, `detached`, `clickable`,
@@ -103,7 +103,7 @@ Node fields: `type`, `uid`, `id`, `rect`, `visible`, `detached`, `clickable`,
 and (with `includeAttrs`) `attrs`. `truncated: true` appears if the 6000-node cap
 is hit.
 
-### Screenshot (`GET /screenshot/meta` or JSON `screenshot`)
+### Screenshot (`GET /screenshot/meta`)
 
 ```json
 {
@@ -123,9 +123,9 @@ is hit.
 }
 ```
 
-`GET /screenshot/b64` and JSON `screenshot-b64` add `"base64": "<PNG bytes>"`.
+`GET /screenshot/b64` adds `"base64": "<PNG bytes>"`.
 
-### Slots (`slots` / `GET /debug/slots`)
+### Slots (`GET /debug/slots`)
 
 `data` is an array of `{slot, state, pid, bundleName, moduleName,
 agentAvailable, foreground}`.

@@ -2,11 +2,12 @@
 name: hoa-control
 description: >-
   Controls HOA's port-8711 control server over HTTP: virtual accelerometer / gyroscope /
-  orientation simulation (scripts/sensor_ctl.py), vibrator event inspection and passthrough switch
-  (scripts/vibrator_ctl.py), and HiLog private-argument visibility / show_private_logs
-  (scripts/log_ctl.py). Use for sensor-driven HAP testing, vibration debugging, or toggling whether
-  new HAP logs show original values for private HiLog arguments. One shared port, three separate
-  CLI scripts, one protocol reference: docs/control-protocol.md.
+  orientation simulation (.agents/skills/hoa-control/scripts/sensor_ctl.py), vibrator event
+  inspection and passthrough switch (.agents/skills/hoa-control/scripts/vibrator_ctl.py), and
+  HiLog private-argument visibility / show_private_logs (.agents/skills/hoa-control/scripts/log_ctl.py).
+  Use for sensor-driven HAP testing, vibration debugging, or toggling whether new HAP logs show
+  original values for private HiLog arguments. One shared port, three separate CLI scripts, one
+  protocol reference: docs/control-protocol.md.
 ---
 
 # HOA Control (port 8711)
@@ -17,15 +18,15 @@ has its own CLI script** — never use one script's commands for another domain:
 
 | Domain | CLI script | Sections below |
 | :--- | :--- | :--- |
-| Virtual sensors (accel / gyro / orientation) | `scripts/sensor_ctl.py` | §2–§3 |
-| Vibrator events & passthrough switch | `scripts/vibrator_ctl.py` | §4 |
-| HiLog private argument visibility | `scripts/log_ctl.py` | §5 |
+| Virtual sensors (accel / gyro / orientation) | `.agents/skills/hoa-control/scripts/sensor_ctl.py` | §2–§3 |
+| Vibrator events & passthrough switch | `.agents/skills/hoa-control/scripts/vibrator_ctl.py` | §4 |
+| HiLog private argument visibility | `.agents/skills/hoa-control/scripts/log_ctl.py` | §5 |
 
 Full wire protocol (HTTP endpoints, error schema, SHM architecture):
 [`docs/control-protocol.md`](../../../docs/control-protocol.md).
 
 All three scripts accept `--host` (default `127.0.0.1`) and `--port` (default `8711`) **before** the subcommand and
-share `scripts/control_client.py` for transport only.
+share `.agents/skills/hoa-control/scripts/control_client.py` for transport only.
 
 ## 1. Prerequisites & Startup
 
@@ -44,7 +45,7 @@ adb shell am start-foreground-service \
 adb forward tcp:8711 tcp:8711
 
 # Verify connectivity (any of the three scripts)
-python3 scripts/sensor_ctl.py ping
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py ping
 ```
 
 > **Note**: If the device and host are on the same network, target the device IP directly with `--host <device-ip>`
@@ -52,7 +53,7 @@ python3 scripts/sensor_ctl.py ping
 
 ## 2. Sensors — Supported Values & Conventions
 
-`scripts/sensor_ctl.py` writes sensor overrides into a lock-free shared-memory file
+`.agents/skills/hoa-control/scripts/sensor_ctl.py` writes sensor overrides into a lock-free shared-memory file
 (`filesDir/hoa_sensor_state.shm`). Running HAP worker processes (`:hap0`–`:hap9`) read these overrides immediately in
 both the C NDK layer (`libohsensor.so` / `OH_Sensor_*`) and the ArkTS NAPI layer (`libsensor_napi.so` / `@ohos.sensor`
 / `@kit.SensorServiceKit`).
@@ -78,45 +79,45 @@ Orientation angles (`alpha`, `beta`, `gamma` in degrees):
 
 | Scenario | Command |
 | :--- | :--- |
-| Flat on table, screen **up** | `python3 scripts/sensor_ctl.py set accel 0 0 9.81` |
-| Flat on table, screen **down** | `python3 scripts/sensor_ctl.py set accel 0 0 -9.81` |
-| **Portrait upright** (bottom down) | `python3 scripts/sensor_ctl.py set accel 0 9.81 0` |
-| **Landscape left** (left edge down) | `python3 scripts/sensor_ctl.py set accel 9.81 0 0` |
-| **Landscape right** (right edge down) | `python3 scripts/sensor_ctl.py set accel -9.81 0 0` |
-| **Free fall** | `python3 scripts/sensor_ctl.py set accel 0 0 0` |
-| **Yaw** (spin counter-clockwise flat) | `python3 scripts/sensor_ctl.py set gyro 0 0 1.5` |
-| **Pitch** (tilt top toward user) | `python3 scripts/sensor_ctl.py set gyro 1.5 0 0` |
-| **Roll** (tilt left edge down) | `python3 scripts/sensor_ctl.py set gyro 0 1.5 0` |
-| **Stationary gyro** | `python3 scripts/sensor_ctl.py set gyro 0 0 0` |
-| **Orientation flat screen up** | `python3 scripts/sensor_ctl.py set orientation 0 0 0` |
-| **Orientation facing East (flat)** | `python3 scripts/sensor_ctl.py set orientation 90 0 0` |
-| **Orientation portrait upright** | `python3 scripts/sensor_ctl.py set orientation 0 90 0` |
-| **Orientation landscape left** | `python3 scripts/sensor_ctl.py set orientation 0 0 -90` |
-| **Orientation landscape right** | `python3 scripts/sensor_ctl.py set orientation 0 0 90` |
+| Flat on table, screen **up** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel 0 0 9.81` |
+| Flat on table, screen **down** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel 0 0 -9.81` |
+| **Portrait upright** (bottom down) | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel 0 9.81 0` |
+| **Landscape left** (left edge down) | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel 9.81 0 0` |
+| **Landscape right** (right edge down) | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel -9.81 0 0` |
+| **Free fall** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel 0 0 0` |
+| **Yaw** (spin counter-clockwise flat) | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set gyro 0 0 1.5` |
+| **Pitch** (tilt top toward user) | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set gyro 1.5 0 0` |
+| **Roll** (tilt left edge down) | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set gyro 0 1.5 0` |
+| **Stationary gyro** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set gyro 0 0 0` |
+| **Orientation flat screen up** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set orientation 0 0 0` |
+| **Orientation facing East (flat)** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set orientation 90 0 0` |
+| **Orientation portrait upright** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set orientation 0 90 0` |
+| **Orientation landscape left** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set orientation 0 0 -90` |
+| **Orientation landscape right** | `python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set orientation 0 0 90` |
 
 ## 3. Controlling Sensors
 
-Subcommands of `scripts/sensor_ctl.py`: `ping`, `list`, `get`, `set`, `mode`, `reset`, `demo`.
+Subcommands of `.agents/skills/hoa-control/scripts/sensor_ctl.py`: `ping`, `list`, `get`, `set`, `mode`, `reset`, `demo`.
 
-### Option A: Python CLI (`scripts/sensor_ctl.py`)
+### Option A: Python CLI (`.agents/skills/hoa-control/scripts/sensor_ctl.py`)
 
 ```bash
 # Inject values (automatically switches that sensor to "mock" mode)
-python3 scripts/sensor_ctl.py set accel 1.5 -2.5 9.8 --accuracy 3
-python3 scripts/sensor_ctl.py set gyro 0.25 -0.5 0.75
-python3 scripts/sensor_ctl.py set orientation 90.0 30.0 -15.0
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set accel 1.5 -2.5 9.8 --accuracy 3
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set gyro 0.25 -0.5 0.75
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py set orientation 90.0 30.0 -15.0
 
 # Read current sensor state
-python3 scripts/sensor_ctl.py list
-python3 scripts/sensor_ctl.py get accel
-python3 scripts/sensor_ctl.py get orientation
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py list
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py get accel
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py get orientation
 
 # Stream continuous synthetic sine/cosine motion for testing
-python3 scripts/sensor_ctl.py demo --hz 20 --duration 5
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py demo --hz 20 --duration 5
 
 # Switch mode without overwriting stored values, or reset back to hardware
-python3 scripts/sensor_ctl.py mode accel hardware
-python3 scripts/sensor_ctl.py reset all
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py mode accel hardware
+python3 .agents/skills/hoa-control/scripts/sensor_ctl.py reset all
 ```
 
 ### Option B: HTTP REST (`curl`)
@@ -150,20 +151,20 @@ passthrough is enabled in Settings.
 - **Passthrough ON (default)**: vibration events are recorded AND forwarded to Android's `Vibrator`.
 - **Passthrough OFF**: vibration events are still recorded (`"triggered": true`, `"androidVibrated": false`), while the physical Android phone stays silent.
 
-Use `scripts/vibrator_ctl.py` (subcommands: `status`, `events`, `clear`, `setting`):
+Use `.agents/skills/hoa-control/scripts/vibrator_ctl.py` (subcommands: `status`, `events`, `clear`, `setting`):
 
 ```bash
 # Query vibration trigger status and recorded events (optionally filter after a sequence number)
-python3 scripts/vibrator_ctl.py status
-python3 scripts/vibrator_ctl.py events --since-seq 5 --limit 20
+python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py status
+python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py events --since-seq 5 --limit 20
 
 # Clear recorded vibration events and reset trigger counters
-python3 scripts/vibrator_ctl.py clear
+python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py clear
 
 # Read or change the "Vibrator Passthrough" switch in HOA Settings
-python3 scripts/vibrator_ctl.py setting
-python3 scripts/vibrator_ctl.py setting off
-python3 scripts/vibrator_ctl.py setting on
+python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py setting
+python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py setting off
+python3 .agents/skills/hoa-control/scripts/vibrator_ctl.py setting on
 ```
 
 HTTP equivalents (`curl`):
@@ -194,12 +195,12 @@ curl -s -X POST http://127.0.0.1:8711/settings \
 The HOA Settings switch **Show private HiLog values** is off by default. Toggling it affects new ArkTS HiLog and
 native `OH_LOG_Print` output in Logcat, including in HAPs already running. The setting persists after HOA restarts.
 
-Use `scripts/log_ctl.py` (subcommand: `private-logs [on|off]`, omitted = read current setting):
+Use `.agents/skills/hoa-control/scripts/log_ctl.py` (subcommand: `private-logs [on|off]`, omitted = read current setting):
 
 ```bash
-python3 scripts/log_ctl.py private-logs
-python3 scripts/log_ctl.py private-logs on
-python3 scripts/log_ctl.py private-logs off
+python3 .agents/skills/hoa-control/scripts/log_ctl.py private-logs
+python3 .agents/skills/hoa-control/scripts/log_ctl.py private-logs on
+python3 .agents/skills/hoa-control/scripts/log_ctl.py private-logs off
 ```
 
 Check `data.showPrivateLogs` in the response. HTTP commands (`GET`/`POST /settings` with `{"showPrivateLogs": true|false}`) are documented in
@@ -215,12 +216,12 @@ Check `data.showPrivateLogs` in the response. HTTP commands (`GET`/`POST /settin
    ```
 3. **Cleanup after testing**: Reset sensors to hardware mode when finished so physical Android `SensorManager` events resume:
    ```bash
-   python3 scripts/sensor_ctl.py reset all
+   python3 .agents/skills/hoa-control/scripts/sensor_ctl.py reset all
    ```
 
 ## Further Reference
 
 - Full wire protocol (HTTP endpoints, error schema, SHM architecture):
   [`docs/control-protocol.md`](../../../docs/control-protocol.md)
-- CLI sources: [sensor_ctl.py](../../../scripts/sensor_ctl.py), [vibrator_ctl.py](../../../scripts/vibrator_ctl.py),
-  [log_ctl.py](../../../scripts/log_ctl.py), shared transport [control_client.py](../../../scripts/control_client.py)
+- CLI sources: [sensor_ctl.py](./scripts/sensor_ctl.py), [vibrator_ctl.py](./scripts/vibrator_ctl.py),
+  [log_ctl.py](./scripts/log_ctl.py), shared transport [control_client.py](./scripts/control_client.py)
