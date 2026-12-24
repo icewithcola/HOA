@@ -1295,6 +1295,13 @@ export function HdsVisualComponentInstance() { }
 // =========================================================================
 // AI Caption stubs (redirected from com.huawei.hmsapp.hiai.hsp/aiCaptionHsp)
 // =========================================================================
+export class WindowManager {
+    constructor() { }
+    static getInstance() { return new WindowManager(); }
+    setWindowCaptionEnabled() { }
+    isWindowCaptionEnabled() { return false; }
+}
+
 export class AICaptionController {
     constructor() {
         return new Proxy(this, {
@@ -1356,6 +1363,7 @@ export default {
     // AI Caption stubs
     AICaptionComponent,
     AICaptionController,
+    WindowManager,
     // Prefix
     PrefixItem,
     PrefixImage,
