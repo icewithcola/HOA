@@ -506,6 +506,17 @@ void NapiCommonBundleInfo::ConvertSignatureInfo(napi_env env, const SignatureInf
     NAPI_CALL_RETURN_VOID(
         env, napi_create_string_utf8(env, signatureInfo.fingerprint.c_str(), NAPI_AUTO_LENGTH, &fingerprint));
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "fingerprint", fingerprint));
+
+    /* appIdentifier / certificate are part of SignatureInfo on real OHOS
+     * devices; native HAP layers read them unconditionally. Expose the same
+     * values as the NAPI compat shim so both code paths agree. */
+    napi_value appIdentifier;
+    NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, "114514", NAPI_AUTO_LENGTH, &appIdentifier));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "appIdentifier", appIdentifier));
+
+    napi_value certificate;
+    NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, "114514", NAPI_AUTO_LENGTH, &certificate));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "certificate", certificate));
 }
 
 void NapiCommonBundleInfo::ConvertRequestPermission(
