@@ -561,14 +561,13 @@ void NapiCommonBundleInfo::ConvertBundleInfo(
     NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, bundleInfo.targetVersion, &targetVersion));
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objBundleInfo, "targetVersion", targetVersion));
 
+    /* Always materialize appInfo/signatureInfo: native HAP layers (Kotlin/Native)
+     * pass these fields into non-null parameters and abort with an NPE when the
+     * runtime hands back null for an unrequested BundleFlag. */
+    (void)flags;
     napi_value appInfo;
-    if ((static_cast<uint32_t>(flags) & static_cast<int32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_APPLICATION)) ==
-        static_cast<int32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_APPLICATION)) {
-        NAPI_CALL_RETURN_VOID(env, napi_create_object(env, &appInfo));
-        ConvertApplicationInfo(env, appInfo, bundleInfo.applicationInfo);
-    } else {
-        NAPI_CALL_RETURN_VOID(env, napi_get_null(env, &appInfo));
-    }
+    NAPI_CALL_RETURN_VOID(env, napi_create_object(env, &appInfo));
+    ConvertApplicationInfo(env, appInfo, bundleInfo.applicationInfo);
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objBundleInfo, "appInfo", appInfo));
 
     napi_value hapModuleInfos;
@@ -604,14 +603,8 @@ void NapiCommonBundleInfo::ConvertBundleInfo(
         env, napi_set_named_property(env, objBundleInfo, "permissionGrantStates", reqPermissionStates));
 
     napi_value signatureInfo;
-    if ((static_cast<uint32_t>(flags) &
-            static_cast<int32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_SIGNATURE_INFO)) ==
-        static_cast<int32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_SIGNATURE_INFO)) {
-        NAPI_CALL_RETURN_VOID(env, napi_create_object(env, &signatureInfo));
-        ConvertSignatureInfo(env, bundleInfo.signatureInfo, signatureInfo);
-    } else {
-        NAPI_CALL_RETURN_VOID(env, napi_get_null(env, &signatureInfo));
-    }
+    NAPI_CALL_RETURN_VOID(env, napi_create_object(env, &signatureInfo));
+    ConvertSignatureInfo(env, bundleInfo.signatureInfo, signatureInfo);
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objBundleInfo, "signatureInfo", signatureInfo));
 }
 } // namespace AppExecFwk
