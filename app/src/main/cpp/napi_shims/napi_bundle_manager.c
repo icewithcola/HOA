@@ -162,26 +162,29 @@ static napi_value hoa_build_router_map(napi_env env)
         hoa_napi_set_str(env, obj, "ohmurl",
                          hoa_json_str(hoa_json_get(e, "ohmurl"), ""));
         /* RouterItem.customData is a JSON *string* per the SDK; frameworks
-         * JSON.parse() it, so an object here would throw. */
+         * JSON.parse() it, so an object here would throw. Entries in the HAP's
+         * map may carry `data` instead of `customData`; those must still get a
+         * serialized object, otherwise JSON.parse(undefined) yields undefined
+         * and the next `.name` read throws. */
         const HoaJsonVal *custom = hoa_json_get(e, "customData");
-        if (custom) {
-            HoaJsonBuf buf;
-            hoa_jbuf_init(&buf);
-            hoa_jbuf_cstr(&buf, "{");
-            int first = 1;
-            hoa_jbuf_key(&buf, "name", &first);
-            hoa_jbuf_str(&buf, hoa_json_str(hoa_json_get(custom, "name"), ""));
-            hoa_jbuf_key(&buf, "pageUrl", &first);
-            hoa_jbuf_str(&buf, hoa_json_str(hoa_json_get(custom, "pageUrl"), ""));
-            hoa_jbuf_key(&buf, "animator", &first);
-            hoa_jbuf_str(&buf, hoa_json_str(hoa_json_get(custom, "animator"), ""));
-            hoa_jbuf_key(&buf, "templatePath", &first);
-            hoa_jbuf_str(&buf, hoa_json_str(hoa_json_get(custom, "templatePath"), ""));
-            hoa_jbuf_cstr(&buf, "}");
-            if (buf.data) {
-                hoa_napi_set_str(env, obj, "customData", buf.data);
-                hoa_jbuf_free(&buf);
-            }
+        HoaJsonBuf buf;
+        hoa_jbuf_init(&buf);
+        hoa_jbuf_cstr(&buf, "{");
+        int first = 1;
+        hoa_jbuf_key(&buf, "name", &first);
+        hoa_jbuf_str(&buf, custom ? hoa_json_str(hoa_json_get(custom, "name"), "")
+                                  : hoa_json_str(hoa_json_get(e, "name"), ""));
+        hoa_jbuf_key(&buf, "pageUrl", &first);
+        hoa_jbuf_str(&buf, custom ? hoa_json_str(hoa_json_get(custom, "pageUrl"), "")
+                                  : hoa_json_str(hoa_json_get(e, "name"), ""));
+        hoa_jbuf_key(&buf, "animator", &first);
+        hoa_jbuf_str(&buf, custom ? hoa_json_str(hoa_json_get(custom, "animator"), "") : "");
+        hoa_jbuf_key(&buf, "templatePath", &first);
+        hoa_jbuf_str(&buf, custom ? hoa_json_str(hoa_json_get(custom, "templatePath"), "") : "");
+        hoa_jbuf_cstr(&buf, "}");
+        if (buf.data) {
+            hoa_napi_set_str(env, obj, "customData", buf.data);
+            hoa_jbuf_free(&buf);
         }
         napi_set_element(env, rm, (uint32_t)i, obj);
     }
