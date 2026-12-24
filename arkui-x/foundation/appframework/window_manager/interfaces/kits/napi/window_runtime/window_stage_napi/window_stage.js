@@ -41,6 +41,7 @@ function __hoaWrapDiag(target, tag) {
 class WindowStage {
     constructor(obj) {
       this.__windowStage__ = obj;
+    }
   
     setUIContent(context, url, storage) {
       return this.__windowStage__.setUIContent(context, url, storage);
@@ -63,7 +64,7 @@ class WindowStage {
     }
   
     getMainWindowSync() {
-      return __hoaWrapDiag(this.__windowStage__.getMainWindowSync(), 'Window');
+      return this.__windowStage__.getMainWindowSync();
     }
   
     createSubWindow(windowName, asyncCallback) {
