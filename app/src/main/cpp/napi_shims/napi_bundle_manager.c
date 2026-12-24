@@ -211,23 +211,20 @@ static void hoa_fill_module_arrays(napi_env env, napi_value info, const char *js
     char module_name[128] = "entry";
     char desc[128] = "";
     if (json) {
-        /* module.name in module.json */
-        const char *p = strstr(json, "\"module\"");
-        if (p) {
-            char *q = strstr(p, "\"name\"");
-            if (q) {
-                q += 7;
-                while (*q == ' ' || *q == ':' || *q == '"') q++;
-                if (*q) {
-                    size_t i = 0;
-                    while (q[i] && q[i] != '"' && i + 1 < sizeof(module_name)) {
-                        module_name[i] = q[i];
-                        i++;
-                    }
-                    module_name[i] = '\0';
-                    name = module_name;
-                }
+        /* module.name in module.json.  Use the JSON DOM: a plain strstr for
+         * "name" hits the first metadata entry ({"name": "client_id", ...})
+         * instead of module.name, which mislabels the HAP module. */
+        HoaJsonVal *root = hoa_json_parse(json);
+        if (root) {
+            const HoaJsonVal *m = hoa_json_get(root, "module");
+            const char *mn = m ? hoa_json_str(hoa_json_get(m, "name"), "") : "";
+            if (mn[0]) {
+                snprintf(module_name, sizeof(module_name), "%s", mn);
+                name = module_name;
             }
+            const char *md = m ? hoa_json_str(hoa_json_get(m, "description"), "") : "";
+            if (md[0]) snprintf(desc, sizeof(desc), "%s", md);
+            hoa_json_free(root);
         }
     }
     LOGI("hapModulesInfo[0].name = %s (bundle=%s)", name, bundle ? bundle : "?");
