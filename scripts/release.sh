@@ -431,6 +431,10 @@ if [ "$SKIP_BUILD" != "true" ]; then
             if [ -d \"\$ARKUI_PYTHON_BIN\" ]; then
                 export PATH=\"\$ARKUI_PYTHON_BIN:\$PATH\"
             fi
+            ARKUI_NODE_BIN=$(printf '%q' "$ARKUI_ROOT_DIR/prebuilts/build-tools/common/nodejs/node-v14.21.1-linux-x64/bin")
+            if [ -d \"\$ARKUI_NODE_BIN\" ]; then
+                export PATH=\"\$ARKUI_NODE_BIN:\$PATH\"
+            fi
             preserve_arkui_ccache $(printf '%q %q' "$ARKUI_ROOT_DIR" "$ARKUI_OUT_DIR")
             $NINJA_CMD" 2>&1 | tee "$ARKUI_BUILD_LOG"
         ARKUI_BUILD="$ARKUI_BUILD_DIR" bash "$SCRIPT_DIR/sync_arkui_x.sh"

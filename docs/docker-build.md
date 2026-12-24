@@ -79,6 +79,7 @@ docker run --rm \
   -e HOME="$PWD/hoa-build/home" \
   hoa-builder:ubuntu22 \
   bash -c '
+    export PATH="$PWD/arkui-x/prebuilts/build-tools/common/nodejs/node-v14.21.1-linux-x64/bin:$PATH" && \
     ninja -C arkui-x/out/arkui-x && \
     ARKUI_BUILD=arkui-x/out/arkui-x/aosp_clang_arm64_release \
       ./scripts/sync_arkui_x.sh --so-only
