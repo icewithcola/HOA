@@ -8,6 +8,7 @@
 
 #include <android/log.h>
 #include <errno.h>
+#include <jni.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -18,6 +19,138 @@
 
 #define LOG_TAG "HOA-FFRT"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
+
+void ffrt_main_queue_run_ptr(void *ptr);
+
+/* ── Main-thread dispatch ───────────────────────────────────────────────
+ *
+ * ffrt_get_main_queue() must run its tasks on the Android main thread, which
+ * is also the ArkUI/JS thread.  Native callbacks that complete JS Promises
+ * (napi_resolve_deferred) are only legal there; running them on a pool thread
+ * aborts the runtime with "ecma_vm cannot run in multi-thread!".
+ *
+ * We keep a global ref to app.hackeris.hoa.platform.HoaMainThread and post a
+ * Runnable whose native run() re-enters ffrt_main_queue_drain_one(). */
+static JavaVM *g_jvm = NULL;
+static jclass g_main_cls = NULL;
+static jmethodID g_post_mid = NULL;
+static jmethodID g_runnable_ctor = NULL;
+static jmethodID g_post_static_mid = NULL;
+static pthread_mutex_t g_jni_mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_key_t g_detach_key;
+static pthread_once_t g_detach_once = PTHREAD_ONCE_INIT;
+
+static void ffrt_detach_on_exit(void *value)
+{
+    JavaVM *vm = (JavaVM *)value;
+    if (vm != NULL) {
+        (*vm)->DetachCurrentThread(vm);
+    }
+}
+
+static void ffrt_make_detach_key(void)
+{
+    pthread_key_create(&g_detach_key, ffrt_detach_on_exit);
+}
+
+static JNIEnv *ffrt_jni_env(void)
+{
+    JavaVM *vm = g_jvm;
+    if (vm == NULL) return NULL;
+    JNIEnv *env = NULL;
+    jint rc = (*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6);
+    if (rc == JNI_OK) return env;
+    if (rc != JNI_EDETACHED) return NULL;
+    JavaVMAttachArgs args;
+    args.version = JNI_VERSION_1_6;
+    args.name = "HOA-FFRT";
+    args.group = NULL;
+    if ((*vm)->AttachCurrentThread(vm, &env, &args) != JNI_OK) return NULL;
+    pthread_once(&g_detach_once, ffrt_make_detach_key);
+    pthread_setspecific(g_detach_key, vm);
+    return env;
+}
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
+{
+    (void)reserved;
+    g_jvm = vm;
+    return JNI_VERSION_1_6;
+}
+
+/* Called from Kotlin (HoaMainThread.post -> NativeRunnable.run). */
+JNIEXPORT void JNICALL
+Java_app_hackeris_hoa_platform_HoaMainThread_nativeRun(JNIEnv *env, jclass clazz, jlong ptr)
+{
+    (void)env;
+    (void)clazz;
+    (void)ptr;
+    ffrt_main_queue_run_ptr((void *)(intptr_t)ptr);
+}
+
+/* Lazily bind the Kotlin dispatcher (called on first main-queue submit). */
+static int ffrt_ensure_main_bridge(void)
+{
+    pthread_mutex_lock(&g_jni_mu);
+    if (g_main_cls != NULL) {
+        pthread_mutex_unlock(&g_jni_mu);
+        return 1;
+    }
+    JNIEnv *env = ffrt_jni_env();
+    if (env == NULL) {
+        pthread_mutex_unlock(&g_jni_mu);
+        return 0;
+    }
+    jclass local = (*env)->FindClass(env, "app/hackeris/hoa/platform/HoaMainThread");
+    if (local == NULL) {
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+        pthread_mutex_unlock(&g_jni_mu);
+        return 0;
+    }
+    jmethodID ctor = (*env)->GetMethodID(env, local, "<init>", "(J)V");
+    jmethodID post = (*env)->GetStaticMethodID(env, local, "post",
+                                               "(Ljava/lang/Runnable;)V");
+    if (ctor == NULL || post == NULL) {
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+        (*env)->DeleteLocalRef(env, local);
+        pthread_mutex_unlock(&g_jni_mu);
+        return 0;
+    }
+    g_main_cls = (jclass)(*env)->NewGlobalRef(env, local);
+    g_runnable_ctor = ctor;
+    g_post_static_mid = post;
+    (*env)->DeleteLocalRef(env, local);
+    pthread_mutex_unlock(&g_jni_mu);
+    return g_main_cls != NULL;
+}
+
+/* Post one already-queued main-queue task to the Android main thread. */
+static void ffrt_post_main_thread(void *task_ptr)
+{
+    if (!ffrt_ensure_main_bridge()) {
+        /* No JNI bridge (host/test build): run inline so work is not lost. */
+        ffrt_main_queue_run_ptr(task_ptr);
+        return;
+    }
+    JNIEnv *env = ffrt_jni_env();
+    if (env == NULL) {
+        ffrt_main_queue_run_ptr(task_ptr);
+        return;
+    }
+    jlong ptr = (jlong)(intptr_t)task_ptr;
+    jobject runnable = (*env)->NewObject(env, g_main_cls, g_runnable_ctor, ptr);
+    if (runnable == NULL) {
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionDescribe(env), (*env)->ExceptionClear(env);
+        ffrt_main_queue_run_ptr(task_ptr);
+        return;
+    }
+    (*env)->CallStaticVoidMethod(env, g_main_cls, g_post_static_mid, runnable);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionDescribe(env);
+        (*env)->ExceptionClear(env);
+    }
+    (*env)->DeleteLocalRef(env, runnable);
+}
 
 typedef int ffrt_error_t;
 typedef int ffrt_qos_t;
@@ -51,11 +184,83 @@ typedef struct ffrt_task_handle_s {
     int ref_count;
 } *ffrt_task_handle_t;
 
+typedef struct ffrt_main_task {
+    ffrt_function_header_t *fn;
+    struct ffrt_main_task *next;
+} ffrt_main_task_t;
+
 typedef struct ffrt_queue_s {
     char name[64];
     int type;
     pthread_mutex_t mu;
+    bool is_main;
+    ffrt_main_task_t *head;
+    ffrt_main_task_t *tail;
 } *ffrt_queue_t;
+
+/* Task list for the main queue; executed on the Android main thread. */
+static ffrt_queue_t g_main_queue = NULL;
+static pthread_mutex_t g_main_q_mu = PTHREAD_MUTEX_INITIALIZER;
+
+static void ffrt_run_fn_header(ffrt_function_header_t *fn)
+{
+    if (!fn) return;
+    if (fn->exec) fn->exec(fn);
+    if (fn->destroy) fn->destroy(fn);
+}
+
+/* Drains exactly one pending main-queue task (called on the Android main
+ * thread from HoaMainThread.nativeRun). */
+void ffrt_main_queue_run_ptr(void *ptr)
+{
+    (void)ptr;
+    ffrt_function_header_t *fn = NULL;
+    pthread_mutex_lock(&g_main_q_mu);
+    if (g_main_queue && g_main_queue->head) {
+        ffrt_main_task_t *t = g_main_queue->head;
+        g_main_queue->head = t->next;
+        if (!g_main_queue->head) g_main_queue->tail = NULL;
+        fn = t->fn;
+        free(t);
+    }
+    pthread_mutex_unlock(&g_main_q_mu);
+    if (fn) ffrt_run_fn_header(fn);
+}
+
+static void ffrt_main_queue_enqueue(ffrt_queue_t q, ffrt_function_header_t *fn)
+{
+    ffrt_main_task_t *t = (ffrt_main_task_t *)calloc(1, sizeof(*t));
+    if (!t) {
+        ffrt_run_fn_header(fn);
+        return;
+    }
+    t->fn = fn;
+    pthread_mutex_lock(&g_main_q_mu);
+    if (q->tail) q->tail->next = t;
+    else q->head = t;
+    q->tail = t;
+    pthread_mutex_unlock(&g_main_q_mu);
+    ffrt_post_main_thread(t);
+}
+
+/* Sentinel returned by ffrt_get_main_queue().  libohos_compat.so forwards to
+ * this helper via dlsym so the pointer identity matches our queue object. */
+void *hoa_ffrt_main_queue_token(void)
+{
+    pthread_mutex_lock(&g_main_q_mu);
+    if (g_main_queue == NULL) {
+        ffrt_queue_t q = (ffrt_queue_t)calloc(1, sizeof(*q));
+        if (q) {
+            snprintf(q->name, sizeof(q->name), "main_queue");
+            q->is_main = true;
+            pthread_mutex_init(&q->mu, NULL);
+            g_main_queue = q;
+        }
+    }
+    ffrt_queue_t q = g_main_queue;
+    pthread_mutex_unlock(&g_main_q_mu);
+    return (void *)q;
+}
 
 /* ── Auto-managed function storage ──────────────────────────────────────── */
 
@@ -265,6 +470,11 @@ int ffrt_get_current_coroutine_stack(void **addr, size_t *size) { if (addr) *add
 
 /* ── Queue ──────────────────────────────────────────────────────────────── */
 
+void *ffrt_get_main_queue(void)
+{
+    return hoa_ffrt_main_queue_token();
+}
+
 int ffrt_queue_attr_init(ffrt_queue_attr_t *attr) { if (!attr) return -1; memset(attr, 0, sizeof(*attr)); return 0; }
 void ffrt_queue_attr_destroy(ffrt_queue_attr_t *attr) { (void)attr; }
 void ffrt_queue_attr_set_qos(ffrt_queue_attr_t *attr, ffrt_qos_t qos) { (void)attr; (void)qos; }
@@ -297,13 +507,22 @@ void ffrt_queue_destroy(ffrt_queue_t queue)
 
 void ffrt_queue_submit(ffrt_queue_t queue, ffrt_function_header_t *f, const ffrt_task_attr_t *attr)
 {
-    (void)queue;
+    (void)attr;
+    if (f == NULL) return;
+    if (queue != NULL && queue->is_main) {
+        ffrt_main_queue_enqueue(queue, f);
+        return;
+    }
     ffrt_submit_base(f, NULL, NULL, attr);
 }
 
 ffrt_task_handle_t ffrt_queue_submit_h(ffrt_queue_t queue, ffrt_function_header_t *f, const ffrt_task_attr_t *attr)
 {
-    (void)queue;
+    (void)attr;
+    if (queue != NULL && queue->is_main) {
+        ffrt_main_queue_enqueue(queue, f);
+        return NULL;
+    }
     return ffrt_submit_h_base(f, NULL, NULL, attr);
 }
 

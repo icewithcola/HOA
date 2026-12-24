@@ -4949,8 +4949,14 @@ EXPORT int32_t OH_NetConn_GetAddrInfo(char *host, char *serv, struct addrinfo *h
 
 EXPORT void *ffrt_get_main_queue(void)
 {
-    /* Returning a non-NULL opaque token keeps callers that only compare for
-     * identity from taking the slow path; no real FFRT queue is created. */
+    /* Delegate to libffrt.z.so so the returned handle is the real queue object
+     * that ffrt_queue_submit() recognises (its tasks must run on the Android
+     * main thread, which is also the ArkUI/JS thread). */
+    void *(*token_fn)(void) = (void *(*)(void))dlsym(RTLD_DEFAULT, "hoa_ffrt_main_queue_token");
+    if (token_fn) {
+        void *q = token_fn();
+        if (q) return q;
+    }
     static int main_queue_token = 1;
     return &main_queue_token;
 }
