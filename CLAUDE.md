@@ -112,7 +112,7 @@ malloc/free 入口
 | `app/src/main/cpp/hilog_stub.c` | libhilog_ndk.z.so stub |
 | `app/CMakeLists.txt` | APK 原生库目标、源文件与链接依赖 |
 | `app/build.gradle.kts` | APK 构建配置 (版本号、依赖、NDK 配置) |
-| `scripts/build_all.sh` | 一键构建 (ArkUI-X→libb.so→sync→APK) |
+| `scripts/release.sh --dry-run` | 增量构建 (ArkUI-X→sync→libb.so→APK) |
 | `scripts/sync_arkui_x.sh` | 从 ArkUI-X 产物同步到 HOA |
 | `arkui-x/` | 内嵌裁剪版 ArkUI-X 源码树 (Monorepo，含全部 HOA 定制适配) |
 
@@ -161,22 +161,15 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./scripts/sync_arkui_x.sh --res-only    # 仅 JAR/fonts/ICU
 ./scripts/sync_arkui_x.sh --dry-run     # 预览不复制
 
-# 一键构建 (支持跳过步骤)
-./scripts/build_all.sh                  # 全量
-./scripts/build_all.sh --skip-arkui     # 跳过 ArkUI-X 编译
-./scripts/build_all.sh --skip-musl      # 跳过 libb.so 编译
+# 已初始化的 Docker 环境，实际编译但不发布
+./scripts/release.sh --dry-run
+./scripts/release.sh --dry-run --skip-arkui  # 跳过引擎编译和同步
+./scripts/release.sh --dry-run --skip-libb   # 跳过 libb.so 编译
 ```
 
 ### 首次搭建
 
-```bash
-# 1. 下载预编译工具链
-(cd arkui-x && bash build/prebuilts_download.sh --build-arkuix --skip-ssl)
-
-# 2. 一键构建
-export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
-./scripts/build_all.sh
-```
+按 [README](README.md#首次初始化) 准备镜像、SDK 和 ArkUI-X Ninja 构建树。
 
 ---
 

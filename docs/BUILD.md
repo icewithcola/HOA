@@ -4,7 +4,7 @@ HOA 采用 Monorepo 结构，将定制裁剪后的 ArkUI-X 源码直接集成在
 
 构建流程：
 
-- **一键构建：** `./scripts/build_all.sh`（只需设置 `ANDROID_NDK_HOME`）
+- **Docker 增量构建：** 首次初始化后执行 `./scripts/release.sh --dry-run`，详见 [README](../README.md#docker-编译)。
 - **分步构建：** `prebuilts_download.sh` → `arkui-x/build.sh` → `build_musl_bridge.sh` → `sync_arkui_x.sh` → `gradlew assembleDebug`
 
 耗时数小时不等，磁盘需求约 30–50GB（源码 + 预编译工具链 + 产物）。
@@ -61,33 +61,7 @@ sdk.dir=/path/to/Android/Sdk
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
 ```
 
-> `ARKUI_X_SRC`、`ARKUI_BUILD`、`MUSL` 在 monorepo 中已默认指向 `arkui-x/` 对应路径（分别为 `<repo>/arkui-x`、`<repo>/arkui-x/out/arkui-x/aosp_clang_arm64_release`、`<repo>/arkui-x/third_party/musl`），通常无需设置；如需使用外部构建树可自行导出环境变量覆盖。
-
----
-
-## 一键构建 (`build_all.sh`)
-
-> **前置：** 首次构建 ArkUI-X 前需先在 `arkui-x/` 下载预编译工具链（见下方 [Step 2](#step-2-下载预编译工具链)）。
-
-`scripts/build_all.sh` 一次性完成全部 4 个步骤（ArkUI-X → libb.so → 同步 → APK）：
-
-```bash
-export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
-
-cd /path/to/HOA
-./scripts/build_all.sh
-```
-
-支持跳过部分步骤：
-
-```bash
-./scripts/build_all.sh --skip-arkui   # 跳过 ArkUI-X 编译
-./scripts/build_all.sh --skip-musl    # 跳过 libb.so 编译
-```
-
-如需在 Docker 容器中构建，可参考 [`docs/docker-build.md`](docker-build.md)。
-
-以下为分步说明，供调试或增量构建参考。
+已有 ArkUI-X Ninja 构建树时，可在配置好 SDK、NDK、JDK、Git、curl、jq 和 Python 3 的宿主机上执行 `BUILD_MODE=local ./scripts/release.sh --dry-run`。缺少 `build.ninja` 时脚本会跳过引擎编译和同步，首次构建请按下文分步执行。
 
 ---
 
@@ -124,7 +98,7 @@ cd arkui-x
 cd ..
 ```
 
-> 仅编译 arm64（跳过 arm 32-bit 和 x86_64 模拟器），节省约 60% 时间（`build_all.sh` 默认采用此方式）：
+> 仅编译 arm64（跳过 arm 32-bit 和 x86_64 模拟器），节省约 60% 时间：
 > ```bash
 > (cd arkui-x && ./build.sh --product-name arkui-x --target-os android --gn-args 'build_target_arch="arm64"')
 > ```
@@ -184,11 +158,8 @@ bash app/src/main/cpp/build_musl_bridge.sh
 ### 完整重建
 
 ```bash
-# 推荐：使用一键构建脚本（在仓库根目录执行）
+# 在仓库根目录执行
 export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
-./scripts/build_all.sh
-
-# 或者分步：
 (cd arkui-x && ./build.sh --product-name arkui-x --target-os android --gn-args 'build_target_arch="arm64"')
 bash app/src/main/cpp/build_musl_bridge.sh
 ./scripts/sync_arkui_x.sh
@@ -225,5 +196,5 @@ bash app/src/main/cpp/build_musl_bridge.sh
 |---|---|
 | `app/` | Android 宿主应用源码、JNI 桥接（`app/src/main/cpp/`）与同步产物目录 |
 | `arkui-x/` | 内嵌裁剪版 ArkUI-X 源码树（含 HOA 定制适配与 `third_party/musl`） |
-| `scripts/` | 一键构建（`build_all.sh`）与产物同步（`sync_arkui_x.sh`）脚本 |
+| `scripts/` | 构建与发布（`release.sh`）与产物同步（`sync_arkui_x.sh`）脚本 |
 | `docs/` | 构建文档（`BUILD.md`、`docker-build.md`）与补丁说明（`ARKUI-X_PATCHES.md`） |

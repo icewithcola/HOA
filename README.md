@@ -69,24 +69,53 @@ HOA 基于 ArkUI-X 的 Android 构建体系，将裁剪后的 ArkUI-X 源码直�
 
 关键机制：Java 层通过 `setOhosHapMode(true)` 设置环境变量，经 JNI 传入 ETS VM，在模块路由时激活 OHOS 兼容路径（自动适配 SDK 5.0/6.0 ABC record 名格式差异），使 ArkUI-X 能正确加载 OHOS 编译的 ABC 文件。
 
-## 构建
+## Docker 编译
 
-> **首次构建前请务必阅读 [`docs/BUILD.md`](docs/BUILD.md)**，其中包含前提条件、工具链安装、编译及常见问题的完整说明。
+在 Linux x86_64 上，从仓库根目录执行。宿主机需要 Docker、Bash、Git、curl、jq 和 Python 3。首次构建建议预留至少 50 GB 空间。
 
-本项目采用 Monorepo 结构，`git clone` 即可一次性获取 Android 宿主（`app/`）与裁剪后的 ArkUI-X 引擎（`arkui-x/`），无需安装 `repo` 工具。
+### 已有构建环境
 
-已配置 Docker 构建环境后，直接运行 `./build.sh` 增量构建 Debug APK（参见 [Docker 构建](docs/docker-build.md)）。
-
-首次全量构建：
+如果旧镜像报缺少 `rsync`，先用仓库根目录的 [Dockerfile](Dockerfile) 重建同名镜像。已有 SDK、Ninja 产物和 Gradle 缓存保留在宿主机上。
 
 ```bash
-git clone <HOA_REPO_URL> && cd HOA
-cd arkui-x && bash build/prebuilts_download.sh --build-arkuix --skip-ssl && cd ..
-export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
-./scripts/build_all.sh
+docker build -t hoa-builder:ubuntu22 - < Dockerfile
 ```
 
-首次全量构建耗时数小时不等，视机器性能和网络状况而定。磁盘需求约 30–50GB（源码 + 预编译工具链 + 产物）。
+日常增量编译只需运行以下命令。**保留 `--dry-run`，它会实际编译并跳过 GitHub 发布。**
+
+```bash
+./scripts/release.sh --dry-run
+```
+
+脚本优先使用 `hoa-build/arkui-x-hoa/out/arkui-x`，其次使用 `arkui-x/out/arkui-x`。找到 `build.ninja` 后执行 Ninja 并同步引擎产物，再编译 `libb.so` 和 APK。签名后的 Debug、Release APK 位于 `build/release/`。
+
+如果日志显示「跳过 ArkUI-X 编译」，本次也不会同步引擎产物。首次构建请先完成下面的初始化。仅修改 APK 层且已有引擎和桥接库产物时，可运行 `./scripts/release.sh --dry-run --skip-arkui --skip-libb`。
+
+### 首次初始化
+
+1. 执行上面的 `docker build`。将 Linux 版 Android SDK 安装到 `hoa-build/android-sdk`。镜像不包含 SDK。使用 Android 命令行工具的 `sdkmanager` 安装组件，按提示接受许可。
+
+```bash
+mkdir -p hoa-build/{android-sdk,home,gradle-home}
+sdkmanager --sdk_root="$PWD/hoa-build/android-sdk" \
+  "platform-tools" "platforms;android-34" "build-tools;28.0.3" "build-tools;34.0.0" \
+  "cmake;3.22.1" "ndk;21.3.6528147" "ndk;25.1.8937393" "ndk;28.2.13676358"
+```
+
+2. 若已有 `local.properties`，确保 `sdk.dir` 指向 `hoa-build/android-sdk`。在容器中下载工具链并首次编译仓库内的 ArkUI-X，保持宿主机和容器的源码绝对路径一致。
+
+```bash
+docker run --rm -v "$PWD:$PWD" -w "$PWD/arkui-x" \
+  -e HOME="$PWD/hoa-build/home" -e ANDROID_HOME="$PWD/hoa-build/android-sdk" \
+  hoa-builder:ubuntu22 bash -ec '
+    bash build/prebuilts_download.sh --build-arkuix
+    ./build.sh --product-name arkui-x --target-os android --gn-args "build_target_arch=\"arm64\""
+  '
+```
+
+3. 回到宿主机执行 `./scripts/release.sh --dry-run` 完成同步和打包。脚本默认从 Git 的 `origin` 识别仓库，没有配置远端时需设置 `GITHUB_REPO=所有者/仓库名`。本地编译无需 GitHub 令牌。
+
+更多说明见 [Docker 分步操作](docs/docker-build.md) 和 [本地构建指南](docs/BUILD.md)。
 
 ### 签名说明
 
