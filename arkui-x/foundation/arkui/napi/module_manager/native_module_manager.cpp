@@ -219,18 +219,14 @@ bool NativeModuleManager::RemoveNativeModule(const std::string& moduleKey)
 bool NativeModuleManager::UnloadNativeModule(const std::string& moduleKey)
 {
     MODULEMNG_HILOG_DEBUG("module:'%{public}s'", moduleKey.c_str());
-    LIBHANDLE handle = GetNativeModuleHandle(moduleKey);
-    if (handle == nullptr) {
-        MODULEMNG_HILOG_ERROR("failed");
-        return false;
-    }
-
-    if (RemoveNativeModule(moduleKey) == false) {
-        MODULEMNG_HILOG_ERROR("failed");
-        return false;
-    }
-
-    return UnloadModuleLibrary(handle);
+    /* HOA: this is a long-lived host process that keeps several HAP
+     * runtimes alive at once.  Dropping a shared native module (dlclose) tears
+     * down its static objects while other runtimes may still hold pointers
+     * into it (e.g. a std::mutex in .bss), and a later dlopen does not run
+     * the original static initialisers again.  Never unload: keep the module
+     * registered and the library mapped. */
+    (void)moduleKey;
+    return false;
 }
 
 std::string NativeModuleManager::GetModuleFileName(const char* moduleName, bool isAppModule)
