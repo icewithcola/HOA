@@ -305,6 +305,14 @@ class HoaApplication : StageApplication() {
                     loadLibraryTracked(lib)
                 }
             }
+            // libffrt.z.so is loaded above; bind its main-queue dispatcher now
+            // (the JNI methods live in that library, so the bind has to happen
+            // after it is loaded).
+            try {
+                app.hackeris.hoa.platform.HoaMainThread.install()
+            } catch (e: Throwable) {
+                LogWriter.w(TAG, "HoaMainThread.install failed: ${e.message}")
+            }
         }
 
         // Promote remaining APK system/compat libraries and Android system
