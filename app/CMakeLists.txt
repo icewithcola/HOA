@@ -559,6 +559,10 @@ add_ohos_compat_stub(native_media_acodec   "native_media_acodec"   "libnative_me
 add_ohos_compat_stub(native_media_vdec     "native_media_vdec"     "libnative_media_vdec.so"     "native_media_vdec_stub.c")
 add_ohos_compat_stub(native_display_soloist "native_display_soloist" "libnative_display_soloist.so" "native_display_soloist_stub.c")
 add_ohos_compat_stub(device_security_mode_z "device_security_mode.z" "libdevice_security_mode.z.so" "device_security_mode_z_stub.c")
+add_ohos_compat_stub(native_drm          "native_drm"          "libnative_drm.so"          "native_drm_stub.c")
+add_ohos_compat_stub(ohcommonevent       "ohcommonevent"       "libohcommonevent.so"       "ohcommonevent_stub.c")
+add_ohos_compat_stub(image_packer        "image_packer"        "libimage_packer.so"        "image_packer_stub.c")
+add_ohos_compat_stub(native_media_adec   "native_media_adec"   "libnative_media_adec.so"   "native_media_adec_stub.c")
 
 # @ohos / @hms NAPI shims. Each library registers its module name from a
 # constructor so NativeModuleManager can dlopen it by the conventional
