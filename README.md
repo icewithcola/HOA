@@ -42,28 +42,42 @@ cd HOA
 docker build -t hoa-builder:ubuntu22 - < Dockerfile
 ```
 
+> **如果在中国大陆且 `apt-get` 拉取过慢**：不需要改仓库里的 `Dockerfile`，直接用 `sed` 临时替换镜像源（教育网联合镜像站 `mirrors.cernet.edu.cn`，会自动跳转到较快的节点，保持 `http://` 避免尚未安装 `ca-certificates` 时报错；若跳转节点强制 HTTPS 或想固定源，也可换成 `mirrors.aliyun.com`、`mirrors.ustc.edu.cn` 或 `repo.huaweicloud.com`）后管道传入 `docker build`：
+>
+> ```bash
+> sed 's|^RUN apt-get update|RUN sed -i -e "s/archive.ubuntu.com/mirrors.cernet.edu.cn/g" -e "s/security.ubuntu.com/mirrors.cernet.edu.cn/g" /etc/apt/sources.list \&\& apt-get update|' Dockerfile \
+>   | docker build -t hoa-builder:ubuntu22 -
+> ```
+
 镜像包含编译所需的 JDK 17、CMake、Ninja、Python、ccache、rsync 等工具，不包含 Android SDK。
 
 ### 3. 准备 Android SDK 和 NDK
 
-创建目录：
+直接用刚建好的 `hoa-builder:ubuntu22` 镜像下载 Command-line Tools 并安装所需组件（宿主机不用额外装 JDK 或 `unzip`）：
 
 ```bash
 mkdir -p hoa-build/{android-sdk,home,gradle-home}
-```
-
-将 Android Command-line Tools 解压到 `hoa-build/android-sdk/cmdline-tools/latest/`，然后用其中的 `sdkmanager` 安装所需组件（按提示接受许可）：
-
-```bash
-hoa-build/android-sdk/cmdline-tools/latest/bin/sdkmanager \
-  --sdk_root="$PWD/hoa-build/android-sdk" \
-  "platform-tools" \
-  "platforms;android-34" \
-  "build-tools;28.0.3" \
-  "build-tools;34.0.0" \
-  "cmake;3.22.1" \
-  "ndk;25.1.8937393" \
-  "ndk;28.2.13676358"
+docker run --rm -v "$PWD:$PWD" -w "$PWD" \
+  -e HOME="$PWD/hoa-build/home" \
+  hoa-builder:ubuntu22 bash -ec '
+    curl -fSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux_latest.zip
+    rm -rf /tmp/cmdline-tools-unpack hoa-build/android-sdk/cmdline-tools/latest
+    mkdir -p /tmp/cmdline-tools-unpack hoa-build/android-sdk/cmdline-tools
+    unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-unpack
+    mv /tmp/cmdline-tools-unpack/cmdline-tools hoa-build/android-sdk/cmdline-tools/latest
+    rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-tools-unpack
+    yes | hoa-build/android-sdk/cmdline-tools/latest/bin/sdkmanager \
+      --sdk_root="$PWD/hoa-build/android-sdk" --licenses > /dev/null
+    hoa-build/android-sdk/cmdline-tools/latest/bin/sdkmanager \
+      --sdk_root="$PWD/hoa-build/android-sdk" \
+      "platform-tools" \
+      "platforms;android-34" \
+      "build-tools;28.0.3" \
+      "build-tools;34.0.0" \
+      "cmake;3.22.1" \
+      "ndk;25.1.8937393" \
+      "ndk;28.2.13676358"
+  '
 ```
 
 如需在宿主机直接运行 Gradle，可新建 `local.properties`：
@@ -119,6 +133,8 @@ hoa-build/android-sdk/platform-tools/adb install -r build/release/*-debug.apk
 ```
 
 安装后打开 HOA，点击安装 HAP 并选择 `.hap` 文件即可启动。
+
+> 不用 Docker 或处于无法嵌套 Docker 的容器（DinD）环境？见 [本机直接构建指南（Ubuntu / Fedora）](docs/BUILD.md)。
 
 ## 致谢
 

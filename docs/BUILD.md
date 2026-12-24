@@ -17,51 +17,83 @@ HOA 采用 Monorepo 结构，将定制裁剪后的 ArkUI-X 源码直接集成在
 
 ### 系统依赖
 
+**Ubuntu / Debian**：
+
 ```bash
-sudo apt-get install -y \
-    binutils git git-lfs git-core gnupg flex bison gperf \
-    build-essential zip curl zlib1g-dev gcc-multilib g++-multilib \
-    libc6-dev-i386 lib32ncurses5-dev x11proto-core-dev libx11-dev \
-    lib32z-dev ccache libgl1-mesa-dev libxml2-utils xsltproc \
-    unzip m4 python3 python3-pip
+sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    bash ca-certificates curl file git git-lfs gnupg jq patch rsync wget xz-utils zip unzip \
+    openjdk-17-jdk-headless python3 python3-pip python3-venv \
+    bison build-essential ccache cmake flex g++-multilib gcc-multilib gperf m4 ninja-build \
+    lib32ncurses-dev lib32z1-dev libc6-dev-i386 libgl1-mesa-dev libx11-dev \
+    libxml2-utils xsltproc zlib1g-dev
+```
+
+**Fedora**：
+
+```bash
+sudo dnf install -y \
+    bash ca-certificates curl file git git-lfs gnupg2 jq patch rsync wget xz zip unzip \
+    java-17-openjdk-devel python3 python3-pip \
+    bison gcc gcc-c++ make ccache cmake flex gperf m4 ninja-build \
+    ncurses-devel zlib-devel mesa-libGL-devel libX11-devel \
+    libxml2 libxslt glibc-devel libstdc++-devel
 ```
 
 ### Java
 
-```bash
-apt install openjdk-17-jdk
-export JAVA_HOME=/path/to/jdk
-export PATH=${JAVA_HOME}/bin:${PATH}
-```
-
-### Android SDK
-
-需要 SDK Platform 34、Build Tools 28.0.3+ 和 NDK：`app/build.gradle.kts` 未硬编码 `ndkVersion`，AGP `8.2.2` 默认使用 NDK `25.1.8937393`（早期基线文档曾记录 `21.3.6528147`；`compileSdk = 34`、`minSdk = 30`、`targetSdk = 33`、CMake `3.22.1`）。
+上面的系统依赖已安装 JDK 17，在仓库根目录配置 `JAVA_HOME`：
 
 ```bash
-./sdkmanager --install "ndk;25.1.8937393" --sdk_root=/path/to/Android/Sdk
-./sdkmanager --install "platforms;android-34" --sdk_root=/path/to/Android/Sdk
-./sdkmanager --install "build-tools;28.0.3" --sdk_root=/path/to/Android/Sdk
-
-export ANDROID_HOME=/path/to/Android/Sdk
-export PATH=${ANDROID_HOME}/tools:${ANDROID_HOME}/tools/bin:${ANDROID_HOME}/build-tools/28.0.3:${ANDROID_HOME}/platform-tools:${PATH}
+export JAVA_HOME=$(dirname $(dirname $(readlink -f $(command -v javac))))
+export PATH="${JAVA_HOME}/bin:${PATH}"
 ```
 
-HOA 项目根目录创建 `local.properties`：
+### Android SDK 与 NDK
 
-```
-sdk.dir=/path/to/Android/Sdk
-```
+APK 构建配置（`app/build.gradle.kts`）未硬编码 `ndkVersion`，AGP `8.2.2` 默认使用 NDK `25.1.8937393`（早期基线文档曾记录 `21.3.6528147`；`compileSdk = 34`、`minSdk = 30`、`targetSdk = 33`、CMake `3.22.1`）。同时 `libb.so`（musl ABI bridge）需要 NDK 28+（`28.2.13676358`），`scripts/release.sh` 验签使用 `build-tools/34.0.0/apksigner`。
 
-### musl bridge 额外依赖
-
-构建 `libb.so`（musl ABI bridge）需要 NDK 28+ 的 aarch64 clang 工具链。`libb.so` 使 OHOS HAP 的闭源 `.so` 文件能在 Android bionic 上运行。
+建议统一安装到 `hoa-build/android-sdk`（与 `scripts/release.sh` 默认路径一致），在仓库根目录执行：
 
 ```bash
-export ANDROID_NDK_HOME=/path/to/ndk/28.2.13676358
+mkdir -p hoa-build/{android-sdk,home,gradle-home}
+curl -fSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux_latest.zip
+rm -rf /tmp/cmdline-tools-unpack hoa-build/android-sdk/cmdline-tools/latest
+mkdir -p /tmp/cmdline-tools-unpack hoa-build/android-sdk/cmdline-tools
+unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-unpack
+mv /tmp/cmdline-tools-unpack/cmdline-tools hoa-build/android-sdk/cmdline-tools/latest
+rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-tools-unpack
+
+export ANDROID_HOME="$PWD/hoa-build/android-sdk"
+export ANDROID_NDK_HOME="$PWD/hoa-build/android-sdk/ndk/28.2.13676358"
+export GRADLE_USER_HOME="$PWD/hoa-build/gradle-home"
+echo "sdk.dir=$PWD/hoa-build/android-sdk" > local.properties
+
+yes | hoa-build/android-sdk/cmdline-tools/latest/bin/sdkmanager \
+    --sdk_root="$ANDROID_HOME" --licenses > /dev/null
+hoa-build/android-sdk/cmdline-tools/latest/bin/sdkmanager \
+    --sdk_root="$ANDROID_HOME" \
+    "platform-tools" \
+    "platforms;android-34" \
+    "build-tools;28.0.3" \
+    "build-tools;34.0.0" \
+    "cmake;3.22.1" \
+    "ndk;25.1.8937393" \
+    "ndk;28.2.13676358"
 ```
 
-已有 ArkUI-X Ninja 构建树时，可在配置好 SDK、NDK、JDK、Git、curl、jq 和 Python 3 的宿主机上执行 `BUILD_MODE=local ./scripts/release.sh --dry-run`。缺少 `build.ninja` 时脚本默认报错退出，首次构建请按下文分步执行。
+### 一键脚本（`BUILD_MODE=local`）
+
+完成下面的 Step 2–3（生成 `arkui-x/out/arkui-x/build.ninja`）后，可直接用 `release.sh` 的本地模式同步、编 `libb.so` 并打包签名 APK：
+
+```bash
+# 完整增量编译并打包（产物在 build/release/）
+BUILD_MODE=local ./scripts/release.sh --dry-run
+
+# 仅改了 Android 宿主代码（跳过引擎和桥接库）
+BUILD_MODE=local ./scripts/release.sh --dry-run --skip-arkui --skip-libb
+```
+
+缺少 `build.ninja` 时脚本默认报错退出，首次构建请按下面分步执行。
 
 ---
 
