@@ -104,7 +104,7 @@ static void hoa_format_line(char *out, size_t out_size, const char *fmt,
             out[o++] = *p++;
             continue;
         }
-        const char *q = p + 1;
+        const char *q = p + 2; /* skip the '%' and '{' */
         int is_public = 0;
         int is_private = 0;
         if (strncmp(q, "public", 6) == 0 && q[6] == '}') {
