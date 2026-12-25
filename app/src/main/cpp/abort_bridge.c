@@ -1012,6 +1012,9 @@ static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
     hoa_chain_to_prev_or_die(sig, si, ucv);
 }
 
+static int g_watchdog_started;
+static void *hoa_sig_watchdog(void *arg);
+
 __attribute__((constructor(200)))
 static void __sigabrt_crashlog_init(void)
 {
@@ -1020,6 +1023,55 @@ static void __sigabrt_crashlog_init(void)
         hoa_install_sig_raw(SIGSEGV, hoa_sigsegv_log);
         hoa_install_sig_raw(SIGBUS, hoa_sigsegv_log);
     }
+    /* Start the signal watchdog once (after init, so the handlers are already
+     * ours and the thread does not race the constructor). */
+    if (hoa_in_hap_process() && !g_watchdog_started) {
+        static pthread_t wd;
+        int (*create_fn)(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *);
+        create_fn = bionic_pthread_create;
+        if (create_fn != NULL && create_fn(&wd, NULL, hoa_sig_watchdog, NULL) == 0) {
+            g_watchdog_started = 1;
+            if (bionic_pthread_detach) (void)bionic_pthread_detach(wd);
+        }
+    }
+}
+
+/* Watchdog: keep our fatal-signal handlers installed.
+ *
+ * hoa_chain_to_prev_or_die() restores ART's libsigchain handler so a Java
+ * implicit null check can be fixed up, which also unhooks US.  Re-arming from
+ * the malloc bridge only helps threads that allocate afterwards; a bionic
+ * thread such as RSRenderThread that never calls musl malloc would then crash
+ * through bare bionic handling (no backtrace, no registers).  A tiny sleeping
+ * thread closes that window. */
+static void *hoa_sig_watchdog(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        struct timespec ts;
+        ts.tv_sec = 0;
+        ts.tv_nsec = 20 * 1000 * 1000; /* 20ms */
+        nanosleep(&ts, NULL);
+        struct hoa_k_sigaction cur;
+        memset(&cur, 0, sizeof(cur));
+        if (syscall(SYS_rt_sigaction, SIGABRT, 0, &cur, sizeof(unsigned long)) == 0 &&
+            (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigabrt_log) {
+            hoa_install_abrt_raw(hoa_sigabrt_log);
+        }
+        if (hoa_in_hap_process()) {
+            memset(&cur, 0, sizeof(cur));
+            if (syscall(SYS_rt_sigaction, SIGSEGV, 0, &cur, sizeof(unsigned long)) == 0 &&
+                (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigsegv_log) {
+                hoa_install_sig_raw(SIGSEGV, hoa_sigsegv_log);
+            }
+            memset(&cur, 0, sizeof(cur));
+            if (syscall(SYS_rt_sigaction, SIGBUS, 0, &cur, sizeof(unsigned long)) == 0 &&
+                (void (*)(int, siginfo_t *, void *))cur.handler != hoa_sigsegv_log) {
+                hoa_install_sig_raw(SIGBUS, hoa_sigsegv_log);
+            }
+        }
+    }
+    return NULL;
 }
 
 /* Re-install our SIGABRT crash logger whenever another library (e.g. Bugly)
