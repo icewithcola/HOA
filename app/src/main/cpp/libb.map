@@ -207,6 +207,7 @@
         __memcpy_chk;
         __vsnprintf_chk;
         atexit;
+        exit;
         __h_errno_location;
         h_errno;
         getaddrinfo;

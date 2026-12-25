@@ -339,3 +339,33 @@ int __libc_start_main(int (*main_fn)(int, char **, char **), int argc, char **ar
     return 0;
 }
 
+
+// ── exit tracing ────────────────────────────────────────────────────
+//
+// HAP .so files import exit() from libc.so, which the ELF patch rewrites to
+// libb.so, so every HAP-side exit() lands here.  Log the caller so unexpected
+// process-wide exit() calls (which run every static destructor and leave
+// mutexes marked destroyed) can be traced back to the library that issued
+// them, then forward to bionic's exit.
+#include <dlfcn.h>
+
+void exit(int status)
+{
+    static void (*real_exit)(int) = NULL;
+    void* caller = __builtin_return_address(0);
+    Dl_info info;
+    const char* fname = "?";
+    if (caller != NULL && dladdr(caller, &info) != 0 && info.dli_fname != NULL) {
+        fname = info.dli_fname;
+    }
+    __android_log_print(ANDROID_LOG_ERROR, "HOA-EXIT",
+        "exit(%d) called from %p (%s)", status, caller, fname);
+    if (real_exit == NULL) {
+        real_exit = (void (*)(int))dlsym(RTLD_NEXT, "exit");
+        if (real_exit == NULL) {
+            syscall(94 /*SYS_exit_group*/, status + 128);
+            __builtin_unreachable();
+        }
+    }
+    real_exit(status);
+}
