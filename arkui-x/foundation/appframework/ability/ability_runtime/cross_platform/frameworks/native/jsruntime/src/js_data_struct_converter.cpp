@@ -67,6 +67,7 @@ napi_value CreateJsAbilityInfo(napi_env env, const AppExecFwk::AbilityInfo& abil
     }
 
     napi_set_named_property(env, object, "metadata", metadataArray);
+
     return object;
 }
 
@@ -138,6 +139,29 @@ napi_value CreateJsHapModuleInfo(napi_env env, const AppExecFwk::HapModuleInfo& 
         napi_set_element(env, metadataArray, index++, objVal);
     }
     napi_set_named_property(env, object, "metadata", metadataArray);
+
+    /* HapModuleInfo.routerMap: Array<RouterItem> per the SDK.  Router frameworks
+     * read it straight off context.currentHapModuleInfo and throw on undefined. */
+    napi_value routerMapArray = nullptr;
+    napi_create_array_with_length(env, hapModuleInfo.routerArray.size(), &routerMapArray);
+    index = 0;
+    for (const auto& item : hapModuleInfo.routerArray) {
+        napi_value objItem = nullptr;
+        napi_create_object(env, &objItem);
+        if (objItem == nullptr) {
+            HILOG_ERROR("Native object is nullptr.");
+            continue;
+        }
+        napi_set_named_property(env, objItem, "name", CreateJsValue(env, item.name));
+        napi_set_named_property(env, objItem, "pageSourceFile", CreateJsValue(env, item.pageSourceFile));
+        napi_set_named_property(env, objItem, "buildFunction", CreateJsValue(env, item.buildFunction));
+        napi_set_named_property(env, objItem, "customData", CreateJsValue(env, item.customData));
+        napi_set_named_property(env, objItem, "ohmurl", CreateJsValue(env, item.ohmurl));
+        napi_set_named_property(env, objItem, "bundleName", CreateJsValue(env, item.bundleName));
+        napi_set_named_property(env, objItem, "moduleName", CreateJsValue(env, item.moduleName));
+        napi_set_element(env, routerMapArray, index++, objItem);
+    }
+    napi_set_named_property(env, object, "routerMap", routerMapArray);
     return object;
 }
 
