@@ -2800,6 +2800,7 @@ class NavPathStack {
     return this.parentStack;
   }
   pushName(name, param) {
+    console.error('HOA-NAV pushName name=' + name + ' nativeStack=' + (this.nativeStack ? 'yes' : 'no'));
     let info = new NavPathInfo(name, param);
     [info.index, info.navDestinationId] = this.findInPopArray(name);
     this.pathArray.push(info);
@@ -2807,10 +2808,11 @@ class NavPathStack {
     this.nativeStack?.onStateChanged();
   }
   push(info, animated) {
+    console.error('HOA-NAV push info=' + (info && info.name));
     this.pushPath(info, animated);
   }
   pushPathByName(name, param, onPop, animated) {
-    console.log('HOA-NAV pushPathByName name=' + name + ' nativeStack=' + (this.nativeStack ? 'yes' : 'no'));
+    console.error('HOA-NAV pushPathByName name=' + name + ' nativeStack=' + (this.nativeStack ? 'yes' : 'no'));
     let info = undefined;
     if (onPop === undefined || typeof onPop === 'boolean') {
       info = new NavPathInfo(name, param);
@@ -2830,6 +2832,7 @@ class NavPathStack {
     this.nativeStack?.onStateChanged();
   }
   pushDestinationByName(name, param, onPop, animated) {
+    console.error('HOA-NAV pushDestinationByName name=' + name);
     let info = undefined;
     if (onPop === undefined || typeof onPop === 'boolean') {
       info = new NavPathInfo(name, param);
@@ -2902,9 +2905,9 @@ class NavPathStack {
     return info !== undefined && info !== null;
   }
   pushPath(info, optionParam) {
-    console.log('HOA-NAV pushPath info=' + (info && info.name) + ' nativeStack=' + (this.nativeStack ? 'yes' : 'no') + ' lenBefore=' + this.pathArray.length);
+    console.error('HOA-NAV pushPath info=' + (info && info.name) + ' nativeStack=' + (this.nativeStack ? 'yes' : 'no') + ' lenBefore=' + this.pathArray.length);
     if (!this.checkPathValid(info)) {
-      console.log('HOA-NAV pushPath invalid info');
+      console.error('HOA-NAV pushPath invalid info');
       return;
     }
     // parseNavigationOptions
