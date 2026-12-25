@@ -970,6 +970,12 @@ bool NativeModuleManager::CheckNativeListChanged(const NativeModule* cacheHeadNa
         (matchLoadingNativeModule != nullptr)) {
         return true;
     }
+    /* name may be nullptr for a module that is still loading; treat a null
+     * name as "changed" so callers refresh their cached head/tail pointers. */
+    if (cacheHeadNativeModule->name == nullptr || headNativeModule_->name == nullptr ||
+        cacheTailNativeModule->name == nullptr || tailNativeModule_->name == nullptr) {
+        return true;
+    }
     if (strcmp(cacheHeadNativeModule->name, headNativeModule_->name) != 0 ||
         strcmp(cacheTailNativeModule->name, tailNativeModule_->name) != 0) {
         return true;
@@ -1647,15 +1653,20 @@ NativeModule* NativeModuleManager::FindNativeModuleByCache(const char* moduleNam
         return cacheHeadTailStruct.matchLoadingNativeModule;
     }
     for (NativeModule* temp = headNativeModule_; temp != nullptr; temp = temp->next) {
+        /* `name` stays nullptr for modules registered while another load is in
+         * progress (Register()'s loading branch only sets moduleName), so it
+         * must be null-checked before strcasecmp -- otherwise every later
+         * lookup walks into strlen(nullptr). */
         if ((temp->moduleName && !strcmp(temp->moduleName, moduleName))
-            || !strcasecmp(temp->name, moduleName)) {
+            || (temp->name != nullptr && !strcasecmp(temp->name, moduleName))) {
             int label = 0;
 #if !defined(ANDROID_PLATFORM) && !defined(IOS_PLATFORM)
             while (label < NATIVE_PATH_NUMBER && strcmp(temp->systemFilePath, nativeModulePath[label])) {
                 label++;
             }
 #endif
-            if (label < NATIVE_PATH_NUMBER || !strcmp(temp->systemFilePath, "")) {
+            if (label < NATIVE_PATH_NUMBER ||
+                temp->systemFilePath == nullptr || !strcmp(temp->systemFilePath, "")) {
                 result = temp;
                 break;
             } else {
