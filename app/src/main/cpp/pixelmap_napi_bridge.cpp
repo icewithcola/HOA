@@ -86,7 +86,14 @@ void hoa_pixelmap_cpp_sync(OH_PixelmapNative *pm)
     }
     MediaPixelMapPtr *slot = cpp_slot(pm);
     MediaPixelMapPtr fresh = build_media_pixelmap(pm);
-    *slot = std::move(fresh);
+    if (pm->cppPixmap[0] != nullptr) {
+        /* Slot already holds a live shared_ptr: replace it. */
+        *slot = std::move(fresh);
+    } else if (fresh) {
+        /* First publish: construct the shared_ptr in place (the C bridge
+         * calloc()s the struct, so the slot is all-zero, not a live object). */
+        new (slot) MediaPixelMapPtr(std::move(fresh));
+    }
 }
 
 /* Called right before the C bridge frees the struct. */
@@ -96,7 +103,9 @@ void hoa_pixelmap_cpp_release(OH_PixelmapNative *pm)
         return;
     }
     MediaPixelMapPtr *slot = cpp_slot(pm);
-    slot->~shared_ptr();
+    if (pm->cppPixmap[0] != nullptr) {
+        slot->~shared_ptr();
+    }
     memset(pm->cppPixmap, 0, sizeof(pm->cppPixmap));
 }
 
