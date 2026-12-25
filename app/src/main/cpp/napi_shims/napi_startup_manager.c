@@ -470,6 +470,43 @@ static void run_startup_tasks(napi_env env, const char *module_info, const char 
     hoa_json_free(root);
 }
 
+/* getApplicationContext(): HAP startup tasks call this to reach filesDir etc.
+ * Returning the context itself keeps every field visible, which is what the
+ * startup tasks (Rightly / Qimei / MMKV / TPush / Shiply / Beacon) read. */
+static napi_value hoa_get_application_context(napi_env env, napi_callback_info info)
+{
+    size_t argc = 0;
+    napi_value this_arg = NULL;
+    napi_get_cb_info(env, info, &argc, NULL, &this_arg, NULL);
+    return this_arg;
+}
+
+static napi_value hoa_get_application_info(napi_env env, napi_callback_info info)
+{
+    size_t argc = 0;
+    napi_value this_arg = NULL;
+    napi_get_cb_info(env, info, &argc, NULL, &this_arg, NULL);
+    napi_value info_obj = NULL;
+    if (this_arg != NULL) {
+        napi_get_named_property(env, this_arg, "applicationInfo", &info_obj);
+    }
+    return info_obj;
+}
+
+static void hoa_add_context_methods(napi_env env, napi_value ctx)
+{
+    napi_value fn = NULL;
+    if (napi_create_function(env, "getApplicationContext", HOA_NAPI_AUTO_LENGTH,
+            hoa_get_application_context, NULL, &fn) == napi_ok && fn) {
+        napi_set_named_property(env, ctx, "getApplicationContext", fn);
+    }
+    fn = NULL;
+    if (napi_create_function(env, "getApplicationInfo", HOA_NAPI_AUTO_LENGTH,
+            hoa_get_application_info, NULL, &fn) == napi_ok && fn) {
+        napi_set_named_property(env, ctx, "getApplicationInfo", fn);
+    }
+}
+
 /* Build a plain context-like object for startup tasks (matches the shape the
  * HAP's StartupTask#init(context) implementations read). */
 static napi_value make_startup_context(napi_env env, const char *mod_dir, const char *module_info)
@@ -544,6 +581,7 @@ static napi_value make_startup_context(napi_env env, const char *mod_dir, const 
             }
         }
     }
+    hoa_add_context_methods(env, ctx);
     return ctx;
 }
 
