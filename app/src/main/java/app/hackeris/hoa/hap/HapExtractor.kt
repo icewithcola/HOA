@@ -166,11 +166,12 @@ object HapExtractor {
      * (on the installed copy only -- the HAP archive is never modified).
      */
     internal fun normalizeRouterMap(moduleDir: File) {
-        /* Only the rawfile copy: the router runtime reads it directly and parses
-         * customData as JSON text.  The profile copy is consumed by the bundle
-         * manager (whose shim already fills in missing customData). */
+        /* Both copies are consumed: the router runtime reads the rawfile one
+         * directly, and the bundle manager exposes the profile one through
+         * hapModulesInfo[i].routerMap (which router frameworks then read). */
         val candidates = listOf(
-            File(moduleDir, "resources/rawfile/hm_router_map.json")
+            File(moduleDir, "resources/rawfile/hm_router_map.json"),
+            File(moduleDir, "resources/base/profile/hm_router_map.json")
         ).filter { it.isFile }
         for (file in candidates) {
             try {
