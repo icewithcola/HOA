@@ -677,13 +677,6 @@ void JsiDeclarativeEngineInstance::PreloadAceModuleWorker(void* runtime)
     LOGI("preload js enums in PreloadAceModuleWorker");
     PreloadJsEnums(arkRuntime);
 
-    /* Worker runtimes evaluate HAP modules that reference ArkUI state-management
-     * globals (@Trace, AppStorageV2, InteropConfigureStateMgmt, ...); these are
-     * normally installed by PreloadStateManagement on the main runtime. */
-    if (!PreloadStateManagement(arkRuntime)) {
-        LOGW("preload state management in PreloadAceModuleWorker failed");
-    }
-
     // preload requireNative
     JSMock::PreloadWorkerRequireNative(arkRuntime, global);
 }
@@ -1723,11 +1716,6 @@ void JsiDeclarativeEngine::RegisterInitWorkerFunc()
             return;
         }
         EvaluateAbcFile(arkRuntime, NG::GetSystemPath("jsEnumStyle.abc"));
-        /* Worker runtimes load HAP modules that reference ArkUI state-management
-         * globals (@Trace, AppStorageV2, InteropConfigureStateMgmt, ...).  Those
-         * are installed by PreloadStateManagement on the main runtime; without
-         * them module evaluation on a worker aborts with ReferenceError. */
-        PreloadStateManagement(arkRuntime);
     };
     nativeEngine_->SetInitWorkerFunc(initWorkerFunc);
 }
