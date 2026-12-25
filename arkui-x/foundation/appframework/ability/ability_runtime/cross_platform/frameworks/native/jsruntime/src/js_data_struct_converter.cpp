@@ -162,6 +162,8 @@ napi_value CreateJsHapModuleInfo(napi_env env, const AppExecFwk::HapModuleInfo& 
         napi_set_element(env, routerMapArray, index++, objItem);
     }
     napi_set_named_property(env, object, "routerMap", routerMapArray);
+    HILOG_ERROR("HOA-CTX CreateJsHapModuleInfo name=%{public}s routerMapStr='%{public}s' routerArray=%{public}zu",
+        hapModuleInfo.name.c_str(), hapModuleInfo.routerMap.c_str(), hapModuleInfo.routerArray.size());
     return object;
 }
 
