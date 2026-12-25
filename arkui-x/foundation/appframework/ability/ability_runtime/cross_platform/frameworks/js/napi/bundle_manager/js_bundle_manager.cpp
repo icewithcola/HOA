@@ -64,12 +64,16 @@ napi_value JsBundleManager::OnGetBundleInfoForSelfSync(napi_env env, NapiCallbac
         return CreateJsUndefined(env);
     }
     auto moduleList = StageAssetManager::GetInstance()->GetModuleJsonBufferList();
+    HILOG_ERROR("HOA-BMSYNC moduleList=%{public}zu", moduleList.size());
     if (moduleList.empty()) {
         return CreateJsUndefined(env);
     }
     bundleContainer->LoadBundleInfos(moduleList);
     std::shared_ptr<BundleInfo> bundleInfo = bundleContainer->GetBundleInfoV9(flag);
     napi_value result = nullptr;
+    if (bundleInfo == nullptr) {
+        HILOG_ERROR("HOA-BMSYNC bundleInfo is nullptr flags=0x%{public}x -> fallback", flag);
+    }
     if (bundleInfo != nullptr) {
         HILOG_ERROR("HOA-BMSYNC flags=0x%{public}x hapModules=%{public}zu routerArray=%{public}zu hsp=%{public}zu",
             flag, bundleInfo->hapModuleInfos.size(), bundleInfo->routerArray.size(),
