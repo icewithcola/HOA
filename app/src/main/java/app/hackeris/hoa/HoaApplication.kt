@@ -240,7 +240,7 @@ class HoaApplication : StageApplication() {
                 "app_appstartup_startupmanager",
                 // @ohos:hilog: the cross-platform engine does not link plugins/hilog,
                 // so frameworks that log through hilog lose all diagnostics.
-                "hilog"
+                "hilog_napi"
             )
             for (lib in hmsAndArkuiNapiLibs) {
                 loadLibraryTracked(lib)

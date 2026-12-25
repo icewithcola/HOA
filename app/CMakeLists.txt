@@ -604,7 +604,7 @@ add_hoa_napi_shim(data_sendablepreferences data_sendablepreferences src/main/cpp
 add_hoa_napi_shim(app_appstartup_startupmanager app_appstartup_startupmanager src/main/cpp/napi_shims/napi_startup_manager.c "")
 # @ohos:hilog — ArkUI-X cross-platform engine does not link plugins/hilog, so
 # frameworks that log through hilog lose all their diagnostics.
-add_hoa_napi_shim(hilog hilog src/main/cpp/napi_shims/napi_hilog.c "")
+add_hoa_napi_shim(hilog_napi hilog_napi src/main/cpp/napi_shims/napi_hilog.c "")
 target_sources(app_appstartup_startupmanager PRIVATE src/main/cpp/napi_shims/hoa_json.c)
 add_hoa_napi_shim(app_ability_wantagent app_ability_wantagent src/main/cpp/napi_shims/napi_ability_shims.c HOA_MOD_WANTAGENT)
 add_hoa_napi_shim(hidebug hidebug src/main/cpp/napi_shims/napi_platform_stubs.c HOA_MOD_HIDEBUG)
