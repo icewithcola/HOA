@@ -103,6 +103,16 @@ std::shared_ptr<HapModuleInfo> BundleContainer::GetHapModuleInfo(const std::stri
         if (hapMouduleInfo) {
             auto hapInfo = std::make_shared<HapModuleInfo>();
             *hapInfo = *hapMouduleInfo;
+            /* Router frameworks read context.currentHapModuleInfo.routerMap, so
+             * the route table must be loaded here too (this entry point does not
+             * go through GetBundleInfoV9). */
+            BundleInfo tmp;
+            tmp.hapModuleInfos.emplace_back(*hapInfo);
+            RouterMapHelper::ProcessBundleRouterMap(tmp,
+                static_cast<int32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_HAP_MODULE));
+            if (!tmp.hapModuleInfos.empty()) {
+                hapInfo->routerArray = tmp.hapModuleInfos[0].routerArray;
+            }
             return hapInfo;
         }
     }
