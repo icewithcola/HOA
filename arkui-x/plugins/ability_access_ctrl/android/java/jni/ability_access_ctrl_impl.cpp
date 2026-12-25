@@ -80,6 +80,12 @@ static void InitPermissionMap()
     // These have no Android equivalent but are needed by HAPs at runtime.
     g_permissionMap["ohos.permission.DISTRIBUTED_DATASYNC"] = "android.permission.INTERNET";
     g_permissionMap["ohos.permission.STORE_PERSISTENT_DATA"] = "android.permission.INTERNET";
+    // HOA: APP_TRACKING_CONSENT has no Android counterpart. Without a mapping
+    // the router's requestPermission() flow falls through to Android's runtime
+    // dialog, which never resolves for an unknown permission and leaves the
+    // privacy-agreement callback chain pending forever. Map it onto an
+    // install-time permission so checks report "granted".
+    g_permissionMap["ohos.permission.APP_TRACKING_CONSENT"] = "android.permission.INTERNET";
 
     // add bluetooth permission
     std::vector<std::string> bluetoothPermission;
