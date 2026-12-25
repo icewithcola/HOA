@@ -586,8 +586,6 @@ void JsBindWorkerViews(BindingTarget globalObj, void* nativeEngine)
     JSViewAbstract::JSBind(globalObj);
     JSViewFullUpdate::JSBind(globalObj);
     JSViewPartialUpdate::JSBind(globalObj);
-    JSGestureSpan::JSBind(globalObj);
-    JSDumpLog::JSBind(globalObj);
 }
 
 } // namespace OHOS::Ace::Framework
