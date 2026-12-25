@@ -2786,6 +2786,7 @@ class NavPathStack {
     return [-1, undefined]; // add new navdestination
   }
   setNativeStack(stack) {
+    console.log('HOA-NAV setNativeStack stack=' + (stack ? 'yes' : 'no'));
     this.nativeStack = stack;
   }
   getNativeStack() {
@@ -2808,6 +2809,7 @@ class NavPathStack {
     this.pushPath(info, animated);
   }
   pushPathByName(name, param, onPop, animated) {
+    console.log('HOA-NAV pushPathByName name=' + name + ' nativeStack=' + (this.nativeStack ? 'yes' : 'no'));
     let info = undefined;
     if (onPop === undefined || typeof onPop === 'boolean') {
       info = new NavPathInfo(name, param);
@@ -2899,7 +2901,9 @@ class NavPathStack {
     return info !== undefined && info !== null;
   }
   pushPath(info, optionParam) {
+    console.log('HOA-NAV pushPath info=' + (info && info.name) + ' nativeStack=' + (this.nativeStack ? 'yes' : 'no') + ' lenBefore=' + this.pathArray.length);
     if (!this.checkPathValid(info)) {
+      console.log('HOA-NAV pushPath invalid info');
       return;
     }
     // parseNavigationOptions
