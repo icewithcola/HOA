@@ -225,6 +225,12 @@ static void *lookup_abi(const char *sym)
     return libcxx_handle ? dlsym(libcxx_handle, sym) : NULL;
 }
 
+/* True for mangled OHOS libc++ (std::__n1, old ABI) symbols. */
+static int is_std_n1_symbol(const char *sym)
+{
+    return sym && strstr(sym, "St4__n1") != NULL;
+}
+
 static void *lookup_alloc(const char *sym)
 {
     return libb_handle ? dlsym(libb_handle, sym) : NULL;
@@ -299,6 +305,15 @@ static int patch_one(struct dl_phdr_info *info, size_t size, void *data)
                         break;
                     }
                 }
+            }
+            /* Fallback: any other OHOS std::__n1 / std::__ndk1 symbol the
+             * loader left zero (an inline weak function that the executable's
+             * dynamic linker didn't see, e.g. basic_string::insert in
+             * libimageknifepro.so: its PLT slot stayed 0 and the `bl` landed at
+             * pc=0).  Resolve it from libcpp_n1_oh.so, which exports the whole
+             * OHOS libc++ surface. */
+            if (!want && is_std_n1_symbol(sym)) {
+                want = lookup_abi(sym);
             }
             if (!want)
                 continue;
