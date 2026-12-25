@@ -1029,7 +1029,11 @@ static unsigned abrt_recheck_counter;
 
 void hoa_abrt_recheck(void)
 {
-    if ((++abrt_recheck_counter & 0xfff) != 0)
+    /* Re-arm at a much finer granularity than before: chaining a fault to ART
+     * restores ART's handler, and until the next recheck our own handler is
+     * gone.  A genuine crash in that window (e.g. on a render thread) then
+     * dies as a bare "Fatal signal 11" with no address information. */
+    if ((++abrt_recheck_counter & 0x3f) != 0)
         return;
     struct hoa_k_sigaction cur;
     memset(&cur, 0, sizeof(cur));
