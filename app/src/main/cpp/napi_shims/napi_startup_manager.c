@@ -588,6 +588,8 @@ static napi_value make_startup_context(napi_env env, const char *mod_dir, const 
 /* Auto-run the non-excluded startup tasks once.  Called both from module init
  * and lazily on the first run() to guarantee it happens after the JS runtime
  * is ready. */
+static void hoa_open_hmrouter_log(napi_env env, const char *module_info);
+
 static void auto_run_startup(napi_env env)
 {
     if (g_auto_run_done) return;
@@ -604,6 +606,54 @@ static void auto_run_startup(napi_env env)
     LOGI("auto startup: module_info=%s dir=%s", module_info, mod_dir);
     napi_value ctx = make_startup_context(env, mod_dir, module_info);
     run_startup_tasks(env, module_info, mod_dir, NULL, ctx);
+    hoa_open_hmrouter_log(env, module_info);
+}
+
+/* Enable the HAP's router diagnostics.  The router keeps its own logger at
+ * ERROR level unless the app calls openLog(); without it every internal state
+ * transition (path stack creation, failed pushes) is invisible. */
+static void hoa_open_hmrouter_log(napi_env env, const char *module_info)
+{
+    napi_value ns = NULL;
+    if (napi_load_module_with_info(env,
+            "@normalized:N&&&@hadss/hmrouter/src/main/ets/api/HMRouterMgr&1.2.4",
+            module_info, &ns) != napi_ok || !ns) {
+        clear_pending_exception(env, "load router mgr");
+        return;
+    }
+    napi_value mgr = NULL;
+    napi_value ctor = NULL;
+    napi_get_named_property(env, ns, "HMRouterMgr", &mgr);
+    napi_value open_fn = NULL;
+    napi_value target = NULL;
+    if (mgr != NULL) {
+        napi_get_named_property(env, mgr, "openLog", &open_fn);
+        if (!is_callable(env, open_fn)) {
+            napi_get_named_property(env, mgr, "default", &target);
+            if (target != NULL) {
+                napi_get_named_property(env, target, "openLog", &open_fn);
+                mgr = target;
+            }
+        } else {
+            target = mgr;
+        }
+    }
+    if (!is_callable(env, open_fn)) {
+        /* fall back to the module namespace itself */
+        napi_get_named_property(env, ns, "openLog", &open_fn);
+        target = ns;
+    }
+    if (!is_callable(env, open_fn)) {
+        LOGW("router openLog not found");
+        return;
+    }
+    napi_value level = NULL;
+    napi_create_string_utf8(env, "DEBUG", HOA_NAPI_AUTO_LENGTH, &level);
+    napi_value argv[1] = { level };
+    napi_status st = napi_call_function(env, target, open_fn, 1, argv, NULL);
+    LOGI("router openLog(DEBUG) -> st=%d", (int)st);
+    clear_pending_exception(env, "router openLog");
+    (void)ctor;
 }
 
 static napi_value SmRun(napi_env env, napi_callback_info info)
