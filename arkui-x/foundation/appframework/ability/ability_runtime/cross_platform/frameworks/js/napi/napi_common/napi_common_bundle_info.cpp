@@ -475,6 +475,43 @@ void NapiCommonBundleInfo::ConvertHapModuleInfo(
     napi_value type;
     NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(hapModuleInfo.moduleType), &type));
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objHapModuleInfo, "type", type));
+
+    /* Router table entries (SDK: HapModuleInfo.routerMap: Array<RouterItem>).
+     * Always expose the array: router frameworks read hapModulesInfo[i].routerMap
+     * unconditionally and throw on undefined. */
+    napi_value routerMap;
+    NAPI_CALL_RETURN_VOID(env, napi_create_array_with_length(env, hapModuleInfo.routerArray.size(), &routerMap));
+    for (size_t idx = 0; idx < hapModuleInfo.routerArray.size(); idx++) {
+        const RouterItem& item = hapModuleInfo.routerArray[idx];
+        napi_value objItem;
+        NAPI_CALL_RETURN_VOID(env, napi_create_object(env, &objItem));
+        napi_value val;
+        NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, item.name.c_str(), NAPI_AUTO_LENGTH, &val));
+        NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objItem, "name", val));
+        NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, item.pageSourceFile.c_str(), NAPI_AUTO_LENGTH, &val));
+        NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objItem, "pageSourceFile", val));
+        NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, item.buildFunction.c_str(), NAPI_AUTO_LENGTH, &val));
+        NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objItem, "buildFunction", val));
+        NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, item.customData.c_str(), NAPI_AUTO_LENGTH, &val));
+        NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objItem, "customData", val));
+        napi_value data;
+        NAPI_CALL_RETURN_VOID(env, napi_create_array_with_length(env, item.data.size(), &data));
+        size_t dataIdx = 0;
+        for (const auto& kv : item.data) {
+            napi_value dataItem;
+            NAPI_CALL_RETURN_VOID(env, napi_create_object(env, &dataItem));
+            napi_value keyVal;
+            NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, kv.first.c_str(), NAPI_AUTO_LENGTH, &keyVal));
+            NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, dataItem, "key", keyVal));
+            napi_value valueVal;
+            NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, kv.second.c_str(), NAPI_AUTO_LENGTH, &valueVal));
+            NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, dataItem, "value", valueVal));
+            NAPI_CALL_RETURN_VOID(env, napi_set_element(env, data, dataIdx++, dataItem));
+        }
+        NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objItem, "data", data));
+        NAPI_CALL_RETURN_VOID(env, napi_set_element(env, routerMap, idx, objItem));
+    }
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objHapModuleInfo, "routerMap", routerMap));
 }
 
 void NapiCommonBundleInfo::ConvertRequestPermissionUsedScene(

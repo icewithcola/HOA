@@ -186,10 +186,9 @@ void RouterMapHelper::ProcessBundleRouterMap(BundleInfo& bundleInfo, int32_t fla
         static_cast<uint32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_HAP_MODULE)) {
         return;
     }
-    if ((static_cast<uint32_t>(flag) & static_cast<uint32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_ROUTER_MAP)) !=
-        static_cast<uint32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_ROUTER_MAP)) {
-        return;
-    }
+    /* Router frameworks call getBundleInfoForSelf(GET_BUNDLE_INFO_WITH_HAP_MODULE)
+     * without the (API 12+) WITH_ROUTER_MAP bit and still expect each
+     * hapModulesInfo[i].routerMap array to be populated. */
     for (auto& hapModuleInfo : bundleInfo.hapModuleInfos) {
         std::string routerPath = hapModuleInfo.routerMap;
         auto pos = routerPath.find(PROFILE_PREFIX);
@@ -200,23 +199,20 @@ void RouterMapHelper::ProcessBundleRouterMap(BundleInfo& bundleInfo, int32_t fla
         std::string routerJsonName = routerPath.substr(pos + PROFILE_PREFIX_LENGTH) + JSON_SUFFIX;
         std::string routerJson = PROFILE_PATH + routerJsonName;
         std::string moduleName = hapModuleInfo.moduleName;
+        /* The install directory is named bundleName.moduleName when present. */
+        std::string dirModuleName = StageAssetManager::GetInstance()->GetSplicingModuleName(moduleName);
         std::string routerMapString = "";
 #ifdef ANDROID_PLATFORM
         std::string appDataModuleDir = StageAssetManager::GetInstance()->GetAppDataModuleDir();
 #else
         std::string appDataModuleDir = StageAssetManager::GetInstance()->GetBundleCodeDir();
 #endif
-        std::string routerJsonPath = appDataModuleDir + '/' + moduleName + '/' + routerJson;
+        std::string routerJsonPath = appDataModuleDir + '/' + dirModuleName + '/' + routerJson;
         if (!ReadFromJson(routerJsonPath, routerMapString)) {
-#ifdef IOS_PLATFORM
-            appDataModuleDir = StageAssetManager::GetInstance()->GetAppDataModuleDir();
             routerJsonPath = appDataModuleDir + '/' + moduleName + '/' + routerJson;
             if (!ReadFromJson(routerJsonPath, routerMapString)) {
                 HILOG_ERROR("get json string from %{public}s failed", routerJsonPath.c_str());
             }
-#else
-            HILOG_ERROR("get json string from %{public}s failed", routerJsonPath.c_str());
-#endif
         }
         HILOG_INFO("routerMapString is %{public}s", routerMapString.c_str());
         BundleParser bundleParser;
