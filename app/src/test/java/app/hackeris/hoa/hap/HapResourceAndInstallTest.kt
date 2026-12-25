@@ -663,10 +663,11 @@ class HapResourceAndInstallTest {
             }
         }
         // data.description from the second entry is carried over
-        val second = org.json.JSONObject(
-            File(rawfile, "hm_router_map.json").readText()
-        ).getJSONArray("routerMap").getJSONObject(1)
+        val secondText = File(rawfile, "hm_router_map.json").readText()
+        val second = org.json.JSONObject(secondText).getJSONArray("routerMap").getJSONObject(1)
         assertEquals("d", second.getJSONObject("customData").getString("description"))
+        // Slashes must stay unescaped so pageUrls compare equal as plain text
+        assertFalse(secondText.contains("\\/"))
     }
 
     private fun writeInt32LE(out: ByteArrayOutputStream, v: Int) {

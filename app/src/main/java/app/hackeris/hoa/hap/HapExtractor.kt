@@ -189,7 +189,10 @@ object HapExtractor {
                     patched++
                 }
                 if (patched > 0) {
-                    file.writeText(root.toString())
+                    /* org.json escapes '/' as '\/' by default; router loaders
+                     * treat the escaped form as a different pageUrl, so emit
+                     * plain slashes (still valid JSON). */
+                    file.writeText(root.toString().replace("\\/", "/"))
                     safeLogI("normalizeRouterMap: filled customData for $patched entries in ${file.name}")
                 }
             } catch (e: Exception) {
