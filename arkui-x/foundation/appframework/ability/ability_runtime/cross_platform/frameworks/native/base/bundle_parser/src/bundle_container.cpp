@@ -84,6 +84,10 @@ std::shared_ptr<BundleInfo> BundleContainer::GetBundleInfoV9(int32_t flag) const
         }
         auto uid = Constants::UNSPECIFIED_USERID;
         if (bundleInfo_->GetBundleInfoV9(flag, *bInfo, uid) == ERR_OK) {
+            /* The synchronous entry point must populate the route table too:
+             * router frameworks call getBundleInfoForSelfSync with the hap
+             * module flag and read routerMap straight off it. */
+            RouterMapHelper::ProcessBundleRouterMap(*bInfo, flag);
             return bInfo;
         }
     }
