@@ -1006,6 +1006,30 @@ static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
         }
     }
 
+    /* Frame-chain backtrace for the faulting thread.  Without it a SIGSEGV in
+     * ArkUI's ng layout code only shows one pc/lr pair, which is not enough to
+     * tell which container triggered it. */
+    {
+        uintptr_t lo = sp & ~(uintptr_t)0xfff;
+        uintptr_t hi = sp + 0x10000;
+        uintptr_t cur = fp;
+        for (int depth = 0; cur && (cur & 7) == 0 && depth < 24; depth++) {
+            if (cur < lo || cur + 16 > hi)
+                break;
+            uintptr_t next = *(const uintptr_t *)cur;
+            uintptr_t ra = strip_pac(*(const uintptr_t *)(cur + 8));
+            if (!ra)
+                break;
+            struct pc_match fm = { .pc = ra - 4, .found = 0 };
+            dl_iterate_phdr(match_pc_cb, &fm);
+            if (fm.found)
+                log_frame("  segv-bt ", depth, fm.pc, &fm);
+            if (next <= cur || (next - cur) > 0x100000)
+                break;
+            cur = next;
+        }
+    }
+
     /* Hand the fault to the original owner (ART's libsigchain handler) by
      * restoring it and returning, keeping OUR handler installed so later
      * faults -- including genuine crashes -- are still reported. */
