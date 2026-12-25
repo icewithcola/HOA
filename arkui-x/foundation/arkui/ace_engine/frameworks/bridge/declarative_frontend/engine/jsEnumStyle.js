@@ -2734,6 +2734,37 @@ class NavPathStack {
     this.popArray = [];
     this.interception = undefined;
     this.hasSingletonMoved = false;
+    // HOA diag: wrap every push*/replace* method on this instance so calls from
+    // subclasses (HMNavPathStack) and from HMRouter are observable.
+    try {
+      const proto = Object.getPrototypeOf(this);
+      for (const key of ['pushPath', 'pushPathByName', 'push', 'pushName',
+          'pushDestination', 'pushDestinationByName', 'replacePath', 'replacePathByName']) {
+        let fn = this[key];
+        if (typeof fn !== 'function') continue;
+        const klass = this.constructor.name;
+        const wrapped = function (a, b, c, d) {
+          let name = '';
+          try {
+            if (a && typeof a === 'object') name = a.name;
+            else name = String(a);
+          } catch (e) { name = '<err>'; }
+          console.error('HOA-NAV ' + klass + '.' + key + ' name=' + name +
+            ' stack=' + (this && (this.staticStack || this.nativeStack) ? 'yes' : 'no'));
+          try {
+            const r = fn.apply(this, arguments);
+            console.error('HOA-NAV ' + klass + '.' + key + ' returned');
+            return r;
+          } catch (e) {
+            console.error('HOA-NAV ' + klass + '.' + key + ' THREW: ' + (e && e.message));
+            throw e;
+          }
+        };
+        try { this[key] = wrapped; } catch (e) {}
+      }
+    } catch (e) {
+      console.error('HOA-NAV wrap failed: ' + (e && e.message));
+    }
   }
   getPathStack() {
     return this.nativeStack?.getPathStack(this);
