@@ -25,7 +25,6 @@
 #include "native_api_internal.h"
 #include "native_engine/impl/ark/ark_native_reference.h"
 #include "native_engine/impl/ark/ark_sendable_native_reference.h"
-#include "native_engine/impl/ark/ark_native_engine.h"
 #include "native_engine/native_create_env.h"
 #include "native_engine/native_utils.h"
 #include "native_engine/worker_manager.h"
@@ -4527,90 +4526,6 @@ NAPI_EXTERN napi_status napi_stop_event_loop(napi_env env)
     return napi_clear_last_error(env);
 }
 
-static napi_value WorkerConsoleLog(napi_env env, napi_callback_info info)
-{
-    size_t argc = 4;
-    napi_value argv[4] = {nullptr};
-    if (napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr) != napi_ok) {
-        return nullptr;
-    }
-    std::string content;
-    for (size_t i = 0; i < argc; i++) {
-        napi_value str = nullptr;
-        if (napi_coerce_to_string(env, argv[i], &str) != napi_ok || str == nullptr) {
-            continue;
-        }
-        size_t len = 0;
-        if (napi_get_value_string_utf8(env, str, nullptr, 0, &len) != napi_ok || len == 0) {
-            continue;
-        }
-        if (len > 512) {
-            len = 512;
-        }
-        std::string part(len, '\0');
-        size_t written = 0;
-        napi_get_value_string_utf8(env, str, &part[0], len + 1, &written);
-        part.resize(written);
-        if (!content.empty()) {
-            content.append(" ");
-        }
-        content.append(part);
-    }
-    HILOG_INFO("%{public}s", content.c_str());
-    return nullptr;
-}
-
-static napi_value WorkerNoopDecorator(napi_env env, napi_callback_info info)
-{
-    napi_value undef = nullptr;
-    napi_get_undefined(env, &undef);
-    return undef;
-}
-
-/* Install a minimal console plus no-op ArkUI decorator shims on a freshly
- * created worker runtime: modules loaded on worker threads call console.log()
- * and reference @Trace / @ObservedV2 / @Monitor decorators, which are otherwise
- * only installed on the main runtime by the declarative engine. */
-static void InstallMinimalConsole(napi_env env)
-{
-    napi_value global = nullptr;
-    if (napi_get_global(env, &global) != napi_ok || global == nullptr) {
-        return;
-    }
-    napi_value consoleObj = nullptr;
-    if (napi_create_object(env, &consoleObj) == napi_ok && consoleObj != nullptr) {
-        const char* names[] = {"log", "debug", "info", "warn", "error"};
-        for (const char* name : names) {
-            napi_value fn = nullptr;
-            if (napi_create_function(env, name, NAPI_AUTO_LENGTH, WorkerConsoleLog, nullptr, &fn) == napi_ok &&
-                fn != nullptr) {
-                napi_set_named_property(env, consoleObj, name, fn);
-            }
-        }
-        napi_set_named_property(env, global, "console", consoleObj);
-    }
-
-    const char* decorators[] = {
-        "Trace", "ObservedV2", "Observed", "Track", "Monitor", "Computed",
-        "Local", "Param", "Once", "Event", "Provider", "Consumer",
-        "Type", "ReusableV2", "CustomEnv"
-    };
-    for (const char* name : decorators) {
-        napi_value existing = nullptr;
-        if (napi_get_named_property(env, global, name, &existing) == napi_ok && existing != nullptr) {
-            napi_valuetype type = napi_undefined;
-            if (napi_typeof(env, existing, &type) == napi_ok && type != napi_undefined) {
-                continue;
-            }
-        }
-        napi_value fn = nullptr;
-        if (napi_create_function(env, name, NAPI_AUTO_LENGTH, WorkerNoopDecorator, nullptr, &fn) == napi_ok &&
-            fn != nullptr) {
-            napi_set_named_property(env, global, name, fn);
-        }
-    }
-}
-
 NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
 {
     if (env == nullptr) {
@@ -4618,62 +4533,12 @@ NAPI_EXTERN napi_status napi_create_ark_runtime(napi_env* env)
         return napi_status::napi_invalid_arg;
     }
     if (NativeCreateEnv::g_createNapiEnvCallback == nullptr) {
-        /* No library registered a factory (the ArkUI-X build does not ship the
-         * OHOS worker-manager plugin that normally does).  Create a standalone
-         * VM + engine instead: sharing the host VM (host->CreateRuntime())
-         * registers the new runtime in the host's worker list and deadlocks the
-         * main thread on the host VM mutex. */
-        NativeEngine* host = NativeEngine::GetMainThreadEngine();
-        const EcmaVM* hostVm = host != nullptr ? host->GetEcmaVm() : nullptr;
-        if (hostVm == nullptr) {
-            HILOG_ERROR("invalid create callback and no host engine");
-            return napi_status::napi_invalid_arg;
-        }
-        bool ok = WorkerManager::IncrementArkRuntimeCount();
-        if (!ok) {
-            HILOG_ERROR("reach max ARKRuntime count limit");
-            return napi_status::napi_create_ark_runtime_too_many_envs;
-        }
-        panda::RuntimeOption option;
-        option.SetGcType(panda::RuntimeOption::GC_TYPE::GEN_GC);
-        option.SetGcPoolSize(0x1000000);
-        option.SetLogLevel(panda::RuntimeOption::LOG_LEVEL::ERROR);
-        option.SetDebuggerLibraryPath("");
-        option.SetEnableAsmInterpreter(panda::JSNApi::GetEnableAsmInterpreter(hostVm));
-        option.SetStubFile(panda::JSNApi::GetStubFile(hostVm));
-        option.SetIsWorker();
-        EcmaVM* vm = panda::JSNApi::CreateJSVM(option);
-        if (vm == nullptr) {
-            WorkerManager::DecrementArkRuntimeCount();
-            HILOG_ERROR("failed to create worker vm");
-            return napi_status::napi_generic_failure;
-        }
-        panda::JSNApi::SetBundleName(vm, panda::JSNApi::GetBundleName(const_cast<EcmaVM*>(hostVm)));
-        panda::JSNApi::SetOhosHapMode(vm, panda::JSNApi::IsOhosHapMode(const_cast<EcmaVM*>(hostVm)));
-        auto* workerEngine = new (std::nothrow) ArkNativeEngine(vm, nullptr, false, true);
-        if (workerEngine == nullptr) {
-            panda::JSNApi::DestroyJSVM(vm);
-            WorkerManager::DecrementArkRuntimeCount();
-            HILOG_ERROR("failed to create worker engine");
-            return napi_status::napi_generic_failure;
-        }
-        workerEngine->SetCleanEnv([vm]() {
-            if (vm != nullptr) {
-                panda::JSNApi::DestroyJSVM(vm);
-            }
-        });
-        *env = reinterpret_cast<napi_env>(workerEngine);
-        panda::JSNApi::SetExecuteBufferMode(vm);
-        InstallMinimalConsole(*env);
-        /* Run the host engine's worker initializer (console module + the whole
-         * declarative framework preload: state management, js views, enums).
-         * Without it, modules loaded on this runtime fail on ArkUI globals
-         * such as @Trace / AppStorageV2 / InteropConfigureStateMgmt. */
-        if (!host->CallInitWorkerFunc(workerEngine)) {
-            HILOG_WARN("no worker init func registered on host engine");
-        }
-        HILOG_INFO("created standalone worker runtime %{public}p", (void*)workerEngine);
-        return napi_status::napi_ok;
+        /* No library registered a factory on this platform build.  Answer the
+         * documented way (napi_invalid_arg) so callers degrade gracefully:
+         * fabricating a runtime here ends in a half-initialised engine whose
+         * teardown corrupts the heap. */
+        HILOG_ERROR("invalid create callback");
+        return napi_status::napi_invalid_arg;
     }
 
     bool success = WorkerManager::IncrementArkRuntimeCount();
@@ -4699,11 +4564,8 @@ NAPI_EXTERN napi_status napi_destroy_ark_runtime(napi_env* env)
         return napi_status::napi_invalid_arg;
     }
     if (NativeCreateEnv::g_destroyNapiEnvCallback == nullptr) {
-        NativeEngine* engine = reinterpret_cast<NativeEngine*>(*env);
-        delete engine;
-        *env = nullptr;
-        WorkerManager::DecrementArkRuntimeCount();
-        return napi_status::napi_ok;
+        HILOG_ERROR("invalid destroy callback");
+        return napi_status::napi_invalid_arg;
     }
 
     napi_status result = NativeCreateEnv::g_destroyNapiEnvCallback(env);
