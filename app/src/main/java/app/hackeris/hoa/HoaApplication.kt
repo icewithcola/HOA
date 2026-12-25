@@ -237,7 +237,10 @@ class HoaApplication : StageApplication() {
                 // appStartup shim: runs the configured startup tasks and the
                 // MMKV initialize that a HAP startup task would otherwise
                 // perform.
-                "app_appstartup_startupmanager"
+                "app_appstartup_startupmanager",
+                // @ohos:hilog: the cross-platform engine does not link plugins/hilog,
+                // so frameworks that log through hilog lose all diagnostics.
+                "hilog"
             )
             for (lib in hmsAndArkuiNapiLibs) {
                 loadLibraryTracked(lib)
