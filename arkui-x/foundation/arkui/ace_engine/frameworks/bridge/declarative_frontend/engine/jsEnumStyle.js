@@ -2716,6 +2716,7 @@ class NavPathInfo {
 
 class NavPathStack {
   constructor() {
+    console.error('HOA-NAV construct class=' + this.constructor.name);
     this.pathArray = [];
     // replace value 0: don't do anything;
     // 1: replace value and do replace animation;
@@ -2786,7 +2787,7 @@ class NavPathStack {
     return [-1, undefined]; // add new navdestination
   }
   setNativeStack(stack) {
-    console.log('HOA-NAV setNativeStack stack=' + (stack ? 'yes' : 'no'));
+    console.error('HOA-NAV setNativeStack cls=' + this.constructor.name + ' stack=' + (stack ? 'yes' : 'no'));
     this.nativeStack = stack;
   }
   getNativeStack() {
@@ -3591,6 +3592,7 @@ class NavPathStackExtent extends NavPathStack {
     return JSON.parse(InteropNavPathStackModule.getParentCallback(this.staticStack));
   }
   pushPathByName(name, param, onPop, animated) {
+    console.error('HOA-NAV extent pushPathByName name=' + name + ' cb=' + (typeof InteropNavPathStackModule.pushPathByNameCallback) + ' stack=' + (this.staticStack ? 'yes' : 'no'));
     let realAnimated = animated;
     if (typeof onPop === 'boolean') {
       realAnimated = onPop;
@@ -3621,6 +3623,7 @@ class NavPathStackExtent extends NavPathStack {
     InteropNavPathStackModule.pushDestinationByNameCallback(this.staticStack, name, JSON.stringify(param), realAnimated);
   }
   pushPath(info, optionParam) {
+    console.error('HOA-NAV extent pushPath info=' + (info && info.name) + ' cb=' + (typeof InteropNavPathStackModule.pushPathCallback) + ' stack=' + (this.staticStack ? 'yes' : 'no'));
     if (!this.checkPathValid(info)) {
       console.warn('AceNavigation', 'invalid input info');
       return;
