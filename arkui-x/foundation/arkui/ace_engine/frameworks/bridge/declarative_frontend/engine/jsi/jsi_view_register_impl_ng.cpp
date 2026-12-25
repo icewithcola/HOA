@@ -572,20 +572,6 @@ void JsBindWorkerViews(BindingTarget globalObj, void* nativeEngine)
     JSPath2D::JSBind(globalObj);
     JSCanvasImageData::JSBind(globalObj);
     JSMock::JSBind(globalObj);
-    /* Worker runtimes preload the state management module, which references
-     * these native bindings.  On the main runtime they are installed by
-     * JsBindViews (see JsRegisterViews); workers need them too. */
-    JSLocalStorage::JSBind(globalObj);
-    JSStateMgmtProfiler::JSBind(globalObj);
-    JSPersistent::JSBind(globalObj);
-    JSEnvironment::JSBind(globalObj);
-    JSCustomDialogController::JSBind(globalObj);
-    JSViewStackProcessor::JSBind(globalObj);
-    /* InheritAndBind<JSViewAbstract> walks the prototype of JSViewAbstract, so
-     * it must be bound before the derived view classes. */
-    JSViewAbstract::JSBind(globalObj);
-    JSViewFullUpdate::JSBind(globalObj);
-    JSViewPartialUpdate::JSBind(globalObj);
 }
 
 } // namespace OHOS::Ace::Framework
