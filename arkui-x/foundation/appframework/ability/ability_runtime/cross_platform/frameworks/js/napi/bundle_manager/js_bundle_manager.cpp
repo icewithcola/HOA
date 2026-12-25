@@ -71,6 +71,9 @@ napi_value JsBundleManager::OnGetBundleInfoForSelfSync(napi_env env, NapiCallbac
     std::shared_ptr<BundleInfo> bundleInfo = bundleContainer->GetBundleInfoV9(flag);
     napi_value result = nullptr;
     if (bundleInfo != nullptr) {
+        HILOG_ERROR("HOA-BMSYNC flags=0x%{public}x hapModules=%{public}zu routerArray=%{public}zu hsp=%{public}zu",
+            flag, bundleInfo->hapModuleInfos.size(), bundleInfo->routerArray.size(),
+            bundleInfo->hapModuleInfos.empty() ? 0 : bundleInfo->hapModuleInfos[0].routerArray.size());
         NAPI_CALL(env, napi_create_object(env, &result));
         NapiCommonBundleInfo::ConvertBundleInfo(env, *bundleInfo, result, flag);
     } else {
