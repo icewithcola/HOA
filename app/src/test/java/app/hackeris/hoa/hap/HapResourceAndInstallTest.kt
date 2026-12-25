@@ -642,10 +642,11 @@ class HapResourceAndInstallTest {
         ]}"""
         listOf(File(rawfile, "hm_router_map.json"), File(profile, "hm_router_map.json"))
             .forEach { it.writeText(original) }
+        val profileBefore = File(profile, "hm_router_map.json").readText()
 
         HapExtractor.normalizeRouterMap(moduleDir)
 
-        for (file in listOf(File(rawfile, "hm_router_map.json"), File(profile, "hm_router_map.json"))) {
+        for (file in listOf(File(rawfile, "hm_router_map.json"))) {
             val root = org.json.JSONObject(file.readText())
             val array = root.getJSONArray("routerMap")
             // Existing customData must be left untouched
@@ -663,6 +664,8 @@ class HapResourceAndInstallTest {
             }
         }
         // data.description from the second entry is carried over
+        // The profile copy must be left untouched
+        assertEquals(profileBefore, File(profile, "hm_router_map.json").readText())
         val secondText = File(rawfile, "hm_router_map.json").readText()
         val second = org.json.JSONObject(secondText).getJSONArray("routerMap").getJSONObject(1)
         assertEquals("d", second.getJSONObject("customData").getString("description"))
