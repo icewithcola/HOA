@@ -42,6 +42,9 @@ extern napi_status napi_get_and_clear_last_exception(napi_env env, napi_value *r
 
 static int g_mmkv_tried = 0;
 static int g_auto_run_done = 0;
+/* HAP module directory (…/files/hap/<bundle>.<module>) used to resolve
+ * resources/rawfile files for the synthetic context's resourceManager. */
+static char g_mod_dir[512] = "";
 
 static int is_callable(napi_env env, napi_value v)
 {
@@ -493,6 +496,151 @@ static napi_value hoa_get_application_info(napi_env env, napi_callback_info info
     return info_obj;
 }
 
+/* ── resourceManager.getRawFileContentSync ─────────────────────────────────
+ * Router frameworks (HMRouterStore et al.) read their route table from the
+ * HAP's resources/rawfile via context.resourceManager.getRawFileContentSync().
+ * The synthetic startup context had no resourceManager, so the store ended up
+ * empty and every route reported "not exist pageUrl in store". */
+static napi_value hoa_resmgr_raw_file_content_sync(napi_env env, napi_callback_info info)
+{
+    size_t argc = 2;
+    napi_value argv[2] = { NULL, NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    char name[512] = "";
+    if (argc < 1 || !hoa_napi_get_str(env, argv[0], name, sizeof(name), NULL) || !name[0]) {
+        napi_throw_type_error(env, NULL, "rawfile name must be a non-empty string");
+        return NULL;
+    }
+    char path[1024];
+    snprintf(path, sizeof(path), "%s/resources/rawfile/%s", g_mod_dir, name);
+    FILE *fp = fopen(path, "rb");
+    if (!fp) {
+        LOGW("getRawFileContentSync: missing %s", path);
+        napi_throw_error(env, NULL, "rawfile not found");
+        return NULL;
+    }
+    fseek(fp, 0, SEEK_END);
+    long sz = ftell(fp);
+    rewind(fp);
+    if (sz < 0 || sz > 32 * 1024 * 1024) {
+        fclose(fp);
+        napi_throw_error(env, NULL, "rawfile too large");
+        return NULL;
+    }
+    void *ab_data = NULL;
+    napi_value ab = NULL;
+    if (napi_create_arraybuffer(env, (size_t)sz, &ab_data, &ab) != napi_ok || !ab) {
+        fclose(fp);
+        return NULL;
+    }
+    if (sz > 0 && ab_data != NULL) {
+        size_t n = fread(ab_data, 1, (size_t)sz, fp);
+        (void)n;
+    }
+    fclose(fp);
+    napi_value u8 = NULL;
+    if (napi_create_typedarray(env, napi_uint8_array, (size_t)sz, ab, 0, &u8) != napi_ok || !u8) {
+        return ab;
+    }
+    return u8;
+}
+
+static napi_value hoa_resmgr_raw_file_content(napi_env env, napi_callback_info info)
+{
+    size_t argc = 2;
+    napi_value argv[2] = { NULL, NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    napi_value content = hoa_resmgr_raw_file_content_sync(env, info);
+    if (content == NULL) {
+        /* surface the failure through the callback/promise contract */
+        return hoa_napi_async_error(env, info, 9001009, "rawfile not found");
+    }
+    return hoa_napi_async_return(env, info, content);
+}
+
+static napi_value hoa_resmgr_raw_file_content_str_sync(napi_env env, napi_callback_info info)
+{
+    size_t argc = 2;
+    napi_value argv[2] = { NULL, NULL };
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    char name[512] = "";
+    if (argc < 1 || !hoa_napi_get_str(env, argv[0], name, sizeof(name), NULL) || !name[0]) {
+        napi_throw_type_error(env, NULL, "rawfile name must be a non-empty string");
+        return NULL;
+    }
+    char path[1024];
+    snprintf(path, sizeof(path), "%s/resources/rawfile/%s", g_mod_dir, name);
+    char *text = read_text_file(path, 32 * 1024 * 1024);
+    if (!text) {
+        LOGW("getRawFileContentStrSync: missing %s", path);
+        napi_throw_error(env, NULL, "rawfile not found");
+        return NULL;
+    }
+    napi_value out = NULL;
+    napi_create_string_utf8(env, text, HOA_NAPI_AUTO_LENGTH, &out);
+    free(text);
+    return out;
+}
+
+static napi_value hoa_resmgr_raw_file_list_sync(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    napi_value arr = NULL;
+    napi_create_array(env, &arr);
+    char dir[1024];
+    snprintf(dir, sizeof(dir), "%s/resources/rawfile", g_mod_dir);
+    DIR *d = opendir(dir);
+    if (!d) return arr;
+    uint32_t idx = 0;
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL) {
+        if (ent->d_name[0] == '.') continue;
+        napi_value s = NULL;
+        if (napi_create_string_utf8(env, ent->d_name, HOA_NAPI_AUTO_LENGTH, &s) == napi_ok && s) {
+            napi_set_element(env, arr, idx++, s);
+        }
+    }
+    closedir(d);
+    return arr;
+}
+
+static napi_value hoa_resmgr_noop(napi_env env, napi_callback_info info)
+{
+    (void)info;
+    napi_value undefined = NULL;
+    napi_get_undefined(env, &undefined);
+    return undefined;
+}
+
+static void hoa_add_resource_manager(napi_env env, napi_value ctx)
+{
+    napi_value rm = NULL;
+    napi_create_object(env, &rm);
+    if (!rm) return;
+    napi_value fn = NULL;
+    if (napi_create_function(env, "getRawFileContentSync", HOA_NAPI_AUTO_LENGTH,
+            hoa_resmgr_raw_file_content_sync, NULL, &fn) == napi_ok && fn) {
+        napi_set_named_property(env, rm, "getRawFileContentSync", fn);
+    }
+    fn = NULL;
+    if (napi_create_function(env, "getRawFileContent", HOA_NAPI_AUTO_LENGTH,
+            hoa_resmgr_raw_file_content, NULL, &fn) == napi_ok && fn) {
+        napi_set_named_property(env, rm, "getRawFileContent", fn);
+    }
+    fn = NULL;
+    if (napi_create_function(env, "getRawFileContentStrSync", HOA_NAPI_AUTO_LENGTH,
+            hoa_resmgr_raw_file_content_str_sync, NULL, &fn) == napi_ok && fn) {
+        napi_set_named_property(env, rm, "getRawFileContentStrSync", fn);
+    }
+    fn = NULL;
+    if (napi_create_function(env, "getRawFileListSync", HOA_NAPI_AUTO_LENGTH,
+            hoa_resmgr_raw_file_list_sync, NULL, &fn) == napi_ok && fn) {
+        napi_set_named_property(env, rm, "getRawFileListSync", fn);
+    }
+    napi_set_named_property(env, ctx, "resourceManager", rm);
+    (void)hoa_resmgr_noop;
+}
+
 static void hoa_add_context_methods(napi_env env, napi_value ctx)
 {
     napi_value fn = NULL;
@@ -505,6 +653,7 @@ static void hoa_add_context_methods(napi_env env, napi_value ctx)
             hoa_get_application_info, NULL, &fn) == napi_ok && fn) {
         napi_set_named_property(env, ctx, "getApplicationInfo", fn);
     }
+    hoa_add_resource_manager(env, ctx);
 }
 
 /* Build a plain context-like object for startup tasks (matches the shape the
@@ -603,6 +752,7 @@ static void auto_run_startup(napi_env env)
     if (!read_module_info(module_info, sizeof(module_info), mod_dir)) {
         snprintf(module_info, sizeof(module_info), "com.tencent.hm.news/phone");
     }
+    snprintf(g_mod_dir, sizeof(g_mod_dir), "%s", mod_dir);
     LOGI("auto startup: module_info=%s dir=%s", module_info, mod_dir);
     napi_value ctx = make_startup_context(env, mod_dir, module_info);
     run_startup_tasks(env, module_info, mod_dir, NULL, ctx);
