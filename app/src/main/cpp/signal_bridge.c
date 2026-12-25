@@ -2,10 +2,55 @@
 #include <stddef.h>
 #include <sys/syscall.h>
 
+/* Signal numbers (aarch64/ARM Linux generic) — avoid <signal.h> because this
+ * file hand-declares musl-layout sigprocmask/signal below. */
+#ifndef SIGILL
+#define SIGILL 4
+#endif
+#ifndef SIGABRT
+#define SIGABRT 6
+#endif
+#ifndef SIGFPE
+#define SIGFPE 8
+#endif
+#ifndef SIGBUS
+#define SIGBUS 7
+#endif
+#ifndef SIGSEGV
+#define SIGSEGV 11
+#endif
+#ifndef SIG_DFL
+#define SIG_DFL ((void (*)(int))0)
+#endif
+#ifndef SIG_IGN
+#define SIG_IGN ((void (*)(int))1)
+#endif
+
 /* SA_RESTORER — must match kernel UAPI (not exposed by musl on all archs) */
 #ifndef SA_RESTORER
 #define SA_RESTORER 0x04000000
 #endif
+
+/* Fatal signals whose handlers are owned by abort_bridge.c.  A HAP native
+ * library must not replace them: e.g. crash reporters install handlers with a
+ * process-wide, never-reset re-entrancy flag, so a second signal on another
+ * thread makes them call exit(-1) — which runs every static destructor and
+ * leaves process-wide mutexes marked destroyed.
+ *
+ * Only the three signals abort_bridge.c installs handlers for are protected:
+ * SIGILL and SIGFPE handlers are also used by CPU-feature probes (OpenSSL
+ * executes optional instructions and continues after a caught SIGILL). */
+static int hoa_is_owned_fatal_signal(int sig)
+{
+    switch (sig) {
+        case SIGSEGV:
+        case SIGBUS:
+        case SIGABRT:
+            return 1;
+        default:
+            return 0;
+    }
+}
 
 /* Provided by musl src/signal/aarch64/restore.s (compiled into libb.so).
  * Both labels are at the same address; the function executes rt_sigreturn. */
@@ -96,6 +141,31 @@ int sigaction(int sig, const struct sigaction *restrict act, struct sigaction *r
         ksa.sa_flags   |= SA_RESTORER;
         ksa.sa_restorer = (hap_act->sa_flags & 0x00000004 /* SA_SIGINFO */)
                           ? __restore_rt : __restore;
+
+        if (hoa_is_owned_fatal_signal(sig) &&
+            hap_act->sa_handler != SIG_DFL && hap_act->sa_handler != SIG_IGN) {
+            /* Keep the handler owned by libb.so's crash bridge.  Report the
+             * currently installed handler through `old` as if the call had
+             * succeeded, and silently ignore the request. */
+            if (old) {
+                struct kernel_sigaction cur;
+                if (_sig_syscall(SYS_rt_sigaction, sig, 0, (long)&cur,
+                                 sizeof(unsigned long)) >= 0) {
+                    hap_old->sa_handler  = cur.sa_handler;
+                    hap_old->sa_mask[0]  = cur.sa_mask[0];
+                    hap_old->sa_mask[1]  = 0;
+                    hap_old->sa_flags    = (int)cur.sa_flags;
+                    hap_old->sa_restorer = cur.sa_restorer;
+                } else {
+                    hap_old->sa_handler = SIG_DFL;
+                    hap_old->sa_mask[0] = 0;
+                    hap_old->sa_mask[1] = 0;
+                    hap_old->sa_flags = 0;
+                    hap_old->sa_restorer = 0;
+                }
+            }
+            return 0;
+        }
     }
 
     long r = _sig_syscall(SYS_rt_sigaction,
