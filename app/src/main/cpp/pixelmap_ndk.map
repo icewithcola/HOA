@@ -1,0 +1,10 @@
+{
+  global:
+    OH_Pixelmap*;
+    OH_PixelMap*;
+    OH_ImageSource*;
+    hoa_pixelmap_cpp_sync;
+    hoa_pixelmap_cpp_release;
+  local:
+    *;
+};

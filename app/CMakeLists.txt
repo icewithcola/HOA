@@ -437,7 +437,7 @@ add_library(pixelmap_ndk_z SHARED
 
 set_target_properties(pixelmap_ndk_z PROPERTIES
     OUTPUT_NAME "pixelmap_ndk.z"
-    LINK_FLAGS "-Wl,-soname,libpixelmap_ndk.z.so"
+    LINK_FLAGS "-Wl,-soname,libpixelmap_ndk.z.so -Wl,--version-script=${CMAKE_SOURCE_DIR}/src/main/cpp/pixelmap_ndk.map"
     CXX_STANDARD 17
     CXX_STANDARD_REQUIRED ON
 )
