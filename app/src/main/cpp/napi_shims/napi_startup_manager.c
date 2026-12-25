@@ -509,6 +509,39 @@ static napi_value make_startup_context(napi_env env, const char *mod_dir, const 
             if (napi_create_string_utf8(env, bundle, HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
                 napi_set_named_property(env, ctx, "bundleName", v);
             }
+            const char *mod = slash + 1;
+            /* HAP startup tasks read context.applicationInfo.name / bundleName and
+             * context.currentHapModuleInfo.* while initializing framework pieces
+             * (router, logger).  A context without them makes them throw
+             * "Cannot read property name of undefined". */
+            napi_value app_info = NULL;
+            napi_create_object(env, &app_info);
+            if (app_info) {
+                if (napi_create_string_utf8(env, bundle, HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
+                    napi_set_named_property(env, app_info, "name", v);
+                }
+                if (napi_create_string_utf8(env, bundle, HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
+                    napi_set_named_property(env, app_info, "bundleName", v);
+                }
+                if (napi_create_string_utf8(env, mod, HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
+                    napi_set_named_property(env, app_info, "moduleName", v);
+                }
+                napi_set_named_property(env, ctx, "applicationInfo", app_info);
+            }
+            napi_value hap_info = NULL;
+            napi_create_object(env, &hap_info);
+            if (hap_info) {
+                if (napi_create_string_utf8(env, mod, HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
+                    napi_set_named_property(env, hap_info, "name", v);
+                }
+                if (napi_create_string_utf8(env, mod, HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
+                    napi_set_named_property(env, hap_info, "moduleName", v);
+                }
+                if (napi_create_string_utf8(env, bundle, HOA_NAPI_AUTO_LENGTH, &v) == napi_ok && v) {
+                    napi_set_named_property(env, hap_info, "bundleName", v);
+                }
+                napi_set_named_property(env, ctx, "currentHapModuleInfo", hap_info);
+            }
         }
     }
     return ctx;
