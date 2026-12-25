@@ -181,7 +181,7 @@ int32_t RouterMapHelper::Compare(const SemVer& semVer1, const SemVer& semVer2)
 
 void RouterMapHelper::ProcessBundleRouterMap(BundleInfo& bundleInfo, int32_t flag)
 {
-    HILOG_DEBUG("ProcessBundleRouterMap with flags: %{public}d", flag);
+    HILOG_ERROR("HOA-ROUTER ProcessBundleRouterMap flags=0x%{public}x modules=%{public}zu", flag, bundleInfo.hapModuleInfos.size());
     if ((static_cast<uint32_t>(flag) & static_cast<uint32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_HAP_MODULE)) !=
         static_cast<uint32_t>(GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_HAP_MODULE)) {
         return;
@@ -192,6 +192,7 @@ void RouterMapHelper::ProcessBundleRouterMap(BundleInfo& bundleInfo, int32_t fla
     for (auto& hapModuleInfo : bundleInfo.hapModuleInfos) {
         std::string routerPath = hapModuleInfo.routerMap;
         auto pos = routerPath.find(PROFILE_PREFIX);
+        HILOG_ERROR("HOA-ROUTER module=%{public}s routerPath='%{public}s'", hapModuleInfo.moduleName.c_str(), routerPath.c_str());
         if (pos == std::string::npos) {
             HILOG_DEBUG("invalid router profile");
             continue;
@@ -214,12 +215,13 @@ void RouterMapHelper::ProcessBundleRouterMap(BundleInfo& bundleInfo, int32_t fla
                 HILOG_ERROR("get json string from %{public}s failed", routerJsonPath.c_str());
             }
         }
-        HILOG_INFO("routerMapString is %{public}s", routerMapString.c_str());
+        HILOG_ERROR("HOA-ROUTER parse path=%{public}s len=%{public}zu", routerJsonPath.c_str(), routerMapString.size());
         BundleParser bundleParser;
         if (bundleParser.ParseRouterArray(routerMapString, hapModuleInfo.routerArray) != ERR_OK) {
-            HILOG_ERROR("parse router failed");
+            HILOG_ERROR("HOA-ROUTER parse router failed");
             return;
         }
+        HILOG_ERROR("HOA-ROUTER parsed %{public}zu items", hapModuleInfo.routerArray.size());
     }
     MergeRouter(bundleInfo);
 }
