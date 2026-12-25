@@ -3219,22 +3219,26 @@ typedef struct Rcp_Request {
     void *onStatusCodeUserCtx;
 } Rcp_Request;
 
-/* Layout must match the OHOS Rcp_Response the ktor cinterop reads:
- *   +0x10 statusCode, +0x18 headers, +0x20 body.buffer/length, +0x38 timeInfo */
+/* Layout must match the official OHOS Rcp_Response (hms native rcp.h):
+ *   +0x00 request, +0x08 effectiveUrl, +0x10 statusCode, +0x18 headers,
+ *   +0x20 body, +0x30 debugInfo, +0x38 timeInfo, +0x40 cookies,
+ *   +0x48 responseCallback, +0x50 destroyResponse, +0x58 responsePrivate
+ * A HAP's ktor cinterop calls resp->destroyResponse(resp) at +0x50; putting
+ * it at +0x40 made that load read zero and jump to pc=0. */
 typedef struct Rcp_Response {
-    void *field_00;
-    void *field_08;
+    const void *request;           /* 0x00 */
+    char *effectiveUrl;            /* 0x08 */
     int32_t statusCode;            /* 0x10 */
     int32_t pad_14;
     Rcp_Headers *headers;          /* 0x18 */
     Rcp_Buffer body;               /* 0x20 (buffer), 0x28 (length) */
-    void *effectiveUrl;            /* 0x30 */
+    void *debugInfo;               /* 0x30 */
     void *timeInfo;                /* 0x38 */
-    void (*destroyResponse)(struct Rcp_Response *response);  /* 0x40 */
-    /* ktor's executeAsync also reads +0x50 (and possibly +0x48/+0x58) as
-     * optional callbacks; keep them zero so the "if (fn) fn(resp)" checks
-     * skip instead of jumping into heap garbage. */
-    void *reserved[8];                                        /* 0x48..0x88 */
+    void *cookies;                 /* 0x40 */
+    const void *responseCallback;  /* 0x48 */
+    void (*destroyResponse)(struct Rcp_Response *response);  /* 0x50 */
+    void *responsePrivate;         /* 0x58 */
+    void *reserved[8];             /* 0x60..0xa0 */
 } Rcp_Response;
 
 typedef struct {
