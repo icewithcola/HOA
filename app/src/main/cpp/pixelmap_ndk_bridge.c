@@ -70,56 +70,24 @@ enum {
 };
 
 #define HOA_PIXELMAP_MAGIC 0x504D4150u /* 'PMAP' */
-#define HOA_MAX_METADATA_ENTRIES 16
 
-typedef struct {
-    int32_t key;
-    void *value;
-} PixelmapMetadataEntry;
+/* Layout shared with the C++ interop shim that keeps the ArkUI-X
+ * std::shared_ptr<Media::PixelMap> prefix in sync. */
+#include "hoa_pixelmap_types.h"
 
-typedef struct OH_PixelmapNative {
-    uint32_t magic;
-    pthread_mutex_t lock;
-    uint32_t width;
-    uint32_t height;
-    uint32_t rowStride;
-    int32_t pixelFormat;
-    int32_t alphaType;
-    int32_t srcPixelFormat;
-    int32_t alphaMode;
-    int32_t density;
-    bool editable;
-    bool released;
-    bool isHdr;
-    uint32_t uniqueId;
-    uint8_t *pixels;
-    size_t bufferSize;
-    void *colorSpace;
-    void *nativeBuffer;
-    char *memoryName;
-    PixelmapMetadataEntry metadata[HOA_MAX_METADATA_ENTRIES];
-    uint32_t metadataCount;
-} OH_PixelmapNative;
+/* Weak so the pure-C host test links without the C++ shim. */
+extern void hoa_pixelmap_cpp_sync(OH_PixelmapNative *pm) __attribute__((weak));
+extern void hoa_pixelmap_cpp_release(OH_PixelmapNative *pm) __attribute__((weak));
 
-typedef struct OH_Pixelmap_ImageInfo {
-    uint32_t width;
-    uint32_t height;
-    uint32_t rowStride;
-    int32_t pixelFormat;
-    int32_t alphaType;
-    int32_t alphaMode;
-    bool isHdr;
-} OH_Pixelmap_ImageInfo;
+static inline void hoa_pm_sync(OH_PixelmapNative *pm)
+{
+    if (hoa_pixelmap_cpp_sync) hoa_pixelmap_cpp_sync(pm);
+}
 
-typedef struct OH_Pixelmap_InitializationOptions {
-    uint32_t width;
-    uint32_t height;
-    uint32_t rowStride;
-    int32_t pixelFormat;
-    int32_t srcPixelFormat;
-    int32_t alphaType;
-    bool editable;
-} OH_Pixelmap_InitializationOptions;
+static inline void hoa_pm_release_cpp(OH_PixelmapNative *pm)
+{
+    if (hoa_pixelmap_cpp_release) hoa_pixelmap_cpp_release(pm);
+}
 
 typedef struct {
     uint32_t width;
@@ -673,6 +641,9 @@ static OH_PixelmapNative *alloc_pixelmap_ex(uint32_t w, uint32_t h, uint32_t req
     pm->isHdr = (fmt == HOA_PIXEL_FORMAT_RGBA_F16 || fmt == HOA_PIXEL_FORMAT_RGBA_1010102);
     pm->bufferSize = bufSize;
     pm->uniqueId = atomic_fetch_add(&g_next_unique_id, 1);
+    /* Publish a Media::PixelMap into the shared_ptr slot so ArkUI-X can
+     * consume this object through its C++ OH_PixelmapNative path. */
+    hoa_pm_sync(pm);
     return pm;
 }
 
@@ -1046,27 +1017,11 @@ EXPORT Image_ErrorCode OH_PixelmapNative_CreatePixelmapFromSurfaceWithTransforma
     return OH_PixelmapNative_CreatePixelmapFromSurface(surfaceId, length, pixelmap);
 }
 
-EXPORT Image_ErrorCode OH_PixelmapNative_ConvertPixelmapNativeToNapi(void *env, OH_PixelmapNative *pixelmapNative, void **pixelmapNapi)
-{
-    (void)env;
-    if (!pixelmapNative || !pixelmapNapi) return IMAGE_BAD_PARAMETER;
-    *pixelmapNapi = (void *)pixelmapNative;
-    return IMAGE_SUCCESS;
-}
-
-EXPORT Image_ErrorCode OH_PixelmapNative_ConvertPixelmapNativeFromNapi(void *env, void *pixelmapNapi, OH_PixelmapNative **pixelmapNative)
-{
-    (void)env;
-    if (!pixelmapNative) return IMAGE_BAD_PARAMETER;
-    OH_PixelmapNative *cand = (OH_PixelmapNative *)pixelmapNapi;
-    if (valid_pixelmap(cand)) {
-        *pixelmapNative = cand;
-        return IMAGE_SUCCESS;
-    }
-    *pixelmapNative = alloc_pixelmap(1, 1, 4, HOA_PIXEL_FORMAT_RGBA_8888,
-                                     HOA_ALPHA_TYPE_UNPREMULTIPLIED, true, NULL, 0);
-    return *pixelmapNative ? IMAGE_SUCCESS : IMAGE_ALLOC_FAILED;
-}
+/* OH_PixelmapNative_ConvertPixelmapNativeToNapi / FromNapi live in
+ * pixelmap_napi_bridge.cpp: they need ArkUI-X's Media::PixelMap and
+ * PixelMapNapi types, and the ToNapi variant must return a real JS PixelMap
+ * object (not the raw struct pointer, which made ArkUI's napi_unwrap treat the
+ * struct's magic word as a Media::PixelMap pointer and crash). */
 
 EXPORT Image_ErrorCode OH_PixelmapNative_ReadPixels(OH_PixelmapNative *pixelmap, uint8_t *destination, size_t *bufferSize)
 {
@@ -1086,6 +1041,7 @@ EXPORT Image_ErrorCode OH_PixelmapNative_WritePixels(OH_PixelmapNative *pixelmap
     size_t n = bufferSize < pixelmap->bufferSize ? bufferSize : pixelmap->bufferSize;
     memcpy(pixelmap->pixels, source, n);
     pthread_mutex_unlock(&pixelmap->lock);
+    hoa_pm_sync(pixelmap);
     return IMAGE_SUCCESS;
 }
 
@@ -1278,6 +1234,7 @@ EXPORT Image_ErrorCode OH_PixelmapNative_SetOpacity(OH_PixelmapNative *pixelmap,
         pixelmap->alphaType = HOA_ALPHA_TYPE_UNPREMULTIPLIED;
     }
     pthread_mutex_unlock(&pixelmap->lock);
+    hoa_pm_sync(pixelmap);
     return IMAGE_SUCCESS;
 }
 
@@ -1292,6 +1249,7 @@ EXPORT Image_ErrorCode OH_PixelmapNative_ApplyScaleWithAntiAliasing(OH_PixelmapN
     pthread_mutex_lock(&pixelmap->lock);
     Image_ErrorCode err = pixelmap_scale_locked(pixelmap, scaleX, scaleY, level);
     pthread_mutex_unlock(&pixelmap->lock);
+    if (err == IMAGE_SUCCESS) hoa_pm_sync(pixelmap);
     return err;
 }
 
@@ -1338,6 +1296,7 @@ EXPORT Image_ErrorCode OH_PixelmapNative_ApplyTranslate(OH_PixelmapNative *pixel
     free(pixelmap->pixels);
     pixelmap->pixels = dst;
     pthread_mutex_unlock(&pixelmap->lock);
+    hoa_pm_sync(pixelmap);
     return IMAGE_SUCCESS;
 }
 
@@ -1448,6 +1407,7 @@ EXPORT Image_ErrorCode OH_PixelmapNative_ApplyRotate(OH_PixelmapNative *pixelmap
     pthread_mutex_lock(&pixelmap->lock);
     Image_ErrorCode err = pixelmap_rotate_locked(pixelmap, angle);
     pthread_mutex_unlock(&pixelmap->lock);
+    if (err == IMAGE_SUCCESS) hoa_pm_sync(pixelmap);
     return err;
 }
 
@@ -1496,6 +1456,7 @@ EXPORT Image_ErrorCode OH_PixelmapNative_ApplyFlip(OH_PixelmapNative *pixelmap, 
     }
 
     pthread_mutex_unlock(&pixelmap->lock);
+    hoa_pm_sync(pixelmap);
     return IMAGE_SUCCESS;
 }
 
@@ -1510,6 +1471,7 @@ EXPORT Image_ErrorCode OH_PixelmapNative_ApplyCrop(OH_PixelmapNative *pixelmap, 
     pthread_mutex_lock(&pixelmap->lock);
     Image_ErrorCode err = pixelmap_crop_locked(pixelmap, region);
     pthread_mutex_unlock(&pixelmap->lock);
+    if (err == IMAGE_SUCCESS) hoa_pm_sync(pixelmap);
     return err;
 }
 
@@ -1530,6 +1492,9 @@ EXPORT Image_ErrorCode OH_PixelmapNative_Release(OH_PixelmapNative *pixelmap)
     free(pixelmap->memoryName);
     pixelmap->memoryName = NULL;
     pthread_mutex_unlock(&pixelmap->lock);
+    /* Drop the ArkUI-X shared_ptr<Media::PixelMap> copy before tearing the
+     * struct down. */
+    hoa_pm_release_cpp(pixelmap);
     pthread_mutex_destroy(&pixelmap->lock);
     free(pixelmap);
     return IMAGE_SUCCESS;

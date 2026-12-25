@@ -425,14 +425,43 @@ set_target_properties(native_display_manager PROPERTIES
 target_link_libraries(native_display_manager PRIVATE log)
 
 # libpixelmap_ndk.z.so — OHOS Pixelmap C NDK bridge
-add_library(pixelmap_ndk_z SHARED src/main/cpp/pixelmap_ndk_bridge.c)
+# pixelmap_napi_bridge.cpp keeps the ArkUI-X std::shared_ptr<Media::PixelMap>
+# prefix in OH_PixelmapNative valid and implements the *ToNapi/*FromNapi
+# conversions, so HAPs (ImageKnife) that hand a PixelMap to ArkUI get a real
+# JS PixelMap object instead of a raw struct pointer.
+set(HOA_IMAGE_FRAMEWORK_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../arkui-x/foundation/multimedia/image_framework)
+add_library(pixelmap_ndk_z SHARED
+    src/main/cpp/pixelmap_ndk_bridge.c
+    src/main/cpp/pixelmap_napi_bridge.cpp
+)
 
 set_target_properties(pixelmap_ndk_z PROPERTIES
     OUTPUT_NAME "pixelmap_ndk.z"
     LINK_FLAGS "-Wl,-soname,libpixelmap_ndk.z.so"
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED ON
 )
 
-target_link_libraries(pixelmap_ndk_z PRIVATE log)
+target_include_directories(pixelmap_ndk_z PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/main/cpp
+    ${HOA_IMAGE_FRAMEWORK_DIR}/interfaces/innerkits/include
+    ${HOA_IMAGE_FRAMEWORK_DIR}/interfaces/kits/js/common/include
+    ${HOA_ARKUI_X_ROOT}/commonlibrary/c_utils/base/include
+    ${HOA_ROSEN_DRAWING_ROOT}/utils/color_manager/export
+    ${HOA_ARKUI_X_ROOT}/third_party/skia/m133
+    ${HOA_ARKUI_X_ROOT}/third_party/node/src
+    ${HOA_ARKUI_X_ROOT}/foundation/arkui/napi/interfaces/kits/napi
+    ${HOA_ARKUI_X_ROOT}/foundation/arkui/napi/interfaces/kits
+    ${HOA_ARKUI_X_ROOT}/foundation/arkui/napi/interfaces/inner_api
+    ${HOA_ARKUI_X_ROOT}/foundation/arkui/napi/native_engine
+    ${HOA_ARKUI_X_ROOT}/foundation/arkui/napi
+)
+target_compile_definitions(pixelmap_ndk_z PRIVATE
+    USE_M133_SKIA=1 ANDROID_PLATFORM CROSS_PLATFORM SK_BUILD_FOR_ANDROID
+)
+
+target_link_directories(pixelmap_ndk_z PRIVATE ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+target_link_libraries(pixelmap_ndk_z PRIVATE arkui_android log)
 
 # libohcrypto.so — OHOS Crypto Framework C NDK bridge backed by libcrypto_openssl.so
 add_library(ohcrypto SHARED src/main/cpp/ohcrypto_bridge.c)
