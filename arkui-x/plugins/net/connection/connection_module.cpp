@@ -167,7 +167,17 @@ napi_value ConnectionModule::InitConnectionModule(napi_env env, napi_value expor
 
     InitProperties(env, exports);
     NapiUtils::SetEnvValid(env);
-    napi_add_env_cleanup_hook(env, NapiUtils::HookForEnvCleanup, env);
+    /* HookForEnvCleanup() (foundation netstack napi_utils.cpp, linked into
+     * libnet_utils.so on Android/Linux) expects its data to be a heap
+     * napi_env* wrapper that it deletes.  Passing `env` directly makes it
+     * `delete` the ArkNativeEngine mid-destructor, which then double-frees at
+     * taskpool worker teardown (Scudo invalid chunk state). */
+    auto envWrapper = new (std::nothrow) napi_env;
+    if (envWrapper == nullptr) {
+        return exports;
+    }
+    *envWrapper = env;
+    napi_add_env_cleanup_hook(env, NapiUtils::HookForEnvCleanup, envWrapper);
     return exports;
 }
 
