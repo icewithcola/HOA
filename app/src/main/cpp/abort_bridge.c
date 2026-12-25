@@ -844,6 +844,13 @@ static void hoa_sigsegv_log(int sig, siginfo_t *si, void *ucv)
     if (sig == SIGSEGV && hoa_is_art_implicit_null_check(pc, addr)) {
         struct hoa_prev_sigaction *slot = hoa_prev_fatal_slot(sig);
         if (slot && slot->saved && slot->handler) {
+            /* Trace these: if ART does not actually fix the fault up, the
+             * kernel re-delivers and the process dies from a plain
+             * "Fatal signal 11" with no address/backtrace anywhere. */
+            __android_log_print(ANDROID_LOG_INFO, LOG_TAG_FATAL,
+                "HOA-NULCHK sig=%d addr=%p pc=%p lr=%p tid=%ld",
+                sig, (void *)addr, (void *)pc, (void *)lr,
+                (long)syscall(SYS_gettid));
             hoa_chain_to_prev_or_die(sig, si, ucv);
             return;
         }
