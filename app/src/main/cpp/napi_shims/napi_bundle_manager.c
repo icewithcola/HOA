@@ -318,6 +318,14 @@ static void hoa_fill_module_arrays(napi_env env, napi_value info, const char *js
         }
     }
     napi_set_named_property(env, info, "hapModulesInfo", mods);
+    /* HSP (shared package) info: HMRouter and friends iterate
+     * bundleInfo.hspModulesInfo and read `.name` off each entry, so always
+     * expose an array even when the bundle ships no shared packages. */
+    {
+        napi_value hsps = 0;
+        napi_create_array(env, &hsps);
+        napi_set_named_property(env, info, "hspModulesInfo", hsps);
+    }
     napi_set_named_property(env, info, "reqPermissionDetails", perms);
     napi_set_named_property(env, info, "permissionGrantStates", grants);
 }

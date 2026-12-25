@@ -591,6 +591,13 @@ void NapiCommonBundleInfo::ConvertBundleInfo(
     }
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objBundleInfo, "hapModulesInfo", hapModuleInfos));
 
+    /* HSP (shared package) info: router frameworks iterate
+     * bundleInfo.hspModulesInfo and read `.name` off each entry, so always
+     * expose an array even when the bundle carries no shared packages. */
+    napi_value hspModuleInfos;
+    NAPI_CALL_RETURN_VOID(env, napi_create_array(env, &hspModuleInfos));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, objBundleInfo, "hspModulesInfo", hspModuleInfos));
+
     napi_value reqPermissionDetails;
     NAPI_CALL_RETURN_VOID(env, napi_create_array(env, &reqPermissionDetails));
     for (size_t idx = 0; idx < bundleInfo.reqPermissionDetails.size(); idx++) {
